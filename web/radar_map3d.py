@@ -1,4 +1,4 @@
-"""Live 3D map endpoints, restricted to Omaha and Hastings."""
+"""Live 3D map endpoints for every configured NEXRAD site; volumes build on request."""
 
 import asyncio
 from datetime import datetime, timezone
@@ -19,7 +19,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 
 from pipeline.config import DATA_DIR
-from pipeline.radar.config import RADAR_CACHE_DIR
+from pipeline.radar.config import NEXRAD_SITES, RADAR_CACHE_DIR
 from pipeline.radar.map3d import SITES, VERSION
 
 router = APIRouter()
@@ -48,7 +48,7 @@ def has_headroom() -> bool:
 
 def checked_site(site: str) -> str:
     if site not in SITES:
-        raise HTTPException(404, '3D map coverage is currently Omaha (KOAX) and Hastings (KUEX).')
+        raise HTTPException(404, 'Unknown radar site for the 3D map.')
     return site
 
 
@@ -129,6 +129,13 @@ async def shared_volume(site: str, raw: Path, key: str) -> dict:
 @router.get('/wx/radar-map-3d')
 async def radar_map_page():
     return FileResponse(STATIC / 'radar-map3d.html', headers={'Cache-Control': 'no-cache'})
+
+
+@router.get('/api/radar/map3d/sites')
+async def sites():
+    output = [{'site': site, 'name': info['name'], 'state': info['state'],
+               'lat': info['lat'], 'lon': info['lon']} for site, info in NEXRAD_SITES.items()]
+    return JSONResponse({'sites': output}, headers={'Cache-Control': 'public, max-age=3600'})
 
 
 @router.get('/api/radar/map3d/{site}/frames')

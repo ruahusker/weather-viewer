@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 
 const $ = (id) => document.getElementById(id);
-const SITE_INFO = {
-  KOAX: { name: 'Omaha', center: [-96.3668, 41.3203] },
-  KUEX: { name: 'Hastings', center: [-98.4419, 40.3208] },
+// Replaced by /api/radar/map3d/sites; the fallback keeps the default pair usable.
+let SITE_INFO = {
+  KOAX: { name: 'Omaha', state: 'NE', center: [-96.3668, 41.3203] },
+  KUEX: { name: 'Hastings', state: 'NE', center: [-98.4419, 40.3208] },
 };
+// Two radars overlap when their 240 km coverage circles meet.
+const PAIR_DISTANCE_KM = 480;
 const state = {
-  selected: 'both', live: true, playing: false, busy: false, generation: 0,
+  sites: ['KOAX', 'KUEX'], live: true, playing: false, busy: false, generation: 0, selection: 0,
   frames: {}, volumes: {}, errors: {}, cache: new Map(),
   threshold: 10, opacity: .65, height: 1, rulers: true, warnings: true,
 };
@@ -15,7 +18,17 @@ let warningTimer;
 const layers = {};
 const markers = {};
 const formatTime = (time) => new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-const activeSites = () => state.selected === 'both' ? Object.keys(SITE_INFO) : [state.selected];
+const activeSites = () => state.sites;
+const siteLabel = (site) => `${site} · ${SITE_INFO[site].name}${SITE_INFO[site].state ? `, ${SITE_INFO[site].state}` : ''}`;
+function distanceKm([lon1, lat1], [lon2, lat2]) {
+  const rad = Math.PI / 180;
+  const a = Math.sin((lat2 - lat1) * rad / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin((lon2 - lon1) * rad / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(a));
+}
+function viewCenter() {
+  const centers = activeSites().map(site => SITE_INFO[site].center);
+  return [0, 1].map(i => centers.reduce((sum, c) => sum + c[i], 0) / centers.length);
+}
 const homeZoom = (both) => window.matchMedia('(max-width:600px)').matches ? (both ? 6.3 : 7.0) : (both ? 7.1 : 7.7);
 function notice(message) { $('notice').textContent = message; }
 async function getJSON(url) {
@@ -182,9 +195,9 @@ function makeVolumeLayer(site, manifest, data) {
       uniforms.viewport.value.set(gl.drawingBufferWidth, gl.drawingBufferHeight);
       uniforms.threshold.value = state.threshold;
       uniforms.opacity.value = state.opacity;
-      const otherId = site === 'KOAX' ? 'KUEX' : 'KOAX';
-      const other = state.volumes[otherId];
-      uniforms.splitOverlap.value = state.selected === 'both' && Boolean(other && layers[otherId]);
+      const otherId = activeSites().find(id => id !== site);
+      const other = otherId && state.volumes[otherId];
+      uniforms.splitOverlap.value = Boolean(other && layers[otherId]);
       if (other) {
         const point = maplibregl.MercatorCoordinate.fromLngLat([other.site_lon, other.site_lat]);
         uniforms.otherSite.value.set((point.x - coordinate.x) / span + .5, (point.y - coordinate.y) / span + .5);
@@ -255,7 +268,7 @@ function updateStatus() {
   const fragment = document.createDocumentFragment();
   for (const site of activeSites()) {
     const row = document.createElement('div'); row.className = 'site-row';
-    const title = document.createElement('strong'); title.textContent = `${site} · ${SITE_INFO[site].name}`; row.appendChild(title);
+    const title = document.createElement('strong'); title.textContent = siteLabel(site); row.appendChild(title);
     const text = document.createElement('span');
     const volume = state.volumes[site];
     if (state.errors[site]) { text.textContent = state.errors[site]; text.className = 'failed'; }
@@ -274,10 +287,10 @@ function updateStatus() {
   $('liveBadge').textContent = state.live ? (delayed ? 'DELAYED' : 'LIVE') : 'HISTORY';
   $('liveBadge').classList.toggle('historical', !state.live || delayed);
   $('goLive').classList.toggle('selected', state.live);
-  for (const [site, marker] of Object.entries(markers)) marker.getElement().hidden = !activeSites().includes(site);
+  for (const [site, marker] of Object.entries(markers)) marker.getElement().classList.toggle('inactive', !activeSites().includes(site));
 }
 
-function referenceFrames() { return state.frames[state.selected === 'KUEX' ? 'KUEX' : 'KOAX'] || []; }
+function referenceFrames() { return state.frames[activeSites()[0]] || []; }
 function syncTimeline() {
   const frames = referenceFrames();
   $('timeline').max = Math.max(0, frames.length - 1);
@@ -317,7 +330,7 @@ async function showFrame(index = null) {
 
 async function refresh() {
   if (state.busy) return;
-  await Promise.all(Object.keys(SITE_INFO).map(async (site) => {
+  await Promise.all(activeSites().map(async (site) => {
     try {
       const result = await getJSON(`/api/radar/map3d/${site}/frames`);
       state.frames[site] = result.frames.reverse();
@@ -363,16 +376,13 @@ function bindControls() {
   setPanel(!phone.matches);
   phone.addEventListener('change', () => setPanel(!phone.matches));
   $('controlsToggle').addEventListener('click', () => setPanel($('radarControlsPanel').hidden));
-  for (const button of document.querySelectorAll('[data-site]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.site === state.selected));
-    button.addEventListener('click', async () => {
-      if (state.busy) return;
-      stopPlayback(); state.selected = button.dataset.site; state.live = true;
-      document.querySelectorAll('[data-site]').forEach(b => { b.classList.toggle('selected', b === button); b.setAttribute('aria-pressed', String(b === button)); });
-      map.flyTo({ center: state.selected === 'both' ? [-97.5, 40.8] : SITE_INFO[state.selected].center, zoom: homeZoom(state.selected === 'both'), pitch: 62, duration: 1000 });
-      syncTimeline(); updateStatus(); map.triggerRepaint(); await showFrame();
-    });
-  }
+  $('primarySite').addEventListener('change', (event) => {
+    const second = state.sites[1];
+    const keep = second && second !== event.target.value
+      && distanceKm(SITE_INFO[event.target.value].center, SITE_INFO[second].center) <= PAIR_DISTANCE_KM;
+    selectSites([event.target.value, ...(keep ? [second] : [])]);
+  });
+  $('secondSite').addEventListener('change', (event) => selectSites([state.sites[0], ...(event.target.value ? [event.target.value] : [])]));
   for (const key of ['threshold', 'opacity', 'height']) $('' + key).addEventListener('input', (event) => {
     const value = Number(event.target.value);
     state[key] = key === 'opacity' ? value / 100 : value;
@@ -400,13 +410,75 @@ function bindControls() {
   $('goLive').addEventListener('click', () => { if (state.busy) return; stopPlayback(); state.live = true; refresh(); });
 }
 
+/** Load the configured NEXRAD sites and apply any ?site=&with= selection from the URL. */
+async function loadSites() {
+  try {
+    const result = await getJSON('/api/radar/map3d/sites');
+    SITE_INFO = Object.fromEntries(result.sites.map(s => [s.site, { name: s.name, state: s.state, center: [s.lon, s.lat] }]));
+  } catch (error) { console.warn('Radar site list unavailable; using default sites.', error); }
+  const params = new URLSearchParams(location.search);
+  const primary = params.get('site')?.toUpperCase();
+  if (primary && SITE_INFO[primary]) {
+    const second = params.get('with')?.toUpperCase();
+    state.sites = [primary, ...(second && second !== primary && SITE_INFO[second] ? [second] : [])];
+  }
+}
+
+/** Fill the site pickers: every site, then radars whose coverage overlaps the primary one. */
+function fillSitePickers() {
+  const [primary, second] = state.sites;
+  const option = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; return o; };
+  const byState = {};
+  for (const site of Object.keys(SITE_INFO).sort((a, b) => (SITE_INFO[a].state || '').localeCompare(SITE_INFO[b].state || '') || SITE_INFO[a].name.localeCompare(SITE_INFO[b].name))) {
+    (byState[SITE_INFO[site].state || 'Other'] ||= []).push(site);
+  }
+  const groups = Object.entries(byState).map(([name, sites]) => {
+    const group = document.createElement('optgroup'); group.label = name;
+    sites.forEach(site => group.appendChild(option(site, siteLabel(site))));
+    return group;
+  });
+  $('primarySite').replaceChildren(...groups);
+  $('primarySite').value = primary;
+  const near = Object.keys(SITE_INFO).filter(site => site !== primary)
+    .map(site => [site, distanceKm(SITE_INFO[primary].center, SITE_INFO[site].center)])
+    .filter(([, km]) => km <= PAIR_DISTANCE_KM).sort((a, b) => a[1] - b[1]);
+  $('secondSite').replaceChildren(option('', 'None'), ...near.map(([site, km]) => option(site, `${siteLabel(site)} · ${Math.round(km * .621)} mi`)));
+  $('secondSite').value = second || '';
+  $('secondSite').disabled = !near.length;
+  $('siteSubtitle').textContent = `${state.sites.map(site => SITE_INFO[site].name).join(' & ')} · NEXRAD Level II`;
+}
+
+/** Switch the displayed radars; volumes are built on the server when first requested. */
+async function selectSites(sites) {
+  const token = ++state.selection;
+  stopPlayback();
+  while (state.busy) await new Promise(resolve => setTimeout(resolve, 100));
+  if (token !== state.selection) return;
+  state.sites = sites; state.live = true;
+  // Free GPU volumes for radars that are no longer shown.
+  for (const site of Object.keys(layers)) {
+    if (sites.includes(site)) continue;
+    if (map.getLayer(`radar-volume-${site}`)) map.removeLayer(`radar-volume-${site}`);
+    delete layers[site]; delete state.volumes[site]; delete state.errors[site];
+  }
+  const params = new URLSearchParams(location.search);
+  params.set('site', sites[0]);
+  if (sites[1]) params.set('with', sites[1]); else params.delete('with');
+  history.replaceState(null, '', `${location.pathname}?${params}`);
+  fillSitePickers();
+  map.flyTo({ center: viewCenter(), zoom: homeZoom(sites.length > 1), pitch: 62, duration: 1000 });
+  updateStatus(); map.triggerRepaint();
+  await refresh();
+}
+
 async function init() {
   if (!window.maplibregl) throw new Error('The 3D map library could not load. Please refresh.');
+  await loadSites();
   const canvas = document.createElement('canvas');
   if (!canvas.getContext('webgl2')) throw new Error('This view requires WebGL 2. Enable hardware acceleration or try another browser.');
   map = new maplibregl.Map({
-    container: 'map', center: [-97.5, 40.8], zoom: homeZoom(true), pitch: 62, bearing: -12, maxPitch: 80,
-    minZoom: 5, maxZoom: 12, maxBounds: [[-106, 34], [-89, 47]],
+    container: 'map', center: viewCenter(), zoom: homeZoom(state.sites.length > 1), pitch: 62, bearing: -12, maxPitch: 80,
+    minZoom: 3.5, maxZoom: 12, maxBounds: [[-140, 15], [-50, 58]],
     canvasContextAttributes: { antialias: true, preserveDrawingBuffer: true },
     pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
     style: { version: 8, sources: {
@@ -427,6 +499,14 @@ async function init() {
   map.addLayer({ id: 'warning-line', type: 'line', source: 'warnings', paint: { 'line-color': ['match', ['get', 'event'], 'Tornado Warning', '#ff375f', 'Flash Flood Warning', '#39e7a4', '#ffbe44'], 'line-width': 2 } });
   for (const [site, info] of Object.entries(SITE_INFO)) {
     const element = document.createElement('div'); element.className = 'site-marker'; element.textContent = site;
+    element.title = `${siteLabel(site)} · show in 3D`;
+    element.addEventListener('click', function onMarkerClick(event) {
+      event.stopPropagation();
+      const [primary, second] = state.sites;
+      if (site === primary) return;
+      // Clicking the companion radar makes it primary; other sites start a fresh single-site view.
+      selectSites(site === second ? [site, primary] : [site]);
+    });
     markers[site] = new maplibregl.Marker({ element, anchor: 'left' }).setLngLat(info.center).addTo(map);
   }
   for (const [name, lng, lat] of [['Omaha', -95.998, 41.257], ['Lincoln', -96.682, 40.814], ['Hastings', -98.389, 40.586], ['Grand Island', -98.342, 40.926], ['Kearney', -99.081, 40.699], ['Norfolk', -97.417, 42.033], ['Columbus', -97.368, 41.430], ['Council Bluffs', -95.86, 41.261]]) {
@@ -434,6 +514,7 @@ async function init() {
     new maplibregl.Marker({ element, anchor: 'bottom' }).setLngLat([lng, lat]).addTo(map);
   }
   bindControls();
+  fillSitePickers(); updateStatus();
   await refresh(); await loadWarnings();
   setInterval(() => { if (!document.hidden && state.live && !state.playing) refresh(); }, 30000);
   setInterval(updateStatus, 15000);

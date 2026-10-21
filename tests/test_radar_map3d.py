@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 import asyncio
+import json
 from pathlib import Path
 import time
 import unittest
@@ -59,10 +60,14 @@ class MapVolumeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             map3d.sample_volume(radar)
 
-    def test_only_requested_radar_sites_are_enabled(self):
-        self.assertEqual(checked_site('KOAX'), 'KOAX')
-        self.assertEqual(checked_site('KUEX'), 'KUEX')
-        for site in ['KTLX', '../KOAX', 'koax']:
+    def test_every_configured_radar_site_is_enabled(self):
+        from pipeline.radar.config import NEXRAD_SITES
+        self.assertEqual(set(map3d.SITES), set(NEXRAD_SITES))
+        for site in ['KOAX', 'KUEX', 'KTLX', 'KMUX']:
+            self.assertEqual(checked_site(site), site)
+        listed = json.loads(asyncio.run(routes.sites()).body)['sites']
+        self.assertEqual({s['site'] for s in listed}, set(NEXRAD_SITES))
+        for site in ['KXYZ', '../KOAX', 'koax']:
             with self.assertRaises(HTTPException) as error:
                 checked_site(site)
             self.assertEqual(error.exception.status_code, 404)

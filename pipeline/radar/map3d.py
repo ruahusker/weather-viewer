@@ -1,4 +1,4 @@
-"""Georeferenced reflectivity volumes for the live Omaha/Hastings 3D map.
+"""Georeferenced reflectivity volumes for the live 3D radar map.
 
 Grid order is (height, south, east), with voxel centres in a local Mercator
 box. Sample real gate ranges and elevation angles; leave unsampled space empty.
@@ -16,8 +16,10 @@ from pathlib import Path
 
 import numpy as np
 
+from .config import NEXRAD_SITES
+
 VERSION = "v1"
-SITES = ("KOAX", "KUEX")
+SITES = tuple(NEXRAD_SITES)
 RADIUS_M = 240_000
 NX = NY = 240
 NZ = 40
