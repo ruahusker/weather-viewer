@@ -1,52 +1,74 @@
 """
 Running-max UH swath computation.
 
-After each fxx renders, update the swath images so that swath/fNN.png
+After each fxx renders, update the swath images so that swath/fNN.webp
 always shows the pixel-wise maximum UH seen from fxx=1 through fxx=NN.
 This creates the classic storm-track streak that builds up as the run
 progresses — viewable immediately, not just after the run completes.
 
-The alpha channel is used as the intensity proxy: it scales monotonically
-with UH value (0 at floor, max_alpha at vmax), so argmax(alpha) gives
-the frame with the highest UH at each pixel.
+Older frames encode strength in alpha. For opaque frames use the position
+of the painted RGB in the model UH color table.
 
 Call order:
   update_running_max(run_dir, source_param, swath_param, new_fxx)
-    — after each fxx source PNG is written (called from handle_result)
+    — after each fxx source frame is written (called from handle_result)
 
   finalize_swath(run_dir, source_param, swath_param)
     — after run completes, fills any gaps from out-of-order rendering
 """
 from __future__ import annotations
 
+from functools import lru_cache
 import logging
-import re
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-logger = logging.getLogger(__name__)
+from .model_webp import frame_files, frame_path
+from .raster import write_frame
 
-_FXX_RE = re.compile(r"^f(\d+)\.png$")
+logger = logging.getLogger(__name__)
 
 
 def _source_map(source_dir: Path) -> dict[int, Path]:
-    """Return {fxx: path} for all rendered source PNGs, sorted."""
-    return dict(sorted(
-        (int(m.group(1)), p)
-        for p in source_dir.glob("f*.png")
-        if (m := _FXX_RE.match(p.name))
-    ))
+    """Return hourly sources, excluding subhourly frames and obsolete previews."""
+    return {int(stem[1:]): path for stem, path in frame_files(source_dir).items()
+            if stem[1:].isdigit()}
 
 
 def _load_rgba(path: Path) -> np.ndarray:
     return np.array(Image.open(path).convert("RGBA"), dtype=np.uint8)
 
 
-def _max_merge(acc: np.ndarray, frame: np.ndarray) -> np.ndarray:
-    """Return pixel-wise max of two RGBA arrays using alpha as intensity proxy."""
-    replace = frame[:, :, 3].astype(np.uint16) > acc[:, :, 3].astype(np.uint16)
+def _pack_rgb(rgb: np.ndarray) -> np.ndarray:
+    """Encode only overlapping pixels, independent of platform endianness."""
+    return rgb.astype(np.int32) @ np.array([65536, 256, 1], dtype=np.int32)
+
+
+@lru_cache(maxsize=2)
+def _uh_ranks(source_param: str) -> tuple[np.ndarray, np.ndarray]:
+    from .renderer import OverlayRenderer
+
+    cmap, _ = OverlayRenderer()._make_cmap_norm(source_param)
+    colors = _pack_rgb(cmap(np.arange(256), bytes=True)[:, :3])
+    keys, ranks = np.unique(colors, return_index=True)
+    return keys, ranks
+
+
+def _max_merge(acc: np.ndarray, frame: np.ndarray, source_param: str) -> np.ndarray:
+    """Resolve opaque ties by color and retain the legacy alpha ordering."""
+    replace = frame[:, :, 3] > acc[:, :, 3]
+    overlap = (frame[:, :, 3] == 255) & (acc[:, :, 3] == 255)
+    if overlap.any():
+        keys, ranks = _uh_ranks(source_param)
+
+        def strength(image: np.ndarray) -> np.ndarray:
+            rgb = _pack_rgb(image[overlap, :3])
+            idx = np.minimum(np.searchsorted(keys, rgb), len(keys) - 1)
+            return np.where(keys[idx] == rgb, ranks[idx], -1)
+
+        replace[overlap] = strength(frame) > strength(acc)
     result = acc.copy()
     result[replace] = frame[replace]
     return result
@@ -59,9 +81,9 @@ def update_running_max(
     new_fxx: int,
 ) -> None:
     """
-    Called after source_param/fNN.png is written.
+    Called after source_param/fNN.webp is written.
 
-    Writes/updates swath_param/fNN.png = running max from fxx=1..NN,
+    Writes/updates swath_param/fNN.webp = running max from fxx=1..NN,
     then cascades forward through any already-rendered subsequent frames
     so later swath frames also benefit from the newly added fxx.
     """
@@ -82,7 +104,7 @@ def update_running_max(
     # Seed the accumulator from the swath frame just before new_fxx
     acc: np.ndarray | None = None
     for prev_fxx in sorted((f for f in src_map if f < new_fxx), reverse=True):
-        prev_swath = swath_dir / f"f{prev_fxx:02d}.png"
+        prev_swath = frame_path(swath_dir, f"f{prev_fxx:02d}")
         if prev_swath.exists():
             try:
                 acc = _load_rgba(prev_swath)
@@ -93,9 +115,9 @@ def update_running_max(
     try:
         for fxx in sorted(fxx_to_update):
             frame = _load_rgba(src_map[fxx])
-            swath = frame if acc is None else _max_merge(acc, frame)
-            out_path = swath_dir / f"f{fxx:02d}.png"
-            Image.fromarray(swath, "RGBA").save(out_path, format="PNG", compress_level=1)
+            swath = frame if acc is None else _max_merge(acc, frame, source_param)
+            out_path = swath_dir / f"f{fxx:02d}.webp"
+            write_frame(Image.fromarray(swath, "RGBA"), out_path)
             acc = swath
     except Exception:
         logger.exception("Swath: failed updating %s -> %s at fxx=%02d",
@@ -119,9 +141,9 @@ def finalize_swath(
         return
 
     # Find first source fxx with no swath image
-    first_missing = next(
-        (fxx for fxx in src_map if not (swath_dir / f"f{fxx:02d}.png").exists()),
-        None,
+    first_missing = min(
+        (fxx for fxx in src_map if not frame_path(swath_dir, f"f{fxx:02d}").exists()),
+        default=None,
     )
     if first_missing is not None:
         update_running_max(run_dir, source_param, swath_param, first_missing)

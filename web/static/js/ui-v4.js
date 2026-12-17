@@ -12,10 +12,22 @@
 (function initUiV4() {
   if (document.documentElement.dataset.ui !== 'v4') return;
 
-  const PRIMARY_MODELS = [
-    ['hrrr', 'HRRR'], ['nam3km', 'NAM 3km'], ['rap', 'RAP'], ['gfs', 'GFS'], ['ecmwf', 'ECMWF'],
+  const ALL_MODELS = [
+    ['hrrr',  'HRRR',  '3km',  'HRRR · 3 km CONUS · Hourly to 18h (48h at 00/06/12/18Z)'],
+    ['rrfs',  'RRFS',  '3km',  'RRFS · 3 km CONUS Next-Gen · Synoptic cycles to 84h'],
+    ['rap',   'RAP',   '13km', 'RAP · 13 km North America · Hourly to 21h'],
+    ['refs',  'REFS',  'Ens',  'REFS · 3 km Convection-Allowing Ensemble · 60h'],
+    ['gfs',   'GFS',   '16d',  'GFS · 0.25° Global · 6h cycles out to 384h'],
+    ['ecmwf', 'ECMWF', '15d',  'ECMWF IFS · 0.1° (~11 km) · 00/12Z · 3h steps to 144h, then 6h to 360h'],
+    ['aifs',  'AIFS',  '15d',  'ECMWF AIFS Single · 0.25° · 6h steps to 360h'],
+    ['aigfs', 'AIGFS', '16d',  'NOAA AIGFS · 0.25° · 6h steps to 384h'],
+    ['eps',   'EPS',   'Ens',  'ECMWF Ensemble · 0.25° · 00/12Z · out to 360h'],
+    ['gefs',  'GEFS',  'Ens',  'GEFS · Global Ensemble · 3h steps to 240h, then 6h to 384h'],
+    ['gdps',  'GDPS',  '10d',  'GDPS · 15 km Canadian Global · 00/12Z out to 240h'],
+    ['nbm',   'NBM',   '11d',  'National Blend of Models · 2.5 km CONUS · 00/06/12/18Z to 264h'],
+    ['rtma',  'RTMA',  'Obs',  'RTMA · 2.5 km Hourly Surface Analysis (f00)'],
   ];
-  const METEOGRAM_MODELS = new Set(['hrrr', 'rrfs', 'nam3km', 'rap', 'nam12km', 'href', 'gfs', 'gefs']);
+  const METEOGRAM_MODELS = new Set(['hrrr', 'rrfs', 'rap', 'refs', 'gfs', 'gefs', 'ecmwf', 'gdps', 'aifs', 'aigfs', 'eps']);
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -46,7 +58,7 @@
     return wrap;
   }
 
-  /* ── Model chips ─────────────────────────────────────────── */
+  /* ── Model chips ───────── */
 
   function chooseModel(value) {
     if (!modelSelect || modelSelect.value === value) return;
@@ -56,83 +68,66 @@
   }
 
   let chipRow = null;
-  let moreBtn = null;
-  let moreMenu = null;
-
-  function closeMoreMenu() {
-    if (!moreMenu || moreMenu.hidden) return;
-    moreMenu.hidden = true;
-    moreBtn.setAttribute('aria-expanded', 'false');
-  }
-
-  function openMoreMenu() {
-    moreMenu.replaceChildren(...[...modelSelect.options].map((opt) => {
-      const item = el('button', {
-        type: 'button',
-        class: 'v4-menu-item',
-        role: 'menuitemradio',
-        'aria-checked': opt.value === modelSelect.value ? 'true' : 'false',
-        text: opt.textContent.trim(),
-      });
-      item.addEventListener('click', function onMoreItemClick() {
-        closeMoreMenu();
-        chooseModel(opt.value);
-        moreBtn.focus();
-      });
-      return item;
-    }));
-    moreMenu.hidden = false;
-    moreBtn.setAttribute('aria-expanded', 'true');
-    moreMenu.querySelector('[aria-checked="true"]')?.focus() || moreMenu.firstElementChild?.focus();
-  }
 
   function buildModelChips() {
     if (!modelSelect) return;
     const group = modelSelect.closest('.sidebar-control-group');
-    chipRow = el('div', { class: 'v4-chip-row', role: 'group', 'aria-label': 'Model' });
-    for (const [value, label] of PRIMARY_MODELS) {
+    chipRow = el('div', { class: 'v4-chip-row v4-chip-grid', role: 'group', 'aria-label': 'Weather model' });
+    for (const [value, label, sub, tip] of ALL_MODELS) {
       if (![...modelSelect.options].some((opt) => opt.value === value)) continue;
-      const chip = el('button', { type: 'button', class: 'v4-chip', 'data-model': value, 'aria-pressed': 'false', text: label });
+      const chip = el('button', {
+        type: 'button',
+        class: 'v4-chip',
+        'data-model': value,
+        'aria-pressed': 'false',
+        title: tip,
+      }, [
+        el('span', { class: 'v4-chip-name', text: label }),
+        el('span', { class: 'v4-chip-sub', text: sub }),
+      ]);
       chip.addEventListener('click', function onModelChipClick() { chooseModel(value); });
       chipRow.append(chip);
     }
-    moreBtn = el('button', {
-      type: 'button', class: 'v4-chip v4-chip--more', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
-    }, [el('span', { class: 'v4-chip-label', text: 'More' }), svgIcon('<path d="m6 9 6 6 6-6"/>', 12)]);
-    moreMenu = el('div', { class: 'v4-menu', role: 'menu', 'aria-label': 'All models' });
-    moreMenu.hidden = true;
-    moreBtn.addEventListener('click', function onMoreClick() {
-      if (moreMenu.hidden) openMoreMenu(); else closeMoreMenu();
-    });
-    moreMenu.addEventListener('keydown', function onMoreMenuKey(evt) {
-      const items = [...moreMenu.querySelectorAll('.v4-menu-item')];
-      const idx = items.indexOf(document.activeElement);
-      if (evt.key === 'Escape') { closeMoreMenu(); moreBtn.focus(); evt.preventDefault(); }
-      else if (evt.key === 'ArrowDown') { items[(idx + 1) % items.length]?.focus(); evt.preventDefault(); }
-      else if (evt.key === 'ArrowUp') { items[(idx - 1 + items.length) % items.length]?.focus(); evt.preventDefault(); }
-    });
-    document.addEventListener('click', function onDocClickForMenu(evt) {
-      if (!moreMenu.hidden && !moreMenu.contains(evt.target) && !moreBtn.contains(evt.target)) closeMoreMenu();
-    });
-    chipRow.append(el('div', { class: 'v4-more-wrap' }, [moreBtn, moreMenu]));
     group.classList.add('v4-has-chips');
     group.append(chipRow);
   }
 
   function syncModelChips() {
-    if (!chipRow) return;
+    if (!chipRow || !modelSelect) return;
     const current = modelSelect.value;
-    let matched = false;
     for (const chip of chipRow.querySelectorAll('.v4-chip[data-model]')) {
       const on = chip.dataset.model === current;
-      matched ||= on;
       chip.classList.toggle('active', on);
       chip.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
-    // A model outside the chip set shows its name on the "More" chip.
-    const label = moreBtn.querySelector('.v4-chip-label');
-    label.textContent = matched ? 'More' : (modelSelect.selectedOptions[0]?.textContent.trim() || 'More');
-    moreBtn.classList.toggle('active', !matched);
+  }
+
+  /** Place the clearable parameter filter below the model controls. */
+  function buildParameterFilter() {
+    const filterWrap = document.querySelector('#modelSidebar .param-filter');
+    const filterInput = document.getElementById('paramFilter');
+    if (!filterWrap || !filterInput) return;
+
+    const picker = document.querySelector('#modelSidebar .sidebar-model-row');
+    picker.after(filterWrap, document.getElementById('favoriteProductToggle'));
+
+    filterInput.placeholder = 'Filter parameters… (press /)';
+    const clearBtn = el('button', {
+      type: 'button',
+      class: 'v4-filter-clear',
+      'aria-label': 'Clear parameter filter',
+      title: 'Clear filter (Esc)',
+      hidden: true,
+    }, [svgIcon('<path d="M18 6 6 18M6 6l12 12"/>', 12)]);
+    clearBtn.addEventListener('click', function onFilterClear() {
+      filterInput.value = '';
+      filterInput.dispatchEvent(new Event('input', { bubbles: true }));
+      filterInput.focus();
+    });
+    filterInput.addEventListener('input', function onFilterInput() {
+      clearBtn.hidden = !filterInput.value;
+    });
+    filterWrap.append(clearBtn);
   }
 
   /* ── Run card ────────────────────────────────────────────── */
@@ -170,7 +165,8 @@
       title.textContent = option?.textContent.trim() || 'No runs';
     }
     const latest = runSelect.selectedIndex === 0 && runSelect.options.length > 1;
-    meta.textContent = [status, latest ? 'latest run' : ''].filter(Boolean).join(' · ');
+    const grid = option?.textContent.match(/11 km|0\.25°/)?.[0];
+    meta.textContent = [status, grid, latest ? 'latest run' : ''].filter(Boolean).join(' · ');
     const tone = /complete/i.test(status) ? 'ok' : (/old|stale/i.test(status) ? 'stale' : 'busy');
     runCard.dataset.tone = runId ? tone : 'none';
   }
@@ -178,8 +174,10 @@
   /* ── Point readout ───────────────────────────────────────── */
 
   let readout = null;
+  let soundingBtn = null;
   let readoutToken = 0;
   let lastPoint = null;
+  let gridMarker = null;
 
   function formatLatLon(lat, lng) {
     const ns = lat >= 0 ? 'N' : 'S';
@@ -192,7 +190,7 @@
     const closeBtn = el('button', { type: 'button', class: 'v4-icon-btn', 'aria-label': 'Close point readout' },
       [svgIcon('<path d="M18 6 6 18M6 6l12 12"/>')]);
     const forecastBtn = el('button', { type: 'button', class: 'v4-btn v4-btn--primary', text: 'Model plume' });
-    const soundingBtn = el('button', { type: 'button', class: 'v4-btn', text: 'Sounding' });
+    soundingBtn = el('button', { type: 'button', class: 'v4-btn', text: 'Sounding' });
     readout = el('section', { class: 'v4-readout', 'aria-label': 'Point readout', 'aria-live': 'polite' }, [
       el('div', { class: 'v4-readout-head' }, [
         el('div', {}, [
@@ -232,6 +230,8 @@
 
   function hideReadout() {
     if (!readout) return;
+    gridMarker?.remove();
+    gridMarker = null;
     readout.hidden = true;
     readoutToken += 1;
     document.documentElement.classList.remove('v4-readout-open');
@@ -278,6 +278,7 @@
   async function showReadout(detail) {
     if (!readout) return;
     const appState = window.state || {};
+    soundingBtn.hidden = ['nbm', 'eps'].includes(appState.model);
     lastPoint = { lat: detail.lat, lng: detail.lng };
     const token = ++readoutToken;
 
@@ -291,8 +292,28 @@
     readout.hidden = false;
     document.documentElement.classList.add('v4-readout-open');
 
-    const model = METEOGRAM_MODELS.has(appState.model) ? appState.model : 'hrrr';
-    const sameRun = model === appState.model && /^\d{10}$/.test(appState.runId || '');
+    const point = detail.point;
+    gridMarker?.remove();
+    gridMarker = window.ViewerUI.gridMarker(currentMap(), point);
+    readout.querySelector('.v4-readout-title').textContent = point?.context || 'Selected point';
+    if (!point) return;
+    if (point.source === 'grib') {
+      const valid = point.valid_time.replace('T', ' ').replace(':00Z', 'Z');
+      readout.querySelector('.v4-readout-coords').textContent = `Valid ${valid}`;
+      readout.querySelector('.v4-readout-label').textContent =
+        `${point.label} · Grid ${formatLatLon(point.grid_lat, point.grid_lon)}`;
+    }
+    if (Number.isFinite(point.speed_kt)) {
+      stats.append(
+        statTile(point.gust ? '10 m from' : 'From', point.direction || '—'),
+        statTile('Knots', point.speed_kt.toFixed(1)),
+        statTile('m/s', (point.speed_kt * 0.514444).toFixed(1)),
+      );
+      return;
+    }
+    const model = appState.model;
+    if (!METEOGRAM_MODELS.has(model)) return;
+    const sameRun = /^\d{10}$/.test(appState.runId || '');
     const params = new URLSearchParams({ lat: detail.lat.toFixed(4), lon: detail.lng.toFixed(4) });
     if (sameRun) params.set('run_id', appState.runId);
     stats.append(el('div', { class: 'v4-readout-loading', text: 'Loading model plume…' }));
@@ -317,14 +338,14 @@
     const gust = valueAt(data.series.wind_gusts, fxx);
     const fmt = (v, unit) => (v == null ? '--' : `${Math.round(v)}${unit === '°F' ? '°' : ` ${unit || ''}`}`.trim());
     stats.append(
-      statTile('Temp', fmt(temp, u.temp_2m)),
-      statTile('Dewpoint', fmt(dew, u.dewpoint_2m)),
-      statTile('Gust', fmt(gust, u.wind_gusts)),
+      statTile('≈ Temp', fmt(temp, u.temp_2m)),
+      statTile('≈ Dewpoint', fmt(dew, u.dewpoint_2m)),
+      statTile('≈ Gust', fmt(gust, u.wind_gusts)),
     );
 
     const series = (data.series.temp_2m || []).filter((p) => Number.isFinite(p[1]));
     if (series.length > 2) {
-      trend.querySelector('.v4-readout-caption').textContent = `${data.label || model.toUpperCase()} 2 m temperature · ${data.run_id.slice(8, 10)}Z run`;
+      trend.querySelector('.v4-readout-caption').textContent = `${data.label || model.toUpperCase()} 2 m temp estimate · ${data.run_id.slice(8, 10)}Z run`;
       trend.querySelector('.v4-readout-spark').innerHTML = sparkline(series, fxx);
       const axis = trend.querySelector('.v4-readout-axis');
       const first = series[0][0]; const last = series[series.length - 1][0];
@@ -334,6 +355,7 @@
     }
   }
 
+  document.addEventListener('wx:clear-point', hideReadout);
   document.addEventListener('wx:point-query', function onPointQuery(evt) {
     if (evt.detail?.source !== 'models') return;
     showReadout(evt.detail);
@@ -350,6 +372,44 @@
     if (evt.key === 'Escape' && readout && !readout.hidden && readout.contains(document.activeElement)) hideReadout();
   });
 
+  /* ── Dismissible explainer cards ─────────────────────────── */
+
+  const INFO_DISMISS_KEY = 'wx_v4_dismissed_info';
+
+  function readDismissedInfo() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(INFO_DISMISS_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  /** Give each sidebar explainer card (NEXRAD, GOES-R) a remembered close button. */
+  function buildInfoDismiss() {
+    const dismissed = new Set(readDismissedInfo());
+    for (const box of document.querySelectorAll('.sat-info-box')) {
+      const title = box.querySelector('.sat-info-title')?.textContent.trim() || '';
+      if (!title) continue;
+      if (dismissed.has(title)) {
+        box.classList.add('v4-dismissed');
+        continue;
+      }
+      const close = el('button', { type: 'button', class: 'v4-icon-btn v4-info-dismiss', 'aria-label': `Dismiss ${title} note`, title: 'Dismiss' },
+        [svgIcon('<path d="M18 6 6 18M6 6l12 12"/>', 12)]);
+      close.addEventListener('click', function onInfoDismiss() {
+        box.classList.add('v4-dismissed');
+        dismissed.add(title);
+        try {
+          localStorage.setItem(INFO_DISMISS_KEY, JSON.stringify([...dismissed]));
+        } catch (err) {
+          // Storage blocked: the card stays hidden for this page view only.
+        }
+      });
+      box.append(close);
+    }
+  }
+
   /* ── Radar alerts panel ──────────────────────────────────── */
 
   const ALERT_REFRESH_MS = 60 * 1000;
@@ -357,6 +417,66 @@
   let alertsData = null;
   let alertsTab = 'warnings';
   let alertsTimer = null;
+  let alertsMapHooked = false;
+  let alertsMoveTimer = null;
+  const alertBoxes = new WeakMap();
+
+  function currentMap() {
+    // eslint-disable-next-line no-undef
+    return typeof leafletMap !== 'undefined' ? leafletMap : null;
+  }
+
+  /**
+   * Per-polygon [south, west, north, east] boxes for a feature, cached.
+   * Eastern longitudes are shifted west by 360° so Aleutian polygons that
+   * cross the antimeridian don't produce a box spanning the whole globe.
+   */
+  function featureBoxes(feature) {
+    if (alertBoxes.has(feature)) return alertBoxes.get(feature);
+    const geom = feature.geometry;
+    const polygons = geom?.type === 'Polygon' ? [geom.coordinates]
+      : geom?.type === 'MultiPolygon' ? geom.coordinates : [];
+    const boxes = polygons.map((rings) => {
+      let s = 90, w = 180, n = -90, e = -540;
+      for (const [rawLon, lat] of rings[0] || []) {
+        const lon = rawLon > 0 ? rawLon - 360 : rawLon;
+        if (lat < s) s = lat;
+        if (lat > n) n = lat;
+        if (lon < w) w = lon;
+        if (lon > e) e = lon;
+      }
+      return [s, w, n, e];
+    }).filter((box) => box[0] <= box[2]);
+    alertBoxes.set(feature, boxes);
+    return boxes;
+  }
+
+  /** True when any of the alert's polygons overlaps the current map view. */
+  function alertInView(feature, view) {
+    if (!view) return true;
+    return featureBoxes(feature).some(([s, w, n, e]) => s <= view.n && n >= view.s && w <= view.e && e >= view.w);
+  }
+
+  function mapView() {
+    const map = currentMap();
+    if (!map?.getBounds) return null;
+    const b = map.getBounds();
+    // Same westward shift as featureBoxes, applied to the view as a whole.
+    const shift = b.getEast() > 0 ? 360 : 0;
+    return { s: b.getSouth(), n: b.getNorth(), w: b.getWest() - shift, e: b.getEast() - shift };
+  }
+
+  /** Re-filter the list when the map settles; hooked once the map exists. */
+  function hookAlertsToMap() {
+    const map = currentMap();
+    if (alertsMapHooked || !map?.on) return;
+    alertsMapHooked = true;
+    map.on('moveend', function onAlertsMapMove() {
+      if (!alertsPanel || alertsPanel.hidden) return;
+      clearTimeout(alertsMoveTimer);
+      alertsMoveTimer = setTimeout(renderAlerts, 150);
+    });
+  }
 
   function isWarning(event) {
     return /warning|emergency/i.test(event || '');
@@ -380,8 +500,7 @@
 
   /** Zoom the map to a GeoJSON feature using app.js's Leaflet map. */
   function zoomToFeature(feature) {
-    // eslint-disable-next-line no-undef
-    const map = typeof leafletMap !== 'undefined' ? leafletMap : null;
+    const map = currentMap();
     if (!map || !feature?.geometry || !window.L) return;
     const bounds = window.L.geoJSON(feature).getBounds();
     if (bounds.isValid()) map.flyToBounds(bounds, { padding: [80, 80], maxZoom: 9, duration: 0.8 });
@@ -422,7 +541,9 @@
 
   function renderAlerts() {
     if (!alertsPanel) return;
-    const features = (alertsData?.features || []).filter((f) => f?.properties);
+    hookAlertsToMap();
+    const view = mapView();
+    const features = (alertsData?.features || []).filter((f) => f?.properties && alertInView(f, view));
     const warnings = features.filter((f) => isWarning(f.properties.event));
     const other = features.filter((f) => !isWarning(f.properties.event));
     const counts = { warnings: warnings.length, other: other.length };
@@ -432,7 +553,7 @@
       tab.querySelector('.v4-seg-count').textContent = String(counts[tab.dataset.tab]);
     }
     alertsPanel.querySelector('.v4-alerts-updated').textContent = alertsData?.updated
-      ? `Updated ${relativeAge(alertsData.updated)}` : (alertsData ? '' : 'Loading…');
+      ? `In view · updated ${relativeAge(alertsData.updated)}` : (alertsData ? 'In view' : 'Loading…');
 
     const styles = alertsData?.styles || {};
     const list = alertsPanel.querySelector('.v4-alerts-list');
@@ -440,7 +561,7 @@
       .slice()
       .sort((a, b) => (styles[b.properties.event]?.z || 0) - (styles[a.properties.event]?.z || 0));
     if (!shown.length) {
-      list.replaceChildren(el('li', { class: 'v4-alerts-empty', text: alertsData ? `No active ${alertsTab === 'warnings' ? 'warnings' : 'watches or advisories'}.` : '' }));
+      list.replaceChildren(el('li', { class: 'v4-alerts-empty', text: alertsData ? `No ${alertsTab === 'warnings' ? 'warnings' : 'watches or advisories'} in view.` : '' }));
       return;
     }
     list.replaceChildren(...shown.slice(0, 60).map((feature) => {
@@ -491,9 +612,11 @@
   /* ── Wire up ─────────────────────────────────────────────── */
 
   buildModelChips();
+  buildParameterFilter();
   buildRunCard();
   buildReadout();
   buildAlertsPanel();
+  buildInfoDismiss();
   syncAlertsVisibility();
   if (mapSection) {
     new MutationObserver(syncAlertsVisibility).observe(mapSection, { attributes: true, attributeFilter: ['class'] });

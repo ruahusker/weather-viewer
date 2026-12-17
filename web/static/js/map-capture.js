@@ -4,8 +4,8 @@
 (() => {
   const MODEL_NAMES = {
     hrrr: 'HRRR', nam3km: 'NAM 3 km', nam12km: 'NAM 12 km', rap: 'RAP',
-    gfs: 'GFS', gefs: 'GEFS', ecmwf: 'ECMWF', gdps: 'GDPS',
-    href: 'HREF Ensemble', rrfs: 'RRFS', rtma: 'RTMA',
+    gfs: 'GFS', gefs: 'GEFS', aifs: 'AIFS', aigfs: 'AIGFS', eps: 'EPS', ecmwf: 'ECMWF', gdps: 'GDPS', nbm: 'NBM',
+    href: 'HREF Ensemble', refs: 'REFS Ensemble', rrfs: 'RRFS', rtma: 'RTMA',
   };
   const utc = (date) => date.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 

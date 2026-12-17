@@ -21,9 +21,15 @@ import psutil
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import Scope
 
+from pipeline import aigfs_snow, gfs_snow, kuchera
+from pipeline.models import global_feeds, nbm
+from pipeline.model_webp import available_copies, frame_files, frame_path
 from pipeline.config import (
     DATA_DIR, GRIB_CACHE_DIR, RENDERED_DIR, COLOR_SCALES, SUBHOURLY_CONFIG,
+    WIND_FILL_GAMMA, RENDER_UNDER_VMIN as _RENDER_UNDER_VMIN, model_scale,
     SATELLITE_RENDERED_DIR, SATELLITE_CACHE_DIR, SATELLITE_CONFIG
 )
 
@@ -35,7 +41,7 @@ from pipeline.radar.color_tables import FIELD_CONFIG as RADAR_FIELD_CONFIG, RADA
 from pipeline.radar.grid_api import get_radar_grid_binary
 from pipeline.models.grid_api import get_model_grid_binary
 from .heavy_jobs import HeavyJobQueue, QueueBusy
-from . import meteogram
+from . import meteogram, model_points
 
 from contextlib import asynccontextmanager
 
@@ -65,6 +71,9 @@ app = FastAPI(title="Weather Model Viewer", lifespan=_lifespan)
 
 from web.radar_map3d import router as radar_map3d_router
 app.include_router(radar_map3d_router)
+
+from web.cubes_api import router as cubes_api_router
+app.include_router(cubes_api_router)
 
 # ─── Compression ────────────────────────────────────────────────
 from fastapi.middleware.gzip import GZipMiddleware
@@ -112,8 +121,22 @@ app.add_middleware(CacheHeaderMiddleware)
 _STATIC_DIR = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
-# Mount rendered images directories
-app.mount("/rendered", StaticFiles(directory=str(RENDERED_DIR)), name="rendered")
+
+class RenderedFiles(StaticFiles):
+    """Let older viewers request PNG URLs even for newly published WebP hours."""
+
+    async def get_response(self, path: str, scope: Scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404 or not re.fullmatch(
+                r"[a-z0-9_]+/\d{10}/[a-z0-9_]+/f\d{2,3}(?:_\d{2}min)?\.png", path
+            ):
+                raise
+            return await super().get_response(path[:-4] + ".webp", scope)
+
+
+app.mount("/rendered", RenderedFiles(directory=str(RENDERED_DIR)), name="rendered")
 app.mount("/satellite", StaticFiles(directory=str(SATELLITE_RENDERED_DIR)), name="satellite")
 app.mount("/radar", StaticFiles(directory=str(RADAR_RENDERED_DIR)), name="radar")
 
@@ -162,21 +185,17 @@ def _disk_completed_fxx(run_dir: Path, parameters: list[str]) -> list[int]:
     """
     if not parameters:
         return []
-    # An fxx is complete if every EXISTING parameter has its PNG
+    # An fxx is complete if every EXISTING parameter has its raster
     fxx_sets = []
     found_any = False
     for param in parameters:
         param_dir = run_dir / param
         if not param_dir.is_dir():
             continue  # Skip params not in GRIB subset
-        pngs = {
-            int(f.stem[1:])
-            for f in param_dir.glob("f*.png")
-            if f.stem.startswith("f") and f.stem[1:].isdigit()
-        }
-        if pngs:
+        hours = {int(stem[1:]) for stem in frame_files(param_dir) if stem[1:].isdigit()}
+        if hours:
             found_any = True
-            fxx_sets.append(pngs)
+            fxx_sets.append(hours)
     if not found_any:
         return []
     return sorted(set.intersection(*fxx_sets))
@@ -187,6 +206,8 @@ def _reported_completed_fxx(run_dir: Path, meta: dict) -> list[int]:
     forecast_hours = {int(fxx) for fxx in meta.get("forecast_hours", [])}
     parameters = meta.get("parameters", [])
     meta_completed = {int(fxx) for fxx in meta.get("completed_fxx", [])}
+    if meta.get("model") == "nbm":  # Different windows and separate Core/QMD releases.
+        return sorted(meta_completed & forecast_hours)
     disk_completed = set(_disk_completed_fxx(run_dir, parameters))
     completed = meta_completed | disk_completed
     if forecast_hours:
@@ -194,7 +215,7 @@ def _reported_completed_fxx(run_dir: Path, meta: dict) -> list[int]:
     return sorted(completed)
 
 
-# model -> (expires_at, runs list). Incomplete runs change as PNGs land, so
+# model -> (expires_at, runs list). Incomplete runs change as frames land, so
 # the whole model answer gets a short TTL; completed runs are immutable and
 # their (expensive) per-param disk scans are cached permanently below.
 _SCAN_RUNS_TTL = 15.0
@@ -238,10 +259,12 @@ def _scan_runs(model: str = "hrrr") -> list[dict]:
                     "init_time": meta.get("init_time"),
                     "is_complete": is_complete,
                     "completed_fxx": completed_fxx,
-                    "forecast_hours": list(forecast_hours),
+                    "forecast_hours": sorted(forecast_hours),
                     "parameters": parameters,
                     "palette_version": int(meta.get("palette_version", 1)),
                 }
+                if model == "ecmwf":
+                    summary["grid_degrees"] = meta.get("grid_degrees", 0.25)
                 runs.append(summary)
                 if is_complete:
                     _complete_run_cache[(model, run_dir.name)] = summary
@@ -318,7 +341,7 @@ async def get_bounds(model: str, run_id: str):
 
 
 # (model, run_id) -> (expires_at, payload). Runs marked complete get a long
-# expiry (their PNG set no longer changes); active runs a short one.
+# expiry (their frame set no longer changes); active runs a short one.
 _AVAILABLE_TTL_ACTIVE = 10.0
 _AVAILABLE_TTL_COMPLETE = 3600.0
 _available_cache: dict[tuple[str, str], tuple[float, dict]] = {}
@@ -327,7 +350,7 @@ _AVAILABLE_CACHE_MAX = 256
 
 @app.get("/api/available/{model}/{run_id}")
 async def get_available(model: str, run_id: str):
-    """Scan disk for rendered overlay PNGs per parameter.
+    """Scan disk for rendered overlay frames per parameter.
 
     Returns {param_name: [fxx_int, ...], ...}
     For subhourly params: {param_name: [fxx_str, ...], ...} where fxx_str can be '01', '01_15min', etc.
@@ -345,20 +368,11 @@ async def get_available(model: str, run_id: str):
                 # Check if this is a subhourly param (contains subh in name)
                 is_subh = "_subh" in param_dir.name
                 
-                frames = []
-                for f in param_dir.glob("f*.png"):
-                    if not f.stem.startswith("f"):
-                        continue
-                    fxx_part = f.stem[1:]  # Remove 'f' prefix
-                    
-                    if is_subh:
-                        # For subhourly, keep as string (e.g., '01_15min')
-                        frames.append(fxx_part)
-                    else:
-                        # For hourly, convert to int
-                        if fxx_part.isdigit():
-                            frames.append(int(fxx_part))
-                
+                stems = frame_files(param_dir)
+                if is_subh:
+                    frames = [stem[1:] for stem in stems]
+                else:
+                    frames = [int(stem[1:]) for stem in stems if stem[1:].isdigit()]
                 if frames:
                     result[param_dir.name] = sorted(frames)
 
@@ -376,8 +390,8 @@ async def get_available(model: str, run_id: str):
 
 
 @app.get("/api/available/{model}/{run_id}/vectors")
-async def get_available_vectors(model: str, run_id: str):
-    """List pressure/wind frames with vector geometry, including active runs."""
+def get_available_vectors(model: str, run_id: str, lossless: bool = False) -> JSONResponse:
+    """List available full-resolution vector frames by forecast hour."""
     if not re.fullmatch(r"[a-z0-9_]+", model) or not re.fullmatch(r"\d{10}", run_id):
         raise HTTPException(status_code=400, detail="Invalid model or run")
     root = RENDERED_DIR.resolve()
@@ -394,14 +408,44 @@ async def get_available_vectors(model: str, run_id: str):
                   if path.name.split(".")[0][1:].isdigit()]
         if frames:
             result[parameter] = sorted(frames)
+    if lossless and model in _MODEL_NAMES:
+        result["_lossless"] = available_copies(run_dir)
+        if (run_dir / "kuchera_6hr").is_dir() and not (run_dir / ".kuchera-v1").is_file():
+            result["_legacy_snow"] = True
+        if (run_dir / "frzlvl" / ".palette7").is_file():
+            result["_palette_versions"] = {"frzlvl": 7}
     return JSONResponse(result)
+
+
+def _display_scale(parameter: str, scale: dict) -> dict:
+    """Keep the renderer and derived fields in their native units, convert at the API boundary."""
+    if scale.get("unit") != "°F" or not re.fullmatch(r"temp_\d+mb", parameter):
+        return scale
+
+    def celsius(value: float) -> float:
+        return round((value - 32) * 5 / 9, 2)
+
+    result = {**scale, "unit": "°C"}
+    if "label" in scale:
+        result["label"] = scale["label"].replace("°F", "°C")
+    for key in ("value", "vmin", "vmax"):
+        if key in scale:
+            result[key] = celsius(scale[key])
+    if scale.get("color_lookup"):
+        result["color_lookup"] = [[r, g, b, celsius(v)] for r, g, b, v in scale["color_lookup"]]
+        # Use whole Celsius ticks, including freezing wherever it is in range.
+        step = 10 if result["vmax"] - result["vmin"] < 60 else 15
+        result["tick_vals"] = list(range(
+            math.ceil(result["vmin"] / step) * step, math.floor(result["vmax"]) + 1, step,
+        ))
+    return result
 
 
 @app.get("/api/colorscales")
 async def get_colorscales():
     """Return color scale metadata for the frontend colorbar."""
     return JSONResponse({
-        k: {"vmin": v["vmin"], "vmax": v["vmax"], "unit": v["unit"], "label": v["label"]}
+        k: _display_scale(k, {key: v[key] for key in ("vmin", "vmax", "unit", "label")})
         for k, v in COLOR_SCALES.items()
     })
 
@@ -554,24 +598,22 @@ _MODEL_GRIB_SUBDIR = {
     "nam3km":  "nam",
     "nam12km": "nam",
     "rap":     "rap",
+    "aifs":    "aifs",
+    "aigfs":   "aigfs",
+    "eps":     "eps",
     "ecmwf":   "ifs",
     "gfs":     "gfs",
     "gdps":    "gdps",
+    "nbm":     "nbm",
+    "rrfs":    "rrfs",
+    "refs":    "refs",
+    "gefs":    "gefs",
 }
-
-# Derived params: (u_component, v_component) → magnitude
-_VALUE_DERIVED = {
-    "wind_speed":  ("ugrd_10m",   "vgrd_10m"),
-    "shear_06km":  ("ushear_06km","vshear_06km"),
-    "shear_01km":  ("ushear_01km","vshear_01km"),
-    "wind_850mb":  ("ugrd_850mb", "vgrd_850mb"),
-    "wind_500mb":  ("ugrd_500mb", "vgrd_500mb"),
-    "wind_300mb":  ("ugrd_300mb", "vgrd_300mb"),
-}
-
 
 def _find_grib_for_fxx(model: str, run_id: str, fxx: int):
     """Return the cached GRIB file path for a given model/run/fxx, or None."""
+    if model == "nbm":  # Separate NBM files contain one field each.
+        return None
     subdir = _MODEL_GRIB_SUBDIR.get(model)
     if not subdir:
         return None
@@ -581,7 +623,27 @@ def _find_grib_for_fxx(model: str, run_id: str, fxx: int):
     if not cache_dir.exists():
         return None
 
-    if model == "hrrr":
+    if global_feeds.handles(model, fxx):
+        direct = global_feeds.cache_path(GRIB_CACHE_DIR, model, run_id, fxx)
+        if direct.is_file():
+            return direct
+        if model != "ecmwf":
+            return None
+
+    if model == "gdps":
+        direct = cache_dir / f"gdps_{date_str}_{hour_str}_f{fxx:03d}.grib2"
+        if direct.exists():
+            return direct
+        pat = f"CMC_glb_*_latlon.15x.15_{date_str}{hour_str}_P{fxx:03d}.grib2"
+    elif model == "rrfs":
+        direct = cache_dir / f"rrfs_{date_str}_{hour_str}_f{fxx:03d}.grib2"
+        return direct if direct.exists() else None
+    elif model == "refs":
+        direct = cache_dir / f"refs_{date_str}_{hour_str}_f{fxx:02d}.grib2"
+        return direct if direct.exists() else None
+    elif model == "gefs":
+        pat = f"geavg.t{hour_str}z.pgrb2s.0p25.f{fxx:03d}"
+    elif model == "hrrr":
         pat = f"hrrr.t{hour_str}z.wrfsfcf{fxx:02d}.grib2"
     elif model == "nam3km":
         pat = f"nam.t{hour_str}z.conusnest.hiresf{fxx:02d}.tm00.grib2"
@@ -592,15 +654,20 @@ def _find_grib_for_fxx(model: str, run_id: str, fxx: int):
     elif model == "ecmwf":
         pat = f"{date_str}{hour_str}0000-{fxx}h-oper-fc.grib2"
     elif model == "gfs":
-        pat = f"gfs.t{hour_str}z.pgrb2.0p25.f{fxx:03d}.grib2"
-    elif model == "gdps":
-        pat = f"CMC_glb_*_latlon.15x.15_{date_str}{hour_str}_P{fxx:03d}.grib2"
+        pat = f"gfs.t{hour_str}z.pgrb2.0p25.f{fxx:03d}*"
     elif model == "rtma":
         pat = f"rtma2p5.t{hour_str}z.2dvaranl_ndfd.grb2_wexp"
     else:
         return None
 
-    matches = list(cache_dir.glob(f"subset_*__{pat}"))
+    matches = sorted(
+        cache_dir.glob(f"subset_*__{pat}"),
+        key=lambda p: p.stat().st_size if p.exists() else 0,
+        reverse=True,
+    )
+    if not matches and model == "gefs":  # runs fetched before the switch to the ensemble mean
+        matches = sorted(cache_dir.glob(f"subset_*__gec00.t{hour_str}z.pgrb2s.0p25.f{fxx:03d}"),
+                         key=lambda p: p.stat().st_size if p.exists() else 0, reverse=True)
     return matches[0] if matches else None
 
 
@@ -644,7 +711,13 @@ def _coerce_float(value) -> float | None:
         value = float(value)
     except Exception:
         return None
-    return value if math.isfinite(value) else None
+    # SHARPpy uses a finite sentinel for unavailable sounding diagnostics.
+    return value if math.isfinite(value) and value != -9999 else None
+
+
+def _sounding_number(value: object, digits: int = 1) -> float | None:
+    number = _coerce_float(value)
+    return round(number, digits) if number is not None else None
 
 
 def _format_wind_uv(u: float | None, v: float | None) -> dict | None:
@@ -818,38 +891,38 @@ def _build_sharppy_diagnostics(run_id: str, fxx: int, levels: list[dict], surfac
     left_motion = _format_wind_uv(_coerce_float(prof.bunkers[2]), _coerce_float(prof.bunkers[3])) if getattr(prof, "bunkers", None) else None
 
     diagnostics = {
-        "sbcape_jkg": round(float(prof.sfcpcl.bplus), 1),
-        "sbcin_jkg": round(float(prof.sfcpcl.bminus), 1),
-        "mlcape_jkg": round(float(prof.mlpcl.bplus), 1),
-        "mlcin_jkg": round(float(prof.mlpcl.bminus), 1),
-        "mucape_jkg": round(float(prof.mupcl.bplus), 1),
-        "mucin_jkg": round(float(prof.mupcl.bminus), 1),
-        "sblcl_m": round(float(prof.sfcpcl.lclhght), 0) if _coerce_float(prof.sfcpcl.lclhght) is not None else None,
-        "mllcl_m": round(float(prof.mlpcl.lclhght), 0) if _coerce_float(prof.mlpcl.lclhght) is not None else None,
-        "mllfc_m": round(float(prof.mlpcl.lfchght), 0) if _coerce_float(prof.mlpcl.lfchght) is not None else None,
-        "mlel_m": round(float(prof.mlpcl.elhght), 0) if _coerce_float(prof.mlpcl.elhght) is not None else None,
-        "li5_c": round(float(prof.mlpcl.li5), 1) if _coerce_float(prof.mlpcl.li5) is not None else None,
-        "srh_1km_m2s2": round(float(prof.right_srh1km[0]), 1) if getattr(prof, "right_srh1km", None) else None,
-        "srh_3km_m2s2": round(float(prof.right_srh3km[0]), 1) if getattr(prof, "right_srh3km", None) else None,
-        "ebwd_kt": round(float(prof.ebwspd), 1) if _coerce_float(getattr(prof, "ebwspd", None)) is not None else None,
-        "ship": round(float(prof.ship), 2) if _coerce_float(getattr(prof, "ship", None)) is not None else None,
-        "stp_cin": round(float(prof.right_stp_cin), 2) if _coerce_float(getattr(prof, "right_stp_cin", None)) is not None else None,
-        "stp_fixed": round(float(prof.right_stp_fixed), 2) if _coerce_float(getattr(prof, "right_stp_fixed", None)) is not None else None,
-        "scp": round(float(prof.right_scp), 2) if _coerce_float(getattr(prof, "right_scp", None)) is not None else None,
-        "dcape_jkg": round(float(prof.dcape), 1) if _coerce_float(getattr(prof, "dcape", None)) is not None else None,
-        "k_index": round(float(prof.k_idx), 1) if _coerce_float(getattr(prof, "k_idx", None)) is not None else None,
-        "totals_totals": round(float(prof.totals_totals), 1) if _coerce_float(getattr(prof, "totals_totals", None)) is not None else None,
-        "tei": round(float(prof.tei), 1) if _coerce_float(getattr(prof, "tei", None)) is not None else None,
-        "effective_inflow_base_mb": round(float(prof.ebottom), 1) if _coerce_float(getattr(prof, "ebottom", None)) is not None else None,
-        "effective_inflow_top_m": round(float(prof.etopm), 0) if _coerce_float(getattr(prof, "etopm", None)) is not None else None,
+        "sbcape_jkg": _sounding_number(prof.sfcpcl.bplus, 1),
+        "sbcin_jkg": _sounding_number(prof.sfcpcl.bminus, 1),
+        "mlcape_jkg": _sounding_number(prof.mlpcl.bplus, 1),
+        "mlcin_jkg": _sounding_number(prof.mlpcl.bminus, 1),
+        "mucape_jkg": _sounding_number(prof.mupcl.bplus, 1),
+        "mucin_jkg": _sounding_number(prof.mupcl.bminus, 1),
+        "sblcl_m": _sounding_number(prof.sfcpcl.lclhght, 0),
+        "mllcl_m": _sounding_number(prof.mlpcl.lclhght, 0),
+        "mllfc_m": _sounding_number(prof.mlpcl.lfchght, 0),
+        "mlel_m": _sounding_number(prof.mlpcl.elhght, 0),
+        "li5_c": _sounding_number(prof.mlpcl.li5, 1),
+        "srh_1km_m2s2": _sounding_number(prof.right_srh1km[0]) if getattr(prof, "right_srh1km", None) else None,
+        "srh_3km_m2s2": _sounding_number(prof.right_srh3km[0]) if getattr(prof, "right_srh3km", None) else None,
+        "ebwd_kt": _sounding_number(getattr(prof, "ebwspd", None), 1),
+        "ship": _sounding_number(getattr(prof, "ship", None), 2),
+        "stp_cin": _sounding_number(getattr(prof, "right_stp_cin", None), 2),
+        "stp_fixed": _sounding_number(getattr(prof, "right_stp_fixed", None), 2),
+        "scp": _sounding_number(getattr(prof, "right_scp", None), 2),
+        "dcape_jkg": _sounding_number(getattr(prof, "dcape", None), 1),
+        "k_index": _sounding_number(getattr(prof, "k_idx", None), 1),
+        "totals_totals": _sounding_number(getattr(prof, "totals_totals", None), 1),
+        "tei": _sounding_number(getattr(prof, "tei", None), 1),
+        "effective_inflow_base_mb": _sounding_number(getattr(prof, "ebottom", None), 1),
+        "effective_inflow_top_m": _sounding_number(getattr(prof, "etopm", None), 0),
         "bunkers_right": right_motion,
         "bunkers_left": left_motion,
         "watch_type": _clean_watch_type(getattr(prof, "watch_type", None)),
         "right_watch_type": _clean_watch_type(getattr(prof, "right_watch_type", None)),
         "left_watch_type": _clean_watch_type(getattr(prof, "left_watch_type", None)),
         "precip_type": _clean_watch_type(getattr(prof, "precip_type", None)),
-        "sig_severe": round(float(prof.sig_severe), 0) if _coerce_float(getattr(prof, "sig_severe", None)) is not None else None,
-        "wndg": round(float(prof.wndg), 2) if _coerce_float(getattr(prof, "wndg", None)) is not None else None,
+        "sig_severe": _sounding_number(getattr(prof, "sig_severe", None), 0),
+        "wndg": _sounding_number(getattr(prof, "wndg", None), 2),
         "sars_hail": _format_sars_hail(getattr(prof, "matches", None)),
         "sars_supercell": _format_sars_supercell(getattr(prof, "supercell_matches", None)),
         "sars_hail_right": _format_sars_hail(getattr(prof, "right_matches", None)),
@@ -864,9 +937,9 @@ def _build_sharppy_diagnostics(run_id: str, fxx: int, levels: list[dict], surfac
             getattr(getattr(prof, "sfcpcl", None), "ptrace", []),
             getattr(getattr(prof, "sfcpcl", None), "ttrace", []),
         ),
-        "surface_parcel_lcl_pressure_hpa": round(float(prof.sfcpcl.lclpres), 1) if _coerce_float(getattr(prof.sfcpcl, "lclpres", None)) is not None else None,
-        "surface_parcel_lfc_pressure_hpa": round(float(prof.sfcpcl.lfcpres), 1) if _coerce_float(getattr(prof.sfcpcl, "lfcpres", None)) is not None else None,
-        "surface_parcel_el_pressure_hpa": round(float(prof.sfcpcl.elpres), 1) if _coerce_float(getattr(prof.sfcpcl, "elpres", None)) is not None else None,
+        "surface_parcel_lcl_pressure_hpa": _sounding_number(getattr(prof.sfcpcl, "lclpres", None), 1),
+        "surface_parcel_lfc_pressure_hpa": _sounding_number(getattr(prof.sfcpcl, "lfcpres", None), 1),
+        "surface_parcel_el_pressure_hpa": _sounding_number(getattr(prof.sfcpcl, "elpres", None), 1),
     }
     return diagnostics
 
@@ -878,7 +951,7 @@ def _sample_converted_point(proc, grib_file: Path, param: str, lat: float, lon: 
         return None
     raw_val = _nearest_point(field, lat, lon)
     import numpy as np
-    value = float(proc._convert_units(param, np.array([raw_val], dtype=np.float32))[0])
+    value = float(proc._convert_units(param, np.array([raw_val], dtype=np.float32), units=field.units)[0])
     if not math.isfinite(value):
         return None
     return value
@@ -1072,6 +1145,8 @@ async def get_sounding(
     """Return a nearest-gridpoint profile for the current model subset cache."""
     from pipeline.processor import FieldProcessor
 
+    if model == "eps":
+        raise HTTPException(404, "Soundings unavailable for ensemble statistics")
     try:
         native_cache_path = _find_native_sounding_cache(model, run_id, fxx)
         cache_path = _find_sounding_cache(model, run_id, fxx)
@@ -1241,71 +1316,80 @@ async def get_sounding(
         raise HTTPException(status_code=500, detail=str(exc))
 
 
+# Limit each web worker to one native decoder. A cold field can be large.
+_point_decoder = asyncio.Semaphore(1)
+
+
+def _point_label(model: str, parameter: str, label: str) -> str:
+    if model == "aigfs" and parameter in aigfs_snow.PRODUCTS:
+        return label.removesuffix(" (in)") + " · Experimental (in)"
+    return label
+
+
 @app.get("/api/value/{model}/{run_id}/{fxx}/{parameter}")
 async def get_value(
     model: str, run_id: str, fxx: int, parameter: str,
-    lat: float = Query(...), lon: float = Query(...),
+    lat: float = Query(...), lon: float = Query(...), estimate: bool = False,
 ):
-    from pipeline.processor import FieldProcessor
+    """Probe the selected frame at the nearest model cell, before styling."""
 
-    grib_file = _find_grib_for_fxx(model, run_id, fxx)
-    if not grib_file:
-        raise HTTPException(status_code=404, detail="GRIB file not found")
-
+    if (model not in _MODEL_GRIB_SUBDIR or parameter not in COLOR_SCALES
+            or not re.fullmatch(r"[0-9]{10}", run_id) or not 0 <= fxx <= 1000):
+        raise HTTPException(404, "Unknown model frame")
     try:
-        proc = FieldProcessor()
+        init = datetime.strptime(run_id, "%Y%m%d%H")
+    except ValueError:
+        raise HTTPException(404, "Unknown model cycle")
+    directory = RENDERED_DIR / model / run_id
+    if not frame_path(directory / parameter, f"f{fxx:02d}").is_file():
+        raise HTTPException(404, "Model frame not published")
+    try:
+        bounds = json.loads((directory / "bounds.json").read_text())
+        if not (bounds["south"] <= lat <= bounds["north"] and bounds["west"] <= lon <= bounds["east"]):
+            raise HTTPException(400, "Outside displayed domain")
 
-        if parameter in _VALUE_DERIVED:
-            u_key, v_key = _VALUE_DERIVED[parameter]
-            uf = proc.load_field(grib_file, u_key)
-            vf = proc.load_field(grib_file, v_key)
-            if uf is None or vf is None:
-                raise HTTPException(status_code=404, detail=f"Components not found for {parameter}")
-            import numpy as np
-            u_val = proc._convert_units(u_key, uf.values)
-            v_val = proc._convert_units(v_key, vf.values)
-            while u_val.ndim > 2 and u_val.shape[0] <= 4:
-                u_val = u_val[0]
-            while v_val.ndim > 2 and v_val.shape[0] <= 4:
-                v_val = v_val[0]
-            # Find nearest point index using u field coords
-            import numpy as _np
-            lats, lons = uf.lat, uf.lon
-            lon_n = lon + 360.0 if (lons.max() > 180 and lon < 0) else lon
-            if lats.ndim == 2:
-                dist = (lats - lat) ** 2 + (lons - lon_n) ** 2
-                idx = tuple(int(i) for i in _np.unravel_index(_np.argmin(dist), dist.shape))
-            else:
-                li = int(_np.argmin(_np.abs(lats - lat)))
-                lj = int(_np.argmin(_np.abs(lons - lon_n)))
-                idx = (li, lj)
-            u_pt = float(u_val[idx])
-            v_pt = float(v_val[idx])
-            value = float(_np.sqrt(u_pt ** 2 + v_pt ** 2))
+        if parameter in kuchera.PRODUCTS and not (directory / ".kuchera-v1").is_file():
+            path = None
+        elif model == "nbm":
+            path = nbm.cache_path(GRIB_CACHE_DIR, run_id, fxx, parameter)
+            if parameter not in nbm.PRODUCTS or not path.is_file():
+                path = None
         else:
-            field = proc.load_field(grib_file, parameter)
-            if field is None:
-                raise HTTPException(status_code=404, detail=f"Parameter {parameter} not found")
-            raw_val = _nearest_point(field, lat, lon)
-            import numpy as np
-            value = float(proc._convert_units(parameter, np.array([raw_val]))[0])
+            path = None if parameter.endswith("_swath") else _find_grib_for_fxx(model, run_id, fxx)
+        if path is None:
+            if estimate and parameter not in WIND_FILL_GAMMA:
+                return await get_value_from_png(model, run_id, fxx, parameter, lat, lon)
+            raise HTTPException(404, "GRIB file not found")
 
-        unit = COLOR_SCALES.get(parameter, {}).get("unit", "")
-        return JSONResponse({
-            "value": round(value, 2),
-            "unit": unit,
-            "lat": round(lat, 4),
-            "lon": round(lon, 4),
-        })
+        def find(hour: int) -> Path | None:
+            return path if hour == fxx else _find_grib_for_fxx(model, run_id, hour)
 
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
+        await asyncio.wait_for(_point_decoder.acquire(), timeout=2)
+        try:
+            point = await asyncio.to_thread(model_points.sample, model, fxx, parameter, lat, lon, find)
+        finally:
+            _point_decoder.release()
+    except TimeoutError:
+        raise HTTPException(503, "Grid decoder busy")
+    except OSError:
+        point = None
+    if point is None:
+        raise HTTPException(404, "Grid data unavailable")
+    scale = COLOR_SCALES[parameter]
+    unit = scale["unit"]
+    if parameter == "precip_type":
+        point["text"] = _describe_category_value(scale.get("categories"), point["value"], unit)
+    if parameter in WIND_FILL_GAMMA:
+        point["speed_kt"] = round(point["value"] / (1.15077945 if unit == "mph" else 1), 1)
+    return JSONResponse(_display_scale(parameter, {
+        **point, "model": model, "run_id": run_id, "fxx": fxx,
+        "valid_time": (init + timedelta(hours=fxx)).strftime("%Y-%m-%dT%H:%MZ"),
+        "unit": unit, "label": _point_label(model, parameter, scale["label"]), "lat": round(lat, 5), "lon": round(lon, 5),
+    }))
 
 
 # ---------------------------------------------------------------------------
-# PNG-based value query endpoint (does not require GRIB files)
+# Raster-based value query endpoint (does not require GRIB files)
 # ---------------------------------------------------------------------------
 
 # Import pipeline config to register custom colormaps
@@ -1315,20 +1399,6 @@ from pipeline.config import COLOR_SCALES
 _CMAP_CACHE: dict[str, dict] = {}
 
 
-# Mirrors OverlayRenderer._make_cmap_norm: these parameters render with a
-# raised normalization floor (values below it are transparent).
-# tests/test_regressions.py asserts the reverse lookup matches the renderer.
-_RENDER_UNDER_VMIN = {
-    "precip": 0.01, "precip_12h": 0.01, "cape": 250, "mlcape": 250, "mucape": 250,
-    "cape_03km": 100,
-    "srh_01km": 25, "srh_03km": 25,
-    "shear_06km": 5, "shear_01km": 5,
-    "kuchera_6hr": 0.1, "kuchera_12hr": 0.1, "snow10_12hr": 0.1,
-    "stp": 0.5, "scp": 0.5, "cti": 0.3, "msi": 0.3,
-    "ship": 0.3, "dcp": 0.3, "citi": 0.2, "smi": 0.05,
-    "vil": 1, "uh_25km": 25,
-    "lightning": 0.01,
-}
 _RENDER_SKIP_BOOST = {"cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high"}
 
 
@@ -1345,7 +1415,9 @@ def _render_lut_rgb(cmap, parameter: str | None) -> "np.ndarray":
         cmap = cmap.reversed()
     lut = cmap(np.linspace(0, 1, 256))
     rgb = lut[:, :3].copy() * 255.0
-    if scale.get("boost", True) and parameter not in _RENDER_SKIP_BOOST and parameter != "reflectivity":
+    # Earlier vorticity PNGs used the standard saturation and contrast boost.
+    boosted = scale.get("boost", True) or cmap.name in {"wx_vorticity_v1", "wx_vorticity_v2", "wx_vorticity_v3"}
+    if boosted and parameter not in WIND_FILL_GAMMA and parameter not in _RENDER_SKIP_BOOST and parameter != "reflectivity":
         gray = (0.299 * rgb[:, 0] + 0.587 * rgb[:, 1] + 0.114 * rgb[:, 2])[:, np.newaxis]
         rgb = gray * (1.0 - 1.35) + rgb * 1.35
         mean_val = float(rgb.mean())
@@ -1370,11 +1442,13 @@ def _build_cmap_lookup(cmap_name: str, vmin: float, vmax: float, parameter: str 
     except Exception:
         return {}
 
+    parameter = COLOR_SCALES.get(parameter, {}).get("style_param", parameter)
     vmin = _RENDER_UNDER_VMIN.get(parameter or "", vmin)
     rgb = _render_lut_rgb(cmap, parameter)
     sums: dict[tuple, list] = {}
+    gamma = WIND_FILL_GAMMA.get(parameter, 1.0)
     for i, (r, g, b) in enumerate(rgb.tolist()):
-        value = vmin + (i + 0.5) / 256.0 * (vmax - vmin)
+        value = vmin + ((i + 0.5) / 256.0) ** (1 / gamma) * (vmax - vmin)
         entry = sums.setdefault((r, g, b), [0.0, 0])
         entry[0] += value
         entry[1] += 1
@@ -1462,12 +1536,14 @@ def _rgb_to_value(
     parameter: str = None, palette_version: int = CURRENT_PALETTE_VERSION,
 ) -> float | None:
     """Convert an RGB color to a data value using the colormap."""
-    r, g, b = rgb
-    scale = COLOR_SCALES.get(parameter or "")
+    r, g, b = map(int, rgb)
+    scale = model_scale(parameter or "", palette_version)
+    if scale and scale is not COLOR_SCALES.get(parameter):
+        cmap_name, vmin, vmax = scale["cmap"], scale["vmin"], scale["vmax"]
     # Grayscale palettes (cloud cover) legitimately render gray, near-black
     # and near-white pixels; everywhere else those are background.
     gray_palette = cmap_name in _GRAYSCALE_CMAPS
-    if not gray_palette and (rgb == (0, 0, 0) or rgb == (255, 255, 255)):
+    if not gray_palette and scale.get("cmap") != "nws_refl" and rgb in ((0, 0, 0), (255, 255, 255)):
         return None
 
     palette_name = (scale or {}).get("palette")
@@ -1546,6 +1622,8 @@ def _describe_category_value(categories, value, unit: str = "") -> str | None:
         return None
     for category in categories:
         if category["start"] <= value < category["end"]:
+            if "text" in category:
+                return category["text"]
             step = int(value - category["start"])
             low = category["dbz_min"] + step * category["dbz_step"]
             high = low + category["dbz_step"]
@@ -1559,13 +1637,14 @@ async def get_value_from_png(
     model: str, run_id: str, fxx: int, parameter: str,
     lat: float = Query(...), lon: float = Query(...),
 ):
-    """Query parameter value by sampling the rendered PNG image.
+    """Query parameter value by sampling the rendered raster image.
     
     This works even when GRIB files have been purged, as long as the
-    rendered PNG images still exist.
+    rendered raster images still exist.
     """
-    from PIL import Image
-    
+    if not re.fullmatch(r"[a-z0-9_]+", model) or not re.fullmatch(r"[0-9]{10}", run_id) or parameter not in COLOR_SCALES:
+        raise HTTPException(404, "Unknown model frame")
+
     # Get bounds for the model run
     bounds_path = RENDERED_DIR / model / run_id / "bounds.json"
     if not bounds_path.exists():
@@ -1580,76 +1659,59 @@ async def get_value_from_png(
     if not (bounds["south"] <= lat <= bounds["north"] and bounds["west"] <= lon <= bounds["east"]):
         raise HTTPException(status_code=400, detail="Coordinates outside model domain")
     
-    # Find the PNG file
+    # Keep the original endpoint name for existing clients.
     fxx_str = f"f{fxx:02d}"
-    png_path = RENDERED_DIR / model / run_id / parameter / f"{fxx_str}.png"
-    if not png_path.exists():
-        raise HTTPException(status_code=404, detail="PNG image not found")
+    raster = frame_path(RENDERED_DIR / model / run_id / parameter, fxx_str)
+    if not raster.is_file():
+        raise HTTPException(status_code=404, detail="Model image not found")
     
-    # Get color scale info
-    scale = COLOR_SCALES.get(parameter)
-    if not scale:
-        raise HTTPException(status_code=404, detail=f"Unknown parameter: {parameter}")
-    
+    version = _run_palette_version(model, run_id)
+    if parameter == "frzlvl" and (raster.parent / ".palette7").is_file():
+        version = 7
+    scale = model_scale(parameter, version)
     cmap_name = scale.get("cmap")
     if cmap_name is None:
         raise HTTPException(status_code=400, detail="Parameter has no colormap (contour-only)")
     vmin = scale.get("vmin", 0)
     vmax = scale.get("vmax", 1)
     unit = scale.get("unit", "")
-    label = scale.get("label", parameter)
+    label = _point_label(model, parameter, scale.get("label", parameter))
+    if parameter in kuchera.PRODUCTS and not (raster.parent.parent / ".kuchera-v1").is_file():
+        label = label.replace("Kuchera", "Variable-Ratio")
 
     try:
-        # Open image and sample pixel
-        with Image.open(png_path) as img:
-            width, height = img.size
-            
-            # Convert lat/lon to pixel coordinates
-            # Note: PNG y-axis is inverted (0 at top)
-            # Image is rendered in Web Mercator Y-space, so lat must be
-            # projected to Mercator before interpolating the pixel row.
-            px = int((lon - bounds["west"]) / (bounds["east"] - bounds["west"]) * width)
-            merc = lambda d: math.degrees(math.log(math.tan(math.pi / 4 + math.radians(d) / 2)))
-            merc_north = merc(bounds["north"])
-            merc_south = merc(bounds["south"])
-            merc_lat = merc(lat)
-            py = int((merc_north - merc_lat) / (merc_north - merc_south) * height)
-            
-            # Clamp to image bounds
-            px = max(0, min(px, width - 1))
-            py = max(0, min(py, height - 1))
-            
-            # Get pixel color
-            pixel = img.getpixel((px, py))
-            if isinstance(pixel, int):
-                # Grayscale
-                rgb = (pixel, pixel, pixel)
-            elif len(pixel) >= 4 and pixel[3] < 128:
-                # Transparent pixel (alpha < 50%), treat as no data
-                raise HTTPException(status_code=404, detail="No data at this location (transparent pixel)")
-            else:
-                rgb = (pixel[0], pixel[1], pixel[2])
-            
-            # Convert color to value using the palette this run was rendered with
-            value = _rgb_to_value(
-                rgb, cmap_name, vmin, vmax, parameter,
-                palette_version=_run_palette_version(model, run_id),
-            )
-            
-            if value is None:
-                raise HTTPException(status_code=404, detail="Could not determine value from pixel color")
-            
-            text = _describe_category_value(COLOR_SCALES.get(parameter, {}).get("categories"), value, unit)
-            return JSONResponse({
-                "value": round(value, 2),
-                "unit": unit,
-                "label": label,
-                "lat": round(lat, 4),
-                "lon": round(lon, 4),
-                "source": "png",
-                **({"text": text} if text else {}),
-            })
-    
+        def mercator(degrees: float) -> float:
+            return math.asinh(math.tan(math.radians(degrees)))
+
+        x = (lon - bounds["west"]) / (bounds["east"] - bounds["west"])
+        north = mercator(bounds["north"])
+        y = (north - mercator(lat)) / (north - mercator(bounds["south"]))
+        async with _point_decoder:
+            pixel = await asyncio.to_thread(model_points.archived_pixel, raster, x, y)
+        if pixel[3] < 128:
+            raise HTTPException(404, "No data at this location (transparent pixel)")
+        rgb = pixel[:3]
+        if parameter in ("frzlvl", "snow_level") and ("#%02x%02x%02x" % rgb) not in scale["colors"]:
+            raise HTTPException(404, "Contour obscures the fill value")
+        value = _rgb_to_value(
+            rgb, cmap_name, vmin, vmax, parameter,
+            palette_version=version,
+        )
+
+        if value is None:
+            raise HTTPException(status_code=404, detail="Could not determine value from pixel color")
+
+        text = _describe_category_value(model_scale(parameter, version).get("categories"), value, unit)
+        return JSONResponse(_display_scale(parameter, {
+            "value": round(value, 2),
+            "unit": unit,
+            "label": label,
+            "lat": round(lat, 4),
+            "lon": round(lon, 4),
+            "source": raster.suffix[1:],
+            **({"text": text} if text else {}),
+        }))
+
     except HTTPException:
         raise
     except Exception as exc:
@@ -1673,6 +1735,7 @@ async def get_meteogram(
     model: str,
     lat: float = Query(..., ge=-90, le=90), lon: float = Query(..., ge=-180, le=180),
     run_id: str | None = Query(default=None, pattern=r"^\d{10}$"),
+    hourly: bool = False,
 ):
     """Forecast-hour series of surface fields for one model at a point.
 
@@ -1692,19 +1755,18 @@ async def get_meteogram(
     if not meteogram.in_domain(model, run_id, lat, lon):
         raise HTTPException(status_code=404, detail="Point outside model domain")
 
-    def _sample():
-        return meteogram.sample_run(model, run_id, lat, lon, run.get("init_time"))
+    if meteogram.needs_build(model, run_id, hourly=hourly):
+        # Share the grid build across cities. Returning None keeps the queue
+        # from persisting a point response after its underlying grids change.
+        def _build() -> None:
+            meteogram.build_run(model, run_id, _run_palette_version(model, run_id),
+                                _rgb_to_value, hourly=hourly)
 
-    if not meteogram.needs_build(model, run_id):
-        return JSONResponse(await asyncio.to_thread(_sample))
+        await _run_heavy_job(json.dumps(("meteogram-grids", model, run_id, hourly)), _build)
 
-    def _build_and_sample():
-        meteogram.build_run(model, run_id, _run_palette_version(model, run_id), _rgb_to_value)
-        return _sample()
-
-    key = json.dumps(("meteogram", model, run_id, round(lat, 3), round(lon, 3),
-                      len(run.get("completed_fxx") or [])))
-    return JSONResponse(await _run_heavy_job(key, _build_and_sample))
+    return JSONResponse(await asyncio.to_thread(
+        meteogram.sample_run, model, run_id, lat, lon, run.get("init_time"), hourly=hourly,
+    ))
 
 
 # ---------------------------------------------------------------------------
@@ -1730,11 +1792,12 @@ _NWS_REFL_BOUNDS, _NWS_REFL_COLORS = _reflectivity_table()
 
 @app.get("/api/legend/{parameter}")
 async def get_legend(
-    parameter: str, palette_version: int | None = Query(default=None),
+    parameter: str, palette_version: int | None = Query(default=None), legacy_snow: bool = False,
     radar_palette_version: int = Query(default=RADAR_PALETTE_VERSION, ge=1, le=RADAR_PALETTE_VERSION),
 ):
+    import numpy as np
     from matplotlib import colormaps
-    scale = COLOR_SCALES.get(parameter)
+    scale = model_scale(parameter, palette_version)
     if not scale:
         raise HTTPException(status_code=404, detail="Unknown parameter")
 
@@ -1742,9 +1805,18 @@ async def get_legend(
     vmin = scale.get("vmin", 0)
     vmax = scale.get("vmax", 1)
     label = scale.get("label", parameter)
+    if legacy_snow and parameter in kuchera.PRODUCTS:
+        label = label.replace("Kuchera", "Variable-Ratio")
     unit = scale.get("unit", "")
     bounds = None
     colors = None
+
+    if re.fullmatch(r"gh_(925|850|700|500|300|250|200)mb", parameter):
+        return JSONResponse({
+            "label": label, "unit": unit, "annotation": "Height contours (m)",
+            "contour_only": True, "discrete": False, "stops": [],
+            "vmin": vmin, "vmax": vmax,
+        })
 
     # Allow the frontend to request the legend matching an older run's palette.
     palette_name = scale.get("palette")
@@ -1829,12 +1901,22 @@ async def get_legend(
             cmap_obj = colormaps[cmap_name]
         except Exception:
             cmap_obj = colormaps["viridis"]
-        stops = []
-        for t in [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]:
-            r, g, b, _ = cmap_obj(t)
-            stops.append({"pos": t, "color": f"rgb({int(r*255)},{int(g*255)},{int(b*255)})"})
+        # Use the palette the overlay actually paints, including reversal,
+        # saturation, the transparent floor and non-linear wind shading.
+        style = scale.get("style_param", parameter)
+        vmin = _RENDER_UNDER_VMIN.get(style, vmin)
+        if parameter.startswith("goes_"):
+            rgb = cmap_obj(np.linspace(0, 1, 256), bytes=True)[:, :3]
+        else:
+            rgb = _render_lut_rgb(cmap_obj, style)
+        gamma = WIND_FILL_GAMMA.get(style, 1.0)
+        stops = [
+            {"pos": (i / 255) ** (1 / gamma),
+             "color": f"rgb({rgb[i, 0]},{rgb[i, 1]},{rgb[i, 2]})"}
+            for i in [*range(0, 256, 4), 255]
+        ]
         discrete = False
-        tick_vals = None
+        tick_vals = scale.get("tick_vals")
     else:
         stops = []
         discrete = False
@@ -1845,20 +1927,9 @@ async def get_legend(
     # doesn't need to approximate colormap interpolation or enhancement.
     color_lookup = None
     if discrete and bounds and colors:
-        def _hex_to_rgb(color: str):
-            color = color.strip()
-            if color.startswith("#") and len(color) == 7:
-                return int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
-            return None
-
-        color_lookup = []
-        for i, color in enumerate(colors):
-            rgb = _hex_to_rgb(color)
-            if not rgb:
-                continue
-            upper_idx = min(i + 1, len(bounds) - 1)
-            value = (float(bounds[i]) + float(bounds[upper_idx])) / 2.0
-            color_lookup.append([rgb[0], rgb[1], rgb[2], round(value, 2)])
+        vmin, vmax = bounds[0], bounds[-1]
+        color_lookup = [[*rgb, round(value, 2)] for rgb, value in
+                        _discrete_lookup_from_table(bounds, colors).items()]
     elif cmap_name and not cmap_name.startswith("nws_") and not cmap_name.startswith("radar_"):
         cache_key = f"{cmap_name}_{vmin}_{vmax}_{parameter or 'default'}"
         cached = _CMAP_CACHE.get(cache_key)
@@ -1871,13 +1942,34 @@ async def get_legend(
         # Convert to list of [r, g, b, value] for JSON
         color_lookup = [[r, g, b, round(v, 2)] for (r, g, b), v in lookup.items()]
 
-    return JSONResponse({
+    return JSONResponse(_display_scale(parameter, {
         "label": label, "unit": unit,
         "annotation": (
             "− Toward radar · + Away from radar" if parameter in ("radar_velocity", "radar_srm") else
             "Weak echoes → Strong echoes" if parameter in ("radar_reflectivity", "radar_cref") else
-            "Pressure contours (mb)" if parameter in ("mslp", "psfc") else
-            "Height contours (m) · Wind barbs (kt)" if re.fullmatch(r"wind_\d+mb", parameter) else
+            "Sea-level pressure · 4 mb intervals" if parameter == "mslp" else
+            "Surface pressure · 10 mb intervals" if parameter == "psfc" else
+            "Assumes all precipitation falls as snow" if parameter == "snow10_12hr" else
+            "Legacy estimate · ending 2 m and 850 mb temperatures" if legacy_snow and parameter in kuchera.PRODUCTS else
+            "Kuchera · 2 m to 500 mb" if parameter in kuchera.PRODUCTS else
+            "Snowfall water equivalent × 10" if parameter in gfs_snow.FIXED else
+            "50 perturbed forecasts · 24 h · 10:1" if parameter.startswith("eps_snow_") else
+            "ECMWF ensemble · 24 h" if parameter.startswith("eps_precip_") else
+            "Potential inches of snow per inch of water" if parameter == "snow_ratio" else
+            "NBM · two consecutive 6 h snowfall amounts" if parameter == "snow_12h" else
+            "Liquid equivalent of accumulated snowfall" if parameter == "snowfall" else
+            "Model lightning indicator · dimensionless" if parameter == "lightning" else
+            "WX Viewer proxy · nonstandard formula" if parameter in ("stp", "scp", "ship", "dcp") else
+            "WX Viewer diagnostic" if parameter in ("cti", "msi", "smi", "citi", "cvi", "llmt", "ascent", "hp_risk") else
+            "Snow level MSL · contours every 2,000 ft" if parameter == "snow_level" else
+            "10th percentile · lower estimate" if parameter.endswith("_p10") else
+            "50th percentile · median" if parameter.endswith("_p50") else
+            "90th percentile · upper estimate" if parameter.endswith("_p90") else
+            "0°C height MSL · contours every 2,000 ft" if parameter == "frzlvl" and bounds else
+            "0°C height MSL · contours every 1,000 ft" if parameter == "frzlvl" else
+            "Ascent (−) · Subsidence (+) · Heights (m)" if parameter == "omega_700mb" else
+            "Heights (m) · Temperature (°C)" if scale.get("contours") and parameter.startswith("temp_") else
+            "Heights (m) · Isotachs and barbs (kt)" if re.fullmatch(r"wind_\d+mb", parameter) else
             "Height contours (m)" if re.fullmatch(r"(?:temp|dewpoint|rh|omega|vort)_\d+mb", parameter) else
             "Wind barbs (kt)" if parameter == "wind_speed" else
             "Gust barbs (kt) · direction from 10 m wind" if parameter == "wind_gusts" else
@@ -1894,7 +1986,7 @@ async def get_legend(
         "bounds": bounds,
         "colors": colors,
         "color_lookup": color_lookup,
-    })
+    }))
 
 
 # ---------------------------------------------------------------------------
@@ -3446,7 +3538,7 @@ async def get_surface_status():
 # ---------------------------------------------------------------------------
 
 LOG_DIR = DATA_DIR.parent / "logs"
-_MODEL_NAMES = ["ecmwf", "gefs", "gfs", "gdps", "href", "hrrr", "nam12km", "nam3km", "rap", "rrfs", "rtma"]
+_MODEL_NAMES = ["aigfs", "aifs", "eps", "ecmwf", "gefs", "gfs", "gdps", "hrrr", "nbm", "rap", "refs", "rrfs", "rtma"]
 
 
 def _du(path: Path) -> str:
@@ -3831,12 +3923,37 @@ def _satellite_task_text(status: dict | None) -> tuple[str, str]:
     return (stage, f"{source_id} {product_type}")
 
 
+def _satellite_worker_statuses(scheduler: psutil.Process) -> list[dict]:
+    """Read one task per live satellite thread, ignoring previous pools and processes."""
+    directory = DATA_DIR / "satellite_worker_status"
+    # Linux exposes the same native TIDs as threading.get_native_id().
+    live = None
+    if sys.platform.startswith("linux"):
+        try:
+            live = {thread.id for thread in scheduler.threads()}
+        except psutil.NoSuchProcess:
+            return []
+        except psutil.AccessDenied:
+            pass
+    workers = {}
+    for path in directory.glob("*.json"):
+        status = _read_status_file(path)
+        if not isinstance(status, dict) or status.get("pid") != scheduler.pid:
+            continue
+        tid = status.get("native_id")
+        if not isinstance(tid, int) or (live is not None and tid not in live):
+            continue
+        if tid not in workers or status.get("updated", 0) > workers[tid].get("updated", 0):
+            workers[tid] = status
+    return [workers[tid] for tid in sorted(workers)]
+
+
 def _satellite_worker_name(status: dict | None, idx: int) -> str:
     if not status:
         return f"Satellite Worker #{idx}"
     source_id = (status.get("source_id") or "goes").upper()
     product_type = (status.get("product_type") or "product").replace("_", "-")
-    return f"Satellite Render: {source_id} {product_type}"
+    return f"Satellite Worker: {source_id} {product_type}"
 
 
 def _subtree_metrics(proc: psutil.Process, metrics: dict, now: float) -> dict:
@@ -3886,8 +4003,6 @@ def _build_process_rows() -> list[dict]:
     rows: list[dict] = []
     model_status_dir = DATA_DIR / "worker_status"
     radar_status_dir = DATA_DIR / "radar_worker_status"
-    satellite_status_dir = DATA_DIR / "satellite_worker_status"
-    satellite_status_file = DATA_DIR / "satellite_worker_status.json"
 
     pipeline_main = _find_main_process("pipeline.unified_scheduler")
     if pipeline_main:
@@ -3972,29 +4087,26 @@ def _build_process_rows() -> list[dict]:
     satellite_main = _find_main_process("pipeline.satellite.scheduler")
     if satellite_main:
         metrics = _proc_metrics(satellite_main, now)
+        worker_statuses = _satellite_worker_statuses(satellite_main)
+        active_count = len(worker_statuses)
         if metrics:
-            sat_status = _read_status_file(satellite_status_file)
-            sat_state, sat_task = _satellite_task_text(sat_status)
-            sat_status_class = "active" if sat_status else ("processing" if metrics["cpu_percent"] > 10 else "idle")
-            active_workers = len(list(satellite_status_dir.glob("*.json"))) if satellite_status_dir.exists() else 0
-            if active_workers:
-                sat_state, sat_status_class = "Rendering", "active"
+            stages = [_satellite_task_text(status)[0] for status in worker_statuses]
+            if not stages:
+                sat_state, sat_task = _satellite_task_text(None)
+            elif len(stages) == 1:
+                sat_state, sat_task = _satellite_task_text(worker_statuses[0])
+            else:
+                sat_state = stages[0] if len(set(stages)) == 1 else "Active"
+                sat_task = ", ".join(f"{stages.count(stage)} {stage.lower()}" for stage in sorted(set(stages)))
             rows.append({
                 **metrics,
                 "name": "Satellite Scheduler",
                 "service": "satellite",
                 "role": "scheduler",
                 "status": sat_state,
-                "status_class": sat_status_class,
-                "task": f"Dispatching {active_workers} satellite renders" if active_workers else sat_task,
+                "status_class": "active" if active_count else "idle",
+                "task": sat_task,
             })
-        worker_statuses: list[dict] = []
-        if satellite_status_dir.exists():
-            for status_file in sorted(satellite_status_dir.glob("*.json")):
-                status = _read_status_file(status_file)
-                if status:
-                    worker_statuses.append(status)
-        active_count = len(worker_statuses)
         per_worker_cpu = round(metrics["cpu_percent"] / active_count, 1) if metrics and active_count else 0.0
         for idx, status in enumerate(worker_statuses, start=1):
             state, task = _satellite_task_text(status)
@@ -4089,6 +4201,10 @@ def _get_model_status() -> list[dict]:
     if cached is not None and (now - _MODEL_STATUS_CACHE["ts"]) < _MODEL_STATUS_TTL:
         return cached
 
+    pipeline_state = _read_pipeline_state() or {}
+    active_run = pipeline_state.get("current_run")
+    active_model = pipeline_state.get("model")
+    active_max = None
     result = []
     for name in _MODEL_NAMES:
         model_dir = RENDERED_DIR / name
@@ -4111,6 +4227,8 @@ def _get_model_status() -> list[dict]:
                 meta = json.loads(meta_path.read_text())
                 forecast_hours = meta.get("forecast_hours", [])
                 completed_fxx = _reported_completed_fxx(rd, meta)
+                if name == active_model and rd.name == active_run and forecast_hours:
+                    active_max = max(forecast_hours)
                 total = len(forecast_hours)
                 completed = len(completed_fxx)
                 is_complete = meta.get("is_complete", False) or bool(
@@ -4137,10 +4255,7 @@ def _get_model_status() -> list[dict]:
 
         result.append(info)
 
-    pipeline_state = _read_pipeline_state()
-    if pipeline_state and pipeline_state.get("status") == "processing":
-        active_model = pipeline_state.get("model")
-        active_run = pipeline_state.get("current_run")
+    if pipeline_state.get("status") == "processing":
         completed_fxx = pipeline_state.get("completed_fxx", [])
         total_fxx = int(pipeline_state.get("total_fxx", 0) or 0)
         for info in result:
@@ -4153,7 +4268,8 @@ def _get_model_status() -> list[dict]:
             info["completed_fxx"] = len(completed_fxx)
             if total_fxx:
                 info["total_fxx"] = total_fxx
-                info["max_fxx"] = max(total_fxx - 1, 0)
+            # Frame counts do not encode the forecast horizon (e.g. GEFS F240).
+            info["max_fxx"] = active_max
             info["max_completed_fxx"] = max(completed_fxx) if completed_fxx else 0
             break
 
@@ -4457,7 +4573,13 @@ def _latest_satellite_preview(source_id: str = "goes19", product_id: str = "ir")
     meta = _read_json_file(meta_path)
     if not meta:
         return None
-    png_path = str(meta.get("png_path") or f"satellite/png/{source_id}_{product_id}_latest.png").lstrip("/")
+    image_path = meta.get("png_path")
+    if not image_path:
+        latest = SATELLITE_RENDERED_DIR / "png" / f"{source_id}_{product_id}_latest.webp"
+        if product_id == "fire" or not latest.is_file():
+            latest = latest.with_suffix(".png")
+        image_path = f"satellite/png/{latest.name}"
+    png_path = str(image_path).lstrip("/")
     return {
         "title": f"{source_id.upper()} {product_id.replace('_', ' ').title()}",
         "subtitle": meta.get("timestamp"),
@@ -4503,7 +4625,7 @@ def _latest_model_quicklooks(limit: int = 3) -> list[dict]:
     recent_path = DATA_DIR / "recent_completions.json"
     recent = _read_json_file(recent_path) or {}
     items = recent.get("recent", [])
-    preferred_models = {"hrrr", "nam3km", "rap", "ecmwf", "gfs", "gdps"}
+    preferred_models = {"hrrr", "rrfs", "rap", "ecmwf", "gfs", "gdps"}
     preferred_params = (
         "reflectivity",
         "cref",
@@ -4554,7 +4676,7 @@ def _latest_model_quicklooks(limit: int = 3) -> list[dict]:
             param_dir = run_dir / param
             if not param_dir.is_dir():
                 continue
-            files = sorted(param_dir.glob("f*.png"))
+            files = sorted(frame_files(param_dir).values())
             if not files:
                 continue
             chosen_param = param
@@ -4995,18 +5117,22 @@ async def get_latest_satellite(
             bounds_file = SATELLITE_RENDERED_DIR / f"{satellite}_{product}_bounds.json"
             if bounds_file.exists():
                 bounds = json.loads(bounds_file.read_text())
-                # Look for PNG files
-                png_dir = SATELLITE_RENDERED_DIR / "png"
-                pattern = f"{satellite}_{product}_*.png" if region is None else f"{satellite}_{product}_*_{region}.png"
-                png_files = sorted(png_dir.glob(pattern), reverse=True)
-                if png_files:
+                # A missing manifest must not mix regional crops or similarly named bands.
+                image_dir = SATELLITE_RENDERED_DIR / "png"
+                crop = f"_{region}" if region else ""
+                pattern = re.compile(
+                    rf"{re.escape(satellite)}_{re.escape(product)}_\d{{7}}_\d{{4}}{re.escape(crop)}\.(?:png|webp)"
+                )
+                newest = max((path for path in image_dir.glob("*") if pattern.fullmatch(path.name)),
+                             default=None)
+                if newest:
                     payload = {
                         "satellite": satellite,
                         "product": product,
                         "bounds": bounds,
-                        "png_path": str(png_files[0].relative_to(RENDERED_DIR)),
-                        "timestamp": datetime.fromtimestamp(png_files[0].stat().st_mtime, timezone.utc).isoformat(),
-                        "filename": png_files[0].name,
+                        "png_path": str(newest.relative_to(RENDERED_DIR)),
+                        "timestamp": datetime.fromtimestamp(newest.stat().st_mtime, timezone.utc).isoformat(),
+                        "filename": newest.name,
                     }
                     if region:
                         payload["region"] = region
@@ -5472,6 +5598,7 @@ async def get_latest_radar(site: str, product: str):
 
 _radar_frames_cache: dict[tuple, list[dict]] = {}
 _radar_frame_meta_cache: dict[tuple, dict | None] = {}
+LOWEST_RADAR_TILT_MAX = 0.65
 
 
 @app.get("/api/radar/frames/{site}/{product}")
@@ -5487,13 +5614,14 @@ async def get_radar_frames(
         return JSONResponse([])
 
     meta_dir_str = str(meta_dir)
+    is_base_tilt_query = tilt <= LOWEST_RADAR_TILT_MAX
     cache_key = (meta_dir_str, site, short, round(float(tilt), 2), dir_mtime_ns)
     cached_frames = _radar_frames_cache.get(cache_key)
     if cached_frames is not None:
         return JSONResponse(cached_frames)
 
     prefix = f"{site}_{short}_"
-    frames = []
+    by_timestamp: dict[str, dict] = {}
     try:
         with os.scandir(meta_dir) as it:
             for entry in it:
@@ -5518,12 +5646,17 @@ async def get_radar_frames(
                 if not meta:
                     continue
                 try:
-                    # Scan elevations vary by a few hundredths of a degree. Do not mix
-                    # on-demand upper sweeps into the lowest-elevation animation.
-                    if abs(float(meta.get("tilt", 0.5)) - tilt) > 0.15:
+                    frame_tilt = float(meta.get("tilt", 0.5))
+                    # Lowest-elevation loops include all base-cut scans <= 0.65° (e.g. 0.2°, 0.3°, 0.5°)
+                    # without mixing in upper elevations (>= 0.8°).
+                    if is_base_tilt_query:
+                        if frame_tilt > LOWEST_RADAR_TILT_MAX:
+                            continue
+                    elif abs(frame_tilt - tilt) > 0.15:
                         continue
-                    frames.append({
-                        "timestamp": meta.get("timestamp", ""),
+                    ts = meta.get("timestamp", "")
+                    candidate = {
+                        "timestamp": ts,
                         "png_path": meta.get("png_path", ""),
                         "bounds": meta.get("bounds"),
                         "tilt": meta.get("tilt", 0.5),
@@ -5531,12 +5664,20 @@ async def get_radar_frames(
                         "product": short,
                         "field": meta.get("field", ""),
                         "palette_version": meta.get("palette_version", 1),
-                    })
+                    }
+                    existing = by_timestamp.get(ts)
+                    if existing is None:
+                        by_timestamp[ts] = candidate
+                    else:
+                        existing_tilt = float(existing.get("tilt", 0.5))
+                        if (abs(frame_tilt - tilt), frame_tilt) < (abs(existing_tilt - tilt), existing_tilt):
+                            by_timestamp[ts] = candidate
                 except Exception:
                     pass
     except OSError:
         pass
 
+    frames = list(by_timestamp.values())
     frames.sort(key=lambda x: x["timestamp"])
     if len(_radar_frame_meta_cache) > 8192:
         _radar_frame_meta_cache.clear()
@@ -5549,7 +5690,7 @@ async def get_radar_frames(
 @app.get("/api/radar/tilts/{site}")
 async def get_radar_tilts(site: str):
     """Get available tilts for a site from the most recent raw volume."""
-    import asyncio
+    from pipeline.radar.renderer import read_site_tilts_cache, write_site_tilts_cache
 
     cache_dir = RADAR_CACHE_DIR / site
     if not cache_dir.exists():
@@ -5560,10 +5701,15 @@ async def get_radar_tilts(site: str):
         return JSONResponse({"site": site, "tilts": [0.5]})
 
     raw_path = raw_files[0]
+    cached_tilts = read_site_tilts_cache(site, raw_path, output_dir=RADAR_RENDERED_DIR)
+    if cached_tilts is not None:
+        return JSONResponse({"site": site, "tilts": cached_tilts})
 
     def _extract_tilts():
         from pipeline.radar.parser import read_volume_tilts
-        return {"site": site, "tilts": read_volume_tilts(raw_path)}
+        tilts = read_volume_tilts(raw_path)
+        write_site_tilts_cache(site, raw_path, tilts, output_dir=RADAR_RENDERED_DIR)
+        return {"site": site, "tilts": tilts}
 
     result = await _run_heavy_job(_heavy_job_key("tilt-metadata", raw_path, site), _extract_tilts)
     return JSONResponse(result)

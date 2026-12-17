@@ -15,6 +15,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from pipeline.model_webp import frame_files, frame_path
 from pipeline.config import GRIB_CACHE_DIR, RENDERED_DIR
 from pipeline.processor import BARB_COMPONENTS, DERIVED_PARAMS, FieldProcessor
 from pipeline.renderer import OverlayRenderer, _SCALAR_HEIGHT_OVERLAYS
@@ -37,7 +38,7 @@ def refresh(run_id: str, parameters: list[str], limit: int | None = None) -> int
     ]))
     cache = GRIB_CACHE_DIR / "hrrr" / run_id[:8]
     hours = sorted({int(p.stem[1:]) for parameter in parameters
-                    for p in (run_dir / parameter).glob("f*.png") if p.stem[1:].isdigit()})
+                    for p in frame_files(run_dir / parameter).values() if p.stem[1:].isdigit()})
     processor = FieldProcessor()
     renderer = OverlayRenderer()
     renderer._current_model_name = "hrrr"
@@ -63,7 +64,7 @@ def refresh(run_id: str, parameters: list[str], limit: int | None = None) -> int
             expected = tuple(bounds[key] for key in ("south", "north", "west", "east"))
             if actual != expected:
                 raise ValueError(f"Refusing to change bounds: {actual} != {expected}")
-            output = run_dir / parameter / f"f{hour:02d}.png"
+            output = frame_path(run_dir / parameter, f"f{hour:02d}")
             if not output.exists():
                 continue
             if parameter in BARB_COMPONENTS:

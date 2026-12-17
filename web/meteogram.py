@@ -1,8 +1,8 @@
 """Multi-model point forecasts (meteogram plume) sampled from rendered overlays.
 
-Rendered PNGs are retained for every run (GRIBs only for two), so a point
+Rendered rasters are retained for every run (GRIBs only for two), so a point
 series is read back from them through the same palette reverse-mapping as
-``/api/value-png``. Decoding a full-resolution PNG per forecast hour is too
+``/api/value-png``. Decoding a full-resolution frame per forecast hour is too
 slow to repeat per click, so each frame is decoded once into a downsampled
 float16 value grid under ``data/meteogram_cache``; point lookups then
 memory-map those grids and touch one page per frame.
@@ -23,6 +23,7 @@ from typing import Callable
 import numpy as np
 
 from pipeline.config import COLOR_SCALES, DATA_DIR, RENDERED_DIR
+from pipeline.model_webp import frame_files
 
 logger = logging.getLogger(__name__)
 
@@ -36,16 +37,16 @@ CACHE_RUNS_PER_MODEL = 2
 MODELS: dict[str, str] = {
     "hrrr": "HRRR",
     "rrfs": "RRFS",
-    "nam3km": "NAM 3km",
     "rap": "RAP",
-    "nam12km": "NAM 12km",
-    "href": "HREF Mean",
+    "refs": "REFS Mean",
     "gfs": "GFS",
     "gefs": "GEFS Mean",
+    "aigfs": "AIGFS",
+    "aifs": "AIFS",
+    "eps": "EPS Mean",
+    "ecmwf": "ECMWF",
+    "gdps": "GDPS",
 }
-# ECMWF and GDPS are left out until their overlays are fixed: as of
-# 2026-10-16 every retained run of both renders a longitude-shifted field
-# (Asia drawn inside the CONUS bounds), so sampled values are wrong.
 
 # wind_speed is omitted: its overlay draws barbs over an alpha-ramped fill,
 # which cannot be reverse-mapped to a value reliably.
@@ -69,18 +70,9 @@ def _run_dir(model: str, run_id: str) -> Path:
 
 
 def _frames(param_dir: Path) -> dict[int, Path]:
-    """Hourly frame PNGs keyed by forecast hour (subhourly files skipped)."""
-    frames: dict[int, Path] = {}
-    try:
-        entries = os.scandir(param_dir)
-    except OSError:
-        return frames
-    with entries:
-        for entry in entries:
-            name = entry.name
-            if name.startswith("f") and name.endswith(".png") and name[1:-4].isdigit():
-                frames[int(name[1:-4])] = Path(entry.path)
-    return frames
+    """Hourly model rasters keyed by forecast hour (subhourly files skipped)."""
+    return {int(stem[1:]): path for stem, path in frame_files(param_dir).items()
+            if stem[1:].isdigit()}
 
 
 def _mercator(lat: float) -> float:
@@ -121,7 +113,7 @@ def build_grid(
     png_path: Path, param: str, palette_version: int, rgb_to_value: RgbResolver,
     memo: dict[int, float] | None = None,
 ) -> tuple[np.ndarray, int, int, int] | None:
-    """Decode one overlay PNG into a downsampled float16 value grid.
+    """Decode one overlay raster into a downsampled float16 value grid.
 
     ``memo`` maps packed RGBA to value; frames of one parameter and palette
     share most colors, so reusing it skips nearly all palette searches.
@@ -164,9 +156,10 @@ def build_grid(
 def _write_grid(cache_dir: Path, fxx: int, built: tuple[np.ndarray, int, int, int]) -> None:
     grid, width, height, stride = built
     cache_dir.mkdir(parents=True, exist_ok=True)
-    for stale in cache_dir.glob(f"f{fxx:03d}_*.npy"):
-        stale.unlink(missing_ok=True)
     target = cache_dir / _grid_name(fxx, width, height, stride)
+    for stale in cache_dir.glob(f"f{fxx:03d}_*.npy"):
+        if stale != target:
+            stale.unlink(missing_ok=True)
     temporary = target.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
     with temporary.open("wb") as handle:
         np.save(handle, grid)
@@ -188,22 +181,23 @@ def _missing_frames(model: str, run_id: str, params: list[str]) -> list[tuple[st
     return missing
 
 
-def run_params(model: str, run_id: str) -> list[str]:
+def run_params(model: str, run_id: str, hourly: bool = False) -> list[str]:
     run_dir = _run_dir(model, run_id)
-    return [p for p in PARAMS if (run_dir / p).is_dir() and COLOR_SCALES.get(p, {}).get("cmap")]
+    params = ("temp_2m", "precip") if hourly else PARAMS
+    return [p for p in params if (run_dir / p).is_dir() and COLOR_SCALES.get(p, {}).get("cmap")]
 
 
-def needs_build(model: str, run_id: str) -> bool:
-    return bool(_missing_frames(model, run_id, run_params(model, run_id)))
+def needs_build(model: str, run_id: str, *, hourly: bool = False) -> bool:
+    return bool(_missing_frames(model, run_id, run_params(model, run_id, hourly)))
 
 
 def build_run(
-    model: str, run_id: str, palette_version: int, rgb_to_value: RgbResolver,
+    model: str, run_id: str, palette_version: int, rgb_to_value: RgbResolver, *, hourly: bool = False,
 ) -> int:
     """Build every missing grid for a run; returns the number built."""
     built_count = 0
     memos: dict[str, dict[int, float]] = {}
-    for param, fxx, png in _missing_frames(model, run_id, run_params(model, run_id)):
+    for param, fxx, png in _missing_frames(model, run_id, run_params(model, run_id, hourly)):
         try:
             built = build_grid(png, param, palette_version, rgb_to_value, memos.setdefault(param, {}))
         except Exception as exc:  # A frame being rewritten mid-read is retried later.
@@ -212,19 +206,23 @@ def build_run(
         if built is not None:
             _write_grid(CACHE_DIR / model / run_id / param, fxx, built)
             built_count += 1
-    _prune_model_cache(model)
+    _prune_model_cache(model, run_id)
     return built_count
 
 
-def _prune_model_cache(model: str) -> None:
-    """Keep cached grids only for the newest runs that still have overlays."""
+def _prune_model_cache(model: str, requested: str) -> None:
+    """Retain recent grids, the run being sampled and extended HRRR guidance."""
     model_dir = CACHE_DIR / model
     try:
         runs = sorted((p for p in model_dir.iterdir() if p.is_dir()), reverse=True)
     except OSError:
         return
     for index, run_path in enumerate(runs):
-        if index >= CACHE_RUNS_PER_MODEL or not _run_dir(model, run_path.name).is_dir():
+        # Forecast needs a 48-hour cycle even after several short runs arrive.
+        # Its lifetime is bounded by the rendered-run retention policy.
+        extended = model == "hrrr" and run_path.name[-2:] in {"00", "06", "12", "18"}
+        keep = index < CACHE_RUNS_PER_MODEL or run_path.name == requested or extended
+        if not keep or not _run_dir(model, run_path.name).is_dir():
             shutil.rmtree(run_path, ignore_errors=True)
 
 
@@ -240,7 +238,7 @@ def in_domain(model: str, run_id: str, lat: float, lon: float) -> bool:
     return bool(bounds) and bounds["south"] <= lat <= bounds["north"] and bounds["west"] <= lon <= bounds["east"]
 
 
-def sample_run(model: str, run_id: str, lat: float, lon: float, init_time: str | None) -> dict:
+def sample_run(model: str, run_id: str, lat: float, lon: float, init_time: str | None, *, hourly: bool = False) -> dict:
     """Read the cached grids for one run at a point (caller checks the domain)."""
     bounds = _bounds(model, run_id)
     x_frac = (lon - bounds["west"]) / (bounds["east"] - bounds["west"])
@@ -249,7 +247,7 @@ def sample_run(model: str, run_id: str, lat: float, lon: float, init_time: str |
 
     series: dict[str, list] = {}
     units: dict[str, str] = {}
-    for param in run_params(model, run_id):
+    for param in run_params(model, run_id, hourly):
         points = []
         for fxx, (path, width, height, stride) in sorted(_cached_grids(CACHE_DIR / model / run_id / param).items()):
             try:

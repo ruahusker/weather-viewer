@@ -44,9 +44,11 @@
   /* ── Typography ─────────────────────────────────────── */
   --font-data:     'JetBrains Mono', 'SF Mono', 'Consolas', monospace;
   --font-ui:       'Inter', -apple-system, 'Segoe UI', sans-serif;
+  --text-2xs:      10px;  /* floor for dense data labels; UI text uses --text-xs and up */
   --text-xs:       11px;
   --text-sm:       12px;
   --text-md:       13px;
+  --text-base:     14px;
   --text-lg:       15px;
   --text-xl:       18px;
 
@@ -77,6 +79,10 @@
   --sidebar-w:     302px;
   --safe-t:        env(safe-area-inset-top, 0px);
   --safe-b:        env(safe-area-inset-bottom, 0px);
+
+  /* ── Breakpoints (media queries can't read variables; use these values)
+     380px small phone · 768px phone/tablet · 900px narrow window (floating
+     chrome off) · 1200px compact desktop. Keep new @media rules on this scale. */
 
   /* ── Z-index scale ──────────────────────────────────── */
   --z-base:        1;

@@ -312,6 +312,7 @@ h1 {
 .model-name.href   { color: #d4a84a; }
 .model-name.rrfs   { color: #8a7ab5; }
 .model-name.gefs   { color: #9a9a7a; }
+.model-name.nbm    { color: #76cbc2; }
 .model-name.sat    { color: var(--text-mid); }
 
 .process-name {
@@ -386,6 +387,7 @@ h1 {
 .progress-fill.href   { background: #d4a84a; }
 .progress-fill.rrfs   { background: #8a7ab5; }
 .progress-fill.gefs   { background: #9a9a7a; }
+.progress-fill.nbm    { background: #76cbc2; }
 
 .progress-text {
   font-family: var(--font-data);
@@ -460,15 +462,21 @@ h1 {
   margin-bottom: 4px;
 }
 
+#sat-cards.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+}
+#sat-cards .card { min-width: 0; }
+
 .sat-region-products {
   display: grid;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
 }
 
 .sat-region-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
   padding: 2px 4px;
   background: rgba(255, 255, 255, 0.025);
   border-radius: 3px;
@@ -477,15 +485,16 @@ h1 {
 .sat-region-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 5px;
-  flex-shrink: 0;
 }
 
 .sat-region-product {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   min-width: 50px;
 }
 
@@ -496,12 +505,12 @@ h1 {
 
 .sat-region-meta {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 6px;
   font-family: var(--font-data);
-  font-size: 8px;
+  font-size: 11px;
   color: var(--text-dim);
-  flex-shrink: 0;
-  white-space: nowrap;
 }
 
 /* Worker table */
@@ -1026,24 +1035,6 @@ a {
     <div class="progress-bar"><div class="progress-fill hrrr" id="prog-hrrr" style="width:0%"></div></div>
     <div class="progress-text" id="progtxt-hrrr">--</div>
   </div>
-  <div class="card" id="card-nam12km">
-    <div class="model-header">
-      <span class="model-name nam">NAM 12km</span>
-      <span class="badge badge-idle" id="badge-nam12km">IDLE</span>
-    </div>
-    <div class="model-run" id="run-nam12km">--</div>
-    <div class="progress-bar"><div class="progress-fill nam" id="prog-nam12km" style="width:0%"></div></div>
-    <div class="progress-text" id="progtxt-nam12km">--</div>
-  </div>
-  <div class="card" id="card-nam3km">
-    <div class="model-header">
-      <span class="model-name nam3km">NAM 3km</span>
-      <span class="badge badge-idle" id="badge-nam3km">IDLE</span>
-    </div>
-    <div class="model-run" id="run-nam3km">--</div>
-    <div class="progress-bar"><div class="progress-fill nam3km" id="prog-nam3km" style="width:0%"></div></div>
-    <div class="progress-text" id="progtxt-nam3km">--</div>
-  </div>
   <div class="card" id="card-rap">
     <div class="model-header">
       <span class="model-name rap">RAP 13km</span>
@@ -1062,14 +1053,14 @@ a {
     <div class="progress-bar"><div class="progress-fill rtma" id="prog-rtma" style="width:0%"></div></div>
     <div class="progress-text" id="progtxt-rtma">--</div>
   </div>
-  <div class="card" id="card-href">
+  <div class="card" id="card-refs">
     <div class="model-header">
-      <span class="model-name href">HREF Ensemble</span>
-      <span class="badge badge-idle" id="badge-href">IDLE</span>
+      <span class="model-name href">REFS Ensemble</span>
+      <span class="badge badge-idle" id="badge-refs">IDLE</span>
     </div>
-    <div class="model-run" id="run-href">--</div>
-    <div class="progress-bar"><div class="progress-fill href" id="prog-href" style="width:0%"></div></div>
-    <div class="progress-text" id="progtxt-href">--</div>
+    <div class="model-run" id="run-refs">--</div>
+    <div class="progress-bar"><div class="progress-fill href" id="prog-refs" style="width:0%"></div></div>
+    <div class="progress-text" id="progtxt-refs">--</div>
   </div>
   <div class="card" id="card-rrfs">
     <div class="model-header">
@@ -1268,6 +1259,17 @@ function _modelEta(name, completedFxx, totalFxx) {
 function updateModels(models, totalCpu) {
   for (const m of models) {
     const name = m.name;
+    // Additional model feeds (including NBM) can vary by host.
+    if (!document.getElementById('card-' + name) && /^[a-z0-9_]+$/.test(name)) {
+      const card = document.getElementById('card-gfs').cloneNode(true);
+      card.id = 'card-' + name;
+      for (const child of card.querySelectorAll('[id]')) {
+        child.id = child.id.replace(/-gfs$/, '-' + name);
+      }
+      for (const child of card.querySelectorAll('.gfs')) child.classList.replace('gfs', name);
+      card.querySelector('.model-name').textContent = name.toUpperCase();
+      document.getElementById('model-cards').append(card);
+    }
     const badge   = document.getElementById('badge-'   + name);
     const run     = document.getElementById('run-'     + name);
     const prog    = document.getElementById('prog-'    + name);
@@ -1281,7 +1283,10 @@ function updateModels(models, totalCpu) {
       const pct = m.total_fxx > 0 ? (m.completed_fxx / m.total_fxx * 100) : 0;
       prog.style.width = pct + '%';
       const eta = _modelEta(name, m.completed_fxx, m.total_fxx);
-      progtxt.textContent = 'F' + String(m.max_completed_fxx).padStart(3,'0') + ' / F' + String(m.max_fxx).padStart(3,'0') + ' (' + Math.round(pct) + '%' + (eta ? ', ' + eta : '') + ')';
+      const progress = m.max_fxx == null
+        ? m.completed_fxx + ' / ' + m.total_fxx + ' frames'
+        : 'F' + String(m.max_completed_fxx).padStart(3,'0') + ' / F' + String(m.max_fxx).padStart(3,'0');
+      progtxt.textContent = progress + ' (' + Math.round(pct) + '%' + (eta ? ', ' + eta : '') + ')';
     } else if (m.status === 'complete') {
       badge.className = 'badge badge-complete';
       badge.textContent = 'COMPLETE';
@@ -1619,6 +1624,7 @@ function colorizeLog(text) {
   text = text.replace(/\[RAP\]/g,    '<span class="log-model rap">[RAP]</span>');
   text = text.replace(/\[GFS\]/g,    '<span class="log-model gfs">[GFS]</span>');
   text = text.replace(/\[HREF\]/g,   '<span class="log-model href">[HREF]</span>');
+  text = text.replace(/\[REFS\]/g,   '<span class="log-model href">[REFS]</span>');
   text = text.replace(/\[RRFS\]/g,   '<span class="log-model rrfs">[RRFS]</span>');
   text = text.replace(/\[GEFS\]/g,   '<span class="log-model gefs">[GEFS]</span>');
   text = text.replace(/\[GDPS\]/g,   '<span class="log-model gdps">[GDPS]</span>');

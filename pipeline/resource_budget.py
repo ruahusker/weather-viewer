@@ -15,9 +15,9 @@ MIB = 1024 ** 2
 LOGGER = logging.getLogger(__name__)
 INITIAL_JOB_MB = {
     "hrrr": 2300, "nam3km": 2300, "rrfs": 3000,
-    "rap": 2400, "rtma": 1500, "href": 1500,
-    "gfs": 1600, "ecmwf": 1800, "nam12km": 1600,
-    "gdps": 2200, "gefs": 600,
+    "rap": 2400, "rtma": 1500, "href": 1500, "refs": 1500,
+    "gfs": 1600, "ecmwf": 2000, "nam12km": 1600,
+    "gdps": 2200, "gefs": 2100, "aifs": 2000, "aigfs": 1800, "eps": 950,
 }
 
 

@@ -19,7 +19,11 @@
     }
     if (pending.has(url)) return pending.get(url);
     const request = (async () => {
-      const response = await fetch(url);
+      // Keep the parsed GeoJSON window small and reuse prefetched bytes
+      // when playback returns to an hour outside that window.
+      const frames = window.ViewerUI?.frames;
+      const src = frames?.accepts(url) ? await frames.load(url) : url;
+      const response = await fetch(src);
       if (!response.ok) throw new Error(`Pressure contours: ${response.status}`);
       const data = await response.json();
       if (data.type !== 'FeatureCollection' || !Array.isArray(data.features)) {

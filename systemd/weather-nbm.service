@@ -1,0 +1,20 @@
+[Unit]
+Description=National Blend of Models CONUS forecast maps
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=main
+Group=main
+WorkingDirectory=/home/main/weather-viewer
+Environment=MPLBACKEND=Agg OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+ExecStart=/home/main/weather-viewer/.venv/bin/python -m pipeline.nbm
+Nice=15
+CPUWeight=20
+CPUQuota=100%
+IOWeight=20
+MemoryHigh=2400M
+MemoryMax=3G
+TimeoutStartSec=2h
+NoNewPrivileges=yes

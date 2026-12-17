@@ -181,7 +181,8 @@ LEVEL_TYPES = {
         "scaleFactorOfUpperLimit": 3,
     },
     "reflectivity": {"typeOfLevel": "atmosphereSingleLayer"},
-    "echo_tops": {"typeOfLevel": "atmosphereSingleLayer"},
+    "echo_tops": {"typeOfLevel": "atmosphereSingleLayer",
+                  "parameterCategory": 16, "parameterNumber": 3},
     "refl_probability_40dbz": {
         "typeOfLevel": "heightAboveGround",
         "level": 1000,

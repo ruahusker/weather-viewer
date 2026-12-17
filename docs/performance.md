@@ -136,11 +136,16 @@ slots but reserves one volume decode; two independent tilts reserve two decodes.
 Result storage is capped at 128 MiB with a 30-minute expiration. Queue saturation
 returns HTTP 503 with Retry-After rather than starting unbounded decodes.
 
-Desktop and phone clients prefetch nine nearby animation frames: the current
-frame, six ahead, and two behind, with loop wraparound. Preload bookkeeping is
-bounded. Hidden tabs stop playback and periodic refresh work; playback resumes
-only if it was running before the tab was hidden. Asset/service-worker versions
-were updated so browsers receive the changes.
+Desktop and phone viewers download the selected timeline with up to four
+requests at once, starting at the displayed time and working outward. The
+counter includes every complete frame. The track highlights the consecutive
+frames available for scrubbing and playback. Failed requests retry with backoff.
+The viewer keeps encoded blobs for this timeline and warms up to five images
+around the playhead at original resolution. A separate cache holds up to five
+recently displayed model images with a 48 MiB decoded pixel budget for
+back-and-forth jumps across long runs. Switching products releases the
+blobs and cancels outstanding requests. Large runs can transfer hundreds of
+megabytes. Hidden tabs pause playback and stop starting new downloads.
 
 ## Verification and measured results
 
@@ -393,3 +398,69 @@ no new memory-high events, OOM kills, or swap growth.
 exactly. Full measurements and recovery instructions:
 `docs/adaptive-four-20261014.md`. Artifacts:
 `data/performance/adaptive-four-20261014/`.
+
+## Direct lossless WebP forecasts (December 15, 2026)
+
+All new forecast rasters, including running maximum swaths, use fast lossless
+WebP. The model renderer publishes one raster per product and hour. The
+separate `weather-model-webp.service` was disabled. Existing PNGs and the
+early rollout's companion files expire with their runs through normal retention.
+
+The shared writer in `pipeline/raster.py` uses Pillow with `lossless=True`, `exact=True`,
+`method=0` and `quality=25`. In lossless mode these settings control compression
+effort. The writer decodes each output and compares dimensions and all RGBA
+bytes before atomic publication. The wind SVG embeds a WebP fill while
+retaining vector symbols and contours. MSLP and surface pressure retain their
+vector contour JSON. Radar retains its own indexed PNG writer.
+
+The scheduler, point sampling, meteograms, swaths and availability API accept
+both formats in the same run. The frame index excludes old `.loop.webp`
+previews. The `vectors?lossless=1` endpoint reports WebP availability per
+hour in `_lossless`. On the production domains and the standalone API, a
+cached viewer requesting an old PNG URL can receive the corresponding
+WebP when no PNG exists. The `/api/value-png` endpoint remains compatible
+and reports the raster format in `source`.
+
+A replay of the 32 non-vector rasters from GFS 2026121512 F00 measured
+29.09 MB and 2.03 CPU seconds for level-1 PNG, compared with 19.41 MB and
+1.97 CPU seconds for fast lossless WebP including verification. These
+measurements cover encoding and verification, excluding forecast calculation,
+wind SVGs and disk I/O. File size varies by field.
+
+## Satellite publication (December 15, 2026)
+
+New satellite frames use the same verified fast lossless WebP encoder as forecast
+rasters. The `fire` product stays on level-1 PNG. Both use atomic file publication.
+The `satellite/png/` directory and `png_path` metadata field are retained for
+compatibility. Consumers should read the path from the manifest or frame metadata.
+The scheduler recognizes both formats for previously rendered scan times and
+regions. Older PNGs expire with the existing loop window. There is no background
+conversion or second copy of a new scan.
+
+The December 15 GOES-19 trial sampled three frames apiece across eleven
+products. Total bytes fell from 27.09 MB to 17.98 MB. Combined encode and
+verification CPU time increased from 1.82 to 2.13 seconds. Fire imagery
+grew 23 percent. A separate replay of the 22:21 UTC GOES-East and GOES-West
+composite inputs matched all RGBA bytes from the previous PNGs for infrared,
+water vapor, visible, natural color and sandwich imagery.
+
+## Radar format measurements (December 15, 2026)
+
+Radar remains on PNG compression level 1. A local comparison sampled nine
+file sizes from the 5th through the 98th percentile for each of twelve
+products, covering 108 frames from 61 sites. Every frame was 2400 by 2400.
+The sample included 99 indexed PNGs and nine RGBA PNGs. Formats were encoded
+in memory from decoded pixels. These are encoding costs and exclude both
+the radar data processing and file I/O.
+
+| Format | Combined decimal MB | Mean encode CPU ms/frame | Additional RGBA verification ms/frame |
+|---|---:|---:|---:|
+| Current PNG level 1 | 20.38 | 19.6 | — |
+| PNG level 6 | 16.41 | 36.1 | — |
+| Lossless WebP method 0, quality 25 | 63.76 | 73.8 | 39.8 |
+| Lossless WebP method 1, quality 25 | 11.46 | 86.7 | 35.2 |
+
+Both WebP settings preserved RGBA exactly. In headless Chromium on the server,
+36 pairs of frames each decoded twice from local blobs had median decode
+times of 18.8 ms for current PNG and 27.8 ms for method 1 WebP. This isolates
+browser decoding from network time and does not measure playback on phones.

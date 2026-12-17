@@ -27,10 +27,10 @@ const BASE = (() => {
   if (p.startsWith('/wx/')) return '/wx';
   return '';
 })();
-const MODEL_IMAGE_VERSION = '20261017-shading1';
+const MODEL_IMAGE_VERSION = '20261216-global1';
 const URL_PARAMS = new URLSearchParams(window.location.search || '');
 const MOBILE_VIEWS = new Set(['radar', 'surface', 'models', 'satellite']);
-const MOBILE_MODELS = new Set(['ecmwf', 'gdps', 'gefs', 'gfs', 'href', 'hrrr', 'nam12km', 'nam3km', 'rap', 'rrfs', 'rtma']);
+const MOBILE_MODELS = new Set(['aifs', 'aigfs', 'eps', 'ecmwf', 'gdps', 'gefs', 'gfs', 'hrrr', 'nbm', 'rap', 'refs', 'rrfs', 'rtma']);
 const MOBILE_SATELLITES = new Set(['goes18', 'goes19']);
 const MOBILE_SHARE_QUERY_KEYS = [
   'view', 'source', 'model', 'run', 'param', 'fxx', 'satellite', 'sat_product',
@@ -116,7 +116,6 @@ const S = {
   // Surface
   surfaceFrames: [],
   surfaceIdx: 0,
-  surfacePayloadCache: {},
 
   // Alerts
   alertsOn: true,
@@ -162,6 +161,7 @@ if (Number.isFinite(MOBILE_SHARED_CONFIG.radarTilt)) S.radarTilt = MOBILE_SHARED
 let mobileSharedModelPending = MOBILE_SHARED_CONFIG.view === 'models';
 let mobileSharedFramePending = MOBILE_SHARED_CONFIG.frame;
 let mobileSharedMapPending = MOBILE_SHARED_CONFIG.mapView;
+let fitMobileModelOnResize = false;
 let mobileUrlSyncTimer = null;
 let mobileUrlSyncEnabled = false;
 
@@ -175,11 +175,10 @@ function beginMobileDataLoad() {
   ++mobileLegendRequestId;
   ++mobileSurfaceRequestId;
   pause();
-  clearLoadQueue();
   clearOverlay();
   legendBar.classList.add('hidden');
   topInfo.textContent = 'Loading…';
-  topValue.textContent = '';
+  clearMobilePoint();
   scrubLabel.textContent = 'Loading frames…';
   scrubFrameCount.textContent = '';
   setupScrubber(0, 0);
@@ -234,11 +233,7 @@ const DEFAULT_CENTER = [39, -96];
 const DEFAULT_ZOOM = 5;
 const DEFAULT_RADAR_CENTER = [41.2565, -95.9345];
 const DEFAULT_RADAR_ZOOM = 7;
-const SPEEDS = [
-  { label: '1x', ms: 200 },
-  { label: '2x', ms: 80 },
-  { label: '5x', ms: 40 },
-];
+const SPEEDS = [1, 2, 5].map(speed => ({ label: speed + 'x', ms: 200 / speed }));
 
 function currentMobileFrame() {
   if (S.tab === 'satellite') return S.satFrames[S.satIdx]?.timestamp || null;
@@ -270,12 +265,12 @@ function buildMobileShareUrl() {
   const frame = currentMobileFrame();
   if (frame) url.searchParams.set('frame', frame);
 
-  if (leafletMap && ['radar', 'surface'].includes(S.tab)) {
+  if (leafletMap) {
     const center = leafletMap.getCenter();
     const zoom = leafletMap.getZoom();
     if (center && Number.isFinite(zoom)) {
       url.searchParams.set('lat', center.lat.toFixed(4));
-      url.searchParams.set('lon', center.lng.toFixed(4));
+      url.searchParams.set('lon', center.wrap().lng.toFixed(4));
       url.searchParams.set('z', Number(zoom.toFixed(2)).toString());
     }
   }
@@ -283,13 +278,20 @@ function buildMobileShareUrl() {
   return url;
 }
 
+document.addEventListener('wx:forecast-visibility', function onForecastVisibility(event) {
+  if (event.detail.active) pause();
+  else syncMobileUrl();
+});
+
 function syncMobileUrl() {
   if (!mobileUrlSyncEnabled) return;
   if (mobileUrlSyncTimer) clearTimeout(mobileUrlSyncTimer);
   mobileUrlSyncTimer = setTimeout(() => {
     mobileUrlSyncTimer = null;
     const url = buildMobileShareUrl();
-    const target = `${url.pathname}${url.search}`;
+    // Keep installed sessions inside the manifest and worker scope.
+    // Links copied from the share sheet still open the canonical viewer.
+    const target = `${location.pathname}${url.search}`;
     const current = `${window.location.pathname}${window.location.search}`;
     if (target !== current) history.replaceState(null, '', target);
   }, 120);
@@ -310,82 +312,6 @@ function setMobileBasemapMode(mode = 'default') {
   if (labelsEl) labelsEl.style.display = '';
 }
 
-// ── Image preload cache ─────────────────────────────────────────
-// Maps url → true (loaded/errored) | false (pending)
-const _imgCache = new Map();
-const _loadQueue = [];
-let _loadActive = 0;
-const PRELOAD_CONCURRENCY = 4;
-let _productUrls = [];   // URLs belonging to the current product
-
-function _pumpQueue() {
-  if (document.hidden) return;
-  while (_loadActive < PRELOAD_CONCURRENCY && _loadQueue.length) {
-    const url = _loadQueue.shift();
-    const s = _imgCache.get(url);
-    if (s === 'ok' || s === 'error') continue;
-    _loadActive++;
-    if (window.PressureContours?.isUrl(url)) {
-      window.PressureContours.load(url).then(
-        () => { _imgCache.set(url, 'ok'); },
-        () => { _imgCache.set(url, 'error'); },
-      ).finally(() => { _loadActive--; _pumpQueue(); updateCacheStatus(); });
-      continue;
-    }
-    const img = new Image();
-    img.onload  = () => { _imgCache.set(url, 'ok');    _loadActive--; _pumpQueue(); updateCacheStatus(); };
-    img.onerror = () => { _imgCache.set(url, 'error'); _loadActive--; _pumpQueue(); updateCacheStatus(); };
-    img.src = url;
-  }
-}
-
-// Queue urls for background loading. front=true puts them at the head.
-function cacheFrames(urls, front = false) {
-  const pending = urls.filter(u => u && !_imgCache.has(u));
-  for (const u of pending) _imgCache.set(u, 'pending');
-  if (front) _loadQueue.unshift(...pending);
-  else _loadQueue.push(...pending);
-  _pumpQueue();
-}
-
-// Returns true only if image loaded successfully (not error, not pending)
-function isCached(url) {
-  return url ? _imgCache.get(url) === 'ok' : false;
-}
-
-function isErrored(url) {
-  return url ? _imgCache.get(url) === 'error' : false;
-}
-
-// Clear pending queue when switching products (cached images stay in browser)
-function clearLoadQueue() {
-  for (const url of _loadQueue) _imgCache.delete(url);
-  _loadQueue.length = 0;
-  _productUrls = [];
-}
-
-// Update the scrubber info row with loading progress or current frame position.
-function updateCacheStatus() {
-  if (!scrubFrameCount) return;
-  if (S.tab === 'surface') {
-    scrubFrameCount.textContent = S.surfaceFrames.length ? `${S.surfaceIdx + 1}/${S.surfaceFrames.length}` : '';
-    scrubFrameCount.classList.remove('loading');
-    return;
-  }
-  const total = _productUrls.length;
-  if (!total) { scrubFrameCount.textContent = ''; scrubFrameCount.classList.remove('loading'); return; }
-  const loaded = _productUrls.reduce((n, u) => { const s = _imgCache.get(u); return n + (s === 'ok' || s === 'error' ? 1 : 0); }, 0);
-  if (loaded < total) {
-    scrubFrameCount.textContent = `↓ ${loaded}/${total}`;
-    scrubFrameCount.classList.add('loading');
-    if (scrubLabel && scrubLabel.textContent === '--') scrubLabel.textContent = 'Loading frames…';
-  } else {
-    const curIdx = parseInt(scrubSlider.value);
-    scrubFrameCount.textContent = `${curIdx + 1}/${parseInt(scrubSlider.max) + 1}`;
-    scrubFrameCount.classList.remove('loading');
-  }
-}
-
 // Return the image URL for frame index in the current tab
 function frameUrl(idx) {
   if (S.tab === 'models') {
@@ -395,7 +321,7 @@ function frameUrl(idx) {
   }
   if (S.tab === 'satellite') {
     const f = S.satFrames[idx];
-    return f ? `${BASE}/rendered/${String(f.png_path||'').replace(/^\//,'')}` : null;
+    return f ? `${BASE}/rendered/${String(f.png_path||'').replace(/^\//,'')}?palette=${f.palette_version || 1}` : null;
   }
   if (S.tab === 'radar') {
     const f = S.radarFrames[idx];
@@ -408,187 +334,202 @@ function frameUrl(idx) {
     return p ? `${BASE}/rendered/${p.replace(/^\//,'')}` : null;
   }
   if (S.tab === 'surface') {
-    return `surface:${S.surfaceFrames[idx]?.generated ?? idx}`;
+    return `${BASE}/api/surface/frame/${S.surfaceFrames[idx].generated}`;
   }
   return null;
 }
 
-// Keep a small moving window ready for playback and scrubbing.
-// Prioritises the next 6 frames ahead of current position.
 let resumePlaybackWhenVisible = false;
 function handlePageVisibility() {
   if (document.hidden) {
     resumePlaybackWhenVisible = S.isPlaying;
     pause();
   } else {
-    preloadAllFrames();
-    _pumpQueue();
+    window.ViewerUI.frames.pump();
     if (resumePlaybackWhenVisible) play();
     resumePlaybackWhenVisible = false;
   }
 }
 document.addEventListener('visibilitychange', handlePageVisibility);
 
-function frameWindow(count, current) {
-  if (!Number.isFinite(count) || count <= 0) return [];
-  current = Number.isFinite(current) ? current : 0;
-  return [...new Set([0, 1, 2, 3, 4, 5, 6, -1, -2]
-    .map(offset => ((current + offset) % count + count) % count))];
-}
-
-function trimPreloadCache() {
-  const keep = new Set(_productUrls);
-  for (const [url, status] of _imgCache) {
-    if (_imgCache.size <= 96) break;
-    if (status !== 'pending' && !keep.has(url)) _imgCache.delete(url);
-  }
-}
-
-function preloadAllFrames() {
-  if (document.hidden) return;
-  const cur = parseInt(scrubSlider.value);
-  const count = parseInt(scrubSlider.max) + 1;
-  clearLoadQueue();
-  _productUrls = frameWindow(count, cur).map(frameUrl).filter(Boolean);
-  trimPreloadCache();
-  cacheFrames(_productUrls, true);
-  updateCacheStatus();
-}
-
 // ── Config ─────────────────────────────────────────────────────
 const MODELS = {
   hrrr:   { label: 'HRRR', maxFxx: 48 },
-  nam3km: { label: 'NAM 3km', maxFxx: 60 },
-  nam12km: { label: 'NAM 12km', maxFxx: 84 },
   rap:    { label: 'RAP', maxFxx: 21 },
-  rrfs:   { label: 'RRFS', maxFxx: 60 },
-  href:   { label: 'HREF', maxFxx: 48 },
+  rrfs:   { label: 'RRFS', maxFxx: 84 },
+  refs:   { label: 'REFS', maxFxx: 60 },
   gfs:    { label: 'GFS', maxFxx: 120 },
-  gefs:   { label: 'GEFS', maxFxx: 240 },
-  ecmwf:  { label: 'ECMWF', maxFxx: 144 },
+  gefs:   { label: 'GEFS', maxFxx: 384 },
+  aigfs:  { label: 'AIGFS', maxFxx: 384 },
+  aifs:   { label: 'AIFS', maxFxx: 360 },
+  eps:    { label: 'EPS', maxFxx: 360 },
+  ecmwf:  { label: 'ECMWF', maxFxx: 360 },
+  nbm:    { label: 'NBM', maxFxx: 264 },
   gdps:   { label: 'GDPS', maxFxx: 240 },
   rtma:   { label: 'RTMA', maxFxx: 0 },
 };
 
 const PARAMS = [
   { id: 'surface', group: 'Surface', items: [
-    {"id": "temp_2m", "label": "Temp 2m", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "hrrr", "nam12km", "nam3km", "rap", "rrfs", "rtma"]},
-    {"id": "dewpoint_2m", "label": "Dewpoint", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "hrrr", "nam12km", "nam3km", "rap", "rrfs", "rtma"]},
-    {"id": "wind_speed", "label": "Wind", "models": ["ecmwf", "gdps", "gefs", "gfs", "hrrr", "nam12km", "nam3km", "rap", "rrfs", "rtma"]},
-    {"id": "wind_gusts", "label": "Wind Gusts", "models": ["ecmwf", "gdps", "gfs", "hrrr", "nam12km", "nam3km", "rap", "rrfs", "rtma"]},
+    {"id": "temp_2m", "label": "Temp 2m", "models": ["ecmwf", "gdps", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "rtma", "nbm", "aigfs", "aifs", "eps"]},
+    {"id": "dewpoint_2m", "label": "Dewpoint", "models": ["ecmwf", "gdps", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "rtma", "nbm", "aifs"]},
+    {"id": "rh_2m", "label": "2m RH", "models": ["rtma", "nbm"]},
+    {"id": "wind_speed", "label": "Wind", "models": ["ecmwf", "gdps", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "rtma", "nbm", "aigfs", "aifs"]},
+    {"id": "wind_gusts", "label": "Wind Gusts", "models": ["ecmwf", "gdps", "gefs", "gfs", "hrrr", "rap", "rrfs", "rtma", "nbm"]},
     {"id": "max_wind", "label": "Max 10m Wind", "models": ["hrrr", "rrfs"]},
-    {"id": "mslp", "label": "MSLP", "models": ["ecmwf", "gdps", "gfs", "href", "hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
+    {"id": "mslp", "label": "MSLP", "models": ["ecmwf", "gdps", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "aigfs", "aifs", "eps"]},
     {"id": "psfc", "label": "Surface Pressure", "models": ["rtma"]},
-    {"id": "pwat", "label": "PWAT", "models": ["ecmwf", "gefs", "gfs", "href", "hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "cloud_cover", "label": "Cloud Cover", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "hrrr", "nam12km", "nam3km", "rap", "rrfs", "rtma"]},
-    {"id": "pbl_height", "label": "PBL Height", "models": ["gfs", "hrrr", "nam3km", "rap", "rrfs"]},
-    {"id": "rh_2m", "label": "2m RH", "models": ["rtma"]},
+    {"id": "pwat", "label": "PWAT", "models": ["ecmwf", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "nbm"]},
+    {"id": "cloud_cover", "label": "Cloud Cover", "models": ["ecmwf", "gdps", "gefs", "refs", "hrrr", "rap", "rrfs", "rtma", "nbm", "aifs"]},
+    {"id": "pbl_height", "label": "PBL Height", "models": ["gfs", "hrrr", "rap", "rrfs"]},
     {"id": "max_temp_1h", "label": "1hr Max Temp", "models": ["rrfs"]},
     {"id": "min_temp_1h", "label": "1hr Min Temp", "models": ["rrfs"]},
-    {"id": "refl_1km", "label": "1km Reflectivity", "models": ["rrfs"]},
-    {"id": "cape_ml", "label": "MLCAPE", "models": ["rrfs"]},
-    {"id": "cin_ml", "label": "MLCIN", "models": ["rrfs"]},
-    {"id": "cape_surface", "label": "Surface CAPE", "models": ["gdps"]},
-    {"id": "cin_surface", "label": "Surface CIN", "models": ["gdps"]},
-    {"id": "llmt", "label": "Low-Level Moisture Transport", "models": ["hrrr", "nam3km"]},
-    {"id": "ascent", "label": "Forcing for Ascent", "models": ["hrrr", "nam3km"]},
-    {"id": "hp_risk", "label": "Storm Obscuration / HP Risk", "models": ["hrrr", "nam3km"]},
-    {"id": "weasd", "label": "Snow Water Eq.", "models": ["gfs", "hrrr", "nam3km", "rap", "rrfs"]},
-    {"id": "cloud_cover_low", "label": "Low Cloud Cover", "models": ["gefs"]},
-    {"id": "cloud_cover_mid", "label": "Mid Cloud Cover", "models": ["gefs"]},
-    {"id": "cloud_cover_high", "label": "High Cloud Cover", "models": ["gefs"]},
+    {"id": "llmt", "label": "Low-Level Moisture Transport", "models": ["hrrr"]},
+    {"id": "ascent", "label": "Forcing for Ascent", "models": ["hrrr"]},
+    {"id": "hp_risk", "label": "Storm Obscuration / HP Risk", "models": ["hrrr"]},
   ]},
   { id: 'precip', group: 'Precipitation', items: [
-    {"id": "reflectivity", "label": "Reflectivity", "models": ["gfs", "hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "precip", "label": "Precip", "models": ["ecmwf", "gfs", "href", "hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "lightning", "label": "Lightning", "models": ["hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "echo_tops", "label": "Echo Tops", "models": ["hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "precip_12h", "label": "12hr Precip", "models": ["hrrr", "nam3km"]},
-    {"id": "precip_6h", "label": "6hr Precip", "models": ["gefs"]},
+    {"id": "reflectivity", "label": "Reflectivity", "models": ["gfs", "refs", "hrrr", "rap", "rrfs"]},
+    {"id": "refl_1km", "label": "1km Reflectivity", "models": ["rrfs"]},
+    {"id": "refl_probability_40dbz", "label": "40dBZ Probability", "models": ["refs"]},
+    {"id": "precip", "label": "Precip", "models": ["ecmwf", "gdps", "gfs", "refs", "hrrr", "rap", "rrfs", "nbm", "aifs"]},
+    {"id": "precip_12h", "label": "12hr Precip", "models": ["hrrr", "rrfs", "nbm"]},
+    {"id": "precip_6h", "label": "6hr Precip", "models": ["gefs", "nbm", "aigfs"]},
+    {"id": "precip_probability", "label": "Precip Probability", "models": ["refs"]},
+    {"id": "lightning", "label": "Lightning Potential", "models": ["hrrr", "rap", "rrfs"]},
+    {"id": "echo_tops", "label": "Echo Tops", "models": ["refs", "hrrr", "rap", "rrfs", "nbm"]},
   ]},
   { id: 'instability', group: 'Instability', items: [
-    {"id": "mlcape", "label": "MLCAPE", "models": ["gfs", "hrrr", "nam12km", "nam3km", "rap"]},
-    {"id": "mlcin", "label": "MLCIN", "models": ["gfs", "hrrr", "nam12km", "nam3km", "rap"]},
-    {"id": "mucape", "label": "MUCAPE", "models": ["ecmwf", "gfs", "hrrr", "nam12km", "nam3km", "rap"]},
-    {"id": "mucin", "label": "MUCIN", "models": ["gfs", "hrrr", "nam12km", "nam3km", "rap"]},
-    {"id": "cape", "label": "SBCAPE", "models": ["gefs", "gfs", "href", "hrrr", "nam12km", "rap", "rrfs"]},
-    {"id": "cin", "label": "SBCIN", "models": ["gfs", "href", "hrrr", "nam12km", "rap", "rrfs"]},
-    {"id": "cape_03km", "label": "0-3km CAPE", "models": ["hrrr", "nam12km", "rap"]},
-    {"id": "lifted_index", "label": "Lifted Index", "models": ["gfs", "hrrr", "nam12km", "nam3km", "rap"]},
-    {"id": "lcl", "label": "LCL Height", "models": ["hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
+    {"id": "mlcape", "label": "MLCAPE", "models": ["gfs", "hrrr", "rap"]},
+    {"id": "mlcin", "label": "MLCIN", "models": ["gfs", "hrrr", "rap"]},
+    {"id": "cape_ml", "label": "MLCAPE", "models": ["rrfs"]},
+    {"id": "cin_ml", "label": "MLCIN", "models": ["rrfs"]},
+    {"id": "mucape", "label": "MUCAPE", "models": ["ecmwf", "gfs", "hrrr", "rap"]},
+    {"id": "mucin", "label": "MUCIN", "models": ["gfs", "hrrr", "rap"]},
+    {"id": "cape", "label": "SBCAPE", "models": ["gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "nbm"]},
+    {"id": "cape_surface", "label": "Surface CAPE", "models": ["gdps"]},
+    {"id": "cin", "label": "SBCIN", "models": ["gfs", "refs", "hrrr", "rap", "rrfs"]},
+    {"id": "cin_surface", "label": "Surface CIN", "models": ["gdps"]},
+    {"id": "cape_probability", "label": "CAPE Probability", "models": ["refs"]},
+    {"id": "cape_03km", "label": "0-3km CAPE", "models": ["hrrr", "rap"]},
+    {"id": "lifted_index", "label": "Lifted Index", "models": ["gfs", "hrrr", "rap"]},
+    {"id": "lcl", "label": "LCL Height", "models": ["hrrr", "rrfs"]},
   ]},
   { id: 'composites', group: 'Composites', items: [
-    {"id": "stp", "label": "STP", "models": ["hrrr", "nam3km"]},
-    {"id": "scp", "label": "Supercell Comp", "models": ["hrrr", "nam3km"]},
-    {"id": "vil", "label": "VIL", "models": ["hrrr", "nam12km", "nam3km", "rrfs"]},
-    {"id": "uh_25km", "label": "2-5km UH", "models": ["hrrr", "nam3km", "rrfs"]},
-    {"id": "uh_02km", "label": "0-2km UH", "models": ["hrrr", "rrfs"]},
-    {"id": "uh_03km", "label": "0-3km UH", "models": ["hrrr", "nam3km"]},
-    {"id": "uh_25km_swath", "label": "2-5km UH Swath", "models": ["hrrr", "nam3km", "rrfs"]},
-    {"id": "uh_03km_swath", "label": "0-3km UH Swath", "models": ["hrrr", "nam3km"]},
+    {"id": "stp", "label": "STP", "models": ["hrrr"]},
+    {"id": "scp", "label": "Supercell Comp", "models": ["hrrr"]},
+    {"id": "vil", "label": "VIL", "models": ["hrrr", "rrfs", "nbm"]},
+    {"id": "uh_25km", "label": "2-5km UH", "models": ["hrrr", "rrfs"]},
+    {"id": "uh_25km_probability", "label": "2-5km UH Probability", "models": ["refs"]},
+    {"id": "uh_02km", "label": "0-2km UH", "models": ["hrrr"]},
+    {"id": "uh_03km", "label": "0-3km UH", "models": ["hrrr"]},
+    {"id": "uh_25km_swath", "label": "2-5km UH Swath", "models": ["hrrr", "rrfs"]},
+    {"id": "uh_03km_swath", "label": "0-3km UH Swath", "models": ["hrrr"]},
     {"id": "hail", "label": "Max Hail Size", "models": ["hrrr"]},
-    {"id": "cti", "label": "Chase Target", "models": ["hrrr", "nam3km"]},
+    {"id": "cti", "label": "Chase Target", "models": ["hrrr"]},
     {"id": "msi", "label": "Meso Strength", "models": ["hrrr"]},
-    {"id": "smi", "label": "Storm Mode", "models": ["hrrr", "nam3km"]},
-    {"id": "ship", "label": "Sig Hail", "models": ["hrrr", "nam3km"]},
-    {"id": "dcp", "label": "Derecho Comp", "models": ["hrrr", "nam3km"]},
-    {"id": "citi", "label": "CI Timing", "models": ["hrrr", "nam3km"]},
-    {"id": "cvi", "label": "Chase Visibility", "models": ["hrrr", "nam3km"]},
+    {"id": "smi", "label": "Storm Mode", "models": ["hrrr"]},
+    {"id": "ship", "label": "Sig Hail", "models": ["hrrr"]},
+    {"id": "dcp", "label": "Derecho Comp", "models": ["hrrr"]},
+    {"id": "citi", "label": "CI Timing", "models": ["hrrr"]},
+    {"id": "cvi", "label": "Chase Visibility", "models": ["hrrr"]},
   ]},
   { id: 'kinematics', group: 'Kinematics', items: [
-    {"id": "srh_01km", "label": "0-1km SRH", "models": ["hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "srh_03km", "label": "0-3km SRH", "models": ["hrrr", "nam3km", "rap", "nam12km", "gfs", "href", "rrfs"]},
+    {"id": "srh_01km", "label": "0-1km SRH", "models": ["hrrr", "rap", "rrfs"]},
+    {"id": "srh_03km", "label": "0-3km SRH", "models": ["hrrr", "rap", "gfs", "refs", "rrfs"]},
     {"id": "efhl", "label": "Eff. Helicity", "models": ["hrrr"]},
-    {"id": "shear_06km", "label": "0-6km Shear", "models": ["hrrr", "nam3km", "rap", "nam12km", "rrfs"]},
-    {"id": "shear_01km", "label": "0-1km Shear", "models": ["hrrr", "nam12km", "rrfs"]},
+    {"id": "shear_06km", "label": "0-6km Shear", "models": ["hrrr", "rap", "rrfs"]},
+    {"id": "shear_01km", "label": "0-1km Shear", "models": ["hrrr", "rrfs"]},
   ]},
   { id: 'winter', group: 'Winter', items: [
-    {"id": "precip_type", "label": "Precip Type", "models": ["gfs", "hrrr", "nam3km", "rap"]},
-    {"id": "visibility", "label": "Visibility", "models": ["gfs", "href", "hrrr", "nam12km", "nam3km", "rap", "rrfs", "rtma"]},
-    {"id": "ceil", "label": "Ceiling Height", "models": ["rrfs"]},
-    {"id": "snow_depth", "label": "Snow Depth", "models": ["ecmwf", "gdps", "gfs", "hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "snowfall", "label": "Snowfall", "models": ["ecmwf"]},
-    {"id": "frozen_pct", "label": "Frozen Precip %", "models": ["hrrr", "nam3km", "rrfs"]},
-    {"id": "frzlvl", "label": "Freezing Level", "models": ["gfs", "hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "kuchera_6hr", "label": "6hr Kuchera Snow", "models": ["hrrr", "nam3km"]},
-    {"id": "kuchera_12hr", "label": "12hr Kuchera Snow", "models": ["hrrr", "nam3km"]},
-    {"id": "snow10_12hr", "label": "12hr 10:1 Snow", "models": ["hrrr", "nam3km"]},
-    {"id": "snowfall_6h", "label": "6hr Snowfall", "models": ["gefs"]},
+    {"id": "precip_type", "label": "Precip Type", "models": ["gfs", "hrrr", "rap"]},
+    {"id": "visibility", "label": "Visibility", "models": ["gfs", "refs", "hrrr", "rap", "rrfs", "rtma", "nbm"]},
+    {"id": "ceil", "label": "Ceiling Height", "models": ["rrfs", "nbm"]},
+    {"id": "snow_depth", "label": "Snow Depth", "models": ["ecmwf", "gdps", "gfs", "hrrr", "rap", "rrfs", "nbm"]},
+    {"id": "snowfall", "label": "Snowfall Water Eq.", "models": ["ecmwf", "aifs"]},
+    {"id": "weasd", "label": "Snow Water Eq.", "models": ["gfs", "hrrr", "rap", "rrfs"]},
+    {"id": "frozen_pct", "label": "Frozen Precip %", "models": ["hrrr", "rrfs"]},
+    {"id": "frzlvl", "label": "Freezing Level", "models": ["gfs", "hrrr", "rap", "rrfs"]},
+    {"id": "snow_1h", "label": "1h Snowfall", "models": ["nbm"]},
+    {"id": "snow_6h", "label": "6h Snowfall", "models": ["nbm"]},
+    {"id": "snow_12h", "label": "12h Snowfall", "models": ["nbm"]},
+    {"id": "snow_ratio", "label": "Snow-to-Liquid Ratio", "models": ["nbm"]},
+    {"id": "snow_level", "label": "Snow Level MSL", "models": ["nbm"]},
+    {"id": "kuchera_6hr", "label": "6h Kuchera Snow", "models": ["hrrr", "rrfs", "gfs", "ecmwf", "aifs", "aigfs"]},
+    {"id": "kuchera_12hr", "label": "12h Kuchera Snow", "models": ["hrrr", "rrfs", "gfs", "ecmwf", "aifs", "aigfs"]},
+    {"id": "snow_10to1_6hr", "label": "6h Snowfall 10:1", "models": ["gfs", "ecmwf", "aifs", "aigfs"]},
+    {"id": "snow_10to1_12hr", "label": "12h Snowfall 10:1", "models": ["gfs", "ecmwf", "aifs", "aigfs"]},
+    {"id": "snow10_12hr", "label": "12h All-Snow 10:1", "models": ["hrrr", "rrfs"]},
+  ]},
+  { id: 'nbm-fields', group: 'Blend guidance', items: [
+    {"id": "apparent_temp", "label": "Apparent Temp", "models": ["nbm"]},
+    {"id": "max_refl_1km", "label": "1h Max Reflectivity · 1 km", "models": ["nbm"]},
+  ]},
+  { id: 'nbm-prob', group: 'Probabilities', items: [
+    {"id": "pop_1h", "label": "1h Precip > 0.01 in", "models": ["nbm"]},
+    {"id": "pop_6h", "label": "6h Precip > 0.01 in", "models": ["nbm"]},
+    {"id": "pop_12h", "label": "12h Precip > 0.01 in", "models": ["nbm"]},
+    {"id": "rain_6h_gt1", "label": "6h Precip > 1 in", "models": ["nbm"]},
+    {"id": "thunder_1h", "label": "1h Thunderstorms", "models": ["nbm"]},
+    {"id": "thunder_6h", "label": "6h Thunderstorms", "models": ["nbm"]},
+    {"id": "snow_6h_gt1", "label": "6h Snow > 1 in", "models": ["nbm"]},
+    {"id": "snow_6h_gt4", "label": "6h Snow > 4 in", "models": ["nbm"]},
+    {"id": "ice_6h_gt025", "label": "6h Ice > 0.25 in", "models": ["nbm"]},
+    {"id": "ceiling_lt1000", "label": "Ceiling < 1,000 ft", "models": ["nbm"]},
+    {"id": "visibility_lt3", "label": "Visibility < 3 mi", "models": ["nbm"]},
+  ]},
+  { id: 'nbm-percentiles', group: 'Percentiles', items: [
+    {"id": "temp_2m_p10", "label": "2 m Temperature · P10", "models": ["nbm"]},
+    {"id": "temp_2m_p50", "label": "2 m Temperature · P50", "models": ["nbm"]},
+    {"id": "temp_2m_p90", "label": "2 m Temperature · P90", "models": ["nbm"]},
+    {"id": "wind_gusts_p10", "label": "10 m Gust · P10", "models": ["nbm"]},
+    {"id": "wind_gusts_p50", "label": "10 m Gust · P50", "models": ["nbm"]},
+    {"id": "wind_gusts_p90", "label": "10 m Gust · P90", "models": ["nbm"]},
+    {"id": "precip_6h_p10", "label": "6h Precip · P10", "models": ["nbm"]},
+    {"id": "precip_6h_p50", "label": "6h Precip · P50", "models": ["nbm"]},
+    {"id": "precip_6h_p90", "label": "6h Precip · P90", "models": ["nbm"]},
+    {"id": "snow_6h_p10", "label": "6h Snow · P10", "models": ["nbm"]},
+    {"id": "snow_6h_p50", "label": "6h Snow · P50", "models": ["nbm"]},
+    {"id": "snow_6h_p90", "label": "6h Snow · P90", "models": ["nbm"]},
+    {"id": "cape_p10", "label": "SBCAPE · P10", "models": ["nbm"]},
+    {"id": "cape_p50", "label": "SBCAPE · P50", "models": ["nbm"]},
+    {"id": "cape_p90", "label": "SBCAPE · P90", "models": ["nbm"]},
   ]},
   { id: 'pressure', group: 'Pressure Levels', items: [
-    {"id": "temp_925mb", "label": "925mb Temp", "models": ["gefs", "gfs", "hrrr", "nam12km", "rap", "rrfs"]},
-    {"id": "temp_850mb", "label": "850mb Heights / Temp", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "hrrr", "nam3km", "nam12km", "rap", "rrfs"]},
-    {"id": "dewpoint_850mb", "label": "850mb Heights / Dewpoint", "models": ["hrrr", "nam3km"]},
-    {"id": "rh_850mb", "label": "850mb Heights / RH", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "nam3km", "nam12km", "rap", "rrfs"]},
-    {"id": "wind_850mb", "label": "850mb Heights / Wind", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "temp_700mb", "label": "700mb Heights / Temp", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "hrrr", "nam3km", "nam12km", "rap", "rrfs"]},
-    {"id": "rh_700mb", "label": "700mb Heights / RH", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "nam3km", "nam12km", "rap", "rrfs"]},
-    {"id": "omega_700mb", "label": "700mb Heights / Vert Vel", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "wind_700mb", "label": "700mb Heights / Wind", "models": ["gdps", "gefs", "href", "hrrr", "nam3km", "rrfs"]},
-    {"id": "temp_500mb", "label": "500mb Heights / Temp", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "hrrr", "nam3km", "nam12km", "rap", "rrfs"]},
-    {"id": "vort_500mb", "label": "500mb Heights / Vorticity", "models": ["gdps", "hrrr", "nam12km", "nam3km", "rap", "rrfs"]},
-    {"id": "wind_500mb", "label": "500mb Heights / Wind", "models": ["ecmwf", "gdps", "gefs", "gfs", "href", "hrrr", "nam3km", "rap", "rrfs"]},
-    {"id": "wind_300mb", "label": "300mb Heights / Wind", "models": ["ecmwf", "gdps", "gefs", "gfs", "hrrr", "rap", "rrfs"]},
-    {"id": "wind_250mb", "label": "250mb Heights / Wind", "models": ["gefs", "gfs", "hrrr", "nam3km", "rap", "rrfs"]},
+    {"id": "temp_925mb", "label": "925mb Temp", "models": ["gefs", "gfs", "hrrr", "rap", "rrfs"]},
     {"id": "wind_925mb", "label": "925mb Wind", "models": ["gefs", "rrfs"]},
+    {"id": "temp_850mb", "label": "850mb Heights / Temp", "models": ["ecmwf", "gdps", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "aigfs", "aifs", "eps"]},
+    {"id": "dewpoint_850mb", "label": "850mb Heights / Dewpoint", "models": ["hrrr"]},
+    {"id": "rh_850mb", "label": "850mb Heights / RH", "models": ["ecmwf", "gdps", "gefs", "gfs", "hrrr", "rap", "rrfs"]},
+    {"id": "wind_850mb", "label": "850mb Heights / Wind", "models": ["ecmwf", "gdps", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "aigfs", "aifs"]},
+    {"id": "temp_700mb", "label": "700mb Heights / Temp", "models": ["ecmwf", "gdps", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "aigfs", "aifs"]},
+    {"id": "rh_700mb", "label": "700mb Heights / RH", "models": ["ecmwf", "gdps", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs"]},
+    {"id": "omega_700mb", "label": "700mb Heights / Vert Vel", "models": ["ecmwf", "gdps", "gfs", "hrrr", "rap", "rrfs", "aigfs", "aifs"]},
+    {"id": "wind_700mb", "label": "700mb Heights / Wind", "models": ["gdps", "gefs", "refs", "hrrr", "rrfs"]},
+    {"id": "temp_500mb", "label": "500mb Heights / Temp", "models": ["ecmwf", "gdps", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "aigfs", "aifs", "eps"]},
     {"id": "rh_500mb", "label": "500mb Heights / RH", "models": ["gefs", "rrfs"]},
-    {"id": "temp_300mb", "label": "300mb Heights / Temp", "models": ["gefs", "rrfs"]},
+    {"id": "vort_500mb", "label": "500mb Heights / Vorticity", "models": ["gdps", "gfs", "hrrr", "rap", "rrfs"]},
+    {"id": "wind_500mb", "label": "500mb Heights / Wind", "models": ["ecmwf", "gdps", "gefs", "gfs", "refs", "hrrr", "rap", "rrfs", "aigfs", "aifs"]},
+    {"id": "temp_300mb", "label": "300mb Heights / Temp", "models": ["rrfs"]},
+    {"id": "wind_300mb", "label": "300mb Heights / Wind", "models": ["ecmwf", "gdps", "gefs", "gfs", "hrrr", "rap", "rrfs", "aigfs", "aifs"]},
     {"id": "temp_250mb", "label": "250mb Heights / Temp", "models": ["gefs", "rrfs"]},
+    {"id": "wind_250mb", "label": "250mb Heights / Wind", "models": ["gefs", "gfs", "hrrr", "rap", "rrfs"]},
     {"id": "temp_200mb", "label": "200mb Heights / Temp", "models": ["gefs"]},
     {"id": "wind_200mb", "label": "200mb Heights / Wind", "models": ["gefs"]},
-    {"id": "gh_500mb_anomaly", "label": "500mb Hgt Anomaly", "models": ["gefs"]},
   ]},
   { id: 'ensemble', group: 'Ensemble', items: [
-    {"id": "gh_500mb_spread", "label": "500mb Hgt Spread", "models": ["gefs"]},
-    {"id": "refl_probability_40dbz", "label": "40dBZ Probability", "models": ["href"]},
-    {"id": "precip_probability", "label": "Precip Probability", "models": ["href"]},
-    {"id": "precip_probability_6h_05in", "label": "6hr &gt;0.5&quot; Prob", "models": ["gefs"]},
-    {"id": "precip_probability_6h_1in", "label": "6hr &gt;1&quot; Prob", "models": ["gefs"]},
-    {"id": "cape_probability", "label": "CAPE Probability", "models": ["href"]},
-    {"id": "cape_probability_1000", "label": "CAPE &gt;1000 Prob", "models": ["gefs"]},
-    {"id": "uh_25km_probability", "label": "2-5km UH Probability", "models": ["href"]},
-    {"id": "snowfall_probability_6h_1in", "label": "6hr Snow &gt;1&quot; Prob", "models": ["gefs"]},
-    {"id": "pwat_probability_1in", "label": "PWAT &gt;1&quot; Prob", "models": ["gefs"]},
+    {"id": "gh_500mb_spread", "label": "500mb Hgt Spread", "models": ["gefs", "eps"]},
+    {"id": "temp_2m_spread", "label": "2m Temp Spread", "models": ["eps"]},
+    {"id": "temp_850mb_spread", "label": "850mb Temp Spread", "models": ["eps"]},
+    {"id": "eps_snow_24h_1in", "label": "24h Snow ≥ 1 in (%)", "models": ["eps"]},
+    {"id": "eps_snow_24h_3in", "label": "24h Snow ≥ 3 in (%)", "models": ["eps"]},
+    {"id": "eps_snow_24h_6in", "label": "24h Snow ≥ 6 in (%)", "models": ["eps"]},
+    {"id": "eps_snow_24h_12in", "label": "24h Snow ≥ 12 in (%)", "models": ["eps"]},
+    {"id": "eps_snow_24h_18in", "label": "24h Snow ≥ 18 in (%)", "models": ["eps"]},
+    {"id": "eps_precip_24h_1mm", "label": "24h Precip ≥ 1 mm (%)", "models": ["eps"]},
+    {"id": "eps_precip_24h_10mm", "label": "24h Precip ≥ 10 mm (%)", "models": ["eps"]},
+    {"id": "eps_precip_24h_25mm", "label": "24h Precip ≥ 25 mm (%)", "models": ["eps"]},
+    {"id": "eps_precip_24h_50mm", "label": "24h Precip ≥ 50 mm (%)", "models": ["eps"]},
   ]},
 ];
 
@@ -836,6 +777,12 @@ function initMap() {
   leafletMap.on('click', onMapTap);
   leafletMap.on('zoomend', _updateCountyVisibility);
   leafletMap.on('moveend', syncMobileUrl);
+  leafletMap.on('movestart', function preserveChosenView() {
+    fitMobileModelOnResize = false;
+  });
+  leafletMap.on('resize', function refitMobileModel() {
+    if (S.tab === 'models' && fitMobileModelOnResize) fitMobileModel();
+  });
 
   // Long-press on map → open sounding (models tab only)
   {
@@ -843,7 +790,7 @@ function initMap() {
     const mapContainer = leafletMap.getContainer();
     mapContainer.addEventListener('touchstart', (e) => {
       clearTimeout(_lpTimer);
-      if (S.tab !== 'models' || !S.runId) return;
+      if (S.tab !== 'models' || !S.runId || ['nbm', 'eps'].includes(S.model)) return;
       const t = e.touches[0];
       const startX = t.clientX, startY = t.clientY;
       const onMove = (ev) => {
@@ -963,7 +910,9 @@ async function loadBoundaries() {
 function initEvents() {
   // Tabs
   document.querySelectorAll('.tab').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    btn.addEventListener('click', function onTabClick(event) {
+      if (!event.defaultPrevented) switchTab(btn.dataset.tab);
+    });
   });
 
   // Selector pill
@@ -978,6 +927,18 @@ function initEvents() {
   playBtn.addEventListener('click', togglePlay);
   scrubSlider.addEventListener('input', onScrub);
   $('speedBtn').addEventListener('click', cycleSpeed);
+  const stepMobileFrame = (delta) => {
+    pause();
+    const max = parseInt(scrubSlider.max, 10) || 0;
+    const cur = parseInt(scrubSlider.value, 10) || 0;
+    const next = Math.max(0, Math.min(max, cur + delta));
+    if (next !== cur) {
+      scrubSlider.value = String(next);
+      onScrub();
+    }
+  };
+  $('prevBtn')?.addEventListener('click', () => stepMobileFrame(-1));
+  $('nextBtn')?.addEventListener('click', () => stepMobileFrame(1));
 
   // Screenshot button — capture map to clipboard with camera flash
   $('screenshotBtn').addEventListener('click', async () => {
@@ -1258,7 +1219,6 @@ async function switchTab(tab, { syncUrl = true } = {}) {
   closeSheet();
   pause();
   stopRadarAutoRefresh();
-  clearLoadQueue();
   clearOverlay();
   if (typeof SurfaceObs !== 'undefined') {
     SurfaceObs.hide();
@@ -1266,6 +1226,8 @@ async function switchTab(tab, { syncUrl = true } = {}) {
   if (!S.alertsOn) clearAlerts();
   if (tab !== 'radar') stopLocationWatch();
   S.tab = tab;
+  document.documentElement.dataset.wxSource = tab;
+  leafletMap.invalidateSize(false);
   try { localStorage.setItem('wx_mobile_tab', tab); } catch {}
 
   document.querySelectorAll('.tab').forEach((b) =>
@@ -1273,7 +1235,7 @@ async function switchTab(tab, { syncUrl = true } = {}) {
       b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'); }
   );
 
-  topValue.textContent = '';
+  clearMobilePoint();
   setMobileBasemapMode(tab === 'satellite' ? 'satellite' : 'default');
   updateMobileReferenceLayers();
 
@@ -1301,7 +1263,7 @@ async function switchTab(tab, { syncUrl = true } = {}) {
 // ═══════════════════════════════════════════════════════════════
 
 async function initHome() {
-  clearLoadQueue();
+  const requestId = beginMobileDataLoad();
   selectorPill.classList.add('hidden');
   legendBar.classList.add('hidden');
   scrubberWrap?.classList.remove('hidden');
@@ -1329,17 +1291,17 @@ async function initHome() {
       }
     }
 
+    if (!isCurrentMobileRequest(requestId, 'home')) return;
     if (frames.length) {
       S.homeRadarFrames = frames;
       S.homeIdx = frames.length - 1;
       setupScrubber(frames.length, S.homeIdx);
       showHomeFrame();
-      // Defer loop preload so the visible frame wins the bandwidth race
-      setTimeout(() => { if (S.tab === 'home') preloadAllFrames(); }, 1500);
     } else {
       topInfo.textContent = 'No radar data';
     }
   } catch {
+    if (!isCurrentMobileRequest(requestId, 'home')) return;
     topInfo.textContent = 'Load error';
   }
 
@@ -1350,17 +1312,11 @@ async function initHome() {
 function showHomeFrame() {
   const f = S.homeRadarFrames[S.homeIdx];
   if (!f) return;
-  // png_path is relative like "home/radar_composite_YYYYMMDD_HHMMSS.png"
-  const pngPath = f.png_path || (f.image ? `home/${f.image}` : '');
-  if (!pngPath) return;
-  const url = `${BASE}/rendered/${pngPath.replace(/^\//, '')}`;
   const b = f.bounds;
   const bounds = b ? [[b.south, b.west], [b.north, b.east]] : [[23, -129], [53, -66]];
-  setImageOverlay(url, bounds);
+  window.ViewerUI.frames.show(S.homeIdx, src => setImageOverlay(src, bounds));
   topInfo.textContent = `Radar ${formatTs(f.timestamp)}`;
   scrubLabel.textContent = formatTs(f.timestamp);
-  updateCacheStatus();
-  preloadAllFrames();
 }
 
 function toggleAlerts() {
@@ -1460,6 +1416,12 @@ async function loadMCDs() {
 // MODELS
 // ═══════════════════════════════════════════════════════════════
 
+/** Refit as the phone dock settles, until the user or a shared link moves the map. */
+function fitMobileModel() {
+  ViewerUI.fitModelCoverage([leafletMap]);
+  fitMobileModelOnResize = true;
+}
+
 async function initModels() {
   S.param = firstSupportedModelParam(S.model, S.param);
   ensureActiveModelGroupOpen();
@@ -1468,15 +1430,14 @@ async function initModels() {
   updatePill(`${MODELS[S.model]?.label || S.model} / ${paramLabel(S.param)}`);
   clearOverlay();
   showCounties(true);
-  leafletMap.setView(DEFAULT_CENTER, DEFAULT_ZOOM, { animate: true });
+  fitMobileModel();
   await loadRun(mobileSharedModelPending ? MOBILE_SHARED_CONFIG.runId : undefined);
 }
 
-async function loadRun(explicitRunId) {
+async function loadRun(explicitRunId, pausedFxx = null) {
   const requestId = beginMobileDataLoad();
   const model = S.model;
   const param = S.param;
-  const previousFxx = S.fxx;
   const isCurrent = () => isCurrentMobileRequest(requestId, 'models');
   S.fxxList = [];
   S.modelAvailability = {};
@@ -1509,22 +1470,22 @@ async function loadRun(explicitRunId) {
     }
     const [bounds, vectors] = await Promise.all([
       api(`/api/bounds/${model}/${selectedRun.run_id}`),
-      api(`/api/available/${model}/${selectedRun.run_id}/vectors`).catch(() => ({})),
+      api(`/api/available/${model}/${selectedRun.run_id}/vectors?lossless=1`).catch(() => ({})),
     ]);
     if (!isCurrent()) return;
     S.runId = selectedRun.run_id;
-    S.paletteVersion = selectedRun.palette_version || 1;
+    S.paletteVersion = vectors._palette_versions?.[param] || selectedRun.palette_version || 1;
     S.modelAvailability = avail;
     S.vectorAvailability = vectors;
-    S.fxxList = [...avail[param]].sort((a, b) => mobileForecastMinutes(a) - mobileForecastMinutes(b));
+    S.fxxList = [...avail[param]].sort((a, b) => window.ViewerUI.forecastMinutes(a) - window.ViewerUI.forecastMinutes(b));
     S.overlayBounds = [[bounds.south, bounds.west], [bounds.north, bounds.east]];
-    const requestedFxx = mobileSharedModelPending ? MOBILE_SHARED_CONFIG.fxx : previousFxx;
-    S.fxx = S.fxxList.find((value) => String(value) === String(requestedFxx)) ?? S.fxxList[0];
-    const fxxIndex = S.fxxList.indexOf(S.fxx);
+    const fxxIndex = mobileSharedModelPending
+      ? Math.max(0, S.fxxList.findIndex(value => String(value) === String(MOBILE_SHARED_CONFIG.fxx)))
+      : window.ViewerUI.pausedForecastIndex(S.fxxList, S.runId === explicitRunId ? pausedFxx : null);
+    S.fxx = S.fxxList[fxxIndex];
     setupScrubber(S.fxxList.length, fxxIndex);
     showModelFrame();
     updateLegend(param);
-    preloadAllFrames();
   } catch (e) {
     if (isCurrent()) showMobileDataMessage('Unable to load. Select a product to retry.');
   } finally {
@@ -1532,47 +1493,40 @@ async function loadRun(explicitRunId) {
   }
 }
 
-/** Forecast offsets may include a subhourly suffix, e.g. 01_15min. */
-function mobileForecastMinutes(fxx) {
-  const match = String(fxx).match(/^(\d+)(?:_(\d+)min)?$/);
-  return match ? Number(match[1]) * 60 + Number(match[2] || 0) : 0;
-}
-
 /** Choose vector pressure/wind frames when available; older frames use PNG. */
 function mobileModelFrameUrl(fxx) {
   const vector = window.PressureContours && S.vectorAvailability?.[S.param]?.some((frame) => String(frame) === String(fxx));
-  const extension = vector ? (S.param.startsWith('wind_') || S.param === 'max_wind' ? 'wind.svg' : 'contours.json') : 'png';
+  const original = vector ? (S.param.startsWith('wind_') || S.param === 'max_wind' ? 'wind.svg' : 'contours.json') : 'png';
+  const extension = window.ViewerUI?.modelExtension?.(original, S.vectorAvailability, S.param, fxx) || original;
   return `${BASE}/rendered/${S.model}/${S.runId}/${S.param}/f${String(fxx).padStart(2,'0')}.${extension}?v=${MODEL_IMAGE_VERSION}`;
 }
 
 function showModelFrame() {
+  clearMobilePoint();
   if (!S.runId || !S.fxxList.length || !S.overlayBounds) return;
+  const note = $('legendNote');
+  if (note) note.textContent = window.ViewerUI.modelNote(S.model, S.param, S.fxx, note.dataset.annotation);
   const url = mobileModelFrameUrl(S.fxx);
-  if (isErrored(url)) return;
-  setImageOverlay(url, S.overlayBounds);
+  window.ViewerUI.frames.show(S.fxxList.indexOf(S.fxx), () => setImageOverlay(url, S.overlayBounds));
 
-  const runH = S.runId ? S.runId.slice(-2) : '??';
-  topInfo.textContent = `${MODELS[S.model]?.label || S.model} ${S.runId?.slice(0,8)||''} ${runH}Z${modelRunIsOld(S.runId, S.model) ? ' · Older run' : ''}`;
+  const run = S.runId;
+  const minutes = window.ViewerUI.forecastMinutes(S.fxx);
+  const init = Date.UTC(+run.slice(0,4), +run.slice(4,6)-1, +run.slice(6,8), +run.slice(8));
+  const valid = new Date(init + minutes * 60000);
+  topInfo.textContent = MODELS[S.model]?.label || S.model;
+  const local = valid.toLocaleString('en-US', {
+    weekday:'short', month:'short', day:'numeric', hour:'numeric',
+    minute:valid.getMinutes() ? '2-digit' : undefined, timeZoneName:'short',
+  });
+  const lead = Math.floor(minutes/60) + (minutes%60 ? ':' + String(minutes%60).padStart(2,'0') : '');
+  const meta = document.createElement('small');
+  meta.textContent = ` ${+run.slice(4,6)}/${+run.slice(6,8)} ${run.slice(8)}Z run · F+${lead}${modelRunIsOld(run,S.model)?' · Older run':''}`;
+  scrubLabel.textContent = local;
+  scrubLabel.append(meta);
 
-  // Compute valid time string matching desktop format
-  let labelText = `F${String(S.fxx).padStart(2,'0')}`;
-  if (S.runId && S.runId.length >= 10) {
-    const yyyy = parseInt(S.runId.substring(0, 4), 10);
-    const mm   = parseInt(S.runId.substring(4, 6), 10) - 1;
-    const dd   = parseInt(S.runId.substring(6, 8), 10);
-    const hh   = parseInt(S.runId.substring(8, 10), 10);
-    const init  = new Date(Date.UTC(yyyy, mm, dd, hh));
-    const valid = new Date(init.getTime() + mobileForecastMinutes(S.fxx) * 60000);
-    const days  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    const utcH  = `${String(valid.getUTCHours()).padStart(2, '0')}:${String(valid.getUTCMinutes()).padStart(2, '0')}`;
-    labelText += `  Valid: ${days[valid.getUTCDay()]} ${utcH}z ${valid.getUTCMonth()+1}/${valid.getUTCDate()}`;
-  }
-  scrubLabel.textContent = labelText;
-
-  updateCacheStatus();
   updatePill(`${MODELS[S.model]?.label || S.model} / ${paramLabel(S.param)}`);
   syncMobileUrl();
-  preloadAllFrames();
+
 }
 
 
@@ -1606,15 +1560,16 @@ async function loadSatFrames() {
     if (!isCurrentMobileRequest(requestId, 'satellite')) return;
     S.satFrames = Array.isArray(frames) ? frames : (frames.frames || []);
     if (!S.satFrames.length) { showMobileDataMessage('No satellite frames available'); return; }
-    S.satIdx = S.satFrames.length - 1;
+    S.satIdx = 0;
     if (mobileSharedFramePending && MOBILE_SHARED_CONFIG.view === 'satellite') {
       const sharedIdx = S.satFrames.findIndex((frame) => String(frame.timestamp) === mobileSharedFramePending);
       if (sharedIdx >= 0) S.satIdx = sharedIdx;
       mobileSharedFramePending = null;
     }
+    const scale = window.ViewerUI.satLegendKeys[S.satProduct];
+    if (scale) updateLegend(scale);
     setupScrubber(S.satFrames.length, S.satIdx);
     showSatFrame();
-    preloadAllFrames();
   } catch {
     if (isCurrentMobileRequest(requestId, 'satellite')) showMobileDataMessage('Unable to load satellite imagery');
   }
@@ -1623,20 +1578,11 @@ async function loadSatFrames() {
 function showSatFrame() {
   const f = S.satFrames[S.satIdx];
   if (!f) return;
-  // png_path is relative like "satellite/png/goes19_natural_color_2026076_0041.png"
-  const pngPath = String(f.png_path || '').replace(/^\//, '');
-  const url = `${BASE}/rendered/${pngPath}?palette=${f.palette_version || 1}`;
-  if (radarLegendPaletteVersion !== (f.palette_version || 1)) {
-    radarLegendPaletteVersion = f.palette_version || 1;
-    const product = RADAR_PRODUCTS.find(p => p.id === S.radarProduct);
-    if (product) updateLegend(product.legend);
-  }
   const b = f.bounds;
   const bounds = b ? [[b.south, b.west], [b.north, b.east]] : [[15, -145], [58, -50]];
-  setImageOverlay(url, bounds);
-  topInfo.textContent = satTopInfo();
+  window.ViewerUI.frames.show(S.satIdx, src => setImageOverlay(src, bounds));
+  topInfo.textContent = document.documentElement.dataset.ui === 'v4' ? S.sat.toUpperCase() : satTopInfo();
   scrubLabel.textContent = formatTs(f.timestamp);
-  updateCacheStatus();
   if (S.satAutoFitPending && b) {
     S.satAutoFitPending = false;
     leafletMap.flyToBounds(bounds, {
@@ -1647,7 +1593,6 @@ function showSatFrame() {
     });
   }
   syncMobileUrl();
-  preloadAllFrames();
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1671,14 +1616,13 @@ async function initRadar() {
 }
 
 function initSurface() {
-  clearLoadQueue();
   selectorPill.classList.add('hidden');
   legendBar.classList.add('hidden');
   scrubberWrap?.classList.remove('hidden');
   clearOverlay();
   showCounties(true);
   leafletMap.setView(DEFAULT_RADAR_CENTER, DEFAULT_RADAR_ZOOM, { animate: true });
-  topInfo.textContent = 'Surface observations';
+  topInfo.textContent = 'Surface';
   return loadSurfaceHistory();
 }
 
@@ -1700,35 +1644,32 @@ async function loadSurfaceHistory() {
     if (typeof SurfaceObs !== 'undefined') {
       SurfaceObs.show({ autoRefresh: false });
     }
-    await showSurfaceFrame(S.surfaceIdx);
+    showSurfaceFrame(S.surfaceIdx);
   } catch {
     if (isCurrentMobileRequest(requestId, 'surface')) showMobileDataMessage('Unable to load surface observations');
   }
 }
 
-async function showSurfaceFrame(idx) {
+function showSurfaceFrame(idx) {
   const frame = S.surfaceFrames[idx];
   if (!frame?.generated) return;
   const requestId = ++mobileSurfaceRequestId;
-  try {
-    let payload = S.surfacePayloadCache[frame.generated];
-    if (!payload) {
-      payload = await api(`/api/surface/frame/${frame.generated}`);
-      S.surfacePayloadCache[frame.generated] = payload;
+  window.ViewerUI.frames.show(idx, async src => {
+    try {
+      const payload = await (await fetch(src)).json();
+      if (S.tab !== 'surface' || requestId !== mobileSurfaceRequestId) return;
+      S.surfaceIdx = idx;
+      if (typeof SurfaceObs !== 'undefined') SurfaceObs.setPayload(payload);
+      topInfo.textContent = 'Surface';
+      scrubLabel.textContent = formatTs(new Date(frame.generated * 1000).toISOString());
+      syncMobileUrl();
+    } catch {
+      if (S.tab === 'surface' && requestId === mobileSurfaceRequestId) {
+        pause();
+        showMobileDataMessage('Unable to load this observation frame');
+      }
     }
-    if (S.tab !== 'surface' || requestId !== mobileSurfaceRequestId) return;
-    S.surfaceIdx = idx;
-    if (typeof SurfaceObs !== 'undefined') SurfaceObs.setPayload(payload);
-    topInfo.textContent = 'Surface observations';
-    scrubLabel.textContent = formatTs(new Date(frame.generated * 1000).toISOString());
-    updateCacheStatus();
-    syncMobileUrl();
-  } catch {
-    if (S.tab === 'surface' && requestId === mobileSurfaceRequestId) {
-      pause();
-      showMobileDataMessage('Unable to load this observation frame');
-    }
-  }
+  });
 }
 
 async function fetchRadarTilts(site) {
@@ -1802,6 +1743,11 @@ async function loadRadarFrames() {
     S.radarFrames = frames;
     if (!frames.length) { showMobileDataMessage('No radar frames available'); return; }
     S.radarIdx = frames.length - 1;
+    const latestFrameTilt = Number(frames[S.radarIdx]?.tilt);
+    if (tilt <= 0.65 && Number.isFinite(latestFrameTilt)) {
+      S.radarTilt = latestFrameTilt;
+      if (!bottomSheet.classList.contains('hidden')) buildRadarSheet();
+    }
     if (mobileSharedFramePending && MOBILE_SHARED_CONFIG.view === 'radar') {
       const sharedIdx = frames.findIndex((frame) => String(frame.timestamp) === mobileSharedFramePending);
       if (sharedIdx >= 0) S.radarIdx = sharedIdx;
@@ -1809,7 +1755,6 @@ async function loadRadarFrames() {
     }
     setupScrubber(frames.length, S.radarIdx);
     showRadarFrame(!mobileSharedMapPending);
-    preloadAllFrames();
     startRadarAutoRefresh();
     const legend = RADAR_PRODUCTS.find((p) => p.id === product)?.legend;
     if (legend) updateLegend(legend);
@@ -1852,9 +1797,8 @@ async function refreshRadarFrames() {
     const selectedTimestamp = S.radarFrames[S.radarIdx]?.timestamp;
     S.radarFrames = newFrames;
     S.radarIdx = wasAtEnd ? newFrames.length - 1 : Math.max(0, newFrames.findIndex((frame) => frame.timestamp === selectedTimestamp));
-    showRadarFrame(false);
     setupScrubber(newFrames.length, S.radarIdx);
-    preloadAllFrames();
+    showRadarFrame(false);
   } catch {}
 }
 
@@ -1863,9 +1807,6 @@ let radarLegendPaletteVersion = null;
 function showRadarFrame(fitBounds) {
   const f = S.radarFrames[S.radarIdx];
   if (!f) return;
-  // png_path is relative like "radar/png/KOAX_REF_0.5_20260317_003400.png"
-  const pngPath = String(f.png_path || '').replace(/^\//, '');
-  const url = `${BASE}/rendered/${pngPath}?palette=${f.palette_version || 1}`;
   if (radarLegendPaletteVersion !== (f.palette_version || 1)) {
     radarLegendPaletteVersion = f.palette_version || 1;
     const product = RADAR_PRODUCTS.find(p => p.id === S.radarProduct);
@@ -1873,43 +1814,59 @@ function showRadarFrame(fitBounds) {
   }
   const b = f.bounds;
   const bounds = b ? [[b.south, b.west], [b.north, b.east]] : [[20, -130], [55, -65]];
-  setImageOverlay(url, bounds);
-  topInfo.textContent = `${S.radarSite} ${radarLabel(S.radarProduct)}`;
+  window.ViewerUI.frames.show(S.radarIdx, src => setImageOverlay(src, bounds));
+  topInfo.textContent = document.documentElement.dataset.ui === 'v4' ? S.radarSite : `${S.radarSite} ${radarLabel(S.radarProduct)}`;
   scrubLabel.textContent = formatTs(f.timestamp);
-  updateCacheStatus();
 
   // Fly to radar site center
   if (fitBounds && b) {
     leafletMap.flyTo([b.center_lat, b.center_lon], 7, { duration: 1 });
   }
   syncMobileUrl();
-  preloadAllFrames();
 }
 
 // ═══════════════════════════════════════════════════════════════
 // Shared overlay & scrubber
 // ═══════════════════════════════════════════════════════════════
 
+function overlayBoundsMatch(layer, bounds) {
+  if (!layer || !bounds) return false;
+  const toCoords = (b) => {
+    if (!b) return null;
+    if (typeof b.getSouth === 'function') return [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()];
+    if (Array.isArray(b) && b.length === 2 && Array.isArray(b[0]) && Array.isArray(b[1])) {
+      return [Number(b[0][0]), Number(b[0][1]), Number(b[1][0]), Number(b[1][1])];
+    }
+    return null;
+  };
+  const current = toCoords(layer.getBounds?.() || layer._bounds);
+  const next = toCoords(bounds);
+  if (!current || !next) return false;
+  return current.every((val, idx) => Number.isFinite(val) && Number.isFinite(next[idx]) && Math.abs(val - next[idx]) <= 1e-6);
+}
+
 function setImageOverlay(url, bounds) {
   if (!bounds) return;
   const vector = !!window.PressureContours?.isUrl(url);
+  if (!vector) url = window.ViewerUI.frames.source(url);
   if (S.overlayLayer && !!S.overlayLayer.isPressureContours !== vector) {
     leafletMap.removeLayer(S.overlayLayer);
     S.overlayLayer = null;
   }
   if (S.overlayLayer) {
     S.overlayLayer.setUrl(url);
-    S.overlayLayer.setBounds(bounds);
+    if (!overlayBoundsMatch(S.overlayLayer, bounds)) S.overlayLayer.setBounds(bounds);
   } else if (vector) {
     S.overlayLayer = window.PressureContours.layer(url).addTo(leafletMap);
   } else {
-    S.overlayLayer = L.imageOverlay(url, bounds, {
+    const create = S.tab === 'models' ? window.ViewerUI.modelOverlay : L.imageOverlay;
+    S.overlayLayer = create(url, bounds, {
       opacity: 1, pane: 'wxOverlay', crossOrigin: true,
     }).addTo(leafletMap);
   }
   // Hide broken-image icon if the file doesn't exist; show again on success
   const el = S.overlayLayer.getElement?.();
-  if (el && !vector) {
+  if (el && !vector && S.tab !== 'models') {
     el.classList.toggle('radar-overlay', S.tab === 'radar');
     el.onerror = () => { el.style.visibility = 'hidden'; };
     el.onload  = () => { el.style.visibility = ''; };
@@ -1955,6 +1912,7 @@ function _updateCountyVisibility() {
 }
 
 function clearOverlay() {
+  window.ViewerUI?.frames?.clear();
   if (S.overlayLayer) { leafletMap.removeLayer(S.overlayLayer); S.overlayLayer = null; }
 }
 
@@ -2067,12 +2025,21 @@ function setupScrubber(count, idx) {
   scrubSlider.value = idx;
   scrubSlider.disabled = count < 2;
   playBtn.disabled = count < 2;
+  if (count) {
+    const urls = Array.from({length: count}, (_, i) => frameUrl(i));
+    window.ViewerUI.frames.plan(urls, idx, scrubFrameCount, scrubSlider, S.tab);
+  }
 }
 
-function onScrub() {
-  const idx = parseInt(scrubSlider.value);
+function onScrub(event) {
+  if (event && S.isPlaying) pause();
+  const idx = window.ViewerUI.frames.clamp(Number(scrubSlider.value));
+  scrubSlider.value = idx;
   if (S.tab === 'home')       { S.homeIdx = idx; showHomeFrame(); }
-  else if (S.tab === 'models')    { S.fxx = S.fxxList[idx] ?? 0; showModelFrame(); }
+  else if (S.tab === 'models') {
+    S.fxx = S.fxxList[idx] ?? 0;
+    showModelFrame();
+  }
   else if (S.tab === 'satellite') { S.satIdx = idx; showSatFrame(); }
   else if (S.tab === 'radar')     { S.radarIdx = idx; showRadarFrame(false); }
   else if (S.tab === 'surface')   { showSurfaceFrame(idx); }
@@ -2102,32 +2069,13 @@ function pause() {
 
 function advance() {
   if (!S.isPlaying) return;
-  let idx = parseInt(scrubSlider.value) + 1;
-  const max = parseInt(scrubSlider.max);
-  if (idx > max) idx = 0;
-  const frameDelay = SPEEDS[S.speedIdx].ms * (S.tab === 'surface' ? 3 : 1);
-  const delay = idx === max ? Math.max(1000, frameDelay * 1.75) : frameDelay;
-
-  if (S.tab === 'surface') {
-    scrubSlider.value = idx;
-    onScrub();
-    S.playTimer = setTimeout(advance, delay);
-    return;
-  }
-
-  const url = frameUrl(idx);
-  if (url && !isCached(url) && !isErrored(url)) {
-    // Still downloading — retry shortly
+  const idx = window.ViewerUI.frames.next(Number(scrubSlider.value));
+  if (idx === null) {
     S.playTimer = setTimeout(advance, 50);
     return;
   }
-  // If the frame errored (missing file), silently skip it
-  if (url && isErrored(url)) {
-    scrubSlider.value = idx;
-    S.playTimer = setTimeout(advance, frameDelay);
-    return;
-  }
-
+  const frameDelay = SPEEDS[S.speedIdx].ms * (S.tab === 'surface' ? 3 : 1);
+  const delay = idx === Number(scrubSlider.max) ? Math.max(1000, frameDelay * 1.75) : frameDelay;
   scrubSlider.value = idx;
   onScrub();
   S.playTimer = setTimeout(advance, delay);
@@ -2150,11 +2098,18 @@ async function updateLegend(param) {
     : S.tab === 'home' ? '?radar_palette_version=1'
     : S.tab === 'models' && S.paletteVersion ? `?palette_version=${S.paletteVersion}` : '';
   try {
-    const data = await api(`/api/legend/${param}${paletteQuery}`);
+    const legacy = S.tab === 'models' && S.vectorAvailability?._legacy_snow && param.startsWith('kuchera_');
+    const legacyQuery = legacy ? (paletteQuery ? '&' : '?') + 'legacy_snow=1' : '';
+    const data = await api(`/api/legend/${param}${paletteQuery}${legacyQuery}`);
     if (requestId !== mobileLegendRequestId) return;
-    const title = data.label || paramLabel(param);
-    $('legendLabel').textContent = `${title}${data.unit && !title.includes(data.unit) ? ` · ${data.unit}` : ''}`;
-    $('legendNote').textContent = data.annotation || '';
+    const title = (S.tab === 'models' && window.ViewerUI.experimentalSnowLabel(S.model, param))
+      || data.label || paramLabel(param);
+    $('legendLabel').textContent = `${title}${data.unit && data.unit !== ':1' && !title.includes(data.unit) ? ` · ${data.unit}` : ''}`;
+    const note = $('legendNote');
+    note.dataset.annotation = data.annotation || '';
+    note.textContent = S.tab === 'models'
+      ? window.ViewerUI.modelNote(S.model, param, S.fxx, note.dataset.annotation)
+      : note.dataset.annotation;
     legendCanvas.hidden = Boolean(data.contour_only);
     legendTicks.hidden = Boolean(data.contour_only);
     if ((!data.stops || !data.stops.length) && !data.contour_only) { legendBar.classList.add('hidden'); return; }
@@ -2163,14 +2118,7 @@ async function updateLegend(param) {
     const ctx = legendCanvas.getContext('2d');
     ctx.clearRect(0, 0, legendCanvas.width, legendCanvas.height);
     if (data.discrete && data.bounds?.length > 1 && data.colors?.length) {
-      const min = data.bounds[0];
-      const range = data.bounds[data.bounds.length - 1] - min;
-      data.colors.forEach((color, i) => {
-        const x = (data.bounds[i] - min) / range * legendCanvas.width;
-        const end = (data.bounds[i + 1] - min) / range * legendCanvas.width;
-        ctx.fillStyle = color;
-        ctx.fillRect(x, 0, end - x, legendCanvas.height);
-      });
+      window.ViewerUI.paintLegendBands(ctx, legendCanvas, data.colors);
     } else {
       const grad = ctx.createLinearGradient(0, 0, legendCanvas.width, 0);
       for (const stop of data.stops) grad.addColorStop(stop.pos, stop.color);
@@ -2186,8 +2134,8 @@ async function updateLegend(param) {
       : Array.from({length: 5}, (_, i) => data.vmin + (data.vmax - data.vmin) * i / 4);
     ticks.forEach((v, i) => {
       const sp = document.createElement('span');
-      sp.style.left = `${(v - data.vmin) / (data.vmax - data.vmin) * 100}%`;
-      sp.textContent = data.tick_labels?.[i] ?? Number(v.toFixed(Math.abs(data.vmax - data.vmin) < 5 ? 2 : 0));
+      sp.style.left = `${window.ViewerUI.legendPosition(data, v) * 100}%`;
+      sp.textContent = data.tick_labels?.[i] ?? Number(v.toFixed(data.discrete || Math.abs(data.vmax - data.vmin) < 5 ? 2 : 0));
       legendTicks.appendChild(sp);
     });
     keepCenteredTicksInside(legendTicks);
@@ -2228,21 +2176,36 @@ function keepCenteredTicksInside(container) {
 // ═══════════════════════════════════════════════════════════════
 
 let _valueAbort = null;
+let _gridMarker = null;
+
+function clearMobilePoint() {
+  _valueAbort?.abort();
+  _gridMarker?.remove();
+  _gridMarker = null;
+  topValue.textContent = '';
+  topValue.title = '';
+  if (topValue.dataset) delete topValue.dataset.cell;
+}
+
 async function onMapTap(e) {
   if (S.tab !== 'models' || !S.runId || S.fxx == null) return;
-  if (_valueAbort) _valueAbort.abort();
-  _valueAbort = new AbortController();
-  try {
-    const lat = e.latlng.lat.toFixed(4);
-    const lon = e.latlng.lng.toFixed(4);
-    const r = await fetch(
-      `${BASE}/api/value-png/${S.model}/${S.runId}/${S.fxx}/${S.param}?lat=${lat}&lon=${lon}`,
-      { signal: _valueAbort.signal }
-    );
-    if (!r.ok) { topValue.textContent = ''; return; }
-    const d = await r.json();
-    topValue.textContent = d.text || (d.value != null ? `${d.value.toFixed(1)}${d.unit||''}` : '');
-  } catch { /* abort or network error */ }
+  clearMobilePoint();
+  const { model, runId, fxx, param } = S;
+  const { lat, lng } = e.latlng;
+  const controller = _valueAbort = new AbortController();
+  topValue.textContent = '…';
+  const point = await window.ViewerUI.modelPoint(BASE, model, runId, fxx, param,
+    lat, lng, controller.signal).catch(() => null);
+  if (controller.signal.aborted || S.tab !== 'models' || model !== S.model ||
+      runId !== S.runId || fxx !== S.fxx || param !== S.param) return;
+  topValue.textContent = point?.summary || 'No grid value';
+  topValue.title = point ? `${point.label} · ${point.provenance}` : '';
+  _gridMarker = window.ViewerUI.gridMarker(leafletMap, point);
+  if (point) {
+    topValue.dataset.cell = point.source === 'grib'
+      ? `Grid ${point.grid_lat.toFixed(2)}°, ${point.grid_lon.toFixed(2)}° · ${point.valid_time.slice(11)}`
+      : point.provenance;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -2307,10 +2270,34 @@ function ensureActiveModelGroupOpen() {
   if (activeGroup) S.modelParamGroupsOpen[activeGroup.id] = true;
 }
 
+const MOBILE_PARAM_EQUIVALENTS = {
+  mlcape: ['cape_ml', 'mucape', 'cape', 'cape_surface'],
+  cape_ml: ['mlcape', 'mucape', 'cape', 'cape_surface'],
+  cape: ['cape_surface', 'mlcape', 'cape_ml', 'mucape'],
+  cape_surface: ['cape', 'mlcape', 'cape_ml', 'mucape'],
+  mucape: ['mlcape', 'cape_ml', 'cape', 'cape_surface'],
+  mlcin: ['cin_ml', 'mucin', 'cin', 'cin_surface'],
+  cin_ml: ['mlcin', 'mucin', 'cin', 'cin_surface'],
+  cin: ['cin_surface', 'mlcin', 'cin_ml', 'mucin'],
+  cin_surface: ['cin', 'mlcin', 'cin_ml', 'mucin'],
+  mucin: ['mlcin', 'cin_ml', 'cin', 'cin_surface'],
+  precip: ['precip_6h', 'precip_12h'],
+  precip_6h: ['precip', 'precip_12h'],
+  mslp: ['psfc'],
+  psfc: ['mslp'],
+  snowfall: ['kuchera_12hr', 'snow_depth'],
+  kuchera_12hr: ['snowfall', 'snow_depth'],
+};
+
 function firstSupportedModelParam(model, preferred) {
+  const flatItems = PARAMS.flatMap((group) => group.items);
   if (preferred) {
-    const preferredDef = PARAMS.flatMap((group) => group.items).find((item) => item.id === preferred);
+    const preferredDef = flatItems.find((item) => item.id === preferred);
     if (preferredDef && modelSupportsParam(model, preferredDef)) return preferred;
+    for (const alt of (MOBILE_PARAM_EQUIVALENTS[preferred] || [])) {
+      const altDef = flatItems.find((item) => item.id === alt);
+      if (altDef && modelSupportsParam(model, altDef)) return alt;
+    }
   }
   for (const group of PARAMS) {
     const match = group.items.find((item) => modelSupportsParam(model, item));
@@ -2338,15 +2325,20 @@ function buildModelSheet() {
     html += '</select></div>';
   }
 
-  const favoriteItems = PARAMS.flatMap((group) => group.items).filter((item) => modelSupportsParam(S.model, item) && window.ViewerUI.favorites.has(item.id));
-  html += '<div class="sheet-section sheet-favorites"><div class="sheet-section-title">Favorites</div><div class="sheet-list">';
-  for (const item of favoriteItems) html += mobileProductRow(item);
-  if (!favoriteItems.length) html += '<p class="sheet-favorites-note">Tap ☆ beside a product to save it here.</p>';
-  html += '</div></div>';
+  // QMD may arrive later than the rest of a new blend.
+  const blendReady = S.model === 'nbm' && S.runId && Object.keys(S.modelAvailability).length;
+  const available = (item) => modelSupportsParam(S.model, item)
+    && (!blendReady || S.modelAvailability[item.id]?.length);
+  const favoriteItems = PARAMS.flatMap((group) => group.items).filter((item) => available(item) && window.ViewerUI.favorites.has(item.id));
+  if (favoriteItems.length) {
+    html += '<div class="sheet-section sheet-favorites"><div class="sheet-section-title">Favorites</div><div class="sheet-list">';
+    for (const item of favoriteItems) html += mobileProductRow(item);
+    html += '</div></div>';
+  }
 
   html += '<label class="sheet-search-label" for="modelProductSearch">Find a product</label><input id="modelProductSearch" class="sheet-search" type="search" placeholder="Temperature, snow, helicity…" autocomplete="off">';
   for (const g of PARAMS) {
-    const items = g.items.filter((p) => modelSupportsParam(S.model, p));
+    const items = g.items.filter(available);
     if (!items.length) continue;
     const isOpen = modelGroupIsOpen(g.id);
     html += `<div class="sheet-accordion${isOpen ? ' open' : ''}" data-model-group="${g.id}">
@@ -2398,7 +2390,7 @@ function buildModelSheet() {
       ensureActiveModelGroupOpen();
       closeSheet();
       updatePill(`${MODELS[S.model]?.label || S.model} / ${paramLabel(S.param)}`);
-      loadRun(S.runId);
+      loadRun(S.runId, S.isPlaying ? null : S.fxx);
     });
   });
 }
@@ -2406,7 +2398,7 @@ function buildModelSheet() {
 /** Separate the product action and favorite action into two touch targets. */
 function mobileProductRow(product) {
   const saved = window.ViewerUI.favorites.has(product.id);
-  return `<div class="sheet-product-row"><button type="button" class="sheet-item${S.param===product.id?' active':''}" data-param="${product.id}">${product.label}</button><button type="button" class="favorite-star" data-favorite-toggle="${product.id}" aria-pressed="${saved}" aria-label="${saved ? 'Remove' : 'Save'} ${product.label} ${saved ? 'from' : 'to'} favorites">${saved ? '★' : '☆'}</button></div>`;
+  return `<div class="sheet-product-row"><button type="button" class="sheet-item${S.param===product.id?' active':''}" data-param="${product.id}">${paramLabel(product.id)}</button><button type="button" class="favorite-star" data-favorite-toggle="${product.id}" aria-pressed="${saved}" aria-label="${saved ? 'Remove' : 'Save'} ${paramLabel(product.id)} ${saved ? 'from' : 'to'} favorites">${saved ? '★' : '☆'}</button></div>`;
 }
 
 function toggleMobileFavorite(event) {
@@ -2677,6 +2669,7 @@ async function buildRadarSiteMarkers() {
       interactive: true,
       pane: 'radarSitePane',
     });
+    window.ViewerUI.stationMarker(marker, siteId, info.name, () => S.radarSite);
     marker.bindTooltip(`${siteId} – ${info.name || ''}`, {
       direction: 'top',
       offset: [0, -12],
@@ -2715,6 +2708,11 @@ function satSheetItem(product, active, attrName) {
 }
 
 function paramLabel(id) {
+  const experimental = window.ViewerUI?.experimentalSnowLabel?.(S.model, id);
+  if (experimental) return experimental;
+  if (S.vectorAvailability?._legacy_snow && id?.startsWith('kuchera_')) {
+    return (id === 'kuchera_6hr' ? '6h' : '12h') + ' Variable-Ratio Snow';
+  }
   for (const g of PARAMS) for (const p of g.items) if (p.id === id) return p.label;
   return id;
 }

@@ -1,24 +1,8 @@
-"""GEFS (Global Ensemble Forecast System) — Long-range ensemble guidance.
+"""GEFS ensemble mean and 500 hPa height spread through forecast hour 384.
 
-GEFS provides ensemble forecasts out to 35 days (operational) or 16 days (reforecast).
-- 30-31 ensemble members + control
-- 0.25° (~25km) resolution
-- Runs: 00Z, 06Z, 12Z, 18Z
-- Forecast: product-dependent. The 0.25 degree "select parameters" product
-  used here (``pgrb2s.0p25`` / Herbie ``atmos.25``) is only available from
-  FH000 and FH003-240.
-
-Key products:
-- Ensemble mean/spread for all variables
-- Probability of exceedance (e.g., > 1" precip in 24h)
-- Spaghetti plots (500mb height contours)
-- Credible intervals
-
-Use cases:
-- Extended range forecasting (beyond day 7-10)
-- Uncertainty quantification
-- Probability of significant events
-- Pattern recognition (NAO, PNA indices)
+The 0.25° surface subset runs through F240 with upper air at 0.5°.
+The extension uses the 0.5° product every six hours through F384.
+See global_feeds for the fields calculated from the 31 individual forecasts.
 """
 
 from datetime import datetime
@@ -44,17 +28,9 @@ MAX_RETAINED_RUNS = 2
 SCHEDULER_PRIORITY = 6  # Lower priority than deterministic models
 
 
-def get_run_fxx(run_hour: int) -> range:
-    """Return forecast hour range for GEFS.
-
-    This project uses the GEFS "select parameters" 0.25 degree product
-    (``gec00.tCCz.pgrb2s.0p25.fxxx``), not the longer 0.5 degree ``pgrb2a``
-    product. Per the official NCEP inventory, this product is only published
-    for FH000 and FH003-240 for all cycles.
-    """
-    if run_hour in RUN_TIMES:
-        return range(0, 241, 3)
-    return range(0)
+def get_run_fxx(run_hour: int) -> tuple[int, ...]:
+    """Switch from three-hour to six-hour ensemble output after day ten."""
+    return (*range(0, 241, 3), *range(246, 385, 6)) if run_hour in RUN_TIMES else ()
 
 
 # Parameter search strings for GEFS
@@ -87,7 +63,7 @@ SURFACE_SEARCH_STRINGS = {
 # hour's surface subset. Member "c00" keeps the pressure levels on the same
 # control run as the surface fields; "avg" would use the ensemble mean.
 UPPER_AIR_PRODUCT = "atmos.5"
-UPPER_AIR_MEMBER = "c00"
+UPPER_AIR_MEMBER = "avg"  # ensemble mean, matching the geavg surface file (was "c00")
 
 # pgrb2ap5 has TMP/RH on 1000-200 mb except 300 mb, HGT/UGRD/VGRD on every
 # level, and VVEL only at 850 mb.

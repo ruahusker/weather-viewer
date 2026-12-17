@@ -71,8 +71,8 @@ class BurstRenderTests(unittest.TestCase):
             self.assertEqual(set(actual), set(expected))
             self.assertEqual(set(actual), {"temp_500mb", "wind_500mb", "gh_500mb"})
             for name in expected:
-                with Image.open(sequential / name / "f00.png") as a, \
-                     Image.open(split / name / "f00.png") as b:
+                with Image.open(sequential / name / "f00.webp") as a, \
+                     Image.open(split / name / "f00.webp") as b:
                     np.testing.assert_array_equal(np.asarray(a), np.asarray(b), err_msg=name)
 
     def test_child_exit_falls_back_without_blocking_the_worker(self):

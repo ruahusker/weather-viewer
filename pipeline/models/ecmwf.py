@@ -1,17 +1,22 @@
 """ECMWF IFS model constants and interface contract."""
 
 MODEL_NAME = "ecmwf"
+HOURS = (*range(0, 145, 3), *range(150, 361, 6))
+SNOW_LEVELS = (1000, 925, 850, 700, 600, 500)
 
 
-def get_run_fxx(run_hour: int) -> range:
-    """IFS runs at 00Z and 12Z, fxx 0-144 every 3 hours."""
-    if run_hour in (0, 12):
-        return range(0, 145, 3)
-    return range(0)
+def get_run_fxx(run_hour: int) -> tuple[int, ...]:
+    """IFS 00/12Z control forecasts switch to six-hour steps after day six."""
+    return HOURS if run_hour in (0, 12) else ()
 
 
 def is_extended_run(run_hour: int) -> bool:
     return run_hour in (0, 12)
+
+
+def snow_lookback(hour: int, length: int = 12) -> list[int]:
+    """Include the left endpoint needed to difference cumulative snowfall."""
+    return [h for h in HOURS if hour - length <= h < hour]
 
 
 # Herbie .idx search strings for partial GRIB download
@@ -22,7 +27,7 @@ PARAM_SEARCH_STRINGS = {
     "vgrd_10m":     ":10v:sfc:",
     "mslp":         ":msl:sfc:",
     "precip":       ":tp:sfc:",
-    "wind_gusts":   ":10fg3?:sfc:",  # 10fg through 90 h, then 10fg3 (3-hourly max)
+    "wind_gusts":   ":10fg[36]?:sfc:",
     "mucape":       ":mucape:sfc:",
     "cloud_cover":  ":tcc:sfc:",
     "pwat":         ":tcwv:sfc:",
@@ -44,7 +49,11 @@ PARAM_SEARCH_STRINGS = {
     "vgrd_500mb":   ":v:500:pl:",
     "ugrd_300mb":   ":u:300:pl:",
     "vgrd_300mb":   ":v:300:pl:",
+    # Additional inputs for the above-ground Kuchera profile.
+    "surface_pressure": ":sp:sfc:",
 }
+for level in SNOW_LEVELS:
+    PARAM_SEARCH_STRINGS.setdefault(f"temp_{level}mb", f":t:{level}:pl:")
 
 PRS_SEARCH_STRINGS = {}
 
@@ -111,7 +120,9 @@ LEVEL_TYPES = {
     "vgrd_300mb":   {"typeOfLevel": "isobaricInhPa", "level": 300},
 }
 
-SOURCES_PRIORITY = ["aws"]
+# ECMWF open-data mirrors. The AWS bucket has answered nearly every request
+# with S3 "SlowDown" 503s since 2026-11-16; Google serves the same files.
+SOURCES_PRIORITY = ["google", "aws", "ecmwf"]
 
 # Derived (computed from u/v components)
 DERIVED_PARAMS = {

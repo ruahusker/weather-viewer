@@ -1,6 +1,6 @@
 """Satellite imagery renderer - converts GOES ABI data to map overlays.
 
-Renders GOES satellite imagery as transparent PNG overlays that can be
+Renders GOES satellite imagery as transparent lossless overlays that can be
 displayed on the Leaflet map, similar to weather model overlays.
 """
 
@@ -30,6 +30,8 @@ from PIL import Image, ImageFilter
 from scipy.ndimage import distance_transform_edt, zoom
 from scipy.spatial import cKDTree
 
+from ..raster import publish, write_frame
+from .images import frame_filename
 from .goes_downloader import GOESDownloader, GOESFile
 
 # ---------------------------------------------------------------------------
@@ -137,7 +139,7 @@ def set_frame_observer(callback) -> None:
 
 def write_frame_meta(meta_path: Path, meta: dict) -> None:
     """Write a frame meta JSON and notify the frame index, if registered."""
-    meta_path.write_text(json.dumps(meta, indent=2))
+    publish(meta_path, json.dumps(meta, indent=2).encode())
     if _frame_observer is not None:
         try:
             _frame_observer(meta_path, meta)
@@ -425,14 +427,14 @@ class SatelliteRenderer:
         """Initialize renderer.
         
         Args:
-            output_dir: Directory to save rendered PNGs
+            output_dir: Directory to save rendered images
             dpi: Resolution for output images
         """
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.dpi = dpi
         
-        # Create subdirectories
+        # Keep the public png_path field and directory for both WebP and retained PNGs.
         self.png_dir = self.output_dir / "png"
         self.meta_dir = self.output_dir / "meta"
         self.png_dir.mkdir(exist_ok=True)
@@ -608,9 +610,9 @@ class SatelliteRenderer:
             # Generate filename
             if filename is None:
                 timestamp = self._get_timestamp(dataset)
-                filename = f"goes_ir_band{band}_{timestamp}.png"
+                filename = f"goes_ir_band{band}_{timestamp}"
             
-            png_path = self.png_dir / filename
+            png_path = self.png_dir / frame_filename("ir", filename)
             
             # Render with Web Mercator reprojection
             bounds = self.render_to_mercator(
@@ -632,7 +634,7 @@ class SatelliteRenderer:
                 'png_path': str(png_path.relative_to(self.output_dir.parent)),
             }
             
-            meta_path = self.meta_dir / filename.replace('.png', '.json')
+            meta_path = self.meta_dir / png_path.with_suffix(".json").name
             write_frame_meta(meta_path, meta)
             
             return RenderedSatellite(
@@ -676,9 +678,9 @@ class SatelliteRenderer:
             # Generate filename
             if filename is None:
                 timestamp = self._get_timestamp(dataset)
-                filename = f"goes_wv_band{band}_{timestamp}.png"
+                filename = f"goes_wv_band{band}_{timestamp}"
             
-            png_path = self.png_dir / filename
+            png_path = self.png_dir / frame_filename("wv", filename)
             
             # Render with Web Mercator reprojection
             bounds = self.render_to_mercator(
@@ -700,7 +702,7 @@ class SatelliteRenderer:
                 'png_path': str(png_path.relative_to(self.output_dir.parent)),
             }
             
-            meta_path = self.meta_dir / filename.replace('.png', '.json')
+            meta_path = self.meta_dir / png_path.with_suffix(".json").name
             write_frame_meta(meta_path, meta)
             
             return RenderedSatellite(
@@ -744,9 +746,9 @@ class SatelliteRenderer:
             # Generate filename
             if filename is None:
                 timestamp = self._get_timestamp(dataset)
-                filename = f"goes_vis_band{band}_{timestamp}.png"
+                filename = f"goes_vis_band{band}_{timestamp}"
             
-            png_path = self.png_dir / filename
+            png_path = self.png_dir / frame_filename("vis", filename)
             
             # Render with Web Mercator reprojection
             # Use grayscale colormap with 0-100% range
@@ -769,7 +771,7 @@ class SatelliteRenderer:
                 'png_path': str(png_path.relative_to(self.output_dir.parent)),
             }
             
-            meta_path = self.meta_dir / filename.replace('.png', '.json')
+            meta_path = self.meta_dir / png_path.with_suffix(".json").name
             write_frame_meta(meta_path, meta)
             
             return RenderedSatellite(
@@ -1145,7 +1147,7 @@ class SatelliteRenderer:
         edge_ramp_cfg: dict | None = None,
         bounds: dict | None = None,
     ):
-        """Render already-reprojected data as RGBA PNG with USA mask.
+        """Render already-reprojected data as RGBA image with USA mask.
 
         Uses PIL directly (same approach as model renderer) for pixel-precise
         alpha control. Outside-USA pixels are set to NaN before colormapping
@@ -1214,7 +1216,7 @@ class SatelliteRenderer:
         rgba[:, :, 3] = 255  # fully opaque everywhere
 
         output_path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
-        Image.fromarray(rgba, 'RGBA').save(str(output_path), compress_level=1)
+        write_frame(Image.fromarray(rgba, "RGBA"), output_path)
 
         logger.debug("Rendered to Mercator with USA mask: %s", output_path)
 
@@ -1439,7 +1441,7 @@ class SatelliteRenderer:
         edge_ramp_cfg: dict | None = None,
         crop_bounds: dict | None = None,
     ) -> dict:
-        """Reproject both satellites, blend, and render to PNG."""
+        """Reproject both satellites, blend, and render the overlay."""
         west_reproj, tw, th = self.reproject_to_array(west_data, west_ds, target_w)
         east_reproj, _, _ = self.reproject_to_array(east_data, east_ds, target_w)
         blended = self.composite_blend(
@@ -1486,7 +1488,7 @@ class SatelliteRenderer:
         blend_east_lon: float = -100.0,
         target_w: int = 1200,
     ) -> dict:
-        """Reproject both satellites' RGB, blend, and render to PNG."""
+        """Reproject both satellites' RGB, blend, and render the overlay."""
         # Reproject each channel independently
         channels_blended = []
         for ch in range(3):
@@ -1526,7 +1528,7 @@ class SatelliteRenderer:
         rgba[:, :, 3] = 255
 
         output_path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
-        Image.fromarray(rgba, 'RGBA').save(str(output_path), compress_level=1)
+        write_frame(Image.fromarray(rgba, "RGBA"), output_path)
 
         return bounds
 
@@ -1561,9 +1563,9 @@ class SatelliteRenderer:
 
         if filename is None:
             timestamp = self._get_timestamp(dataset)
-            filename = f"goes_{product_type}_band{band}_{timestamp}.png"
+            filename = f"goes_{product_type}_band{band}_{timestamp}"
 
-        png_path = self.png_dir / filename
+        png_path = self.png_dir / frame_filename(product_type, filename)
 
         bounds = self.render_to_mercator(
             data,
@@ -1588,7 +1590,7 @@ class SatelliteRenderer:
         }
         if region_name:
             meta["region"] = region_name
-        meta_path = self.meta_dir / filename.replace(".png", ".json")
+        meta_path = self.meta_dir / png_path.with_suffix(".json").name
         write_frame_meta(meta_path, meta)
 
         return RenderedSatellite(
@@ -1628,9 +1630,9 @@ class SatelliteRenderer:
 
         if filename is None:
             timestamp = self._get_timestamp(dataset)
-            filename = f"goes_natural_color_{timestamp}.png"
+            filename = f"goes_natural_color_{timestamp}"
 
-        png_path = self.png_dir / filename
+        png_path = self.png_dir / frame_filename("natural_color", filename)
         bounds = self.render_rgb_mercator(rgb, dataset, png_path)
 
         meta = {
@@ -1640,7 +1642,7 @@ class SatelliteRenderer:
             "bounds": bounds,
             "png_path": str(png_path.relative_to(self.output_dir.parent)),
         }
-        meta_path = self.meta_dir / filename.replace(".png", ".json")
+        meta_path = self.meta_dir / png_path.with_suffix(".json").name
         write_frame_meta(meta_path, meta)
 
         return RenderedSatellite(
@@ -1678,9 +1680,9 @@ class SatelliteRenderer:
 
         if filename is None:
             timestamp = self._get_timestamp(dataset)
-            filename = f"goes_day_cloud_phase_{timestamp}.png"
+            filename = f"goes_day_cloud_phase_{timestamp}"
 
-        png_path = self.png_dir / filename
+        png_path = self.png_dir / frame_filename("day_cloud_phase", filename)
         bounds = self.render_rgb_mercator(rgb, dataset, png_path)
 
         meta = {
@@ -1690,7 +1692,7 @@ class SatelliteRenderer:
             "bounds": bounds,
             "png_path": str(png_path.relative_to(self.output_dir.parent)),
         }
-        meta_path = self.meta_dir / filename.replace(".png", ".json")
+        meta_path = self.meta_dir / png_path.with_suffix(".json").name
         write_frame_meta(meta_path, meta)
 
         return RenderedSatellite(
@@ -1725,9 +1727,9 @@ class SatelliteRenderer:
 
         if filename is None:
             timestamp = self._get_timestamp(dataset)
-            filename = f"goes_sandwich_{timestamp}.png"
+            filename = f"goes_sandwich_{timestamp}"
 
-        png_path = self.png_dir / filename
+        png_path = self.png_dir / frame_filename("sandwich", filename)
         bounds = self.render_rgb_mercator(rgb, dataset, png_path)
 
         meta = {
@@ -1737,7 +1739,7 @@ class SatelliteRenderer:
             "bounds": bounds,
             "png_path": str(png_path.relative_to(self.output_dir.parent)),
         }
-        meta_path = self.meta_dir / filename.replace(".png", ".json")
+        meta_path = self.meta_dir / png_path.with_suffix(".json").name
         write_frame_meta(meta_path, meta)
 
         return RenderedSatellite(
@@ -1796,7 +1798,7 @@ class SatelliteRenderer:
         output_path: Path,
     ) -> dict:
         """Reproject a 3-channel (H, W, 3) RGB array from GOES geostationary
-        projection to Web Mercator and save as an RGBA PNG with USA mask.
+        projection to Web Mercator and save as an RGBA image with USA mask.
 
         Uses the same KD-tree approach as render_to_mercator but operates on
         3-channel data.  Pixels outside the USA boundary get alpha=0.
@@ -1828,7 +1830,7 @@ class SatelliteRenderer:
         if valid_src.sum() < 100:
             blank = np.zeros((target_h, target_w, 4), dtype=np.uint8)
             output_path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
-            Image.fromarray(blank, "RGBA").save(str(output_path), compress_level=1)
+            write_frame(Image.fromarray(blank, "RGBA"), output_path)
             return {"west": _DATA_WEST, "east": _DATA_EAST,
                     "south": _DATA_SOUTH, "north": _DATA_NORTH}
         x_rad, y_rad = dataset["x"].values, dataset["y"].values
@@ -1888,7 +1890,7 @@ class SatelliteRenderer:
         rgba[:, :, 3] = 255
 
         output_path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
-        Image.fromarray(rgba, "RGBA").save(str(output_path), compress_level=1)
+        write_frame(Image.fromarray(rgba, "RGBA"), output_path)
         logger.debug("Rendered RGB to Mercator: %s", output_path)
 
         return {
@@ -1948,9 +1950,9 @@ class SatelliteRenderer:
         
         if filename is None:
             timestamp = self._get_timestamp(dataset)
-            filename = f"{product_type}_band{band_num}_{timestamp}.png"
+            filename = f"{product_type}_band{band_num}_{timestamp}"
         
-        png_path = self.png_dir / filename
+        png_path = self.png_dir / frame_filename(product_type, filename)
         
         native_1km = product_type == "vis_1km" and band_num == 2
         source_shape = tuple(int(v) for v in data.shape)
@@ -2007,7 +2009,7 @@ class SatelliteRenderer:
         }
         if region_name:
             meta["region"] = region_name
-        meta_path = self.meta_dir / filename.replace(".png", ".json")
+        meta_path = self.meta_dir / png_path.with_suffix(".json").name
         write_frame_meta(meta_path, meta)
         
         return RenderedSatellite(
@@ -2061,9 +2063,9 @@ class SatelliteRenderer:
         
         if filename is None:
             timestamp = self._get_timestamp(dataset)
-            filename = f"{product_type}_{timestamp}.png"
+            filename = f"{product_type}_{timestamp}"
         
-        png_path = self.png_dir / filename
+        png_path = self.png_dir / frame_filename(product_type, filename)
         
         # Get actual bounds from dataset
         try:
@@ -2121,7 +2123,7 @@ class SatelliteRenderer:
             rgba[:, :, 3] = (rgba[:, :, 3].astype(np.float32) * edge_fade).astype(np.uint8)
         
         png_path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
-        Image.fromarray(rgba, 'RGBA').save(str(png_path), compress_level=1)
+        write_frame(Image.fromarray(rgba, "RGBA"), png_path)
         
         meta = {
             "satellite": dataset.attrs.get("platform_ID", "GOES"),
@@ -2133,7 +2135,7 @@ class SatelliteRenderer:
             "bounds": bounds,
             "png_path": str(png_path.relative_to(self.output_dir.parent)),
         }
-        meta_path = self.meta_dir / filename.replace(".png", ".json")
+        meta_path = self.meta_dir / png_path.with_suffix(".json").name
         write_frame_meta(meta_path, meta)
         
         return RenderedSatellite(
@@ -2285,7 +2287,7 @@ class SatelliteRenderer:
             logger.warning("Not enough valid CMIP data points")
             blank = np.zeros((target_h, target_w, 4), dtype=np.uint8)
             output_path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
-            Image.fromarray(blank, "RGBA").save(str(output_path), compress_level=1)
+            write_frame(Image.fromarray(blank, "RGBA"), output_path)
             return render_bounds
 
         data_reprojected = np.full(target_h * target_w, np.nan, dtype=np.float32)
@@ -2363,9 +2365,9 @@ class SatelliteRenderer:
         # via its try/except which falls back to GOES-19 defaults.
         if filename is None:
             timestamp = self._get_timestamp(dataset)
-            filename = f"goes_{product_type}_{timestamp}.png"
+            filename = f"goes_{product_type}_{timestamp}"
 
-        png_path = self.png_dir / filename
+        png_path = self.png_dir / frame_filename(product_type, filename)
 
         bounds = self._render_l2_to_mercator(
             raw,
@@ -2384,7 +2386,7 @@ class SatelliteRenderer:
             "bounds": bounds,
             "png_path": str(png_path.relative_to(self.output_dir.parent)),
         }
-        meta_path = self.meta_dir / filename.replace(".png", ".json")
+        meta_path = self.meta_dir / png_path.with_suffix(".json").name
         write_frame_meta(meta_path, meta)
 
         return RenderedSatellite(
@@ -2472,7 +2474,7 @@ class SatelliteRenderer:
             from PIL import Image
             blank = np.zeros((target_h, target_w, 4), dtype=np.uint8)
             output_path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
-            Image.fromarray(blank, "RGBA").save(str(output_path), compress_level=1)
+            write_frame(Image.fromarray(blank, "RGBA"), output_path)
             return {"west": _DATA_WEST, "east": _DATA_EAST,
                     "south": _DATA_SOUTH, "north": _DATA_NORTH}
 

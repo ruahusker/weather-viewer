@@ -40,6 +40,70 @@ def _atomic_write_png(img, path: Path) -> None:
         raise
 
 
+def site_tilts_cache_path(site: str, output_dir: Optional[Path] = None) -> Path:
+    """Return path to per-site precomputed elevation tilts JSON."""
+    return (output_dir or RADAR_RENDERED_DIR) / "tilts" / f"{site}.json"
+
+
+def _normalize_tilts(tilts) -> list[float]:
+    return sorted({round(float(t), 1) for t in tilts}) or [0.5]
+
+
+def write_site_tilts_cache(
+    site: str,
+    raw_path: Path,
+    tilts,
+    output_dir: Optional[Path] = None,
+) -> Optional[Path]:
+    """Persist full-volume sorted elevation tilts for a site keyed to its .ar2v file."""
+    try:
+        raw_path = Path(raw_path)
+        if raw_path.suffix != ".ar2v" or not raw_path.exists():
+            return None
+        normalized = _normalize_tilts(tilts)
+        payload = {
+            "site": site,
+            "raw_name": raw_path.name,
+            "raw_mtime_ns": raw_path.stat().st_mtime_ns,
+            "tilts": normalized,
+        }
+        cache_path = site_tilts_cache_path(site, output_dir=output_dir)
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        _atomic_write_text(cache_path, json.dumps(payload))
+        return cache_path
+    except (OSError, TypeError, ValueError) as exc:
+        logger.debug(f"Skipping tilt cache write for {site}: {exc}")
+        return None
+
+
+def read_site_tilts_cache(
+    site: str,
+    raw_path: Path,
+    output_dir: Optional[Path] = None,
+) -> Optional[list[float]]:
+    """Return cached elevation tilts if they match the current newest .ar2v volume."""
+    try:
+        raw_path = Path(raw_path)
+        cache_path = site_tilts_cache_path(site, output_dir=output_dir)
+        if not cache_path.exists():
+            return None
+        data = json.loads(cache_path.read_text())
+        if not isinstance(data, dict):
+            return None
+        if data.get("site") != site or data.get("raw_name") != raw_path.name:
+            return None
+        if data.get("raw_mtime_ns") != raw_path.stat().st_mtime_ns:
+            return None
+        raw_tilts = data.get("tilts")
+        if not isinstance(raw_tilts, list) or not raw_tilts:
+            return None
+        if not all(isinstance(t, (int, float)) and not isinstance(t, bool) for t in raw_tilts):
+            return None
+        return _normalize_tilts(raw_tilts)
+    except (OSError, TypeError, ValueError):
+        return None
+
+
 def _atomic_write_text(path: Path, text: str) -> None:
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
@@ -53,6 +117,70 @@ def _atomic_write_text(path: Path, text: str) -> None:
         except OSError:
             pass
         raise
+
+
+def site_tilts_cache_path(site: str, output_dir: Optional[Path] = None) -> Path:
+    """Return path to per-site precomputed elevation tilts JSON."""
+    return (output_dir or RADAR_RENDERED_DIR) / "tilts" / f"{site}.json"
+
+
+def _normalize_tilts(tilts) -> list[float]:
+    return sorted({round(float(t), 1) for t in tilts}) or [0.5]
+
+
+def write_site_tilts_cache(
+    site: str,
+    raw_path: Path,
+    tilts,
+    output_dir: Optional[Path] = None,
+) -> Optional[Path]:
+    """Persist full-volume sorted elevation tilts for a site keyed to its .ar2v file."""
+    try:
+        raw_path = Path(raw_path)
+        if raw_path.suffix != ".ar2v" or not raw_path.exists():
+            return None
+        normalized = _normalize_tilts(tilts)
+        payload = {
+            "site": site,
+            "raw_name": raw_path.name,
+            "raw_mtime_ns": raw_path.stat().st_mtime_ns,
+            "tilts": normalized,
+        }
+        cache_path = site_tilts_cache_path(site, output_dir=output_dir)
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        _atomic_write_text(cache_path, json.dumps(payload))
+        return cache_path
+    except (OSError, TypeError, ValueError) as exc:
+        logger.debug(f"Skipping tilt cache write for {site}: {exc}")
+        return None
+
+
+def read_site_tilts_cache(
+    site: str,
+    raw_path: Path,
+    output_dir: Optional[Path] = None,
+) -> Optional[list[float]]:
+    """Return cached elevation tilts if they match the current newest .ar2v volume."""
+    try:
+        raw_path = Path(raw_path)
+        cache_path = site_tilts_cache_path(site, output_dir=output_dir)
+        if not cache_path.exists():
+            return None
+        data = json.loads(cache_path.read_text())
+        if not isinstance(data, dict):
+            return None
+        if data.get("site") != site or data.get("raw_name") != raw_path.name:
+            return None
+        if data.get("raw_mtime_ns") != raw_path.stat().st_mtime_ns:
+            return None
+        raw_tilts = data.get("tilts")
+        if not isinstance(raw_tilts, list) or not raw_tilts:
+            return None
+        if not all(isinstance(t, (int, float)) and not isinstance(t, bool) for t in raw_tilts):
+            return None
+        return _normalize_tilts(raw_tilts)
+    except (OSError, TypeError, ValueError):
+        return None
 
 # Geometry cache: (n_gates, half_size) → (pixel_az_flat, gate_idx, valid_mask)
 # Contains the parts that depend only on grid geometry, not per-scan azimuths.
@@ -614,6 +742,11 @@ class Level2Renderer:
         Returns:
             List of RenderedRadar results
         """
+        raw_path = getattr(volume, "raw_path", None)
+        volume_tilts = getattr(volume, "tilts", None)
+        if raw_path is not None and volume_tilts:
+            write_site_tilts_cache(site, Path(raw_path), volume_tilts, output_dir=self.output_dir)
+
         results = []
         self._async_writes = True
         try:

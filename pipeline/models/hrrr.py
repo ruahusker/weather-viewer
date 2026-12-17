@@ -20,6 +20,8 @@ def is_48h_run(run_hour: int) -> bool:
 # HLCY (SRH) is in the sfc product on HRRR (not prs).
 PARAM_SEARCH_STRINGS = {
     "temp_2m":      ":TMP:2 m above ground:",
+    "snow_pressure": ":PRES:surface:",
+    "snow_water": ":WEASD:surface:[0-9]+-[0-9]+ hour acc fcst:",
     "dewpoint_2m":  ":DPT:2 m above ground:",
     "ugrd_10m":     ":UGRD:10 m above ground:",
     "vgrd_10m":     ":VGRD:10 m above ground:",
@@ -127,6 +129,10 @@ for _level in SOUNDING_LEVELS:
     PRS_SEARCH_STRINGS.setdefault(f"temp_{_level}mb", f":TMP:{_level} mb:")
     PRS_SEARCH_STRINGS.setdefault(f"gh_{_level}mb", f":HGT:{_level} mb:")
     PRS_SEARCH_STRINGS.setdefault(f"rh_{_level}mb", f":RH:{_level} mb:")
+
+# Include the intermediate temperature levels without requesting more wind or RH.
+for _level in range(500, 1001, 25):
+    PRS_SEARCH_STRINGS.setdefault(f"temp_{_level}mb", f":TMP:{_level} mb:")
 
 # cfgrib filter_by_keys: shortName (GRIB2 shortName or paramId)
 GRIB_SHORTNAMES = {
@@ -278,7 +284,8 @@ LEVEL_TYPES = {
                      "discipline": 0, "parameterCategory": 2, "parameterNumber": 222},
     "maxvw_10m":    {"typeOfLevel": "heightAboveGround", "level": 10, "stepType": "max",
                      "discipline": 0, "parameterCategory": 2, "parameterNumber": 223},
-    "efhl":         {"typeOfLevel": "surface", "stepType": "instant"},
+    "efhl":         {"typeOfLevel": "surface", "stepType": "instant",
+                     "discipline": 0, "parameterCategory": 7, "parameterNumber": 204},
     "cloud_cover":  {"typeOfLevel": "atmosphere"},
     "lightning":    {"typeOfLevel": "atmosphere"},
     "mucin":        {"typeOfLevel": "pressureFromGroundLayer", "topLevel": 18000},

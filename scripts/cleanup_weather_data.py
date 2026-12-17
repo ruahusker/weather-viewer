@@ -36,7 +36,10 @@ CLEANUP_TARGETS = [
     {"model": "gefs"},
     {"model": "gdps"},
     {"model": "rrfs"},
+    {"model": "refs"},
     {"model": "aifs"},
+    {"model": "aigfs"},
+    {"model": "eps"},
     {"model": "ifs"},
 ]
 

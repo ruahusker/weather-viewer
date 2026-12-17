@@ -25,7 +25,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-_FILENAME_TS_RE = re.compile(r"_(\d{7})_(\d{4})(?:_|$)")
+_FILENAME_TS_RE = re.compile(r"_(\d{7})_(\d{4})(?:_|\.|$)")
 
 
 def parse_satellite_timestamp(ts_str: str) -> datetime | None:
@@ -151,7 +151,7 @@ class FrameIndex:
     ) -> int:
         """Delete frames beyond ``keep`` newest or older than ``max_age_seconds``.
 
-        Unlinks both the meta JSON and the PNG, and drops index entries.
+        Unlinks both the meta JSON and the image, and drops index entries.
         Returns the number of frames removed.
         """
         now = now if now is not None else time.time()
@@ -208,7 +208,7 @@ class FrameIndex:
     def rebuild(self, purge_orphans: bool = True) -> tuple[int, int]:
         """Full rescan of the meta dir. Returns (indexed, orphans_removed).
 
-        Orphans are metas whose PNG no longer exists, plus unparseable metas
+        Orphans are metas whose image no longer exists, plus unparseable metas
         older than a minute (a fresh file may still be mid-write).
         """
         start = time.time()

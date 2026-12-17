@@ -11,6 +11,7 @@ from pathlib import Path
 import eccodes
 import numpy as np
 
+from . import aigfs_snow, ecmwf_snow, gfs_snow, kuchera
 from .models.hrrr import COMPOSITE_PARAMS as _HRRR_COMPOSITES, DERIVED_PARAMS as _HRRR_DERIVED
 from .models.nam3km import COMPOSITE_PARAMS as _NAM3KM_COMPOSITES
 from .models.gfs import DERIVED_PARAMS as _GFS_DERIVED
@@ -121,9 +122,10 @@ SPECIAL_MATCH_CRITERIA = {
         {"discipline": 0, "parameterCategory": 1, "parameterNumber": 8,
          "typeOfLevel": "surface", "stepType": "accum"},
     ],
-    # ECMWF IFS publishes 10fg3 instead of 10fg after 90 h.
+    # IFS gust names can include the accumulation period.
     "wind_gusts": [
         {"shortName": "10fg3", "typeOfLevel": "heightAboveGround", "level": 10},
+        {"shortName": "10fg6", "typeOfLevel": "heightAboveGround", "level": 10},
     ],
     "reflectivity": [
         {
@@ -158,8 +160,12 @@ SPECIAL_MATCH_CRITERIA = {
         {"discipline": 0, "parameterCategory": 7, "parameterNumber": 7,
          "typeOfLevel": "surface"},
     ],
-    # NCEP-local HPBL (0.3.196) has no eccodes shortName (NAM, RAP, GFS).
+    # NCEP-local HPBL (0.3.196) has no eccodes shortName (NAM, RAP, GFS);
+    # HRRR/RRFS publish WMO 0.3.18 ("blh") while hrrr.py maps "hpbl".
     "pbl_height": [
+        {"shortName": "blh", "typeOfLevel": "surface"},
+        {"discipline": 0, "parameterCategory": 3, "parameterNumber": 18,
+         "typeOfLevel": "surface"},
         {"discipline": 0, "parameterCategory": 3, "parameterNumber": 196,
          "typeOfLevel": "surface"},
     ],
@@ -214,6 +220,18 @@ SPECIAL_MATCH_CRITERIA = {
     ],
 }
 
+# REFS encodes the 1 km reflectivity probability as WMO 0.16.4, which eccodes
+# names "rare" rather than HREF's "refd".
+SPECIAL_MATCH_CRITERIA.setdefault("refl_probability_40dbz", []).append({
+    "discipline": 0,
+    "parameterCategory": 16,
+    "parameterNumber": 4,
+    "typeOfLevel": "heightAboveGround",
+    "level": 1000,
+    "probabilityType": 1,
+    "scaledValueOfUpperLimit": 40000,
+})
+
 # Enable eccodes multi-field GRIB2 support so that NCEP sub-message pairs
 # (e.g. RAP U/V wind components stored in one physical GRIB2 message) are
 # each returned as a separate handle by codes_grib_new_from_file.
@@ -253,6 +271,7 @@ def encode_precip_type(refl, rain, snow, sleet, freezing_rain):
 
 # Snow accumulation products that need lookback GRIBs
 SNOW_PRODUCTS = {
+    **{key: {"hours": hours, "method": "snow_10to1"} for key, hours in gfs_snow.FIXED.items()},
     "kuchera_6hr":  {"hours": 6, "method": "kuchera"},
     "kuchera_12hr": {"hours": 12, "method": "kuchera"},
     "snow10_12hr":  {"hours": 12, "method": "10:1"},
@@ -269,6 +288,9 @@ class GribField:
     lon: np.ndarray
     valid_time: datetime | None = None
     start_step: int | None = None  # accumulation start (hours) for bucketed fields
+    units: str = ""
+    # Central meridian and Lambert cone exponent. None means earth-relative.
+    wind_rotation: tuple[float, float] | None = None
 
 
 def _safe_get(msgid, key, default=None):
@@ -289,15 +311,15 @@ def _get_valid_time(msgid) -> datetime | None:
                     vt // 100, vt % 100)
 
 
-_latlon_cache = {}  # {(gridType, nj, ni): (lat, lon)}
-_LATLON_CACHE_MAX = 10  # Cap to prevent unbounded growth
+_latlon_cache = {}  # {(gridType, nj, ni, lat0, lon0, lat1, lon1): (lat, lon)}
+_LATLON_CACHE_MAX = 16  # Cap to prevent unbounded growth
 
 
 def _extract_field(msgid) -> GribField:
     """Extract values, lat, lon, valid_time from a GRIB message.
 
-    Caches lat/lon arrays per grid shape since all messages in a model
-    share the same grid (saves ~0.45s per redundant extraction).
+    Caches lat/lon arrays per grid geometry (including corner coordinates so
+    0..360 GFS and -180..180 ECMWF 721x1440 grids never collide).
     """
     ni = eccodes.codes_get(msgid, "Ni")
     nj = eccodes.codes_get(msgid, "Nj")
@@ -314,7 +336,15 @@ def _extract_field(msgid) -> GribField:
             vals[:, 1::2] = vals[::-1, 1::2]
 
     grid_type = _safe_get(msgid, "gridType", "unknown")
-    cache_key = (grid_type, nj, ni)
+    cache_key = (
+        grid_type,
+        nj,
+        ni,
+        _safe_get(msgid, "latitudeOfFirstGridPointInDegrees"),
+        _safe_get(msgid, "longitudeOfFirstGridPointInDegrees"),
+        _safe_get(msgid, "latitudeOfLastGridPointInDegrees"),
+        _safe_get(msgid, "longitudeOfLastGridPointInDegrees"),
+    )
 
     if cache_key not in _latlon_cache:
         lats = eccodes.codes_get_array(msgid, "latitudes").reshape(nj, ni)
@@ -332,27 +362,33 @@ def _extract_field(msgid) -> GribField:
 
     lats, lons = _latlon_cache[cache_key]
 
+    # Retain the native 0.1° cells within the viewer domain plus a margin.
+    # Copy the slice so each decoded IFS field releases its global allocation.
+    if grid_type == "regular_ll" and ni == 3600 and nj == 1801:
+        x = np.where(lons > 180, lons - 360, lons)
+        rows = np.flatnonzero((lats >= 10) & (lats <= 65))
+        cols = np.flatnonzero((x >= -150) & (x <= -45))
+        vals = vals[np.ix_(rows, cols)]
+        lats, lons = lats[rows], x[cols]
+
+    rotation = None
+    if grid_type == "lambert" and _safe_get(msgid, "uvRelativeToGrid", 0):
+        meridian = (eccodes.codes_get(msgid, "LoVInDegrees") + 180) % 360 - 180
+        a = np.radians(eccodes.codes_get(msgid, "Latin1InDegrees"))
+        b = np.radians(eccodes.codes_get(msgid, "Latin2InDegrees"))
+        cone = np.sin(a) if np.isclose(a, b) else (
+            np.log(np.cos(a) / np.cos(b)) /
+            np.log(np.tan(np.pi / 4 + b / 2) / np.tan(np.pi / 4 + a / 2))
+        )
+        rotation = (float(meridian), float(cone))
+
     return GribField(
         values=vals, lat=lats, lon=lons,
         valid_time=_get_valid_time(msgid),
         start_step=_safe_get(msgid, "startStep"),
+        units=str(_safe_get(msgid, "units", "") or ""),
+        wind_rotation=rotation,
     )
-
-
-def _kuchera_slr(t2m_c, t850_c):
-    """Compute Kuchera (2003) snow-to-liquid ratio."""
-    slr = np.where(
-        t850_c > -0.5, 12.0,
-        np.where(
-            t850_c > -9.0, 12.0 + (-t850_c - 0.5) * 0.5,
-            np.where(
-                t850_c > -18.0, 16.25 + (-t850_c - 9.0) * 0.42,
-                np.where(t850_c > -25.0, 20.0, 20.0 - (-t850_c - 25.0) * 0.5)
-            )
-        )
-    )
-    slr = np.where(t2m_c > 1.5, 0.0, slr)
-    return np.clip(slr, 0.0, 25.0)
 
 
 class FieldProcessor:
@@ -460,11 +496,13 @@ class FieldProcessor:
                              param, grib_path.name)
         return result
 
-    def _convert_units(self, param: str, data: np.ndarray) -> np.ndarray:
+    def _convert_units(self, param: str, data: np.ndarray, units: str = "") -> np.ndarray:
         """Apply unit conversions to raw GRIB2 data. Uses in-place ops for memory."""
         # Ensure we have a float32 array we can modify in place if it's not already
         if data.dtype != np.float32:
             data = data.astype(np.float32)
+        unit_str = (units or "").strip()
+        unit_lower = unit_str.lower()
 
         if param in ("temp_2m", "dewpoint_2m", "apparent_temp", "max_temp_1h", "min_temp_1h") or (
             param.endswith("mb") and (param.startswith("temp_") or param.startswith("dewpoint_"))
@@ -486,7 +524,10 @@ class FieldProcessor:
             return data
         if param in ("precip", "precip_6h"):
             data[data >= 9990.0] = np.nan  # bitmap-masked points (NAM nest edges)
-            data /= 25.4
+            if unit_lower == "m":
+                data *= 39.3701  # ECMWF IFS tp is in meters → inches
+            else:
+                data /= 25.4     # kg/m² or mm → inches
             return data
         if param in ("cape_surface", "cin_surface"):
             data[data >= 9990.0] = np.nan  # GDPS bitmap-masks points without a parcel
@@ -506,11 +547,22 @@ class FieldProcessor:
         if param == "ceil":
             data *= 3.28084
             return data
+        if param == "frozen_pct":
+            data[(data < 0) | (data > 100)] = np.nan
+            return data
+        if param == "echo_tops":
+            data[data < 0] = np.nan
         if param == "snow_depth":
-            # In-place where where possible
+            # In-place where possible; ECMWF IFS 'sd' is meters of water equivalent
+            # (with 10.0 m w.e. sentinel over permanent ice sheets), whereas NCEP/GDPS
+            # 'sde' is geometric snow depth in meters.
             mask = data >= 9990.0
             data[mask] = np.nan
-            data *= 39.3701
+            if unit_lower.startswith("m of water"):
+                data[data >= 9.5] = np.nan  # mask permanent glacier sentinel
+                data *= 393.701             # m w.e. → ~10:1 snow depth in inches
+            else:
+                data *= 39.3701             # geometric m → inches
             return data
         if param in ("frzlvl", "lcl", "pbl_height", "echo_tops"):
             data *= 3.28084  # m → ft
@@ -521,13 +573,26 @@ class FieldProcessor:
         if param in ("pwat", "snowfall", "snowfall_6h", "weasd", "wave_height"):
             mask = data >= 9990.0
             data[mask] = np.nan
-            data /= 25.4  # mm or kg/m² → inches
+            if param in ("snowfall", "snowfall_6h") and (
+                unit_lower == "m" or unit_lower.startswith("m of water")
+            ):
+                data *= 39.3701  # ECMWF IFS sf is m of water equivalent → inches w.e.
+            elif param == "wave_height":
+                data *= 3.28084  # m → ft
+            else:
+                data /= 25.4     # mm or kg/m² → inches
             return data
         if param.startswith("gh_") and param.endswith("mb") or param in ("gh_500mb_spread",
                      "gh_500mb_anomaly"):
             return data  # keep geopotential heights/spreads in meters
         if param == "rh_2m" or (param.startswith("rh_") and param.endswith("mb")) or param in (
                      "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high"):
+            if param.startswith("cloud_cover"):
+                # ECMWF IFS tcc is dimensionless fraction (0 - 1) instead of %.
+                if unit_str == "(0 - 1)" or (
+                    not unit_str and np.any(np.isfinite(data)) and 0.0 < float(np.nanmax(data)) <= 1.0001
+                ):
+                    data *= 100.0
             np.clip(data, 0, 100, out=data)
             return data
         if param == "hail":
@@ -539,14 +604,38 @@ class FieldProcessor:
         return data
 
     def _load_raw_precip(self, grib_path: Path) -> tuple[np.ndarray, int] | None:
-        """Load raw accumulated precip (inches) and its accumulation start hour."""
-        field = self.load_field(grib_path, "precip")
+        """Load raw accumulated precip (inches) and its accumulation start hour.
+
+        When a file carries several APCP windows (RRFS lists the 1-hour bucket
+        before the run total), the longest one (earliest start) is used so
+        snow windows need only their start-hour file.
+        """
+        candidates = self._build_match_candidates(["precip"])
+        if not candidates:
+            return None
+        criteria_list = candidates[0][1]
+        field = None
+        with open(str(grib_path), "rb") as f:
+            while True:
+                msgid = eccodes.codes_grib_new_from_file(f)
+                if msgid is None:
+                    break
+                try:
+                    if any(self._msg_matches(msgid, c) for c in criteria_list):
+                        cand = _extract_field(msgid)
+                        if field is None or (cand.start_step or 0) < (field.start_step or 0):
+                            field = cand
+                        if (field.start_step or 0) == 0:
+                            break
+                finally:
+                    eccodes.codes_release(msgid)
         if field is None:
+            logger.warning("Could not load precip from %s", grib_path.name)
             return None
         raw = field.values
         while raw.ndim > 2 and raw.shape[0] <= 2:
             raw = raw[0]
-        return self._convert_units("precip", raw), field.start_step or 0
+        return self._convert_units("precip", raw, units=field.units), field.start_step or 0
 
     def _accum_between(self, f_end: int, f_start: int, gribs: dict[int, Path],
                        current: tuple[np.ndarray, int] | None = None,
@@ -579,8 +668,8 @@ class FieldProcessor:
         return None if outside is None else values - outside
 
     def _compute_snow_products(self, result, grib_path, fxx, lookback_gribs,
-                               accum_precip_inches=None):
-        """Compute Kuchera and 10:1 snow accumulation products.
+                               accum_precip_inches=None, requested=None):
+        """Compute the liquid accumulation and all-snow 10:1 scenario.
 
         Args:
             accum_precip_inches: Pre-extracted total-accumulated precip array (inches).
@@ -590,34 +679,25 @@ class FieldProcessor:
             meta = result["_precip_meta"]
             current = (accum_precip_inches, meta.get("start_step", 0))
             lat, lon, valid_time = meta["lat"], meta["lon"], meta["valid_time"]
+            if current[1] > 0:
+                # The rendered field may be a short bucket while the file also
+                # has a run total (RRFS); prefer the longer window.
+                longer = self._load_raw_precip(grib_path)
+                if longer is not None and longer[1] < current[1]:
+                    current = longer
         else:
             field = self.load_field(grib_path, "precip")
             if field is None:
                 return
-            raw_apcp = field.values.copy()
-            while raw_apcp.ndim > 2 and raw_apcp.shape[0] <= 2:
-                raw_apcp = raw_apcp[0]
-            current = (self._convert_units("precip", raw_apcp), field.start_step or 0)
             lat, lon = field.lat, field.lon
             valid_time = field.valid_time
-
-        t850_c = None
-        if "temp_850mb" in result:
-            t850_f = result["temp_850mb"]["data"]
-            t850_c = (t850_f - 32.0) * 5.0 / 9.0
-        elif fxx > 0:
-            f850 = self.load_field(grib_path, "temp_850mb")
-            if f850 is not None:
-                raw = f850.values
-                while raw.ndim > 2 and raw.shape[0] <= 2:
-                    raw = raw[0]
-                t850_c = raw - 273.15
-
-        t2m_c = None
-        if "temp_2m" in result:
-            t2m_c = (result["temp_2m"]["data"] - 32.0) * 5.0 / 9.0
+            current = self._load_raw_precip(grib_path)  # longest APCP window
+            if current is None:
+                return
 
         for product, cfg in SNOW_PRODUCTS.items():
+            if cfg["method"] not in ("liquid", "10:1") or (requested is not None and product not in requested):
+                continue
             window = self._accum_between(
                 fxx, max(fxx - cfg["hours"], 0), lookback_gribs, current)
             if window is None:
@@ -626,11 +706,6 @@ class FieldProcessor:
             qpf = np.maximum(window, 0.0)
             if cfg["method"] == "liquid":
                 snow_inches = qpf
-            elif cfg["method"] == "kuchera":
-                if t850_c is None or t2m_c is None:
-                    continue
-                slr = _kuchera_slr(t2m_c, t850_c)
-                snow_inches = qpf * slr
             else:
                 snow_inches = qpf * 10.0
 
@@ -646,6 +721,10 @@ class FieldProcessor:
         Returns dict: {param: {"data": ndarray, "lat": ndarray, "lon": ndarray,
                                 "valid_time": datetime}}
         """
+        if Path(grib_path).suffix == ".npz" and Path(grib_path).name.startswith("eps_"):
+            from .models.eps import decode
+            return decode(Path(grib_path), params, fxx)
+
         fetch_params = list(params)
         snow_requested = [p for p in fetch_params if p in SNOW_PRODUCTS]
         for p in snow_requested:
@@ -657,15 +736,19 @@ class FieldProcessor:
                 if req not in fetch_params:
                     fetch_params.append(req)
 
-        kuchera_requested = any(
-            SNOW_PRODUCTS[p]["method"] == "kuchera" for p in snow_requested
-        )
-        if kuchera_requested:
-            if "temp_850mb" not in fetch_params:
-                fetch_params.append("temp_850mb")
-            if "temp_2m" not in fetch_params:
-                fetch_params.append("temp_2m")
+        snow_source = kuchera
+        if snow_requested:
+            if aigfs_snow.run_id(Path(grib_path)):
+                snow_source = aigfs_snow
+            elif ecmwf_snow.run_id(Path(grib_path)):
+                snow_source = ecmwf_snow
+            elif gfs_snow.run_id(Path(grib_path)):
+                snow_source = gfs_snow
+        profile_products = [key for key in snow_requested if key in snow_source.PRODUCTS]
+        if profile_products and "temp_2m" not in fetch_params:
+            fetch_params.append("temp_2m")
 
+        required_derived = set(fetch_params).intersection(DERIVED_PARAMS)
         for derived, components in DERIVED_PARAMS.items():
             if derived in fetch_params and components[1] is not None:
                 # A directly published magnitude (RTMA/HREF 10 m WIND) is kept
@@ -684,6 +767,11 @@ class FieldProcessor:
                     if comp not in fetch_params:
                         fetch_params.append(comp)
 
+        if "rh_2m" in fetch_params:
+            for req in ("temp_2m", "dewpoint_2m"):
+                if req not in fetch_params:
+                    fetch_params.append(req)
+
         raw = self.extract_all_params(grib_path, fetch_params)
         result = {}
         precip_start = (raw["precip"].start_step or 0) if "precip" in raw else 0
@@ -693,12 +781,31 @@ class FieldProcessor:
             raw_data = field.values
             while raw_data.ndim > 2 and raw_data.shape[0] <= 2:
                 raw_data = raw_data[0]
-            data = self._convert_units(param, raw_data)
+            data = self._convert_units(param, raw_data, units=field.units)
             result[param] = {
                 "data": data, "lat": field.lat, "lon": field.lon,
                 "valid_time": field.valid_time,
+                "wind_rotation": getattr(field, "wind_rotation", None),
+                "start_step": getattr(field, "start_step", None),
             }
         del raw
+
+        # Derive 2m RH via Magnus formula when the model publishes T/Td without 2r (e.g. RTMA)
+        if "rh_2m" in params and "rh_2m" not in result and "temp_2m" in result and "dewpoint_2m" in result:
+            t_c = (result["temp_2m"]["data"] - 32.0) * (5.0 / 9.0)
+            td_c = (result["dewpoint_2m"]["data"] - 32.0) * (5.0 / 9.0)
+            with np.errstate(invalid="ignore", over="ignore"):
+                rh = 100.0 * np.exp(
+                    (17.625 * td_c) / (243.04 + td_c)
+                    - (17.625 * t_c) / (243.04 + t_c)
+                )
+            np.clip(rh, 0.0, 100.0, out=rh)
+            result["rh_2m"] = {
+                "data": rh.astype(np.float32, copy=False),
+                "lat": result["temp_2m"]["lat"],
+                "lon": result["temp_2m"]["lon"],
+                "valid_time": result["temp_2m"]["valid_time"],
+            }
 
         # Save total-accumulated precip (inches) before converting to hourly delta,
         # so _compute_snow_products can reuse it without re-scanning the GRIB.
@@ -721,10 +828,11 @@ class FieldProcessor:
                 fxx, fxx - 1, gribs, (result["precip"]["data"], precip_start))
             if hourly is not None:
                 result["precip"]["data"] = np.maximum(hourly, 0.0)
+                result["precip"]["start_step"] = fxx - 1
 
         # Derived: magnitude from u/v component pairs
         for derived, (u_key, v_key) in DERIVED_PARAMS.items():
-            if derived in params and u_key in result and v_key in result:
+            if derived in required_derived and u_key in result and v_key in result:
                 u = result[u_key]["data"]
                 v = result[v_key]["data"]
                 # Use in-place to avoid a third large array if possible
@@ -754,8 +862,21 @@ class FieldProcessor:
 
         # Snow accumulation products — pass pre-extracted accum precip to avoid GRIB re-scan
         if snow_requested and lookback_gribs is not None:
-            self._compute_snow_products(result, grib_path, fxx, lookback_gribs,
-                                        accum_precip_inches=accum_precip_inches)
+            if len(snow_requested) > len(profile_products):
+                self._compute_snow_products(result, grib_path, fxx, lookback_gribs,
+                                            accum_precip_inches=accum_precip_inches, requested=snow_requested)
+            if profile_products and "temp_2m" in result and fxx > 0:
+                ref = result["temp_2m"]
+                try:
+                    totals = snow_source.totals(Path(grib_path), fxx, lookback_gribs, profile_products)
+                    for name, inches in totals.items():
+                        result[name] = {
+                            "data": inches, "lat": ref["lat"], "lon": ref["lon"],
+                            "valid_time": ref["valid_time"],
+                            "start_step": max(0, fxx - snow_source.PRODUCTS[name]),
+                        }
+                except (OSError, ValueError, eccodes.CodesInternalError):
+                    logger.exception("Could not build snowfall from %s", grib_path)
 
         # Remove internal metadata key before returning
         result.pop("_precip_meta", None)
@@ -764,11 +885,8 @@ class FieldProcessor:
 
     def _compute_composites(self, result, requested):
         """Compute composite severe weather indices from processed fields."""
-        ref = None
-        for key in ("cape", "cin", "mlcape", "mlcin", "srh_01km", "srh_03km"):
-            if key in result:
-                ref = result[key]
-                break
+        # Some diagnostics (ascent, LLMT, visibility) have no parcel inputs.
+        ref = next((field for field in result.values() if "data" in field), None)
         if ref is None:
             return
 

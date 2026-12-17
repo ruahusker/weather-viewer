@@ -19,7 +19,6 @@ export const state = {
   vectorAvailableByParam: {},
   overlayBounds: null,
   overlayLayer: null,
-  chaseReflectivityLayer: null,
   soundingProbeEnabled: false,
   soundingPoint: null,
   soundingData: null,

@@ -1,0 +1,302 @@
+/* Forecast additions are shared by both layouts. */
+#wx-evening .wx-stamp { margin-top:8px; font-size:13px; opacity:.9 }
+#wx-evening .wx-cold { display:flex; align-items:center; height:36px; color:var(--ice); font-size:12px }
+#wx-evening .wx-cold svg { width:16px; height:20px }
+#wx-evening #fcDelta:not(:empty) { margin:14px 0; padding:14px 0; border-bottom:1px solid var(--border); display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+#wx-evening #fcDelta a { color:var(--ice); text-decoration:none; display:flex; align-items:center; gap:12px }
+#wx-evening #fcDelta a span { color:var(--soft); font-size:13px }
+#wx-evening #fcDelta .wx-row { flex:1 1 290px; padding:0; border:0 }
+#wx-evening #fcGuidance { scroll-margin-top:130px }
+#wx-evening #fcHourly { margin-top:22px; min-width:0 }
+#wx-evening .wx-hours { display:flex; overflow-x:auto; scrollbar-color:#497290 transparent; margin-top:10px; gap:2px; padding-bottom:7px }
+#wx-evening .wx-hours > div { flex:1 0 62px; font-size:13px; text-align:center; padding:9px 0; background:var(--surface); border-radius:6px }
+#wx-evening .wx-hours > div > :last-child { color:var(--ice) }
+#wx-evening .wx-plot { height:90px; position:relative }
+#wx-evening .wx-plot b { position:absolute; inset-inline:0; font-size:15px }
+#wx-evening .wx-plot b::after { content:""; display:block; width:6px; height:6px; background:#ffce89; margin:3px auto; border-radius:50% }
+#wx-evening .wx-plot i { position:absolute; inset-inline:19%; bottom:3px; background:#64cbfa; border-radius:3px }
+@media(max-width:600px){
+  #wx-evening .wx-cold { height:20px; margin:5px 0; font-size:11px }
+  #wx-evening .wx-cold svg { width:12px }
+  #wx-evening .days .pval,#wx-evening .days .temps span { font-size:12px }
+  #wx-evening #fcDelta .wx-row { font-size:13px; flex-wrap:wrap }
+}
+
+/* Map controls */
+.surface-mode #mapLegend { display:none!important }
+#surfaceSidebar { height:auto!important; bottom:auto!important; font-size:14px; line-height:1.5 }
+#surfaceSidebar p { margin:10px 0 }
+.wx-station-key b { color:#ff8585 }
+.wx-station-key strong { color:#57e7a0 }
+html[data-ui=v4] .sidebar-favorites.is-empty { display:none }
+
+html[data-ui=v4] #modelSidebar .sidebar-section--model-picker { gap:11px }
+html[data-ui=v4] #modelSidebar .sidebar-section--model-picker #favoriteProductToggle { align-self:start; width:fit-content }
+html[data-ui=v4] .legend-ticks span,html[data-ui=v4] .scrubber-speed-group button { font-size:12px }
+html[data-ui=v4] .models-mode .leaflet-labels-pane,
+html[data-ui=v4][data-wx-source=models] .leaflet-labels-pane {
+  filter:brightness(1.7) drop-shadow(0 1px 1px #000) drop-shadow(0 -1px 1px #000);
+}
+html[data-ui=v4] .wx-action, .wx-dialog :is(button,input,select,.wx-row a) {
+  border:1px solid #394958; border-radius:9px; background:#17222e; color:#e9f4ff;
+  min-height:36px; font:500 13px var(--font-ui,sans-serif); padding:7px 11px; cursor:pointer;
+}
+html[data-ui=v4] .wx-action:hover,.wx-dialog :is(button,.wx-row a):hover,.wx-dialog [aria-pressed=true] { background:#24435b; border-color:#64b9fa }
+html.fc-on :is(#wxTools,#wxFocus) { display:none!important }
+html[data-ui=v4].wx-focus :is(.param-sidebar,#homeLayerPanel,#homeSidePanel,.v4-readout,.v4-alerts,.v4-alerts-panel) { display:none!important }
+
+html[data-ui=v4] #mapLegend { padding-right:54px }
+html[data-ui=v4] #mapLegend.wx-folded { width:auto!important; min-width:140px }
+#mapLegend.wx-folded > :not(button,#legendLabel) { display:none!important }
+html[data-ui=v4] #mapLegend .wx-action { position:absolute; top:4px; right:6px; padding:4px 10px; min-width:34px; background:none }
+html[data-ui=v4] .map-section:has(#homeDashboard:not(.hidden) #homeSidePanel:not(.collapsed)) .leaflet-top.leaflet-right { right:344px!important }
+@media(max-width:1150px){
+  html[data-ui=v4] .topbar-right { gap:3px }
+  html[data-ui=v4] .topbar .topbar-label,html[data-ui=v4] .brand-text { display:none }
+  html[data-ui=v4] .source-tabs .source-tab { padding-inline:8px }
+}
+html[data-ui=v4].wx-simple :is(#modelSidebar .sidebar-action-row,#radarSidebar .param-group:not([data-group=radar-base]),.sheet-section:has(#mobileRunSelect),#fcStats,.wx-advanced) { display:none!important }
+html[data-ui=v4].wx-simple #modelSidebar:not(:has(#paramFilter:not(:placeholder-shown))) .param-group:not(:has(.param-btn.active)) { display:none }
+html[data-ui=v4].wx-simple #fcAnalysis .more { display:none }
+html[data-ui=v4].wx-simple #fcDisc .fc-story ~ .fc-story { display:none }
+html[data-ui=v4].wx-simple #fcDisc #fcJump { display:none }
+html[data-ui=v4].wx-simple #fcDisc .fc-story .fc-visuals { display:none }
+html[data-ui=v4].wx-simple #fcDisc .fc-story { display:block }
+html[data-ui=v4].fc-mobile .tab-bar { display:grid; grid-template-columns:1.2fr .94fr 1.07fr 1fr 1.12fr; gap:3px; padding:0 7px }
+html[data-ui=v4].fc-mobile .tab-bar :is(.tab,.fc-mtab) { min-width:0; padding:0!important; font-size:clamp(11px,3.3vw,14px)!important; height:40px; justify-content:center }
+html[data-ui=v4].fc-mobile .tab-bar .radar-map-link { display:none!important }
+html[data-ui=v4].fc-mobile #wxTools { margin-left:auto; flex:none; min-height:40px; padding:6px 9px }
+html[data-ui=v4].fc-mobile .top-info { flex:1; min-width:0 }
+html[data-ui=v4].fc-mobile .top-right { gap:2px }
+html[data-ui=v4].fc-mobile .v4-dock .scrub-step-btn { width:38px; height:40px }
+html[data-ui=v4].fc-mobile .v4-dock .scrubber { grid-template-columns:auto minmax(0,1fr); grid-template-areas:"play info" "count track"; gap:4px 9px }
+html[data-ui=v4].fc-mobile #scrubLabel { font-size:14px; line-height:1.3; white-space:normal; overflow:visible }
+html[data-ui=v4].fc-mobile #scrubLabel small { display:block; font-size:12px; color:var(--text-mid) }
+html[data-ui=v4].fc-mobile #scrubFrameCount { grid-area:count; justify-self:center; margin:0; font-size:12px }
+html[data-ui=v4].fc-mobile #scrubFrameCount.loading { color:var(--accent-bright) }
+html[data-ui=v4].fc-mobile .v4-dock .legend-ticks span { font-size:12px }
+html[data-ui=v4].fc-mobile .v4-dock .wx-action { position:absolute!important; inset:-38px 12px auto auto!important; min-height:36px; background:#101820f5 }
+html[data-ui=v4].fc-mobile .v4-dock.wx-folded :is(#selectorPill,#speedBtn,#legendNote) { display:none!important }
+html[data-ui=v4].fc-mobile .v4-dock.wx-folded { gap:5px; padding-top:8px }
+html[data-ui=v4].fc-mobile .v4-dock.wx-folded #legendBar { padding:0!important }
+html[data-ui=v4].fc-mobile .v4-dock.wx-folded #legendCanvas { height:5px!important }
+html[data-ui=v4][data-wx-source=surface] .v4-dock #speedBtn { display:none }
+html[data-ui=v4] .v4-dock .wx-station-key { display:none; font-size:13px }
+html[data-ui=v4][data-wx-source=surface] .v4-dock .wx-station-key { display:block }
+/* Keep the map usable on a short screen with the scale beside the timeline. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+  html[data-ui=v4].fc-mobile .v4-dock.wx-folded {
+    display:grid;
+    grid-template-columns:minmax(0, 2fr) minmax(320px, 3fr);
+    align-items:center;
+    gap:16px;
+    padding:6px 14px calc(6px + var(--safe-b, 0px));
+  }
+  html[data-ui=v4].fc-mobile .v4-dock.wx-folded .scrubber { grid-column:2; grid-row:1 }
+  html[data-ui=v4].fc-mobile .v4-dock.wx-folded #legendBar { min-width:0 }
+  html[data-ui=v4].fc-mobile .v4-dock.wx-folded .legend-ticks span { font-size:10px }
+}
+@media(max-width:360px){
+  html[data-ui=v4].fc-mobile .top-btn { width:35px; min-width:35px }
+}
+.wx-dialog { margin:auto; padding:22px; color:#edf6ff; background:#101821; border:1px solid #3a4959; border-radius:18px; width:min(440px,94vw); max-width:96vw; max-height:90dvh; overflow:auto; font:14px/1.45 var(--font-ui,sans-serif) }
+.wx-dialog::backdrop { background:#030911ac; backdrop-filter:blur(4px) }
+.wx-dialog h2 { font-size:19px; margin:0 }
+.wx-dialog h3 { font-size:15px; margin:18px 0 6px }
+.wx-dialog p { margin:8px 0; color:#bfd0dd }
+.wx-dialog :is(.wx-row a,button,input,select) { font-size:14px; min-height:42px; min-width:0; text-decoration:none }
+.wx-dialog input { cursor:text }
+.wx-dialog .wx-row { display:flex; padding:0; border:0; flex-wrap:nowrap; color:inherit; gap:7px; align-items:center; margin:6px 0; justify-content:space-between }
+.wx-dialog .wx-row :is(a,input,select,button:not(.wx-close,.wx-remove)) { flex:1; overflow-wrap:anywhere }
+.wx-dialog .wx-close,.wx-dialog .wx-remove { width:42px; font-size:18px }
+/* Frame the single forecast between the controls so zooming out doesn't
+   expose the curved outer boundary of the regional forecast grid. */
+@media(min-width:901px) {
+ html[data-ui=v4]:not([data-capture-mode="1"]) .map-section.models-mode #map {
+   position:absolute; inset:var(--v4-top) var(--v4-gap) 96px calc(2 * var(--v4-gap) + var(--v4-side-w));
+   width:auto; height:auto; border-radius:13px;
+ }
+ html[data-ui=v4].wx-focus .map-section.models-mode #map { left:var(--v4-gap) }
+ html[data-ui=v4] .map-section.models-mode #map .leaflet-top { top:0 }
+ html[data-ui=v4] .map-section.models-mode #map .leaflet-right { right:0 }
+}
+html.fc-mobile[data-wx-source=models] #map {
+  inset:calc(var(--v4-bar-top) + 106px) 0 var(--wx-mobile-dock,180px);
+  border-radius:10px;
+}
+
+/* Inline model selection. Both the phone sheet and sidebar use native pickers. */
+.wx-picker { margin-top:10px; padding-top:10px; border-top:1px solid var(--border-strong); font:13px var(--font-ui); color:var(--text) }
+.wx-picker-head,.wx-view-controls,.wx-steps,.wx-when { display:flex; align-items:center; gap:6px }
+.wx-picker-head strong { flex:1; font-weight:600; font-size:14px }
+.wx-picker .wx-clear { background:none; color:var(--accent); font:500 13px var(--font-ui); cursor:pointer; padding:3px; border:0 }
+.wx-picker p { color:var(--text-mid); margin:6px 0 0; font-size:12px }
+.wx-slots { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin-top:8px }
+.wx-slots > *, .wx-field select { min-width:0; width:100%; border-radius:9px; height:36px; cursor:pointer; color-scheme:dark; font:500 13px var(--font-ui); color:var(--text); background:var(--bg2); border:1px solid var(--border-strong) }
+.wx-slots select { appearance:none; text-align:center; text-align-last:center; font-size:20px; color:var(--accent); border:1px dashed #51677c; background:#6cb6ff09; padding:0 }
+.wx-slots option { font-size:14px; color:var(--text); background:var(--bg2) }
+.wx-slots .wx-member { font-size:12px; white-space:nowrap; padding:0; border-color:#5078a0; background:#20364e; color:#daedff }
+.wx-slots > *:hover,.wx-dragging .wx-slots select { background:#284d70; border-color:var(--accent) }
+.wx-field:not([hidden]) { display:grid; min-width:0; gap:5px; margin-top:12px; font:500 12px var(--font-ui); color:var(--text-mid) }
+.wx-field select { text-overflow:ellipsis; padding:0 7px; height:40px }
+html[data-ui=v4] .v4-chip[draggable=true] { cursor:grab }
+html.wx-comparing :is(.chip,.v4-chip)[data-model]:not(.wx-included) { color:var(--text-mid); background:var(--bg2); border-color:var(--border-strong); box-shadow:none }
+html.wx-comparing :is(.chip,.v4-chip)[data-model].wx-included { background:#20364e; color:#daedff; border-color:#5078a0; opacity:1; cursor:default }
+html.wx-comparing [data-model]:disabled:not(.wx-included) { opacity:.5 }
+html.wx-comparing #modelSidebar > .sidebar-section:not(.sidebar-section--model-picker),
+html.wx-comparing #modelSidebar :is(.v4-has-run-card,.sidebar-action-row,.param-filter,#favoriteProductToggle,#modelSelect),
+html.wx-comparing #sheetContent > :not(:has(.wx-picker)),
+html.wx-comparing :is(#scrubberBar,#wxTools,#wxFocus,#captureBtn,#copyBtn,#loopCaptureBtn,.hover-slot,.v4-dock),
+html.wx-comparing .top-bar > :not(.wx-view-controls),
+html:not(.wx-comparing) .wx-view-controls { display:none!important }
+html.wx-comparing #map,html.wx-comparing .map-section > :not(.wx-workspace) { visibility:hidden!important }
+
+html.wx-comparing #modelSidebar .sidebar-section--model-picker { position:static; border:0 }
+.wx-view-controls { margin-top:16px; gap:5px }
+.wx-transport small { margin-left:auto; font:11px var(--font-ui); color:var(--text-mid) }
+.wx-transport a { color:inherit }
+.wx-picker .wx-view-controls button:nth-last-child(-n+2) { flex:1 }
+html[data-ui=v4] .wx-view-controls button,html[data-ui=v4] .wx-transport button { height:36px; min-width:36px; padding:0 9px; line-height:1; white-space:nowrap }
+.wx-workspace:not([hidden]) { container-type:size; display:flex; flex-direction:column; justify-content:center; gap:8px; position:absolute; inset:0; z-index:480; color:var(--text); background:var(--bg-deep); font:13px var(--font-ui) }
+@media(min-width:901px) {
+ html.wx-comparing #modelSidebar { bottom:auto; max-height:calc(100% - var(--v4-top) - var(--v4-gap)) }
+ html.wx-comparing .site-footer { left:var(--v4-gap); right:auto; bottom:4px }
+ .map-section .wx-workspace { inset:var(--v4-top) var(--v4-gap) var(--v4-gap) calc(2 * var(--v4-gap) + var(--wx-compare-width, var(--v4-side-w))) }
+}
+/* Share the reclaimed width with the grid, leaving the single map untouched. */
+@media(min-width:901px), (min-width:769px) and (min-height:501px) {
+ html.wx-comparing:has(.wx-grid:not([data-count="1"])) { --wx-compare-width:212px }
+ html.wx-comparing #modelSidebar { container:model-picker / inline-size; width:var(--wx-compare-width, var(--v4-side-w)) }
+}
+@container model-picker (max-width:240px) {
+ #modelSidebar .sidebar-section--model-picker { padding:10px }
+ #modelSidebar .v4-chip-grid { gap:4px }
+ #modelSidebar .v4-chip { justify-content:center; padding:0; font-size:12px }
+ #modelSidebar .v4-chip-sub { display:none }
+ #modelSidebar .wx-picker-head strong { font-size:13px }
+ #modelSidebar .wx-slots, #modelSidebar .wx-view-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+ #modelSidebar .wx-view-controls { margin-top:10px }
+ #modelSidebar .wx-field select { font-size:12px }
+}
+.wx-grid { display:grid; gap:6px; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); min-height:0 }
+/* Keep a country-sized view in tall panels without exposing empty map edges. */
+.wx-grid { flex:1; max-height:calc(66cqw + 64px) }
+.wx-grid[data-count="1"] { grid-template-columns:1fr; max-height:calc(66cqw + 32px) }
+.wx-grid[data-count="2"] { max-height:calc(33cqw + 32px) }
+@container (max-aspect-ratio: 11/10) {
+ .wx-grid[data-count="2"] { grid-template-columns:1fr; max-height:calc(132cqw + 64px) }
+}
+.wx-panel { container-type:size; position:relative; isolation:isolate; overflow:hidden; border-radius:13px; border:1px solid var(--border-strong); background:#101820 }
+.wx-panel.wx-empty-panel { display:grid; place-items:center; background:#10171f; border:1px dashed #51677c }
+.wx-empty-panel.wx-dragging { border-color:var(--accent); background:#20364e }
+.wx-empty-panel select { color-scheme:dark; background:var(--bg2); border:1px solid #51677c; color:var(--accent-bright); padding:8px; border-radius:9px; font:500 13px var(--font-ui); cursor:pointer; max-width:100% }
+.wx-panel-map.leaflet-container { position:absolute; inset:0; background:#0a1017 }
+.wx-panel-title { pointer-events:none; position:absolute; top:8px; left:8px; z-index:650; display:flex; flex-wrap:wrap; align-items:center; gap:3px 9px; max-width:calc(100% - 16px); padding:5px 9px; color:#f2f7ff; background:#101822ed; border-radius:7px; box-shadow:0 1px 5px #0005 }
+.wx-panel-title strong { font-size:14px; letter-spacing:.025em }
+.wx-panel-title span { font:12px var(--font-data); color:#cee5ff }
+/* Give the title its own row wherever there is room above the map. */
+@container (max-aspect-ratio: 5/3) {
+ .wx-panel .wx-panel-map { top:32px }
+ .wx-grid .wx-panel .wx-panel-title { inset:0 0 auto; height:32px; max-width:none; padding:0 9px; border-radius:0; justify-content:space-between; box-shadow:none }
+}
+.wx-transport { flex:none; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4px 24px; background:var(--bg2); padding:10px 16px; border:1px solid var(--border-strong); border-radius:14px }
+.wx-steps { grid-column:1; min-width:0 }
+.wx-steps input { accent-color:var(--accent); flex:1; min-width:48px; height:32px; margin:0 4px; cursor:ew-resize }
+.wx-downloads { font:12px var(--font-data); color:var(--text-mid); white-space:nowrap }
+.wx-downloads.loading { color:var(--accent) }
+.wx-position { font:12px var(--font-data); white-space:nowrap; color:var(--text-mid) }
+html[data-ui=v4] .wx-steps button { font-size:23px; padding:0 }
+html[data-ui=v4] .wx-steps button:nth-child(2) { font-size:15px; background:var(--accent); color:#081831; border-color:transparent }
+.wx-transport :disabled { opacity:.45; cursor:default }
+.wx-when { min-height:20px; gap:8px; font-size:14px; font-weight:600; flex-wrap:wrap }
+.wx-when output { font-size:12px; font-weight:400; color:var(--accent-bright) }
+.wx-shared-scale { grid-column:2; grid-row:1/3; align-self:center; min-width:0 }
+.wx-scale-strip { height:10px; border-radius:6px }
+.wx-scale-ticks { font:12px var(--font-data); color:#d3dfed; position:relative; text-align:center }
+.wx-scale-strip:not([hidden]) + .wx-scale-ticks { height:20px }
+.wx-scale-ticks span { position:absolute; top:4px; white-space:nowrap }
+@media(max-width:1100px) {
+ .wx-transport { grid-template-columns:minmax(0,1fr); gap:6px; padding:9px 14px }
+ .wx-shared-scale { grid-column:auto; grid-row:auto }
+}
+html.fc-mobile .wx-workspace { inset:calc(var(--v4-bar-top) + 106px) 6px calc(var(--safe-b,0px) + 5px) }
+html.fc-mobile .wx-view-controls { width:100%; justify-content:space-between; margin:0; gap:3px }
+html.fc-mobile .wx-view-controls button { padding:0 6px; min-width:32px; font-size:12px }
+html.fc-mobile .wx-picker-head button { padding:6px }
+html.fc-mobile .wx-slots > * { height:40px }
+html.fc-mobile .wx-transport { display:flex; flex-direction:column; gap:4px; position:relative; padding:7px 10px }
+html.fc-mobile .wx-field { margin-top:5px }
+html.fc-mobile .wx-transport .wx-field { margin:0 }
+html.fc-mobile .wx-transport .wx-field span { display:none }
+html.fc-mobile .wx-transport .wx-field select { height:34px }
+html.fc-mobile .wx-shared-scale { width:100% }
+html.fc-mobile .wx-scale-ticks { font-size:10px }
+html.fc-mobile .wx-transport small { position:absolute; right:10px; top:49px; font-size:9px }
+html.fc-mobile .wx-when { font-size:12px; padding-right:66px; gap:5px }
+html.fc-mobile .wx-downloads { font-size:11px }
+html.fc-mobile .wx-grid { gap:4px }
+@media(max-width:360px) {
+ html.fc-mobile .wx-view-controls button { min-width:26px; padding:0 4px; font-size:11px }
+}
+@media(min-width:769px) and (max-width:900px) and (min-height:501px) {
+ html.wx-comparing #modelSidebar { width:var(--wx-compare-width, 300px); flex:none }
+}
+html.fc-mobile .wx-workspace { gap:5px }
+@media(max-width:600px) {
+ .wx-grid .wx-city { font-size:10px }
+ .wx-panel-title { top:4px; left:4px; gap:2px 5px; padding:3px 5px; max-width:calc(100% - 8px) }
+ .wx-panel-title strong { font-size:12px }
+ .wx-panel-title span { font-size:10px }
+ .wx-position { font-size:11px }
+ .wx-panel { border-radius:8px }
+ .wx-steps { gap:4px }
+}
+@media(orientation:landscape) and (max-height:500px) {
+ html.fc-mobile .wx-transport { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:3px 12px }
+ html.fc-mobile .wx-steps { grid-column:2; grid-row:2 }
+ html.fc-mobile .wx-transport small { top:15px }
+ html.fc-mobile .wx-shared-scale { grid-column:1; grid-row:2 }
+}
+html[data-ui=v4].fc-mobile:not(.fc-on) #wxTools { margin:0 0 0 3px }
+html[data-ui=v4].fc-mobile:not(.fc-on) .top-bar { gap:3px }
+html[data-ui=v4] #homeDashboard :is(#homeLayerPanel,#homeSidePanel).collapsed {
+  transform:none!important; width:44px!important; height:44px!important; min-height:0!important; min-width:0!important; padding:0; overflow:hidden;
+}
+html[data-ui=v4] #homeDashboard .collapsed :is(#homeLayerPanelToggle,#homeSidePanelToggle) { inset:5px; height:32px; width:32px }
+html[data-ui=v4].wx-focus .main-content #scrubberBar:not([data-mode=home]) { left:12px!important; right:12px!important }
+html[data-ui=v4].wx-focus .map-section .leaflet-top.leaflet-right { right:12px!important }
+html[data-ui=v4] #modelSidebar .param-filter { margin:12px 0 0 }
+html[data-ui=v4].wx-simple :is([data-rprod]:not([data-rprod="REF"],[data-rprod="VEL"],[data-rprod="PTYPE"],.active),.sheet-section:has([data-tilt]),[data-sat-scope-group=national]:not([data-group=sat-standard]):not(:has(.active))) { display:none!important }
+html[data-ui=v4].wx-simple #sheetContent:not(:has(#modelProductSearch:not(:placeholder-shown))) [data-model-group]:not([data-model-group=surface],[data-model-group=precip],[data-model-group=winter]):not(:has(.active)) { display:none }
+
+.wx-dialog .wx-row button[aria-pressed=true] { background:#24435b; border-color:#64b9fa }
+
+
+.wx-dialog .wx-row select { padding-inline:5px; text-overflow:ellipsis }
+html[data-ui=v4] .wx-action { pointer-events:auto }
+.wx-city.wx-left { text-align:right }
+.wx-city.wx-left::after { margin:0 0 2px 4px }
+html[data-ui=v4] .leaflet-labels-pane.wx-city-labels { filter:none }
+html[data-ui=v4] .wx-dialog .wx-row a { flex:1; text-align:center }
+
+html[data-ui=v4] #homeSidePanel.collapsed:has([data-alerts]) { width:84px!important }
+html[data-ui=v4] #homeSidePanel.collapsed [data-alerts]::after { content:attr(data-alerts); position:absolute; left:37px; border-radius:9px; padding:2px 6px; color:white; background:#bd2f4b }
+@media(max-width:600px){
+
+ html[data-ui=v4].fc-mobile .top-info { font-size:12px }
+ html[data-ui=v4].fc-mobile .top-bar { padding-left:7px }
+}
+.wx-confidence { display:inline-flex; gap:3px; align-items:center }
+.wx-confidence i { width:5px; height:12px; border-radius:4px; background:#465465 }
+.wx-confidence i:first-child { margin-left:4px; background:#72d7eb }
+.wx-confidence:not([data-level="1"]) i:nth-child(2),.wx-confidence[data-level="3"] i:last-child { background:#72d7eb }
+.wx-city-labels .leaflet-layer { visibility:hidden }
+.wx-city { font:600 12px/18px var(--font-ui,sans-serif); color:white; text-shadow:0 1px 2px black,1px 0 2px black,-1px 0 2px black,0 -1px 2px black; white-space:nowrap }
+.wx-city:not(.wx-left)::before,.wx-city.wx-left::after { content:""; display:inline-block; width:5px; height:5px; background:white; border-radius:50%; margin:0 4px 2px 0; box-shadow:0 0 0 1px #162130 }
+#wx-evening .wx-hour-nav { display:flex; gap:4px }
+#wx-evening .wx-hour-nav button { background:var(--surface); color:var(--ice); width:36px; height:38px; font-size:23px; border:1px solid var(--border); border-radius:10px; cursor:pointer }
+#wx-evening .wx-hour-nav button:disabled { opacity:.4; cursor:default }
+@media(max-width:380px){
+ #wx-evening #fcDelta a { flex-wrap:wrap; gap:4px 12px }
+ #wx-evening #fcHourly h3 { font-size:15px }
+}

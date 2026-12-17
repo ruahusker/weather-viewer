@@ -83,6 +83,9 @@ def _scheduler_catalog() -> dict[str, Any]:
         ):
             swaths = ast.literal_eval(node.value)
 
+    # The NBM range downloader runs independently of the Herbie pools.
+    from pipeline.models.nbm import PRODUCTS as nbm_products
+    models["nbm"] = set(nbm_products)
     generated = {model: set(params) for model, params in models.items()}
     for model, pairs in swaths.items():
         generated.setdefault(model, set()).update(pairs.values())
@@ -91,6 +94,7 @@ def _scheduler_catalog() -> dict[str, Any]:
 
 
 def _disk_catalog() -> dict[str, set[str]]:
+    from pipeline.model_webp import frame_files
     rendered = ROOT / "data" / "rendered"
     result: dict[str, set[str]] = {}
     if not rendered.exists():
@@ -103,7 +107,7 @@ def _disk_catalog() -> dict[str, set[str]]:
             if not run_dir.is_dir():
                 continue
             for param_dir in run_dir.iterdir():
-                if param_dir.is_dir() and any(param_dir.glob("f*.png")):
+                if param_dir.is_dir() and frame_files(param_dir):
                     params.add(param_dir.name)
         if params:
             result[model_dir.name] = params

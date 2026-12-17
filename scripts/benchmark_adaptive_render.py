@@ -40,7 +40,7 @@ def render_job(fixture, output, index, processes):
         str(target), datetime(2026,10,14,12).isoformat(), params, extras, "hrrr",
         "benchmark", processes, "matched_replay",
     )[0]
-    actual = sorted(p.parent.name for p in target.glob("*/f47.png"))
+    actual = sorted(p.parent.name for p in target.glob("*/f47.webp"))
     if len(actual) != 70:
         raise RuntimeError(f"Expected 70 maps, got {len(actual)}")
     return {"index": index, "processes": processes, "products": actual, "metrics": result[2]}

@@ -1,14 +1,15 @@
-"""Overlay renderer — produces data-only PNG overlays for Leaflet.
+"""Overlay renderer — produces data-only WebP overlays for Leaflet.
 
 V3: Native-resolution rendering. Geographic features (boundaries, roads,
     mask, labels) are handled by Leaflet tile layers instead of being
-    baked into the PNG. Output is RGBA with transparency outside the
+    baked into the raster. Output is RGBA with transparency outside the
     data domain.
 
 Backup of V2 (pre-rasterized overlay): renderer_v2_overlay.py
 """
 from collections import OrderedDict
 import hashlib
+from io import BytesIO
 import json
 import logging
 import os
@@ -33,8 +34,10 @@ from scipy.ndimage import (
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString
 
-from .config import COLOR_SCALES, RENDER_DPI
+from .config import COLOR_SCALES, RENDER_DPI, CURRENT_PALETTE_VERSION, WIND_FILL_GAMMA, RENDER_UNDER_VMIN, model_scale
 from .render_geometry import shared_arrays
+from .model_webp import wind_svg
+from .raster import publish, write_frame
 
 # ---------------------------------------------------------------------------
 # Disk-persisted regrid cache directory
@@ -47,37 +50,16 @@ matplotlib.use("Agg")
 logger = logging.getLogger(__name__)
 
 
-def _atomic_write_png(image: Image.Image, output_path: Path) -> None:
-    """Publish complete frames so an interrupted job remains resumable."""
-    fd, temporary = tempfile.mkstemp(dir=output_path.parent, prefix=f".{output_path.name}.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "wb") as output:
-            image.save(output, format="PNG", compress_level=1)
-        os.chmod(temporary, 0o644)
-        os.replace(temporary, output_path)
-    finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
 _STATIC_DIR = Path(__file__).resolve().parent.parent / "web" / "static"
 _REGRID_LOCK_WAIT_SECONDS = 120
 
-_PRESSURE_WIND_PARAMS = {
-    "wind_925mb",
-    "wind_850mb",
-    "wind_700mb",
-    "wind_500mb",
-    "wind_300mb",
-    "wind_250mb",
-    "wind_200mb",
-}
-
 _HEIGHT_CONTOUR_CONFIG = {
     # Heights are contoured in meters.
-    # 250/500 mb: every 60 m
+    # 200–300 mb: every 120 m, 500 mb: every 60 m
     # 700/850 mb: every 30 m
     "gh_925mb": {"interval": 15, "label_every": 30, "smooth_sigma": 0.7},
-    "gh_250mb": {"interval": 60, "label_every": 60, "smooth_sigma": 0.8, "label_fontsize": 6.2},
-    "gh_300mb": {"interval": 60, "label_every": 120, "smooth_sigma": 0.8, "label_fontsize": 6.0},
+    "gh_250mb": {"interval": 120, "label_every": 240, "smooth_sigma": 0.8, "label_fontsize": 6.2},
+    "gh_300mb": {"interval": 120, "label_every": 240, "smooth_sigma": 0.8, "label_fontsize": 6.0},
     "gh_200mb": {"interval": 120, "label_every": 240, "smooth_sigma": 0.9, "label_fontsize": 5.8},
     "gh_500mb": {"interval": 60, "label_every": 60, "smooth_sigma": 0.8, "label_fontsize": 6.1},
     "gh_700mb": {"interval": 30, "label_every": 30, "smooth_sigma": 0.7},
@@ -114,6 +96,13 @@ _SCALAR_HEIGHT_OVERLAYS = {
 # Mercator helpers
 # ---------------------------------------------------------------------------
 
+def _grid_fingerprint(lon, lat) -> tuple:
+    """Corner coordinates that tell apart grids with the same dimensions."""
+    lon = np.asarray(lon)
+    lat = np.asarray(lat)
+    return tuple(round(float(v), 3) for v in (lon.flat[0], lon.flat[-1], lat.flat[0], lat.flat[-1]))
+
+
 def _lat_to_merc(lat):
     """Convert latitude (degrees) to Web Mercator Y (degrees)."""
     lat_rad = np.radians(np.clip(lat, -85, 85))
@@ -130,6 +119,7 @@ DATA_SOUTH, DATA_NORTH = 15.0, 58.0
 DATA_WEST, DATA_EAST = -145.0, -50.0
 
 _FIXED_CONUS_BOUNDS_MODELS = {
+    "nbm",
     "hrrr",
     "rap",
     "nam",
@@ -139,14 +129,14 @@ _FIXED_CONUS_BOUNDS_MODELS = {
     "gefs",
     "gdps",
     "ecmwf",
+    "aifs",
+    "aigfs",
+    "eps",
     "ifs",
     "rtma",
     "href",
+    "refs",
     "rrfs",
-}
-
-_NO_OUTSIDE_DIFFUSION_MODELS = {
-    "href",
 }
 
 MERC_SOUTH = float(_lat_to_merc(DATA_SOUTH))
@@ -165,29 +155,6 @@ _WIND_BARB_STYLE = {
     "barb_outline_lw": 0.65,
     "barb_outline_alpha": 0.95,
 }
-
-_SPARSE_OVERLAY_ALPHA = {
-}
-
-# Params that should skip outside-domain color diffusion — they render
-# opaque data on a black backing layer so edge bleed looks wrong.
-_NO_DIFFUSION_PARAMS = {
-    "reflectivity", "precip", "precip_type",
-    "snow_depth", "snowfall", "snowfall_6h", "weasd",
-    "kuchera_6hr", "kuchera_12hr", "snow10_12hr",
-    "lightning", "echo_tops", "hail",
-    "uh_02km", "uh_03km", "uh_25km", "uh_25km_swath", "uh_03km_swath",
-    "cin", "mlcin", "mucin", "omega_700mb", "srh_01km", "srh_03km",
-    "cti", "msi", "ship", "dcp", "citi", "cvi", "llmt", "ascent", "hp_risk",
-    "refl_probability_40dbz", "uh_25km_probability",
-    "precip_probability", "precip_probability_6h_05in", "precip_probability_6h_1in",
-    "visibility_probability",
-    "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high",
-    "wind_speed",
-    "wind_925mb", "wind_850mb", "wind_700mb", "wind_500mb",
-    "wind_300mb", "wind_250mb", "wind_200mb",
-}
-
 
 _BOUNDARY_GEOJSON_CACHE: dict[str, dict] = {}
 
@@ -257,7 +224,7 @@ _TARGET_GRID_CACHE_MAX = 5
 
 
 class OverlayRenderer:
-    """Renders weather data as RGBA PNG overlays at native model resolution.
+    """Renders weather data as RGBA WebP overlays at native model resolution.
 
     Fill params use numpy colormap + PIL (fast path).
     MSLP and wind use matplotlib (vector drawing needed).
@@ -270,12 +237,12 @@ class OverlayRenderer:
         # Target grids: keyed by (bounds, target_w, target_h) -> {lon, lat}
         self._target_grids = OrderedDict()
         # EDT cache: keyed by (grid_h, grid_w, nan_mask_hash) -> {distances, outside_mask}
-        self._edt_cache = {}
         # Only derived numeric height grids are shared between overlays.
         # Source arrays stay referenced until the next forecast hour.
         self._height_grid_cache = OrderedDict()
         self._height_grid_cache_bytes = 0
         self._height_grid_cache_limit = int(os.getenv("MODEL_HEIGHT_CACHE_MB", "128")) * 1024**2
+        self._palette_version = CURRENT_PALETTE_VERSION
         self._current_model_name = ""
         self._last_render_bounds: tuple[float, float, float, float] | None = None
         self.last_render_costs = {}
@@ -287,7 +254,6 @@ class OverlayRenderer:
         """Release cached regrid indices and target grids."""
         self._regrid_cache.clear()
         self._target_grids.clear()
-        self._edt_cache.clear()
         self._height_grid_cache.clear()
         self._height_grid_cache_bytes = 0
 
@@ -391,7 +357,7 @@ class OverlayRenderer:
         while self._target_grids and (
             len(self._target_grids) > 5 or
             sum(array.nbytes for grid in self._target_grids.values()
-                for array in grid.values()) > self._geometry_cache_limit
+                for array in grid.values() if isinstance(array, np.ndarray)) > self._geometry_cache_limit
         ):
             self._target_grids.popitem(last=False)
 
@@ -403,42 +369,46 @@ class OverlayRenderer:
         return grid["merc_lat"]
 
     def _estimate_resolution(self, lon, lat, data, bounds):
-        """Estimate output dimensions matching native data resolution."""
+        """Estimate output dimensions, upsampling coarse meteorological grids smoothly."""
         south, north, west, east = bounds
         merc_w = east - west
         merc_h = float(_lat_to_merc(north) - _lat_to_merc(south))
 
         if lon.ndim == 1:
-            # Regular grid (GFS, ECMWF)
+            # Regular grid (GFS, ECMWF, GEFS, GDPS)
             dlon = abs(float(lon[1] - lon[0])) if len(lon) > 1 else 0.25
             w = int(merc_w / dlon)
             h = int(w * merc_h / merc_w)
+            source_cols = len(lon)
         else:
-            # Irregular grid (HRRR Lambert Conformal)
+            # Irregular grid (HRRR, RRFS, RAP Lambert Conformal)
             data_w = data.shape[-1]
             w = data_w
             h = int(data_w * merc_h / merc_w)
+            source_cols = data_w
 
-        # Enlarge coarse grids (0.5 degree is ~190 columns) as a whole, so the
-        # minimum size keeps the Mercator aspect instead of clamping each side.
-        if 0 < w < 200 or 0 < h < 150:
-            scale = max(200 / max(w, 1), 150 / max(h, 1))
+        # Enlarge coarse forecast grids (0.5 deg ~190 cols, 0.25 deg ~380 cols,
+        # RAP 13 km ~451 cols) so bilinear/smoothed overlays render without
+        # visible staircase pixelation, while preserving Mercator aspect ratio.
+        min_w, min_h = (1440, 800) if source_cols >= 32 else (200, 150)
+        if 0 < w < min_w or 0 < h < min_h:
+            scale = max(min_w / max(w, 1), min_h / max(h, 1))
             w, h = int(round(w * scale)), int(round(h * scale))
         w = max(200, min(w, 2400))
         h = max(150, min(h, 1600))
         return w, h
 
     # ------------------------------------------------------------------
-    # Regridding (cached KDTree for irregular, nearest-neighbor for regular)
+    # Regridding (cached KDTree for irregular, bilinear/NN for regular)
     # ------------------------------------------------------------------
 
-    def _regrid(self, lon, lat, data, bounds, target_w, target_h):
+    def _regrid(self, lon, lat, data, bounds, target_w, target_h, interp="bilinear"):
         """Regrid data to target dimensions in Web Mercator space."""
         while data.ndim > 2 and data.shape[0] <= 2:
             data = data[0]
 
         if lon.ndim == 1 and lat.ndim == 1:
-            return self._regrid_regular(lon, lat, data, bounds, target_w, target_h)
+            return self._regrid_regular(lon, lat, data, bounds, target_w, target_h, interp=interp)
         return self._regrid_irregular(lon, lat, data, bounds, target_w, target_h)
 
     def _regrid_irregular(self, lon, lat, data, bounds, target_w, target_h):
@@ -451,7 +421,7 @@ class OverlayRenderer:
                 logger.error("Cannot broadcast lat/lon to data shape, skipping")
                 return np.full((target_h, target_w), np.nan, dtype=np.float32)
 
-        cache_key = (data.shape, bounds, target_w, target_h)
+        cache_key = (data.shape, _grid_fingerprint(lon, lat), bounds, target_w, target_h)
         if cache_key not in self._regrid_cache:
             self._build_regrid_map(lon, lat, bounds, cache_key, target_w, target_h)
 
@@ -479,12 +449,13 @@ class OverlayRenderer:
         disk_key = self._regrid_disk_key(*cache_key)
         index_path = _REGRID_CACHE_DIR / f"{disk_key}.indices.npy"
         mask_path = _REGRID_CACHE_DIR / f"{disk_key}.mask.npy"
-        expected_size = cache_key[2] * cache_key[3]
+        target_w, target_h = int(cache_key[-2]), int(cache_key[-1])
+        expected_size = target_w * target_h
         if index_path.exists() and mask_path.exists():
             try:
                 indices = np.load(index_path, mmap_mode='r')
                 dist_mask = np.load(mask_path, mmap_mode='r')
-                if (indices.size != expected_size or dist_mask.shape != (cache_key[3], cache_key[2])
+                if (indices.size != expected_size or dist_mask.shape != (target_h, target_w)
                         or indices.dtype != np.int32 or dist_mask.dtype != np.bool_):
                     raise ValueError("invalid irregular regrid map shape or dtype")
                 self._regrid_cache[cache_key] = {
@@ -506,6 +477,8 @@ class OverlayRenderer:
             with np.load(path) as data:
                 indices = data['indices']
                 dist_mask = data['dist_mask']
+            if indices.size != expected_size or dist_mask.shape != (target_h, target_w):
+                raise ValueError("invalid legacy irregular regrid map shape")
             self._regrid_cache[cache_key] = {
                 'indices': indices,
                 'dist_mask': dist_mask,
@@ -513,7 +486,7 @@ class OverlayRenderer:
             if self._save_regrid_to_disk(cache_key, indices, dist_mask):
                 path.unlink(missing_ok=True)
             logger.info("Loaded regrid cache from disk: %s (%dx%d)",
-                        cache_key[0], cache_key[2], cache_key[3])
+                        cache_key[0], target_w, target_h)
             return True
         except Exception as exc:
             logger.warning("Failed to load regrid cache %s: %s", path, exc)
@@ -603,37 +576,31 @@ class OverlayRenderer:
     def _load_regular_from_disk(self, cache_key):
         """Try to load a regular regrid cache from disk. Returns True on success."""
         disk_key = self._regrid_disk_key(*cache_key)
-        path = _REGRID_CACHE_DIR / f"reg_{disk_key}.npz"
+        path = _REGRID_CACHE_DIR / f"reg2_{disk_key}.npz"
         if not path.exists():
             return False
         try:
             with np.load(path) as data:
                 lon_idx = data['lon_idx']
                 lat_idx = data['lat_idx']
+                lon_idx_left = data['lon_idx_left']
+                lat_idx_left = data['lat_idx_left']
+                lon_w = data['lon_w']
+                lat_w = data['lat_w']
                 lat_descending = self._np_scalar(data['lat_descending'], bool)
                 lon_wrap = self._np_scalar(data['lon_wrap'], bool)
                 wrap_idx = self._np_scalar(data['wrap_idx'], int)
-            # Older caches stored both axes as full 2D grids. For a regular
-            # grid, longitude is constant down columns and latitude across
-            # rows; keep only those axes and migrate the disk entry in place.
-            compacted = False
-            if lon_idx.ndim == lat_idx.ndim == 2:
-                lon_axis = lon_idx[0, :]
-                lat_axis = lat_idx[:, 0]
-                if (np.array_equal(lon_idx, np.broadcast_to(lon_axis, lon_idx.shape))
-                        and np.array_equal(lat_idx, np.broadcast_to(lat_axis[:, None], lat_idx.shape))):
-                    lon_idx = lon_axis.copy()
-                    lat_idx = lat_axis.copy()
-                    compacted = True
             self._regrid_cache[cache_key] = {
                 'lon_idx': lon_idx,
                 'lat_idx': lat_idx,
+                'lon_idx_left': lon_idx_left,
+                'lat_idx_left': lat_idx_left,
+                'lon_w': lon_w,
+                'lat_w': lat_w,
                 'lat_descending': lat_descending,
                 'lon_wrap': lon_wrap,
                 'wrap_idx': wrap_idx,
             }
-            if compacted:
-                self._save_regular_to_disk(cache_key, self._regrid_cache[cache_key])
             logger.info("Loaded regular regrid cache from disk: %s", path.name)
             return True
         except Exception as exc:
@@ -642,15 +609,12 @@ class OverlayRenderer:
             return False
 
     def _build_regular_cache(self, lon_1d, lat_1d, bounds, cache_key, target_w, target_h):
-        """Build and cache nearest-neighbor index map for regular lat/lon grid.
-
-        Checks disk cache first.
-        """
+        """Build and cache separable bilinear + NN axes for regular lat/lon grids."""
         if self._load_regular_from_disk(cache_key):
             return
 
         disk_key = self._regrid_disk_key(*cache_key)
-        lock_path = _REGRID_CACHE_DIR / f"reg_{disk_key}.lock"
+        lock_path = _REGRID_CACHE_DIR / f"reg2_{disk_key}.lock"
         lock_fd = None
         try:
             try:
@@ -685,40 +649,40 @@ class OverlayRenderer:
             # Convert lon to -180..180 if needed
             lon_1d = np.where(lon_1d > 180, lon_1d - 360, lon_1d)
 
-            lat_descending = lat_1d[0] > lat_1d[-1]
-            lon_wrap = lon_1d[0] > lon_1d[-1]
+            lat_descending = bool(lat_1d[0] > lat_1d[-1])
+            lon_wrap = bool(lon_1d[0] > lon_1d[-1])
             wrap_idx = 0
 
             # Make lat ascending for searchsorted
             if lat_descending:
                 lat_1d = lat_1d[::-1]
             if lon_wrap:
-                wrap_idx = np.argmin(lon_1d)
+                wrap_idx = int(np.argmin(lon_1d))
                 lon_1d = np.roll(lon_1d, -wrap_idx)
 
-            lon_idx_left = np.searchsorted(lon_1d, target_lon, side='right') - 1
-            lat_idx_left = np.searchsorted(lat_1d, target_lat, side='right') - 1
+            max_lon_left = max(0, len(lon_1d) - 2)
+            max_lat_left = max(0, len(lat_1d) - 2)
+            lon_idx_left = np.clip(np.searchsorted(lon_1d, target_lon, side='right') - 1, 0, max_lon_left).astype(np.int32)
+            lat_idx_left = np.clip(np.searchsorted(lat_1d, target_lat, side='right') - 1, 0, max_lat_left).astype(np.int32)
 
-            lon_idx_left = np.clip(lon_idx_left, 0, len(lon_1d) - 2)
-            lat_idx_left = np.clip(lat_idx_left, 0, len(lat_1d) - 2)
+            lon_idx_right = np.minimum(lon_idx_left + 1, len(lon_1d) - 1)
+            lat_idx_right = np.minimum(lat_idx_left + 1, len(lat_1d) - 1)
 
-            lon_idx_right = lon_idx_left + 1
-            lat_idx_right = lat_idx_left + 1
+            dlon = np.maximum(lon_1d[lon_idx_right] - lon_1d[lon_idx_left], 1e-6)
+            dlat = np.maximum(lat_1d[lat_idx_right] - lat_1d[lat_idx_left], 1e-6)
+            lon_w = np.clip((target_lon - lon_1d[lon_idx_left]) / dlon, 0.0, 1.0).astype(np.float32)
+            lat_w = np.clip((target_lat - lat_1d[lat_idx_left]) / dlat, 0.0, 1.0).astype(np.float32)
 
-            lon_left_dist = np.abs(target_lon - lon_1d[lon_idx_left])
-            lon_right_dist = np.abs(lon_1d[lon_idx_right] - target_lon)
-            lat_left_dist = np.abs(target_lat - lat_1d[lat_idx_left])
-            lat_right_dist = np.abs(lat_1d[lat_idx_right] - target_lat)
-
-            lon_idx = np.where(lon_right_dist < lon_left_dist, lon_idx_right, lon_idx_left)
-            lat_idx = np.where(lat_right_dist < lat_left_dist, lat_idx_right, lat_idx_left)
-
-            lon_idx_i32 = lon_idx.astype(np.int32)
-            lat_idx_i32 = lat_idx.astype(np.int32)
+            lon_idx_i32 = np.where(lon_w >= 0.5, lon_idx_right, lon_idx_left).astype(np.int32)
+            lat_idx_i32 = np.where(lat_w >= 0.5, lat_idx_right, lat_idx_left).astype(np.int32)
 
             self._regrid_cache[cache_key] = {
                 'lon_idx': lon_idx_i32,
                 'lat_idx': lat_idx_i32,
+                'lon_idx_left': lon_idx_left,
+                'lat_idx_left': lat_idx_left,
+                'lon_w': lon_w,
+                'lat_w': lat_w,
                 'lat_descending': lat_descending,
                 'lon_wrap': lon_wrap,
                 'wrap_idx': wrap_idx,
@@ -739,12 +703,12 @@ class OverlayRenderer:
     def _save_regular_to_disk(self, cache_key, cached):
         """Atomically persist the compact regular-grid lookup axes."""
         disk_key = self._regrid_disk_key(*cache_key)
-        path = _REGRID_CACHE_DIR / f"reg_{disk_key}.npz"
+        path = _REGRID_CACHE_DIR / f"reg2_{disk_key}.npz"
         tmp_path = None
         try:
             with tempfile.NamedTemporaryFile(
                 dir=_REGRID_CACHE_DIR,
-                prefix=f"reg_{disk_key}_",
+                prefix=f"reg2_{disk_key}_",
                 suffix=".npz",
                 delete=False,
             ) as tmp_f:
@@ -753,6 +717,10 @@ class OverlayRenderer:
                 tmp_path,
                 lon_idx=cached['lon_idx'],
                 lat_idx=cached['lat_idx'],
+                lon_idx_left=cached['lon_idx_left'],
+                lat_idx_left=cached['lat_idx_left'],
+                lon_w=cached['lon_w'],
+                lat_w=cached['lat_w'],
                 lat_descending=np.array(cached['lat_descending'], dtype=np.bool_),
                 lon_wrap=np.array(cached['lon_wrap'], dtype=np.bool_),
                 wrap_idx=np.array(cached['wrap_idx'], dtype=np.int32),
@@ -764,9 +732,12 @@ class OverlayRenderer:
             if tmp_path is not None:
                 tmp_path.unlink(missing_ok=True)
 
-    def _regrid_regular(self, lon_1d, lat_1d, data, bounds, target_w, target_h):
-        """Regrid from regular lat/lon grid using nearest-neighbor sampling."""
-        cache_key = (len(lon_1d), len(lat_1d), bounds, target_w, target_h)
+    def _regrid_regular(self, lon_1d, lat_1d, data, bounds, target_w, target_h, interp="bilinear"):
+        """Regrid from regular lat/lon grid using separable bilinear or NN sampling."""
+        # Grid size alone is not unique: GFS (0..360) and ECMWF (-180..180) are
+        # both 1440x721, and sharing one lookup drew ECMWF 180 degrees off.
+        cache_key = (len(lon_1d), len(lat_1d), _grid_fingerprint(lon_1d, lat_1d),
+                     bounds, target_w, target_h)
 
         if cache_key not in self._regrid_cache:
             self._build_regular_cache(lon_1d, lat_1d, bounds, cache_key,
@@ -782,123 +753,34 @@ class OverlayRenderer:
         if c['lon_wrap']:
             data = np.roll(data, -c['wrap_idx'], axis=1) if data.ndim > 1 else data
 
-        if c['lon_idx'].ndim == c['lat_idx'].ndim == 1:
-            result = data[c['lat_idx'][:, None], c['lon_idx'][None, :]]
-        else:
-            result = data[c['lat_idx'], c['lon_idx']]
-        return result.astype(np.float32)
+        if interp == "nearest" or 'lon_idx_left' not in c or data.ndim < 2:
+            if c['lon_idx'].ndim == c['lat_idx'].ndim == 1:
+                result = data[c['lat_idx'][:, None], c['lon_idx'][None, :]]
+            else:
+                result = data[c['lat_idx'], c['lon_idx']]
+            return result.astype(np.float32, copy=False)
 
-    def _extend_outside_domain(
-        self,
-        rgba,
-        outside_mask,
-        fade_start=0.02,
-        fade_end=0.15,
-        apply_alpha_fade=True,
-        cached_edt=None,
-    ):
-        """Extend data into void pixels with diffused fill and smooth alpha fade.
+        li0 = c['lat_idx_left']
+        lj0 = c['lon_idx_left']
+        li1 = np.minimum(li0 + 1, data.shape[0] - 1)
+        lj1 = np.minimum(lj0 + 1, data.shape[1] - 1)
+        wx = c['lon_w'][None, :]
+        wy = c['lat_w'][:, None]
 
-        Replaces raw nearest-neighbor stretching with a polished approach:
-        1. NN fill for base colors
-        2. Iterative blur diffusion — blur+replace void pixels multiple passes
-           to completely eliminate NN streak artifacts
-        3. Optional alpha gradient fade at the boundary edge
+        v00 = data[li0[:, None], lj0[None, :]].astype(np.float32, copy=False)
+        v01 = data[li0[:, None], lj1[None, :]].astype(np.float32, copy=False)
+        v10 = data[li1[:, None], lj0[None, :]].astype(np.float32, copy=False)
+        v11 = data[li1[:, None], lj1[None, :]].astype(np.float32, copy=False)
 
-        If cached_edt is provided, reuses pre-computed distance arrays.
-        """
-        if not np.any(outside_mask) or np.all(outside_mask):
-            return rgba
+        top = v00 + (v01 - v00) * wx
+        bot = v10 + (v11 - v10) * wx
+        out = top + (bot - top) * wy
 
-        h, w = rgba.shape[:2]
-
-        # Step 1: Fill voids with nearest-neighbor colors
-        # We always need nearest_idx for color filling (param-dependent),
-        # but reuse cached distances and index arrays for the alpha fade.
-        if cached_edt is not None and 'nearest_idx' in cached_edt:
-            distances = cached_edt['outside_edt']
-            nearest_idx = cached_edt['nearest_idx']
-            if 'nearest_yx' not in cached_edt:
-                cached_edt['nearest_yx'] = (
-                    nearest_idx[0][outside_mask],
-                    nearest_idx[1][outside_mask],
-                )
-                cached_edt['max_dist'] = float(distances[outside_mask].max())
-            nearest_y, nearest_x = cached_edt['nearest_yx']
-            max_dist = cached_edt['max_dist']
-        else:
-            distances, nearest_idx = distance_transform_edt(
-                outside_mask, return_indices=True)
-            nearest_y = nearest_idx[0][outside_mask]
-            nearest_x = nearest_idx[1][outside_mask]
-            max_dist = float(distances[outside_mask].max())
-        rgba[outside_mask, :3] = rgba[nearest_y, nearest_x, :3]
-        rgba[outside_mask, 3] = 255
-
-        if max_dist < 1:
-            return rgba
-
-        # Step 2: Iterative blur diffusion on void region only.
-        # Each pass blurs the image but only writes back to void pixels,
-        # keeping valid data sharp while progressively smoothing NN streaks.
-        # Because blur_radius >= 16 is purely low-frequency, downsampling by 4x
-        # before the 3 blur passes and bilinearly upsampling back to the void
-        # mask preserves valid domain pixels identically at a fraction of CPU cost.
-        blur_radius = max(16, int(max_dist * 0.12))
-        n_passes = 3
-        scale = 4 if (min(h, w) >= 256 and blur_radius >= 12) else 1
-        if scale > 1:
-            small_rgb = np.ascontiguousarray(rgba[::scale, ::scale, :3])
-            small_mask = (
-                cached_edt.get('small_mask')
-                if cached_edt is not None and 'small_mask' in cached_edt
-                else outside_mask[::scale, ::scale]
-            )
-            if cached_edt is not None and 'small_mask' not in cached_edt:
-                cached_edt['small_mask'] = small_mask
-            small_radius = max(2.0, blur_radius / scale)
-            for _ in range(n_passes):
-                blurred_small = np.asarray(
-                    Image.fromarray(small_rgb, 'RGB').filter(
-                        ImageFilter.GaussianBlur(radius=small_radius)
-                    )
-                )
-                small_rgb[small_mask] = blurred_small[small_mask]
-            upsampled = np.asarray(
-                Image.fromarray(small_rgb, 'RGB').resize((w, h), Image.Resampling.BILINEAR)
-            )
-            np.copyto(rgba[:, :, :3], upsampled, where=outside_mask[:, :, None])
-        else:
-            rgb = rgba[:, :, :3].copy()
-            for _ in range(n_passes):
-                blurred = np.array(
-                    Image.fromarray(rgb, 'RGB').filter(
-                        ImageFilter.GaussianBlur(radius=blur_radius)))
-                rgb[outside_mask] = blurred[outside_mask]
-            rgba[:, :, :3] = rgb
-
-        if not apply_alpha_fade:
-            return rgba
-
-        # Step 3: Alpha fade — opaque near data, fading to transparent at edge.
-        # Use a wide, smooth fade so the domain boundary is invisible.
-        fade_key = ('void_alpha_u8', fade_start, fade_end)
-        if cached_edt is not None and fade_key in cached_edt:
-            void_alpha_u8 = cached_edt[fade_key]
-        else:
-            fade_start_px = max_dist * fade_start
-            fade_end_px = max_dist * fade_end
-            fade_range = max(fade_end_px - fade_start_px, 1.0)
-            # Ease-out curve (quadratic) for a softer, more natural falloff
-            t = np.clip(
-                (distances[outside_mask] - fade_start_px) / fade_range,
-                0, 1)
-            void_alpha_u8 = ((1.0 - t * t) * 255.0).astype(np.uint8)
-            if cached_edt is not None:
-                cached_edt[fade_key] = void_alpha_u8
-
-        rgba[outside_mask, 3] = void_alpha_u8
-        return rgba
+        # Preserve sharp coastlines / bitmap masks without shrinking valid cells
+        if np.any(np.isnan(out)):
+            nn = data[c['lat_idx'][:, None], c['lon_idx'][None, :]].astype(np.float32, copy=False)
+            out = np.where(np.isnan(out), nn, out)
+        return out.astype(np.float32, copy=False)
 
     # ------------------------------------------------------------------
     # Colormap + norm
@@ -944,10 +826,13 @@ class OverlayRenderer:
         return boosted
 
     def _make_cmap_norm(self, param: str):
-        if param in _cmap_norm_cache:
-            return _cmap_norm_cache[param]
+        param = COLOR_SCALES.get(param, {}).get("style_param", param)
+        version = getattr(self, "_palette_version", CURRENT_PALETTE_VERSION)
+        key = (param, version)
+        if key in _cmap_norm_cache:
+            return _cmap_norm_cache[key]
 
-        cfg = COLOR_SCALES.get(param, {})
+        cfg = model_scale(param, version)
         cmap_name = cfg.get("cmap")
         vmin = cfg.get("vmin", 0)
         vmax = cfg.get("vmax", 100)
@@ -960,15 +845,23 @@ class OverlayRenderer:
             cmap.set_bad((0, 0, 0, 0))
             cmap.set_over(colors[-1])
             result = (cmap, BoundaryNorm(bounds, cmap.N, clip=False))
-            _cmap_norm_cache[param] = result
+            _cmap_norm_cache[key] = result
             return result
+
+        if param in WIND_FILL_GAMMA:
+            cmap = plt.get_cmap(cmap_name).copy()
+            cmap.set_under((0, 0, 0, 0))
+            cmap.set_bad((0, 0, 0, 0))
+            norm = mcolors.PowerNorm(WIND_FILL_GAMMA[param], vmin=vmin, vmax=vmax)
+            _cmap_norm_cache[key] = (cmap, norm)
+            return cmap, norm
 
         if cmap_name == "nws_refl":
             cmap = _NWS_REFL_CMAP.copy()
             cmap.set_under((0, 0, 0, 0))
             cmap.set_bad((0, 0, 0, 0))
             result = (cmap, _NWS_REFL_NORM)
-            _cmap_norm_cache[param] = result
+            _cmap_norm_cache[key] = result
             return result
 
         cmap = plt.get_cmap(cmap_name).copy() if cmap_name else None
@@ -976,33 +869,22 @@ class OverlayRenderer:
             # Check for reverse colormap option
             if cfg.get("reverse"):
                 cmap = cmap.reversed()
-            _UNDER_PARAMS = {
-                "precip": 0.01, "precip_12h": 0.01, "cape": 250, "mlcape": 250, "mucape": 250,
-                "cape_03km": 100,
-                "srh_01km": 25, "srh_03km": 25,
-                "shear_06km": 5, "shear_01km": 5,
-                "kuchera_6hr": 0.1, "kuchera_12hr": 0.1, "snow10_12hr": 0.1,
-                "stp": 0.5, "scp": 0.5, "cti": 0.3, "msi": 0.3,
-                "ship": 0.3, "dcp": 0.3, "citi": 0.2, "smi": 0.05,
-                "vil": 1, "uh_25km": 25,
-                "lightning": 0.01,
-            }
-            if param in _UNDER_PARAMS:
+            if param in RENDER_UNDER_VMIN:
                 cmap.set_under((0, 0, 0, 0))
-                vmin = _UNDER_PARAMS[param]
+                vmin = RENDER_UNDER_VMIN[param]
             cmap.set_bad((0, 0, 0, 0))
             # Pre-bake saturation/contrast into the colormap LUT
             if cfg.get("boost", True):
                 cmap = self._boost_cmap_lut(cmap, param)
         norm = mcolors.Normalize(vmin=vmin, vmax=vmax) if cmap else None
         result = (cmap, norm)
-        _cmap_norm_cache[param] = result
+        _cmap_norm_cache[key] = result
         return result
 
     @staticmethod
-    def _prepare_scalar_data(param, data):
+    def _prepare_scalar_data(param, data, version=CURRENT_PALETTE_VERSION):
         """Apply display-domain filtering before fill or contour rendering."""
-        if param in {"cin", "mlcin", "mucin"}:
+        if param in {"cin", "mlcin", "mucin", "cin_ml", "cin_surface"}:
             # Weak/no inhibition is meteorologically uninteresting — mask it
             # so quiet areas don't fill the whole map (CIN is negative).
             return np.where(data <= -10.0, np.clip(data, -300.0, 0.0), np.nan)
@@ -1010,13 +892,13 @@ class OverlayRenderer:
             # Near-zero vertical velocity covers most of the domain; only
             # meaningful ascent/subsidence should render.
             return np.where(np.abs(data) >= 0.5, data, np.nan)
-        if param in {"cape", "mlcape", "mucape", "cape_03km"}:
+        if param in {"cape", "mlcape", "mucape", "cape_03km", "cape_ml", "cape_surface"}:
             return np.maximum(data, 0.0)
         if param in {"uh_02km", "uh_03km", "uh_25km"}:
             return np.where(data >= 25.0, data, np.nan)
         if param == "vort_500mb":
-            return np.where(data >= 4.0, data, np.nan)
-        if param == "reflectivity":
+            return np.where(data >= model_scale(param, version)["vmin"], data, np.nan)
+        if param in {"reflectivity", "refl_1km"}:
             return np.where(data >= 5.0, data, np.nan)
         if param in {"srh_01km", "srh_03km"}:
             # SPC-style: only operationally significant helicity renders.
@@ -1039,8 +921,10 @@ class OverlayRenderer:
             return np.where(data >= 20000.0, data, np.nan)
         if param == "pbl_height":
             return np.maximum(data, 0.0)
+        if param in {"snowfall", "weasd"}:
+            return np.where(data >= 0.01, data, np.nan)
         if param in {
-            "snow_depth", "snowfall", "snowfall_6h", "weasd",
+            "snow_depth", "snowfall_6h", "snow_10to1_6hr", "snow_10to1_12hr",
             "kuchera_6hr", "kuchera_12hr", "snow10_12hr",
         }:
             return np.where(data >= 0.1, data, np.nan)
@@ -1057,7 +941,7 @@ class OverlayRenderer:
     # ------------------------------------------------------------------
 
     def _render_fill(self, param, data_dict, output_path):
-        """Render a fill param: colormap at native res -> RGBA PNG."""
+        """Render a fill param: colormap at native res -> RGBA raster."""
         fill_result = self._build_fill_rgba(param, data_dict)
         if not fill_result:
             return False
@@ -1065,7 +949,7 @@ class OverlayRenderer:
         output_path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
         self._last_render_bounds = bounds
         image = Image.fromarray(rgba, 'RGBA')
-        _atomic_write_png(image, output_path)
+        write_frame(image, output_path)
         return True
 
     def _build_fill_rgba(self, param, data_dict):
@@ -1075,14 +959,18 @@ class OverlayRenderer:
         lon = data_dict["lon"]
         bounds = self.get_data_bounds(lat, lon)
 
-        data = self._prepare_scalar_data(param, data)
-
         cmap, norm = self._make_cmap_norm(param)
         if cmap is None:
             return False
 
         target_w, target_h = self._estimate_resolution(lon, lat, data, bounds)
-        grid_data = self._regrid(lon, lat, data, bounds, target_w, target_h)
+        interp = "nearest" if param == "precip_type" else "bilinear"
+        grid_data = self._regrid(lon, lat, data, bounds, target_w, target_h, interp=interp)
+        if np.ndim(lon) == 2 and data.shape[-1] < 900 and param != "precip_type":
+            upsample = target_w / max(data.shape[-1], 1)
+            if upsample > 1.35:
+                grid_data = self._smooth_field(grid_data, min(2.0, upsample * 0.45))
+        grid_data = self._prepare_scalar_data(param, grid_data, self._palette_version)
 
         # Apply colormap -> RGBA uint8
         normalized = norm(grid_data)
@@ -1090,106 +978,15 @@ class OverlayRenderer:
 
         # Ensure NaN/masked pixels are fully transparent
         nan_mask = np.isnan(grid_data)
+        # A missing grid cell is never a forecast. Leave even the nearest
+        # cell outside a limited-area model transparent, including LCL.
         rgba[nan_mask] = 0
-        # Most non-rectilinear grids benefit from outside-domain diffusion.
-        # LCL is a special case: borrowing edge colors can smear red/high-LCL
-        # values into the void, so fill the outside with the low-end palette
-        # color instead of diffusing boundary colors.
-        overlay_alpha_cfg = _SPARSE_OVERLAY_ALPHA.get(param)
-
-        needs_edge_fade = (
-            param == "lcl"
-            or (
-                not overlay_alpha_cfg and param not in _NO_DIFFUSION_PARAMS
-            )
-        )
-        if np.ndim(lon) == 2 and needs_edge_fade and np.any(nan_mask):
-            # Sparse and no-diffusion products never use distance transforms.
-            # Cache the expensive transforms for products sharing a mask.
-            edt_key = (nan_mask.shape, nan_mask.tobytes().__hash__())
-            if edt_key not in self._edt_cache:
-                valid_edt = distance_transform_edt(~nan_mask).astype(np.float32)
-                self._edt_cache[edt_key] = {
-                    'valid_edt': valid_edt,
-                }
-                # Keep cache bounded
-                while len(self._edt_cache) > 5:
-                    self._edt_cache.pop(next(iter(self._edt_cache)))
-            cached_edt = self._edt_cache[edt_key]
-
-            if param == "lcl":
-                low_rgb = (np.array(cmap(0.0)[:3]) * 255).astype(np.uint8)
-                rgba[nan_mask, :3] = low_rgb
-                rgba[nan_mask, 3] = 255
-                inner_edge = (~nan_mask) & (cached_edt['valid_edt'] <= 1.5)
-                rgba[inner_edge, :3] = low_rgb
-            elif overlay_alpha_cfg:
-                # Sparse overlays handle their own alpha — but still
-                # feather the inner edge so the data boundary doesn't
-                # show as a hard line where values are near the floor.
-                pass
-            elif param in _NO_DIFFUSION_PARAMS:
-                # These params render opaque data on a black backing —
-                # skip diffusion so no edge colors bleed into the outside.
-                pass
-            elif self._current_model_name in _NO_OUTSIDE_DIFFUSION_MODELS:
-                # Some ensemble products, especially HREF, can end up with a
-                # dominant boundary color that turns the outside-domain fill
-                # into a solid slab. Keep the outside fully transparent there.
-                if 'edge_fade' not in cached_edt:
-                    edge_dist = cached_edt['valid_edt']
-                    feather_px = max(6, int(min(rgba.shape[:2]) * 0.02))
-                    cached_edt['edge_fade'] = np.clip(edge_dist / feather_px, 0, 1)
-                rgba[:, :, 3] = (rgba[:, :, 3].astype(np.float32) * cached_edt['edge_fade']).astype(np.uint8)
-            else:
-                # Diffuse boundary colors AND fade them out so the
-                # model domain edge blends invisibly into the basemap.
-                if 'nearest_idx' not in cached_edt:
-                    outside_edt, nearest_idx = distance_transform_edt(
-                        nan_mask, return_indices=True)
-                    cached_edt['outside_edt'] = outside_edt
-                    cached_edt['nearest_idx'] = nearest_idx
-                rgba = self._extend_outside_domain(
-                    rgba,
-                    nan_mask,
-                    fade_start=0.0,
-                    fade_end=0.40,
-                    apply_alpha_fade=True,
-                    cached_edt=cached_edt,
-                )
-                # Feather the inner edge of valid data too — prevents
-                # a hard alpha cliff at the domain boundary.
-                if 'edge_fade' not in cached_edt:
-                    edge_dist = cached_edt['valid_edt']
-                    feather_px = max(6, int(min(rgba.shape[:2]) * 0.02))
-                    cached_edt['edge_fade'] = np.clip(edge_dist / feather_px, 0, 1)
-                rgba[:, :, 3] = (rgba[:, :, 3].astype(np.float32) * cached_edt['edge_fade']).astype(np.uint8)
-
-        if overlay_alpha_cfg:
-            cfg_vmax = float(COLOR_SCALES.get(param, {}).get("vmax", 100.0))
-            overlay_alpha = np.clip(
-                (np.nan_to_num(grid_data, nan=0.0) - overlay_alpha_cfg["floor"]) /
-                max(cfg_vmax - overlay_alpha_cfg["floor"], 1.0),
-                0,
-                1,
-            )
-            overlay_alpha = np.where(
-                nan_mask,
-                0,
-                (
-                    overlay_alpha_cfg["min_alpha"]
-                    + overlay_alpha
-                    * (overlay_alpha_cfg["max_alpha"] - overlay_alpha_cfg["min_alpha"])
-                ).astype(np.uint8),
-            )
-            rgba[:, :, 3] = overlay_alpha
-
-        if False and param in _PRESSURE_WIND_PARAMS:
-            rgba[:, :, 3] = (rgba[:, :, 3].astype(np.float32) * 0.62).astype(np.uint8)
-
-        # Saturation/contrast boost is now pre-baked into the colormap LUT
-        # (see _boost_cmap_lut) — no per-pixel math needed here.
-
+        if param.endswith("_probability") or param.startswith("eps_") or param in {
+            "refl_probability_40dbz", "frozen_pct", "ascent", "llmt", "hp_risk",
+        }:
+            # Preserve small positive signals without painting a solid sheet
+            # across the map where the model explicitly reports zero.
+            rgba[grid_data <= 0] = 0
         return rgba, bounds
 
     # ------------------------------------------------------------------
@@ -1215,7 +1012,7 @@ class OverlayRenderer:
         return fig, ax
 
     def _mpl_to_pil(self, fig, output_path):
-        """Render matplotlib figure to RGBA PNG."""
+        """Render matplotlib figure to RGBA raster."""
         fig.canvas.draw()
         w_px, h_px = fig.canvas.get_width_height()
         buf = (np.frombuffer(fig.canvas.buffer_rgba(), dtype=np.uint8)
@@ -1224,7 +1021,7 @@ class OverlayRenderer:
 
         output_path.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
         image = Image.fromarray(buf, 'RGBA')
-        _atomic_write_png(image, output_path)
+        write_frame(image, output_path)
         return True
 
     def _get_mpl_resolution(self, lon, lat, data, bounds):
@@ -1262,27 +1059,22 @@ class OverlayRenderer:
                 mslp_sigma = 0.8 * upsample * 0.55
         contour_data = gaussian_filter(gridded, sigma=mslp_sigma)
 
+        # WDTD surface analysis uses isobars every 4 mb from 1000.
+        # Station pressure spans a much wider range over terrain.
+        vector_features = []
         if param == "psfc":
-            thin_levels = np.arange(500, 1064, 4)
             bold_levels = np.arange(500, 1064, 20)
-            thin_alpha = 0.26
             bold_alpha = 0.60
+            cs_thin = ax.contour(
+                lon_grid, lat_merc_grid, contour_data,
+                levels=np.setdiff1d(np.arange(500, 1064, 10), bold_levels),
+                colors="white", linewidths=0.10, alpha=0.26,
+            )
+            vector_features.extend(self._pressure_line_features(cs_thin, major=False, opacity=0.26))
         else:
-            thin_levels = np.arange(900, 1060, 2)
-            bold_levels = np.arange(900, 1060, 4)
-            thin_alpha = 0.30
+            bold_levels = np.arange(860, 1100, 4)
             bold_alpha = 0.65
 
-        # Thin contours show pressure structure without overpowering the map.
-        cs_thin = ax.contour(
-            lon_grid,
-            lat_merc_grid,
-            contour_data,
-            levels=np.setdiff1d(thin_levels, bold_levels),
-            colors="white",
-            linewidths=0.10,
-            alpha=thin_alpha,
-        )
         cs_bold = ax.contour(
             lon_grid,
             lat_merc_grid,
@@ -1292,10 +1084,7 @@ class OverlayRenderer:
             linewidths=0.35,
             alpha=bold_alpha,
         )
-        vector_features = (
-            self._pressure_line_features(cs_thin, major=False, opacity=thin_alpha)
-            + self._pressure_line_features(cs_bold, major=True, opacity=bold_alpha)
-        )
+        vector_features.extend(self._pressure_line_features(cs_bold, major=True, opacity=bold_alpha))
         labels = ax.clabel(
             cs_bold,
             levels=bold_levels,
@@ -1316,26 +1105,37 @@ class OverlayRenderer:
             return self._mpl_to_pil(fig, output_path)
 
         # --- H/L pressure center detection on gaussian-filtered data (handles NaN) ---
-        # Inner window ~50km, outer window ~150km (synoptic-scale)
+        # Inner window ~50km, mid window ~200km (rejects hillside wiggles),
+        # outer window ~400km (synoptic prominence)
         inner = max(7, int(target_w * 0.008) | 1)
-        outer = max(45, int(target_w * 0.08) | 1)
+        mid = max(25, int(target_w * 0.045) | 1)
+        outer = max(45, int(target_w * 0.085) | 1)
         if contour_data.shape[0] < outer or contour_data.shape[1] < outer:
-            inner, outer = 7, 21
+            inner, mid, outer = 7, 15, 21
 
         local_min = minimum_filter(contour_data, size=inner)
         local_max = maximum_filter(contour_data, size=inner)
+        mid_min = minimum_filter(contour_data, size=mid)
+        mid_max = maximum_filter(contour_data, size=mid)
         outer_min = minimum_filter(contour_data, size=outer)
         outer_max = maximum_filter(contour_data, size=outer)
 
-        # Exact local extrema exclude flat shoulders around another system.
-        # A tolerance can misidentify those shoulders as lows/highs and then
-        # suppress the real center in the minimum-separation pass below.
+        # Require genuine regional extrema (within 0.35 mb of mid-scale window)
+        # AND meteorologically plausible sea-level pressure regimes so weak
+        # saddle dimples inside a 1035 mb high are never labeled "L 1032".
         local_range = local_max - local_min
-        is_low = (contour_data == local_min) & (local_range > 0.1)
-        is_high = (contour_data == local_max) & (local_range > 0.1)
-        # Compare each extremum with the surrounding opposite extreme. At a
-        # true low, local_min and outer_min are equal (likewise for highs),
-        # so subtracting like extrema suppressed every H/L marker.
+        is_low = (
+            (contour_data == local_min)
+            & (contour_data <= mid_min + 0.35)
+            & (local_range > 0.1)
+            & (contour_data <= 1015.0)
+        )
+        is_high = (
+            (contour_data == local_max)
+            & (contour_data >= mid_max - 0.35)
+            & (local_range > 0.1)
+            & (contour_data >= 1014.0)
+        )
         low_prom = outer_max - local_min
         high_prom = local_max - outer_min
 
@@ -1343,8 +1143,8 @@ class OverlayRenderer:
         low_mask = is_low & (low_prom >= min_prom)
         high_mask = is_high & (high_prom >= min_prom)
 
-        # Suppression radius ~300km (~150 grid points for 2km HRRR grid)
-        suppression_radius = max(15, int(target_w * 0.06))
+        # Suppression radius ~400km so synoptic systems do not double-label
+        suppression_radius = max(24, int(target_w * 0.08))
         low_centers, high_centers = [], []
         kept = np.full(contour_data.shape, False, dtype=bool)
 
@@ -1415,7 +1215,7 @@ class OverlayRenderer:
 
     @staticmethod
     def _write_pressure_vectors(output_path: Path, features: list[dict]) -> None:
-        """Publish complete vector sidecars atomically alongside the PNG."""
+        """Publish complete vector sidecars atomically alongside the raster."""
         destination = output_path.with_suffix(".contours.json")
         destination.parent.mkdir(parents=True, exist_ok=True)
         temporary = None
@@ -1438,18 +1238,16 @@ class OverlayRenderer:
         lon = contour_dict["lon"]
         lon_n = np.where(lon > 180, lon - 360, lon)
 
-        # Scale smoothing sigma for coarse grids (GFS 0.25° vs HRRR 3km).
-        # Estimate native grid columns across domain; if target_w is much
-        # larger than that, the NN regrid created stair-steps that need
-        # heavier smoothing.
-        base_sigma = cfg.get("smooth_sigma", 0.8)
+        # Scale smoothing sigma with output pixel density and coarse-grid upsampling
+        # so synoptic height contours stay smooth instead of tracing 3km gravity waves.
+        base_sigma = cfg.get("smooth_sigma", 0.8) * max(1.0, target_w / 1350.0)
         if lon.ndim == 1 and len(lon) > 1:
             south, north, west, east = bounds
             dlon = abs(float(lon[1] - lon[0]))
             native_cols = max(1, int((east - west) / dlon))
             upsample = target_w / native_cols
             if upsample > 2.0:
-                base_sigma = base_sigma * upsample * 0.55
+                base_sigma = max(base_sigma, cfg.get("smooth_sigma", 0.8) * upsample * 0.42)
         key = (contour_param, id(data), id(lon), id(lat), bounds, target_w, target_h, base_sigma)
         if key in self._height_grid_cache:
             self._height_grid_cache.move_to_end(key)
@@ -1490,23 +1288,27 @@ class OverlayRenderer:
             contour_param, contour_dict, bounds, target_w, target_h, cfg,
         )
 
-        scale_cfg = COLOR_SCALES.get(contour_param, {})
-        vmin = float(scale_cfg.get("vmin", np.nanmin(contour_data)))
-        vmax = float(scale_cfg.get("vmax", np.nanmax(contour_data)))
+        if not np.isfinite(contour_data).any():
+            return
+        vmin, vmax = float(np.nanmin(contour_data)), float(np.nanmax(contour_data))
         interval = float(cfg["interval"])
         label_every = float(cfg["label_every"])
         start = np.floor(vmin / interval) * interval
         end = np.ceil(vmax / interval) * interval + interval
         levels = np.arange(start, end, interval)
         label_levels = np.arange(np.floor(vmin / label_every) * label_every, end, label_every)
-        line_color = cfg.get("color", "#111827")
+        line_color = cfg.get("color", "#f1f5f9")
         label_color = cfg.get("label_color", line_color)
-        linewidth = float(cfg.get("linewidth", 0.9))
-        line_alpha = min(1.0, float(cfg.get("alpha", 0.96)) * alpha_scale)
-        stroke_width = float(cfg.get("stroke_width", 2.25))
-        stroke_alpha = min(1.0, float(cfg.get("stroke_alpha", 0.88)) * alpha_scale)
-        stroke_color = mcolors.to_rgba(cfg.get("stroke_color", "#ffffff"), stroke_alpha)
-        stroke = [pe.Stroke(linewidth=stroke_width, foreground=stroke_color), pe.Normal()]
+        # At 200 dpi this gives a one-pixel line with a faint keyline.
+        # The larger wind canvas needs the same weight at a given map scale.
+        scale = max(1.0, target_w / _MPL_MIN_WIDTH)
+        linewidth = 0.38 * scale
+        line_alpha = 0.78 * alpha_scale
+        outline = cfg.get("stroke_color", "#0b1220")
+        stroke = [
+            pe.Stroke(linewidth=0.70 * scale, foreground=mcolors.to_rgba(outline, 0.46 * alpha_scale)),
+            pe.Normal(),
+        ]
 
         cs = ax.contour(
             lon_grid,
@@ -1532,14 +1334,22 @@ class OverlayRenderer:
                 colors=label_color,
                 zorder=zorder + 0.1,
             )
+            # Keep numbers legible independently of the fine contour lines.
+            label_stroke = [
+                pe.Stroke(linewidth=1.6, foreground=mcolors.to_rgba(outline, 0.78 * alpha_scale)),
+                pe.Normal(),
+            ]
             for txt in label_texts:
-                txt.set_path_effects(stroke)
+                txt.set_alpha(0.92 * alpha_scale)
+                txt.set_path_effects(label_stroke)
 
     @staticmethod
     def _contour_label_format(levels, fmt):
         if callable(fmt):
             return fmt
         if isinstance(fmt, str):
+            if fmt == "celsius":
+                return {float(level): f"{(level - 32) * 5 / 9:.0f}°C" for level in levels}
             if "%" in fmt:
                 return fmt
             return {float(level): fmt for level in levels}
@@ -1547,7 +1357,7 @@ class OverlayRenderer:
 
     def _draw_scalar_contours(self, ax, param, data_dict, bounds, target_w, target_h, *, zorder=3):
         """Draw product-specific isolines declared in COLOR_SCALES."""
-        cfg = COLOR_SCALES.get(param, {})
+        cfg = model_scale(param, self._palette_version)
         contour_cfg = cfg.get("contours")
         if not contour_cfg:
             return
@@ -1579,6 +1389,9 @@ class OverlayRenderer:
                 start = np.floor(vmin / interval) * interval
                 end = np.ceil(vmax / interval) * interval + interval
                 levels = np.arange(start, end, interval)
+            colors = item.get("colors", "#f8fafc")
+            if isinstance(colors, list):
+                colors = [color for level, color in zip(levels, colors) if vmin <= level <= vmax]
             levels = [float(level) for level in levels if vmin <= float(level) <= vmax]
             if not levels:
                 continue
@@ -1591,7 +1404,7 @@ class OverlayRenderer:
                     lat_merc_grid,
                     contour_data,
                     levels=levels,
-                    colors=item.get("colors", "#f8fafc"),
+                    colors=colors,
                     linewidths=item.get("linewidths", 0.4),
                     alpha=item.get("alpha", 0.45),
                     linestyles=item.get("linestyles", "solid"),
@@ -1667,7 +1480,7 @@ class OverlayRenderer:
             rgba,
             extent=(west, east, merc_south, merc_north),
             origin="upper",
-            interpolation="bilinear",
+            interpolation="nearest" if model_scale(param, self._palette_version).get("bounds") else "bilinear",
             zorder=1,
         )
         self._draw_scalar_contours(ax, param, data_dict, bounds, target_w, target_h, zorder=3)
@@ -1706,7 +1519,7 @@ class OverlayRenderer:
             rgba,
             extent=(west, east, merc_south, merc_north),
             origin="upper",
-            interpolation="bilinear",
+            interpolation="nearest" if model_scale(param, self._palette_version).get("bounds") else "bilinear",
             zorder=1,
         )
         self._draw_scalar_contours(ax, param, data_dict, bounds, target_w, target_h, zorder=3)
@@ -1746,19 +1559,22 @@ class OverlayRenderer:
             )
 
     def _rotate_to_earth_relative(self, lon, lat, tg, grid_u, grid_v):
-        """Rotate Lambert grid-relative winds approximately to earth-relative."""
+        """Rotate grid-relative winds using the source grid’s Lambert convergence."""
         if np.ndim(lon) == 2 and np.ndim(lat) == 2:
             lon_grid = tg["lon"]
-            lon0 = -97.5
-            parallel_sin = np.sin(np.radians(38.5))
-            if "wind_cos" not in tg:
+            rotation = tg.get("source_rotation", (-97.5, np.sin(np.radians(38.5))))
+            if rotation is None:
+                return grid_u, grid_v
+            lon0, parallel_sin = rotation
+            if tg.get("cached_rotation") != rotation:
                 def build():
                     angle = parallel_sin * np.radians(lon_grid - lon0)
                     return {"wind_cos": np.cos(angle), "wind_sin": np.sin(angle)}
-                key = ("wind", lon_grid.shape, float(lon_grid[0, 0]), float(lon_grid[0, -1]))
+                key = ("wind", rotation, lon_grid.shape, float(lon_grid[0, 0]), float(lon_grid[0, -1]))
                 arrays, hit = shared_arrays(_REGRID_CACHE_DIR, key, lon_grid.shape,
                                             ("wind_cos", "wind_sin"), build,
-                                            dtype=np.result_type(lon_grid.dtype, parallel_sin.dtype))
+                                            dtype=np.result_type(lon_grid.dtype, np.float64))
+                tg["cached_rotation"] = rotation
                 tg.update(arrays)
                 self.geometry_cache_hits += int(hit)
                 self.geometry_cache_misses += int(not hit)
@@ -1778,145 +1594,42 @@ class OverlayRenderer:
 
         A self-contained SVG works with Leaflet's image overlay, frame cache,
         and canvas exports. It needs no extra map layer or scientific arrays.
-        The PNG remains available for older clients and point-value queries.
+        The raster remains available for comparisons and point-value queries.
         """
         destination = output_path.with_suffix(".wind.svg")
         destination.parent.mkdir(parents=True, exist_ok=True)
-        temporary = None
-        try:
-            with tempfile.NamedTemporaryFile(dir=destination.parent,
-                                             prefix=f".{destination.stem}-",
-                                             suffix=".tmp", delete=False) as handle:
-                temporary = Path(handle.name)
-            with matplotlib.rc_context({"svg.image_inline": True, "svg.hashsalt": "wx-wind-v1"}):
-                fig.savefig(temporary, format="svg", dpi=RENDER_DPI, transparent=True,
-                            metadata={"Date": None})
-            temporary.chmod(0o644)
-            temporary.replace(destination)
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
+        stream = BytesIO()
+        with matplotlib.rc_context({"svg.image_inline": True, "svg.hashsalt": "wx-wind-v1"}):
+            fig.savefig(stream, format="svg", dpi=RENDER_DPI, transparent=True,
+                        metadata={"Date": None})
+        publish(destination, wind_svg(stream.getvalue()))
 
     def _get_wind_layout(self, param):
-        """Return rendering thresholds and intervals for wind products.
-
-        Design philosophy:
-        - Minimal contour clutter — only major isotachs at operationally
-          relevant thresholds, no minor contours to compete with barbs.
-        - Barbs are the primary directional element; fill shows magnitude.
-        - Alpha ramps from transparent at threshold to semi-opaque at
-          the upper range, so strong features pop and weak areas recede.
-        - Barb density is tuned per level: fewer barbs at upper levels
-          where flow is smoother; more at surface where detail matters.
-        """
-        if param in _SURFACE_WIND_PARAMS:
-            return {
-                "fill_floor": 5.0,
-                "barb_floor": 10.0,  # surface speed shading is in mph
-                "contours": [],                 # surface: fill + barbs only
-                "major_contours": [],
-                "target_cols": 48,              # dense grid for surface detail
-                "resolution_scale": 1.4,
-                "barb_length": 4.2,
-                "smooth_sigma": 1.0,
-                "fill_gamma": 0.85,             # slight lift to mid-range
-                "alpha_gamma": 0.9,
-                "alpha_min": 0,                 # invisible below threshold
-                "alpha_max": 200,               # semi-opaque at vmax
-            }
-        if param in {"wind_925mb", "wind_850mb", "wind_700mb"}:
-            if param == "wind_700mb":
-                return {
-                    "fill_floor": 10.0,
-                    "barb_floor": 15.0,
-                    "contours": [],
-                    "major_contours": [20, 30, 50, 70],
-                    "target_cols": 46,
-                    "resolution_scale": 1.45,
-                    "barb_length": 4.25,
-                    "smooth_sigma": 1.0,
-                    "fill_gamma": 0.9,
-                    "alpha_gamma": 1.0,
-                    "alpha_min": 0,
-                    "alpha_max": 215,
-                    "major_color": "#ffffff",
-                    "major_width": 0.7,
-                    "major_alpha": 0.45,
-                    "major_stroke": 0.15,
-                }
-            return {
-                "fill_floor": 15.0 if param == "wind_850mb" else 20.0,
-                "barb_floor": 20.0 if param == "wind_850mb" else 25.0,
-                "contours": [],                 # clean: no minor isotachs
-                "major_contours": [30, 50, 70], # key operational thresholds
-                "target_cols": 52 if param == "wind_850mb" else 42,
-                "resolution_scale": 1.45,
-                "barb_length": 4.25,
-                "smooth_sigma": 1.0,
-                "fill_gamma": 0.9,
-                "alpha_gamma": 1.1,
-                "alpha_min": 0,
-                "alpha_max": 215,
-                "major_color": "#ffffff",
-                "major_width": 0.7,
-                "major_alpha": 0.45,
-                "major_stroke": 0.15,
-            }
-        if param == "wind_500mb":
-            return {
-                "fill_floor": 30.0,
-                "barb_floor": 35.0,
-                "contours": [],
-                "major_contours": [30, 50, 70, 90],
-                "target_cols": 38,
-                "resolution_scale": 1.5,
-                "barb_length": 4.3,
-                "smooth_sigma": 0.9,
-                "fill_gamma": 0.9,
-                "alpha_gamma": 1.1,
-                "alpha_min": 0,
-                "alpha_max": 220,
-                "major_color": "#ffffff",
-                "major_width": 0.7,
-                "major_alpha": 0.45,
-                "major_stroke": 0.15,
-            }
-        if param in {"wind_300mb", "wind_250mb", "wind_200mb"}:
-            return {
-                "fill_floor": 50.0 if param == "wind_250mb" else 35.0,
-                "barb_floor": 55.0 if param == "wind_250mb" else 40.0,
-                "contours": [],
-                "major_contours": [] if param == "wind_300mb" else [50, 70, 90, 110, 130, 150],
-                "target_cols": 34,
-                "resolution_scale": 1.55,
-                "barb_length": 4.4,
-                "smooth_sigma": 0.8,
-                "fill_gamma": 0.85,
-                "alpha_gamma": 1.15,
-                "alpha_min": 0,
-                "alpha_max": 225,
-                "major_color": "#ffffff",
-                "major_width": 0.8,
-                "major_alpha": 0.5,
-                "major_stroke": 0.18,
-            }
-        # Fallback
+        """Keep the entire wind field visible and separate isotachs from solid heights."""
+        surface = param in _SURFACE_WIND_PARAMS
+        # Spacing, symbol length, scale, smoothing, isotachs (kt).
+        layouts = {
+            "wind_925mb": (42, 4.25, 1.45, 1.0, [30, 50, 70]),
+            "wind_850mb": (46, 4.25, 1.45, 1.0, [35, 50, 70]),
+            "wind_700mb": (44, 4.25, 1.45, 1.0, [30, 50, 70]),
+            "wind_500mb": (38, 4.3, 1.5, 0.9, [50, 70, 90]),
+        }
+        default = (52, 4.2, 1.4, 1.0, []) if surface else (34, 4.4, 1.55, 0.8, [100, 125, 150, 175])
+        cols, length, scale, sigma, levels = layouts.get(param, default)
         return {
-            "fill_floor": 25.0,
-            "barb_floor": 30.0,
-            "contours": [],
-            "major_contours": [50, 75, 100, 125, 150],
-            "target_cols": 34,
-            "barb_length": 3.8,
-            "smooth_sigma": 0.8,
-            "fill_gamma": 0.85,
-            "alpha_gamma": 1.15,
-            "alpha_min": 0,
-            "alpha_max": 225,
-            "major_color": "#ffffff",
-            "major_width": 0.8,
-            "major_alpha": 0.5,
-            "major_stroke": 0.18,
+            "fill_floor": 0.0,
+            "barb_floor": 5 * 1.15078 if surface else 10.0,
+            "major_contours": levels,
+            "target_cols": cols,
+            "resolution_scale": scale,
+            "barb_length": length,
+            "smooth_sigma": sigma,
+            "alpha_gamma": 0.8,
+            "alpha_min": 174 if surface else 154,
+            "alpha_max": 248,
+            "major_width": 0.38,
+            "major_alpha": 0.84,
+            "major_stroke": 0.5,
         }
 
     def _smooth_field(self, data, sigma):
@@ -1995,18 +1708,12 @@ class OverlayRenderer:
         tg = self._get_target_grid(bounds, target_w, target_h)
 
         cfg = COLOR_SCALES.get(param, COLOR_SCALES["wind_speed"])
+        valid_domain_mask = np.isfinite(grid_speed)
         grid_speed = self._smooth_field(grid_speed, style["smooth_sigma"])
+        grid_speed[~valid_domain_mask] = np.nan
         grid_u = self._smooth_field(grid_u, style["smooth_sigma"])
         grid_v = self._smooth_field(grid_v, style["smooth_sigma"])
-        cmap = plt.get_cmap(cfg["cmap"]).copy()
-        cmap.set_under((0, 0, 0, 0))
-        cmap.set_bad((0, 0, 0, 0))
-        norm = mcolors.PowerNorm(
-            gamma=style["fill_gamma"],
-            vmin=cfg["vmin"],
-            vmax=cfg["vmax"],
-        )
-        valid_domain_mask = np.isfinite(grid_speed)
+        cmap, norm = self._make_cmap_norm(param)
         shaded = np.where(grid_speed >= style["fill_floor"], grid_speed, np.nan)
         normalized = norm(shaded)
         rgba = cmap(normalized, bytes=True)
@@ -2069,6 +1776,7 @@ class OverlayRenderer:
                 levels=major_levels,
                 colors=m_color,
                 linewidths=m_width,
+                linestyles="dashed",
                 alpha=m_alpha,
                 zorder=2,
             )
@@ -2089,6 +1797,7 @@ class OverlayRenderer:
         # Surface shading uses mph, while meteorological barbs use knots.
         barb_u = grid_u / 1.15078 if param in _SURFACE_WIND_PARAMS else grid_u
         barb_v = grid_v / 1.15078 if param in _SURFACE_WIND_PARAMS else grid_v
+        tg["source_rotation"] = u_dict.get("wind_rotation")
         u_earth, v_earth = self._rotate_to_earth_relative(lon, lat, tg, barb_u, barb_v)
 
         target_cols = style.get("target_cols", 24)
@@ -2137,12 +1846,12 @@ class OverlayRenderer:
     # ------------------------------------------------------------------
 
     def render_overlay(self, param, data_dict, output_path):
-        """Render a single parameter as an RGBA PNG overlay."""
+        """Render a single parameter as an RGBA raster overlay."""
         if param in ("mslp", "psfc"):
             return self._render_mslp(data_dict, output_path, param=param)
         if param in _HEIGHT_CONTOUR_PARAMS:
             return self._render_height_field(param, data_dict, output_path)
-        scale_cfg = COLOR_SCALES.get(param, {})
+        scale_cfg = model_scale(param, self._palette_version)
         if scale_cfg.get("render") == "contour":
             return self._render_scalar_contour_only(param, data_dict, output_path)
         if scale_cfg.get("contours"):
@@ -2182,7 +1891,7 @@ class OverlayRenderer:
         south, north, west, east = bounds
         height = int(round(width * (float(_lat_to_merc(north)) - float(_lat_to_merc(south)))
                            / (east - west)))
-        grid = self._regrid(lon, lat, codes, bounds, width, height)   # nearest neighbour
+        grid = self._regrid(lon, lat, codes, bounds, width, height, interp="nearest")   # nearest neighbour
         return np.where(np.isfinite(grid), grid, 255).astype(np.uint8), bounds
 
     def render_all_params(self, processed, output_dir, fxx,
@@ -2200,6 +1909,11 @@ class OverlayRenderer:
         selected = set(selected_params) if selected_params is not None else None
         fxx_str = f"f{fxx:02d}"
         self._current_model_name = (model_name or "").lower()
+
+        self._palette_version = CURRENT_PALETTE_VERSION
+        meta_path = output_dir / "run_meta.json"
+        if meta_path.exists():
+            self._palette_version = int(json.loads(meta_path.read_text()).get("palette_version", 1))
 
         from .processor import BARB_COMPONENTS
         from .processor import DERIVED_PARAMS as ALL_DERIVED
@@ -2223,7 +1937,6 @@ class OverlayRenderer:
         # it is written even if a later render step raises an exception)
         bounds_file = output_dir / "bounds.json"
         if processed:
-            import json
             first = next(iter(processed.values()))
             s, n, w, e = self.get_data_bounds(first["lat"], first["lon"])
             bounds_file.write_text(json.dumps({
@@ -2251,6 +1964,7 @@ class OverlayRenderer:
             if _cp and _cp in processed:
                 _needed_later.add(_cp)
 
+        run_version = self._palette_version
         for param in list(processed):
             field = processed[param]
             if selected is not None and param not in selected:
@@ -2262,12 +1976,16 @@ class OverlayRenderer:
                 if param not in _needed_later:
                     del processed[param]
                 continue
-            out_path = output_dir / param / f"{fxx_str}.png"
-            if out_path.exists():
+            out_path = output_dir / param / f"{fxx_str}.webp"
+            if out_path.exists() or out_path.with_suffix(".png").exists():
                 rendered.append(param)
                 if param not in _needed_later:
                     del processed[param]
                 continue
+            # Rebuilding one product does not change any other archived palette.
+            self._palette_version = run_version
+            if param == "frzlvl" and run_version < 7 and (out_path.parent / ".palette7").is_file():
+                self._palette_version = 7
             contour_param = _SCALAR_HEIGHT_OVERLAYS.get(param)
             barb_components = BARB_COMPONENTS.get(param)
             if barb_components and set(barb_components) <= set(processed):
@@ -2285,18 +2003,21 @@ class OverlayRenderer:
             else:
                 ok = self._timed_render(param, self.render_overlay, param, field, out_path)
             if ok:
+                if param in ("kuchera_6hr", "kuchera_12hr"):
+                    (output_dir / ".kuchera-v1").touch(exist_ok=True)
                 rendered.append(param)
             if param not in _needed_later:
                 del processed[param]
 
+        self._palette_version = run_version
         for wind_param, (u_key, v_key) in ALL_DERIVED.items():
             if not wind_param.startswith("wind_") or v_key is None:
                 continue
             if selected is not None and wind_param not in selected:
                 continue
             if {wind_param, u_key, v_key} <= set(processed):
-                out_path = output_dir / wind_param / f"{fxx_str}.png"
-                if not out_path.exists():
+                out_path = output_dir / wind_param / f"{fxx_str}.webp"
+                if not (out_path.exists() or out_path.with_suffix(".png").exists()):
                     try:
                         contour_param = _SCALAR_HEIGHT_OVERLAYS.get(wind_param)
                         ok = self._timed_render(wind_param, self._render_wind_overlay,
@@ -2325,8 +2046,8 @@ class OverlayRenderer:
             if selected is not None and derived not in selected:
                 continue
             if derived in processed:
-                out_path = output_dir / derived / f"{fxx_str}.png"
-                if not out_path.exists():
+                out_path = output_dir / derived / f"{fxx_str}.webp"
+                if not (out_path.exists() or out_path.with_suffix(".png").exists()):
                     ok = self._timed_render(derived, self.render_overlay,
                                             derived, processed[derived], out_path)
                     if ok:
@@ -2338,4 +2059,5 @@ class OverlayRenderer:
         self._height_grid_cache.clear()
         self._height_grid_cache_bytes = 0
         self._current_model_name = ""
+        self._palette_version = CURRENT_PALETTE_VERSION
         return rendered

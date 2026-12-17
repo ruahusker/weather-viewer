@@ -81,10 +81,11 @@ echo "  Written: $HERBIE_CFG_DIR/config.toml"
 # ---------------------------------------------------------------------------
 echo "[6/7] Installing systemd services..."
 cp "$SCRIPT_DIR/systemd/weather-pipeline.service" /etc/systemd/system/
+cp "$SCRIPT_DIR/systemd/weather-nbm.service" "$SCRIPT_DIR/systemd/weather-nbm.timer" /etc/systemd/system/
 cp "$SCRIPT_DIR/systemd/weather-satellite.service" /etc/systemd/system/
 cp "$SCRIPT_DIR/systemd/weather-web.service" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable weather-pipeline.service weather-satellite.service weather-web.service
+systemctl enable weather-pipeline.service weather-nbm.timer weather-satellite.service weather-web.service
 echo "  Services enabled (not yet started)"
 
 # ---------------------------------------------------------------------------
@@ -103,7 +104,7 @@ echo ""
 echo "=== Setup complete ==="
 echo ""
 echo "To start the services:"
-echo "  sudo systemctl start weather-pipeline weather-satellite weather-web"
+echo "  sudo systemctl start weather-nbm.timer weather-pipeline weather-satellite weather-web"
 echo ""
 echo "To check status:"
 echo "  sudo systemctl status weather-pipeline weather-satellite weather-web"

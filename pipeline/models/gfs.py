@@ -17,6 +17,7 @@ NOTE: GFS pgrb2.0p25 has fewer storm-chasing parameters than HRRR:
 """
 
 MODEL_NAME = "gfs"
+SNOW_LEVELS = (500, 550, 600, 650, 700, 750, 800, 850, 900, 925, 950, 975, 1000)
 
 
 def get_run_fxx(run_hour: int) -> list[int]:
@@ -27,7 +28,7 @@ def get_run_fxx(run_hour: int) -> list[int]:
 
 
 def is_extended_run(run_hour: int) -> bool:
-    """All GFS runs go to 384h, but we limit to 120h."""
+    """All GFS runs go to 384h, with 3-hourly output after 120h."""
     return run_hour in (0, 6, 12, 18)
 
 
@@ -41,6 +42,8 @@ PARAM_SEARCH_STRINGS = {
     "vgrd_10m":     ":VGRD:10 m above ground:",
     "mslp":         ":PRMSL:mean sea level:",  # GFS uses PRMSL, not MSLMA
     "precip":       ":APCP:surface:",
+    "snow_pressure": ":PRES:surface:",
+    "snow_bucket": r":CSNOW:surface:[0-9]+-[0-9]+ hour ave fcst:",
     "wind_gusts":   ":GUST:surface:",
     "visibility":   ":VIS:surface:",
     "snow_depth":   ":SNOD:surface:",
@@ -75,6 +78,7 @@ PARAM_SEARCH_STRINGS = {
     "temp_700mb":   ":TMP:700 mb:",
     "omega_700mb":  ":VVEL:700 mb:",
     "temp_500mb":   ":TMP:500 mb:",
+    "vort_500mb":   ":ABSV:500 mb:",
     "gh_925mb":     ":HGT:925 mb:",
     "gh_700mb":     ":HGT:700 mb:",
     "gh_500mb":     ":HGT:500 mb:",
@@ -93,6 +97,10 @@ PARAM_SEARCH_STRINGS = {
     "vgrd_250mb":   ":VGRD:250 mb:",
     "temp_925mb":   ":TMP:925 mb:",
 }
+
+# Complete the available 2 m to 500 hPa temperature profile for Kuchera.
+for level in SNOW_LEVELS:
+    PARAM_SEARCH_STRINGS.setdefault(f"temp_{level}mb", f":TMP:{level} mb:")
 
 # No separate prs product needed — GFS has all fields in pgrb2.0p25
 PRS_SEARCH_STRINGS = {}
@@ -130,6 +138,7 @@ GRIB_SHORTNAMES = {
     "temp_700mb":   "t",
     "omega_700mb":  "w",
     "temp_500mb":   "t",
+    "vort_500mb":   "absv",
     "gh_925mb":     "gh",
     "gh_700mb":     "gh",
     "gh_500mb":     "gh",
@@ -170,6 +179,7 @@ LEVEL_TYPES = {
     "temp_700mb":   {"typeOfLevel": "isobaricInhPa", "level": 700},
     "omega_700mb":  {"typeOfLevel": "isobaricInhPa", "level": 700},
     "temp_500mb":   {"typeOfLevel": "isobaricInhPa", "level": 500},
+    "vort_500mb":   {"typeOfLevel": "isobaricInhPa", "level": 500},
     "gh_925mb":     {"typeOfLevel": "isobaricInhPa", "level": 925},
     "gh_700mb":     {"typeOfLevel": "isobaricInhPa", "level": 700},
     "gh_500mb":     {"typeOfLevel": "isobaricInhPa", "level": 500},

@@ -5,7 +5,7 @@ Key design:
   - Priority waterfall: render workers focus on highest-priority model first,
     overflow to lower priorities only when higher has no ready work
   - Workers finish current forecast hour, then reassign by priority
-  - Resume: skips fxx where all expected PNGs already exist on disk
+  - Resume: skips fxx where all expected frames already exist on disk
 
 Run:  python3 -m pipeline.unified_scheduler
 """
@@ -58,6 +58,9 @@ from .config import (
 )
 from .palettes import CURRENT_PALETTE_VERSION
 from .processor import SNOW_PRODUCTS
+from . import gfs_snow
+from .models import aigfs, aifs, eps, global_feeds
+from .model_webp import FRAME, frame_path
 from .swath import update_running_max, finalize_swath
 from .resource_budget import RenderAdmission, process_group_pss, render_processes_for_backlog
 from .source_circuit import SOURCE_CIRCUIT
@@ -120,6 +123,7 @@ from .models.ecmwf import (
     PARAM_SEARCH_STRINGS as IFS_SEARCH,
     SOURCES_PRIORITY as IFS_SOURCES,
     get_run_fxx as _ifs_fxx,
+    snow_lookback as _ifs_snow_lookback,
 )
 from .models.gfs import (
     COMPOSITE_PARAMS as GFS_COMPOSITES,
@@ -159,10 +163,10 @@ def _ensure_requests_timeout_patch() -> None:
         original_send = requests.adapters.HTTPAdapter.send
 
         def _timeout_send(self_adapter, request, **kwargs):
-            kwargs.setdefault(
-                "timeout",
-                (SOURCE_PROBE_TIMEOUT_SECONDS, DOWNLOAD_TIMEOUT),
-            )
+            # requests always passes timeout=None explicitly, so setdefault
+            # never fired; replace None so Herbie HEAD probes can't hang.
+            if kwargs.get("timeout") is None:
+                kwargs["timeout"] = (SOURCE_PROBE_TIMEOUT_SECONDS, DOWNLOAD_TIMEOUT)
             return original_send(self_adapter, request, **kwargs)
 
         requests.adapters.HTTPAdapter.send = _timeout_send
@@ -181,6 +185,12 @@ from .models.href import (
     PMMN_PARAM_SEARCH_STRINGS as HREF_PMMN_SEARCH,
     SOURCES_PRIORITY as HREF_SOURCES,
     get_run_fxx as _href_fxx,
+)
+from .models.refs import (
+    DERIVED_PARAMS as REFS_DERIVED,
+    PARAM_SEARCH_STRINGS as REFS_SEARCH,
+    SOURCES_PRIORITY as REFS_SOURCES,
+    get_run_fxx as _refs_fxx,
 )
 from .models.rrfs import (
     DERIVED_PARAMS as RRFS_DERIVED,
@@ -260,24 +270,23 @@ def _env_csv_set(name: str, default: set[str]) -> set[str]:
 _MAX_SEARCH_PARTS_PER_DOWNLOAD = 20
 MODEL_PRIORITY_ORDER = [
     "hrrr",
-    "nam3km",
     "rap",
     "rtma",
-    "href",
+    "refs",
     "gfs",
     "ecmwf",
-    "nam12km",
     "rrfs",
     "gdps",
     "gefs",
+    "aigfs", "aifs", "eps",
 ]
 MODEL_PRIORITY_RANK = {
     model_name: rank for rank, model_name in enumerate(MODEL_PRIORITY_ORDER)
 }
 POOL_MODEL_GROUPS = {
     "affinity_a": {"hrrr"},
-    "affinity_b": {"nam3km", "rap", "rtma", "href", "rrfs"},
-    "affinity_c": {"gfs", "ecmwf", "nam12km", "gdps", "gefs"},
+    "affinity_b": {"rap", "rtma", "refs", "rrfs"},
+    "affinity_c": {"gfs", "ecmwf", "gdps", "gefs", "aigfs", "aifs", "eps"},
 }
 
 
@@ -708,7 +717,7 @@ def _parse_wgrib2_idx(idx_text: str) -> list[tuple[int, int | None, str]]:
 
     records: list[tuple[int, int | None, str]] = []
     for i, (start, line) in enumerate(rows):
-        end = rows[i + 1][0] - 1 if i + 1 < len(rows) else None
+        end = next((rows[j][0] - 1 for j in range(i + 1, len(rows)) if rows[j][0] > start), None)
         records.append((start, end, line))
     return records
 
@@ -1112,7 +1121,7 @@ MODELS = [
         param_search=RTMA_SEARCH, prs_search={},
         derived=RTMA_DERIVED, composites={},
         rendered_params=[
-            "temp_2m", "dewpoint_2m", "wind_speed", "wind_gusts", "psfc",
+            "temp_2m", "dewpoint_2m", "rh_2m", "wind_speed", "wind_gusts", "psfc",
             "visibility", "cloud_cover",
         ],
         sources=RTMA_SOURCES, get_fxx=_rtma_fxx,
@@ -1190,6 +1199,41 @@ MODELS = [
         run_hours=[0, 6, 12, 18],
     ),
     ModelConfig(
+        name="aigfs", priority=10, herbie_model="aigfs", herbie_product="atmos",
+        param_search=aigfs.PARAM_SEARCH_STRINGS, prs_search={}, derived=IFS_DERIVED, composites={},
+        rendered_params=[
+            "temp_2m", "mslp", "wind_speed", "precip_6h",
+            "kuchera_6hr", "kuchera_12hr", "snow_10to1_6hr", "snow_10to1_12hr",
+            "temp_850mb", "temp_700mb", "temp_500mb", "omega_700mb",
+            "wind_850mb", "wind_500mb", "wind_300mb",
+        ],
+        snow_products=True, sources=["nomads"], get_fxx=aigfs.get_run_fxx,
+        run_hours=list(aigfs.RUN_HOURS),
+    ),
+    ModelConfig(
+        name="aifs", priority=10, herbie_model="aifs", herbie_product="oper",
+        param_search=aifs.PARAM_SEARCH_STRINGS, prs_search={}, derived=aifs.DERIVED_PARAMS, composites={},
+        rendered_params=[
+            "temp_2m", "dewpoint_2m", "wind_speed", "mslp", "precip", "cloud_cover", "snowfall",
+            "kuchera_6hr", "kuchera_12hr", "snow_10to1_6hr", "snow_10to1_12hr",
+            "temp_850mb", "temp_700mb", "temp_500mb", "omega_700mb",
+            "wind_850mb", "wind_500mb", "wind_300mb",
+        ],
+        snow_products=True, sources=IFS_SOURCES, get_fxx=aifs.get_run_fxx,
+        run_hours=list(aifs.RUN_HOURS),
+    ),
+    ModelConfig(
+        name="eps", priority=10, herbie_model="eps", herbie_product="enfo",
+        param_search=eps.PARAM_SEARCH_STRINGS, prs_search={}, derived={}, composites={},
+        rendered_params=[
+            "temp_2m", "mslp", "temp_850mb", "temp_500mb",
+            "temp_2m_spread", "temp_850mb_spread", "gh_500mb_spread",
+            "eps_precip_24h_1mm", "eps_precip_24h_10mm", "eps_precip_24h_25mm", "eps_precip_24h_50mm",
+            "eps_snow_24h_1in", "eps_snow_24h_3in", "eps_snow_24h_6in", "eps_snow_24h_12in", "eps_snow_24h_18in",
+        ],
+        sources=IFS_SOURCES, get_fxx=_ifs_fxx, run_hours=[0, 12],
+    ),
+    ModelConfig(
         name="ecmwf", priority=10,
         herbie_model="ifs", herbie_product="oper",
         param_search=IFS_SEARCH, prs_search={},
@@ -1197,11 +1241,13 @@ MODELS = [
         rendered_params=[
             "temp_2m", "dewpoint_2m", "wind_speed", "wind_gusts", "mslp",
             "precip", "mucape", "cloud_cover", "pwat", "snowfall", "snow_depth",
-            "temp_850mb", "temp_700mb", "temp_500mb",
+            "kuchera_6hr", "kuchera_12hr",
+            "snow_10to1_6hr", "snow_10to1_12hr",
+            "temp_850mb", "temp_700mb", "temp_500mb", "omega_700mb",
             "rh_700mb", "rh_850mb",
             "wind_850mb", "wind_500mb", "wind_300mb",
         ],
-        sources=IFS_SOURCES, get_fxx=_ifs_fxx,
+        snow_products=True, sources=IFS_SOURCES, get_fxx=_ifs_fxx,
         run_hours=[0, 12],
     ),
     ModelConfig(
@@ -1221,12 +1267,14 @@ MODELS = [
             "srh_03km",
             # Pressure levels
             "reflectivity", "precip_type",
-            "temp_850mb", "temp_700mb", "temp_500mb", "temp_925mb",
-            "rh_700mb", "rh_850mb",
+            "temp_850mb", "temp_700mb", "temp_500mb", "temp_925mb", "omega_700mb",
+            "rh_700mb", "rh_850mb", "vort_500mb",
             "wind_850mb", "wind_500mb", "wind_300mb", "wind_250mb",
             # Winter
-            "snow_depth",
+            "snow_depth", "kuchera_6hr", "kuchera_12hr",
+            "snow_10to1_6hr", "snow_10to1_12hr",
         ],
+        snow_products=True,
         sources=GFS_SOURCES, get_fxx=_gfs_fxx,
         run_hours=[0, 6, 12, 18],
     ),
@@ -1268,7 +1316,7 @@ MODELS = [
             "srh_03km", "uh_25km_probability",
             # Pressure levels
             "temp_850mb", "temp_700mb", "temp_500mb",
-            "wind_850mb", "wind_500mb",
+            "wind_850mb", "wind_700mb", "wind_500mb",
             "rh_700mb",
             # Precip
             "precip", "precip_probability",
@@ -1276,6 +1324,33 @@ MODELS = [
             "visibility", "cloud_cover", "pwat",
         ],
         sources=HREF_SOURCES, get_fxx=_href_fxx,
+        run_hours=[0, 6, 12, 18],
+    ),
+    # REFS: RRFS Ensemble Forecast System (replaced HREF on 2026-11-03).
+    # Same mean/prob/pmmn products as HREF; downloaded by refs_downloader.
+    ModelConfig(
+        name="refs", priority=10,
+        herbie_model="refs", herbie_product="mean",
+        param_search=REFS_SEARCH, prs_search={},
+        derived=REFS_DERIVED, composites={},
+        rendered_params=[
+            # Surface
+            "temp_2m", "dewpoint_2m", "wind_speed", "mslp",
+            # Reflectivity (pmmn product) and probability
+            "reflectivity", "echo_tops", "refl_probability_40dbz",
+            # Convective
+            "cape", "cin", "cape_probability",
+            "srh_03km", "uh_25km_probability",
+            # Pressure levels
+            "temp_850mb", "temp_700mb", "temp_500mb",
+            "wind_850mb", "wind_700mb", "wind_500mb",
+            "rh_700mb",
+            # Precip (1-hour bucket)
+            "precip", "precip_probability",
+            # Other
+            "visibility", "cloud_cover", "pwat",
+        ],
+        sources=REFS_SOURCES, get_fxx=_refs_fxx,
         run_hours=[0, 6, 12, 18],
     ),
     # RRFS: Rapid Refresh Forecast System (next-gen, HRRR replacement)
@@ -1297,21 +1372,24 @@ MODELS = [
             "temp_925mb", "temp_850mb", "temp_700mb", "temp_500mb", "temp_300mb", "temp_250mb",
             "wind_925mb", "wind_850mb", "wind_700mb", "wind_500mb", "wind_300mb", "wind_250mb",
             "rh_850mb", "rh_700mb", "rh_500mb",
-            "vort_500mb",
+            "omega_700mb", "vort_500mb",
             # Other
             "cloud_cover", "visibility", "ceil", "pwat",
             "snow_depth", "weasd", "frozen_pct", "frzlvl",
             "vil", "echo_tops", "pbl_height", "lcl", "lightning",
             "max_wind", "max_temp_1h", "min_temp_1h",
+            # Snow (Kuchera / 10:1) and 12 h liquid
+            "precip_12h", "kuchera_6hr", "kuchera_12hr", "snow10_12hr",
         ],
         sources=RRFS_SOURCES, get_fxx=_rrfs_fxx,
-        run_hours=[0, 6, 12, 18],  # S3 bucket only has 4x daily runs
+        run_hours=[0, 6, 12, 18],  # synoptic cycles run to 84 h
+        snow_products=True,
     ),
     # GEFS: Global Ensemble Forecast System (extended range)
     ModelConfig(
         name="gefs", priority=10,  # Lower priority (longer runs, lower res)
         herbie_model="gefs", herbie_product="atmos.25",
-        herbie_kwargs={"member": 0},
+        herbie_kwargs={"member": "avg"},  # ensemble MEAN (geavg); was control member 0 (gec00) until 2026-12-02
         param_search=GEFS_SEARCH, prs_search={},
         derived=GEFS_DERIVED, composites={},
         rendered_params=[
@@ -1329,6 +1407,11 @@ MODELS = [
         run_hours=[0, 6, 12, 18],
     ),
 ]
+
+# NCEP retired NAM, HREF, SREF and HiresW at 12Z 2026-11-03 (NWS SCN 26-47);
+# RRFS and REFS replaced them. Their configs are kept for reference only.
+RETIRED_MODELS = {"nam3km", "nam12km", "href"}
+MODELS = [model for model in MODELS if model.name not in RETIRED_MODELS]
 
 _enabled_models = _env_csv_set("WX_MODELS", set())
 if _enabled_models:
@@ -1597,6 +1680,8 @@ def _download_fxx(model: ModelConfig, run_dt: datetime, fxx: int,
     Retries with exponential backoff on 503 (rate-limit) errors.
     """
     run_id = run_dt.strftime("%Y%m%d%H")
+    if global_feeds.handles(model.name, fxx):
+        return global_feeds.download(model.name, run_dt, fxx, GRIB_CACHE_DIR)
     fallback_sources = [s for s in model.sources if s != "nomads"] or ["aws"]
     fallback_sources = [s for s in fallback_sources if SOURCE_CIRCUIT.available(model.name, s)]
     candidate_sources = list(dict.fromkeys(model.sources + fallback_sources))
@@ -1760,6 +1845,11 @@ def _download_fxx(model: ModelConfig, run_dt: datetime, fxx: int,
         search_patterns = list(model.param_search.values())
         return rrfs_download(run_dt, fxx, search_patterns)
 
+    # REFS: mean/prob/pmmn subsets from NOMADS, combined into one GRIB.
+    if model.name == "refs":
+        from .models.refs_downloader import download_forecast_hour as refs_download
+        return refs_download(run_dt, fxx)
+
     # HREF uses separate mean/prob/pmmn products. Download all three and concatenate
     # so the render worker sees one GRIB containing deterministic + probability fields.
     if model.name == "href":
@@ -1839,8 +1929,12 @@ def _download_fxx(model: ModelConfig, run_dt: datetime, fxx: int,
                         herbie_obj = _build_source_herbie(source)
                     except Exception as exc:
                         failed_sources.add(source)
-                        logger.info("[%s] fxx=%02d source init failed for %s: %s",
-                                    model.name.upper(), fxx, source, exc)
+                        if isinstance(exc, KeyError) and exc.args == ("href",) and source == "azure":
+                            logger.debug("[%s] fxx=%02d Azure signer unavailable during probe",
+                                         model.name.upper(), fxx)
+                        else:
+                            logger.info("[%s] fxx=%02d source init failed for %s: %s",
+                                        model.name.upper(), fxx, source, exc)
                         continue
                 try:
                     local_path = _download_from_herbie(herbie_obj, [source], source)
@@ -2648,7 +2742,7 @@ def _run_dir(model_name: str, run_dt: datetime) -> Path:
     return RENDERED_DIR / model_name / run_dt.strftime("%Y%m%d%H")
 
 
-_RUN_PNG_INDEX_TTL = 30.0
+_RUN_FRAME_INDEX_TTL = 30.0
 _FXX_COMPLETE_TTL = 30.0
 _COMPLETED_RUNS_TTL = 60.0
 _RECENT_COMPLETIONS_TTL = 60.0
@@ -2657,7 +2751,7 @@ _GRIB_CACHE_MISS_TTL = 30.0
 _GRIB_DIR_SNAPSHOT_TTL = 10.0
 _GRIB_DIR_SNAPSHOT_MAX = 64
 
-_run_png_index_cache: dict[str, tuple[float, dict[str, set[str]]]] = {}
+_run_frame_index_cache: dict[str, tuple[float, dict[str, set[str]]]] = {}
 _fxx_complete_cache: dict[tuple[str, int], tuple[float, bool]] = {}
 _completed_runs_cache: dict[str, tuple[float, set[str]]] = {}
 _recent_completed_cache: tuple[float, set[str]] | None = None
@@ -2719,7 +2813,7 @@ def _invalidate_run_completion_cache(model_name: str, run_id: str | None = None,
         return
 
     out_dir_key = str(RENDERED_DIR / model_name / run_id)
-    _run_png_index_cache.pop(out_dir_key, None)
+    _run_frame_index_cache.pop(out_dir_key, None)
     _fxx_completion_cache.pop(out_dir_key, None)
 
     if fxx is not None:
@@ -2731,15 +2825,15 @@ def _invalidate_run_completion_cache(model_name: str, run_id: str | None = None,
         _fxx_complete_cache.pop(key, None)
 
 
-def _get_run_png_index(out_dir: Path, rendered_params: list[str]) -> dict[str, set[str]]:
-    """Return a short-lived index of PNG files by parameter directory."""
+def _get_run_frame_index(out_dir: Path, rendered_params: list[str]) -> dict[str, set[str]]:
+    """Return a short-lived index of frame stems by parameter directory."""
     now = time.time()
     cache_key = str(out_dir)
-    cached = _run_png_index_cache.get(cache_key)
+    cached = _run_frame_index_cache.get(cache_key)
     if cached is not None and cached[0] > now:
         return cached[1]
 
-    png_index: dict[str, set[str]] = {}
+    frame_index: dict[str, set[str]] = {}
     if out_dir.exists():
         rendered_params_set = set(rendered_params)
         try:
@@ -2747,20 +2841,20 @@ def _get_run_png_index(out_dir: Path, rendered_params: list[str]) -> dict[str, s
                 for entry in entries:
                     if entry.is_dir() and entry.name in rendered_params_set:
                         try:
-                            with os.scandir(entry.path) as png_entries:
+                            with os.scandir(entry.path) as frame_entries:
                                 names = {
-                                    pe.name for pe in png_entries
-                                    if pe.is_file() and pe.name.endswith(".png")
+                                    match[1] for pe in frame_entries
+                                    if (match := FRAME.fullmatch(pe.name)) and pe.is_file(follow_symlinks=False)
                                 }
                                 if names:
-                                    png_index[entry.name] = names
+                                    frame_index[entry.name] = names
                         except OSError:
                             continue
         except OSError:
             pass
 
-    _run_png_index_cache[cache_key] = (now + _RUN_PNG_INDEX_TTL, png_index)
-    return png_index
+    _run_frame_index_cache[cache_key] = (now + _RUN_FRAME_INDEX_TTL, frame_index)
+    return frame_index
 
 
 _fxx_completion_cache: dict[str, tuple[float, set[int]]] = {}
@@ -2774,9 +2868,9 @@ def _get_completed_fxx_for_run(out_dir: Path, model: ModelConfig) -> set[int]:
         return cached[1]
 
     fxx_list = list(model.get_fxx(int(out_dir.name[8:10])))
-    png_index = _get_run_png_index(out_dir, model.rendered_params)
+    frame_index = _get_run_frame_index(out_dir, model.rendered_params)
     
-    if not png_index:
+    if not frame_index:
         _fxx_completion_cache[cache_key] = (now + _FXX_COMPLETE_TTL, set())
         return set()
 
@@ -2787,7 +2881,7 @@ def _get_completed_fxx_for_run(out_dir: Path, model: ModelConfig) -> set[int]:
     # Filter params that actually have enough files to be considered "active"
     active_params = [
         p for p in model.rendered_params
-        if p in png_index and len(png_index[p]) >= min_files_per_param
+        if p in frame_index and len(frame_index[p]) >= min_files_per_param
     ]
     
     if not active_params:
@@ -2796,18 +2890,22 @@ def _get_completed_fxx_for_run(out_dir: Path, model: ModelConfig) -> set[int]:
 
     completed = set()
     for fxx in fxx_list:
-        fname = f"f{fxx:02d}.png"
+        stem = f"f{fxx:02d}"
         found_count = 0
         checked_count = 0
         
         for param in active_params:
+            if param.startswith("eps_"):
+                period = 24 if param.startswith("eps_snow_") else 12
+                if fxx < 24 or fxx % period:
+                    continue
             if model.snow_products:
                 min_fxx = SNOW_FXX_MIN.get(param, 0)
                 if fxx < min_fxx:
                     continue
             
             checked_count += 1
-            if fname in png_index[param]:
+            if stem in frame_index[param]:
                 found_count += 1
         
         if checked_count > 0 and found_count >= checked_count * 0.8:
@@ -2821,7 +2919,7 @@ def _is_fxx_complete(
     out_dir: Path, fxx: int,
     rendered_params: list[str], has_snow: bool,
 ) -> bool:
-    """True if expected PNGs exist for this forecast hour."""
+    """True if expected frames exist for this forecast hour."""
     # This is now a lightweight wrapper around the cached set
     model_name = out_dir.parent.name
     model = MODEL_MAP.get(model_name)
@@ -2835,7 +2933,15 @@ def _is_fxx_complete(
 def _write_meta(model_name: str, run_dt: datetime, meta: dict):
     d = _run_dir(model_name, run_dt)
     d.mkdir(parents=True, exist_ok=True, mode=0o755)
-    (d / "run_meta.json").write_text(json.dumps(meta, indent=2, default=str))
+    path = d / "run_meta.json"
+    if model_name == "ecmwf":
+        meta["grid_degrees"] = 0.1
+    if path.exists():
+        # A resumed run must keep the same palette for all forecast hours.
+        meta["palette_version"] = json.loads(path.read_text()).get("palette_version", 1)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(meta, indent=2, default=str))
+    tmp.replace(path)
     _invalidate_run_completion_cache(model_name, run_dt.strftime("%Y%m%d%H"))
 
 
@@ -2974,13 +3080,18 @@ def _check_available(model: ModelConfig, run_dt: datetime) -> bool:
     available = False
     try:
         # GDPS requires special handling
-        if model.name == "gdps":
+        if global_feeds.handles(model.name, probe_fxx):
+            available = global_feeds.available(model.name, run_dt)
+        elif model.name == "gdps":
             from .models.gdps_downloader import check_availability
             available = check_availability(run_dt, fxx=probe_fxx)
         # RRFS: bypass Herbie, check S3 directly
         elif model.name == "rrfs":
             from .models.rrfs_downloader import check_availability as rrfs_avail
             available = rrfs_avail(run_dt, fxx=probe_fxx)
+        elif model.name == "refs":
+            from .models.refs_downloader import check_availability as refs_avail
+            available = refs_avail(run_dt, fxx=probe_fxx)
         else:
             probe_candidates = [probe_fxx]
             if probe_fxx != 0:
@@ -3070,7 +3181,7 @@ def _completed_run_ids(model_name: str) -> set[str]:
 
 
 def _is_run_actually_complete(model_name: str, run_id: str, fxx_list: list[int]) -> bool:
-    """Check if all fxx PNGs actually exist on disk (ignores metadata).
+    """Check if all fxx frames actually exist on disk (ignores metadata).
     
     Special case: Single-fxx models (analysis only) check for 1 file per param.
     """
@@ -3084,26 +3195,26 @@ def _is_run_actually_complete(model_name: str, run_id: str, fxx_list: list[int])
         return False
     
     # Determine if this is a single-fxx model (analysis only)
-    # These models only have f00.png files
+    # These models only have f00 files
     is_single_fxx = len(fxx_list) == 1 and fxx_list[0] == 0
     
-    # For single-fxx models, check if f00.png exists for key params
+    # For single-fxx models, check if f00 exists for key params
     if is_single_fxx:
         key_params = ["temp_2m", "psfc", "wind_speed"]
         found_count = 0
         for param in key_params:
-            if (out_dir / param / "f00.png").exists():
+            if frame_path(out_dir / param, "f00").is_file():
                 found_count += 1
         # For single-fxx, require at least 1 param to exist
         return found_count >= 1
     
-    # Check if at least 80% of fxx have PNGs (handles partial availability)
+    # Check if at least 80% of fxx have frames (handles partial availability)
     found_count = 0
     for fxx in fxx_list:
-        fname = f"f{fxx:02d}.png"
+        stem = f"f{fxx:02d}"
         # Check a few key params that should always exist
         for param in ["temp_2m", "mslp", "reflectivity"]:
-            if (out_dir / param / fname).exists():
+            if frame_path(out_dir / param, stem).is_file():
                 found_count += 1
                 break
     
@@ -3202,8 +3313,12 @@ def _detect_pending(model: ModelConfig) -> datetime | None:
         # hours. Keep an interrupted run eligible until the following day so
         # the 13-hour cutoff cannot abandon it before a replacement is ready.
         lookback = 25
+    elif model.name in ("ecmwf", "eps"):
+        # Allow a long IFS run to resume while the next 12-hour cycle is
+        # still being published. A newer available run always takes priority.
+        lookback = 20
     else:
-        lookback = 13         # 12h-cycle models (ecmwf, gfs)
+        lookback = 13
     cutoff_ts = calendar.timegm(
         now.replace(minute=0, second=0, microsecond=0).timetuple()
     ) - lookback * 3600
@@ -3391,6 +3506,9 @@ def _find_cached_grib(model: ModelConfig, run_dt: datetime, fxx: int,
     matches the combined file, so an hour whose append is still pending is
     downloaded (retried) instead of rendered.
     """
+    if global_feeds.handles(model.name, fxx):
+        path = global_feeds.cache_path(GRIB_CACHE_DIR, model.name, run_dt.strftime("%Y%m%d%H"), fxx)
+        return path if path.is_file() and path.stat().st_size else None
     cache_key = (model.name, run_dt.strftime("%Y%m%d%H"), fxx, require_complete)
     now = time.time()
     cached = _grib_lookup_cache.get(cache_key)
@@ -3418,14 +3536,15 @@ def _find_cached_grib(model: ModelConfig, run_dt: datetime, fxx: int,
         suffixes.append(f"nam.t{hour}z.conusnest.hiresf{fxx:02d}.tm00.grib2")
     elif model.name == "rtma":
         suffixes.append(f"rtma2p5.t{hour}z.2dvaranl_ndfd.grb2_wexp")
-    elif model.name == "ecmwf":
-        suffixes.append(f"{run_dt.strftime('%Y%m%d%H')}0000-{fxx}h-oper-fc.grib2")
     elif model.name == "href":
         suffixes.append(f"href.t{hour}z.conus.mean.f{fxx:02d}.grib2")
     elif model.name == "rrfs":
         suffixes.append(f"rrfs_{run_dt.strftime('%Y%m%d')}_{hour}_f{fxx:03d}.grib2")
+    elif model.name == "refs":
+        suffixes.append(f"refs_{run_dt.strftime('%Y%m%d')}_{hour}_f{fxx:02d}.grib2")
     elif model.name == "gefs":
-        suffixes.append(f"gec00.t{hour}z.pgrb2s.0p25.f{fxx:03d}")
+        suffixes.append(f"geavg.t{hour}z.pgrb2s.0p25.f{fxx:03d}")
+        suffixes.append(f"gec00.t{hour}z.pgrb2s.0p25.f{fxx:03d}")  # runs fetched before the mean switch
     else:
         return None
 
@@ -3453,6 +3572,13 @@ def _find_cached_grib(model: ModelConfig, run_dt: datetime, fxx: int,
 
 def _canonical_forecast_hours(model: ModelConfig, run_id: str, meta: dict | None = None) -> list[int]:
     """Return the authoritative forecast-hour list for a model run."""
+    if (model and model.name == "gefs" and meta and meta.get("is_complete")
+            and meta.get("forecast_hours") == list(range(0, 241, 3))):
+        return meta["forecast_hours"]
+    # Preserve completed six-day IFS archives when deploying the longer schedule.
+    if (model and model.name == "ecmwf" and meta and meta.get("is_complete")
+            and meta.get("forecast_hours") == list(range(0, 145, 3))):
+        return meta["forecast_hours"]
     try:
         return list(model.get_fxx(int(run_id[8:10])))
     except Exception:
@@ -3535,6 +3661,12 @@ def _compute_render_params(model: ModelConfig) -> tuple[list[str], list[str]]:
     return render_params, extra_soundings
 
 
+_SNOW_LOOKBACK = {
+    "gfs": gfs_snow.lookback, "ecmwf": _ifs_snow_lookback,
+    "aifs": aifs.snow_lookback, "aigfs": aigfs.snow_lookback,
+}
+
+
 def _build_render_item(
     model: ModelConfig, run_dt: datetime, fxx: int,
     downloaded: dict[int, Path],
@@ -3554,18 +3686,26 @@ def _build_render_item(
     lookback_strs = None
     if model.snow_products:
         lb: dict[str, str] = {}
-        needed: set[int] = set()
-        bucket = model.precip_bucket_hours
-        for cfg in SNOW_PRODUCTS.values():
-            window_start = fxx - cfg["hours"]
-            needed.add(window_start)
-            if bucket:
-                # Bucket ends inside (and just before) the window
-                needed.update(
-                    k for k in range(max(window_start - bucket, 1), fxx)
-                    if k % bucket == 0
-                )
-        for lb_fxx in sorted(k for k in needed if k > 0):
+        if model.name in _SNOW_LOOKBACK:
+            hours = _SNOW_LOOKBACK[model.name](fxx)
+        else:
+            needed: set[int] = set()
+            bucket = model.precip_bucket_hours
+            for param, cfg in SNOW_PRODUCTS.items():
+                if param not in model.rendered_params:
+                    continue
+                window_start = fxx - cfg["hours"]
+                needed.add(window_start)
+                if cfg["method"] == "kuchera" and model.name in ("hrrr", "rrfs"):
+                    needed.update(range(max(1, window_start + 1), fxx))
+                if bucket:
+                    # Bucket ends inside (and just before) the window
+                    needed.update(
+                        k for k in range(max(window_start - bucket, 1), fxx)
+                        if k % bucket == 0
+                    )
+            hours = sorted(k for k in needed if k > 0)
+        for lb_fxx in hours:
             lb_path = downloaded.get(lb_fxx)
             if lb_path is None:
                 lb_path = _find_cached_grib(model, run_dt, lb_fxx)
@@ -3644,6 +3784,15 @@ class _RunState:
             if f not in terminal
             and now >= self.empty_render_retry_after.get(f, 0)
         ]
+
+    def renderable(self, in_flight: set[int], downloaded: dict[int, Path]) -> list[int]:
+        """Allow concurrent renders once their snowfall source hours have arrived."""
+        ready = [h for h in self.todo(in_flight) if h in downloaded]
+        if self.model.name in _SNOW_LOOKBACK:
+            lookback = _SNOW_LOOKBACK[self.model.name]
+            available = self.completed | self.skipped | downloaded.keys()
+            ready = [h for h in ready if available.issuperset(lookback(h))]
+        return ready
 
     def is_done(self) -> bool:
         """True when all fxx are completed or skipped (or best-effort)."""
@@ -4221,7 +4370,7 @@ def main():
                 model_in_flight_fxx.update(
                     {fxx for mn, fxx in low_priority_in_flight if mn == model_name}
                 )
-                renderable = [f for f in state.todo(model_in_flight_fxx) if f in downloaded]
+                renderable = state.renderable(model_in_flight_fxx, downloaded)
                 if renderable:
                     downloaded_by_model[model_name] = downloaded
                     renderable_by_model[model_name] = renderable
@@ -4698,8 +4847,7 @@ def main():
                     model_in_flight_fxx = {f for mn, f in in_flight if mn == state.model.name}
                     model_in_flight_fxx.update({f for mn, f in low_priority_in_flight if mn == state.model.name})
 
-                    renderable = state.todo(model_in_flight_fxx)
-                    renderable = [f for f in renderable if f in downloaded]
+                    renderable = state.renderable(model_in_flight_fxx, downloaded)
 
                     if renderable:
                         out_dir = _run_dir(state.model.name, state.run_dt)

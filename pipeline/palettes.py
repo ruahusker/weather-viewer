@@ -18,11 +18,15 @@ operational temp ramp (registered here as "temp_upper", with v2 encoding
 the RdBu_r anchors that rendered older PNGs), and CIN moves off RdYlBu
 onto a blue inhibition ramp ("cin", with v2 encoding the RdYlBu anchors).
 Palettes without a v3 entry are unchanged and resolve via fallback.
+Version 4: 500 mb absolute vorticity uses a dark blue to warm coral ramp.
+Version 5: stepped absolute vorticity, visibility and ceiling.
+Version 6: stepped model lightning potential and hail diameter.
+Version 7: height of the 0 °C isotherm in feet MSL.
 """
 
 from __future__ import annotations
 
-CURRENT_PALETTE_VERSION = 3
+CURRENT_PALETTE_VERSION = 7
 
 # ---------------------------------------------------------------------------
 # Registry
@@ -48,6 +52,83 @@ def get_palette(name: str, version: int | None = None) -> dict | None:
             return definition
     return None
 
+
+# The original ColorBrewer YlOrRd anchors preserve lookups for retained runs.
+_register("vorticity", 1, {
+    "vmin": 4, "vmax": 30,
+    "stops": [
+        (0.000, "#ffffcc"), (0.125, "#ffeda0"), (0.250, "#fed976"),
+        (0.375, "#feb24c"), (0.500, "#fd8d3c"), (0.625, "#fc4e2a"),
+        (0.750, "#e31a1c"), (0.875, "#bd0026"), (1.000, "#800026"),
+    ],
+})
+
+_register("vorticity", 4, {
+    "vmin": 4, "vmax": 30,
+    "stops": [
+        (0.0, "#101b2b"), (0.1, "#1c304b"), (0.2, "#284f72"),
+        (0.3, "#337b96"), (0.4, "#56aaa9"), (0.5, "#a6c9b0"),
+        (0.6, "#f0cd87"), (0.7, "#f89a58"), (0.8, "#eb6152"),
+        (0.9, "#c23258"), (1.0, "#7e204e"),
+    ],
+})
+
+# NCEP GFS chart in NWS Gaylord's Basics of Winter Weather, p. 27.
+# The final edge gives the open-ended 40+ band the same width in legends.
+_register("vorticity", 5, {
+    "bounds": [16, 20, 24, 28, 32, 36, 40, 44],
+    "colors": ["#ffff00", "#ffcc00", "#ff9900", "#ff6600", "#ff3300", "#ff0000", "#ad0000"],
+    "tick_vals": [16, 20, 24, 28, 32, 36, 40],
+    "tick_labels": ["16", "20", "24", "28", "32", "36", "40+"],
+})
+
+# Viewer thresholds. LTNG (0.17.192) is dimensionless in these GRIBs.
+_register("lightning", 6, {
+    "bounds": [.01, .05, .1, .25, .5, 1, 2, 4, 8, 16],
+    "colors": ["#4262ac", "#4987ce", "#45bbd5", "#88e1cc", "#f4eb81",
+               "#ffb64d", "#f56739", "#d83367", "#ffa7fc"],
+    "tick_vals": [.01, .1, .5, 1, 2, 4, 8],
+    "tick_labels": [".01", ".1", ".5", "1", "2", "4", "8+"],
+})
+_register("hail", 6, {
+    "bounds": [.25, .5, .75, 1, 1.5, 2, 2.5, 3, 4],
+    "colors": ["#4480bf", "#52c7d5", "#91e7bd", "#ffdb52",
+               "#ff913f", "#ed4643", "#c83091", "#f6bcff"],
+    "tick_vals": [.25, .5, 1, 1.5, 2, 2.5, 3],
+    "tick_labels": [".25", ".5", "1", "1.5", "2", "2.5", "3+"],
+})
+
+# One band per 1,000 feet MSL. Keep 0 visible and leave missing data transparent.
+_register("frzlvl", 7, {
+    "bounds": list(range(0, 21001, 1000)),
+    "colors": [
+        "#503687", "#534caa", "#4866c1", "#3b80cf", "#349bd6",
+        "#36b5d5", "#49c6c6", "#64cfac", "#85d294", "#afda82",
+        "#d4df79", "#f3df72", "#ffcc60", "#ffb352", "#f8954a",
+        "#eb7446", "#dc5348", "#c23a51", "#a62d5a", "#882655", "#671f50",
+    ],
+    "tick_vals": list(range(0, 20001, 2000)),
+    "tick_labels": ["0", "2k", "4k", "6k", "8k", "10k", "12k", "14k", "16k", "18k", "20k+"],
+})
+
+# Aviation Weather Center thresholds for each individual measurement.
+# MVFR includes exactly 5 mi and 3000 ft. The next float32 starts VFR.
+_register("visibility", 5, {
+    "bounds": [0, .25, .5, .75, 1, 1.5, 2, 2.5, 3, 4, 5.000000476837158, 6, 7, 8],
+    "colors": ["#860094", "#b000ba", "#da15da", "#f062ed",
+               "#ae001d", "#d50825", "#ed3339", "#ff6860", "#1858cf", "#368dff",
+               "#168448", "#52b768", "#a1db9c"],
+    "tick_vals": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+})
+_register("ceil", 5, {
+    "bounds": [0, 200, 500, 800, 1000, 1500, 2000, 2500, 3000.000244140625,
+               4000, 5000, 7500, 10000, 15000, 20000],
+    "colors": ["#a000ac", "#eb39e5", "#c60020", "#ff4747",
+               "#1641b4", "#1858cf", "#2175e3", "#368dff", "#087344",
+               "#168448", "#299c54", "#52b768", "#78ca80", "#a1db9c"],
+    "tick_vals": [0, 500, 1000, 3000, 5000, 10000, 20000],
+    "tick_labels": ["0", "500", "1k", "3k", "5k", "10k", "20k+"],
+})
 
 # ---------------------------------------------------------------------------
 # Reflectivity — composite/base reflectivity in dBZ

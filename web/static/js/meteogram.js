@@ -14,13 +14,14 @@
 
   // Dark-surface categorical slots, fixed per model so toggling never repaints.
   const MODEL_COLORS = {
-    hrrr: '#3987e5', rrfs: '#d95926', nam3km: '#199e70', rap: '#c98500',
-    nam12km: '#d55181', href: '#008300', gfs: '#9085e9', gefs: '#e66767',
+    hrrr: '#3987e5', rrfs: '#d95926', ecmwf: '#199e70', rap: '#c98500',
+    gdps: '#d55181', refs: '#008300', gfs: '#9085e9', gefs: '#e66767',
+    aifs: '#188a9e', aigfs: '#b474ca', eps: '#6b9a21',
   };
   // Row labels for the precipitation strip, where the full name will not fit.
   const SHORT_LABELS = {
-    hrrr: 'HRRR', rrfs: 'RRFS', nam3km: 'NAM3', rap: 'RAP',
-    nam12km: 'NAM12', href: 'HREF', gfs: 'GFS', gefs: 'GEFS',
+    hrrr: 'HRRR', rrfs: 'RRFS', ecmwf: 'ECMWF', rap: 'RAP',
+    gdps: 'GDPS', refs: 'REFS', gfs: 'GFS', gefs: 'GEFS', aifs: 'AIFS', aigfs: 'AIGFS', eps: 'EPS',
   };
   const RANGES = [
     { label: '48h', hours: 48 },

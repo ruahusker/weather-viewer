@@ -1,23 +1,29 @@
 'use strict';
 
-const CACHE_NAME = 'wx-pwa-v60';
+const CACHE_NAME = 'wx-pwa-v105';
 const IMAGE_CACHE = `${CACHE_NAME}-images`;
 const MAX_IMAGES = 96;
 const MAX_SHELL_ENTRIES = 80;
 const SHELL_ASSETS = [
   '/static/mobile.html',
   '/static/css/fonts.css?v=20260809a',
-  '/static/css/tokens.css?v=20260930e',
-  '/static/css/mobile.css?v=20260610a',
+  '/static/css/tokens.css?v=20261212-design',
+  '/static/css/mobile.css?v=20261216-audit3',
   '/static/css/surface-obs.css?v=20260330b',
-  '/static/css/mobile-refresh.css?v=20261008g',
+  '/static/css/mobile-refresh.css?v=20261215-prefetch2',
   '/static/css/pressure-contours.css?v=20261008d',
-  '/static/js/pressure-contours.js?v=20261008f',
-  '/static/js/map-capture.js?v=20261008e',
-  '/static/js/viewer-ui.js?v=20261008g',
-  '/static/js/mobile.js?v=20261018-ptype2',
+  '/static/css/mobile-v4.css?v=20261215-grid6b',
+  '/static/css/forecast-page.css?v=20261212-week2',
+  '/static/css/viewer-tools.css?v=20261217-sidebar1',
+  '/static/js/pressure-contours.js?v=20261215-full1',
+  '/static/js/map-capture.js?v=20261216-global1',
+  '/static/js/viewer-ui.js?v=20261217-extent1',
   '/static/js/mobile-sounding.js?v=43',
   '/static/js/surface-obs.js?v=20261014a',
+  '/static/js/forecast-page.js?v=20261216-audit3',
+  '/static/js/mobile.js?v=20261217-extent1',
+  '/static/js/mobile-ui-v4.js?v=20261214-viewer7',
+  '/static/js/viewer-tools.js?v=20261217-extent1',
   '/static/manifest.json',
   '/static/brand/wx-mark.svg',
   '/static/icons/icon-192.png',
@@ -58,7 +64,7 @@ self.addEventListener('fetch', (event) => {
 
   // Weather metadata and latest aliases change in place. Never replay stale
   // warnings or forecasts as if they were a fresh API response when offline.
-  if (url.pathname.includes('/api/')) {
+  if (url.pathname.includes('/api/') || url.pathname.endsWith('/forecast/forecast.json')) {
     event.respondWith(fetch(request).catch(() => new Response(
       JSON.stringify({ detail: 'Offline: current weather data is unavailable' }),
       { status: 503, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }
@@ -67,6 +73,9 @@ self.addEventListener('fetch', (event) => {
   }
 
   const weatherAsset = /\/(rendered|satellite|radar)\//.test(url.pathname);
+  // The timeline owns its encoded blobs. Avoid cloning every download into
+  // the smaller offline image cache and evicting it again during a long run.
+  if (weatherAsset && request.cache === 'force-cache' && !request.destination) return;
   if (weatherAsset && (url.pathname.endsWith('.json') || /latest/i.test(url.pathname))) {
     event.respondWith(fetch(request, { cache: 'no-cache' }).catch(() => Response.error()));
     return;
@@ -83,7 +92,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Only our static assets and immutable weather PNGs belong in these caches.
+  // Only our static assets and immutable weather frames belong in these caches.
   if (!weatherAsset && !url.pathname.startsWith('/static/')) return;
   const cacheName = weatherAsset ? IMAGE_CACHE : CACHE_NAME;
   const limit = weatherAsset ? MAX_IMAGES : MAX_SHELL_ENTRIES;

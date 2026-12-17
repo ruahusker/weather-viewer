@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh the latest NBM Core and QMD guidance
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=10min
+
+[Install]
+WantedBy=timers.target

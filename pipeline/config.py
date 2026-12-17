@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 
+from pipeline.models.nbm import register_scales as _register_nbm_scales
+
 # ---------------------------------------------------------------------------
 # Custom colormaps — registered at import time so both renderer and web app
 # pick them up automatically.
@@ -21,6 +23,7 @@ def _register_custom_cmaps():
 
         # wx_cin: blue inhibition ramp (weak cap light → strong cap violet).
         _register_palette_cmap("cin", "wx_cin")
+        _register_palette_cmap("vorticity", "wx_vorticity", version=4)
 
         # wx_wind: surface wind — clean green→yellow→orange→red→purple ramp.
         # Subtle tint at low speeds, vivid at high speeds for immediate readability.
@@ -424,9 +427,9 @@ CAPE_COLORS = [
     "#cc4c02", "#993404", "#662506",
 ]
 
-SRH_BOUNDS = [-500, -250, -100, 0, 50, 100, 150, 200, 300, 400, 500]
+SRH_BOUNDS = [25, 50, 100, 150, 200, 300, 400, 500]
 SRH_COLORS = [
-    "#274c77", "#6096ba", "#d7e3ec", "#f4f1de", "#f6d365",
+    "#f4f1de", "#f6d365",
     "#f4a261", "#e76f51", "#d62828", "#9d0208", "#5a0002",
 ]
 
@@ -435,6 +438,39 @@ SEVERE_INDEX_COLORS = [
     "#fff7bc", "#fee391", "#fec44f", "#fe9929", "#ec7014",
     "#cc4c02", "#7f2704",
 ]
+
+# Normalization floors for transparent overlays. Discrete tables use their own bounds.
+RENDER_UNDER_VMIN = {
+    "precip": 0.01, "precip_12h": 0.01, "cape": 250, "mlcape": 250, "mucape": 250,
+    "cape_03km": 100,
+    "srh_01km": 25, "srh_03km": 25,
+    "shear_06km": 5, "shear_01km": 5,
+    "snow_10to1_6hr": 0.1, "snow_10to1_12hr": 0.1,
+    "kuchera_6hr": 0.1, "kuchera_12hr": 0.1, "snow10_12hr": 0.1,
+    "stp": 0.5, "scp": 0.5, "cti": 0.3, "msi": 0.3,
+    "ship": 0.3, "dcp": 0.3, "citi": 0.2, "smi": 0.05,
+    "vil": 1, "uh_02km": 25, "uh_03km": 25, "uh_25km": 25,
+    "lightning": 0.01, "uh_25km_swath": 25, "uh_03km_swath": 25,
+}
+
+# Exponents for both the wind overlay and its inverse color lookup.
+WIND_FILL_GAMMA = {
+    **dict.fromkeys(("wind_speed", "wind_gusts", "max_wind", "wind_300mb",
+                     "wind_250mb", "wind_200mb"), 0.85),
+    **dict.fromkeys(("wind_925mb", "wind_850mb", "wind_700mb", "wind_500mb"), 0.9),
+}
+
+
+def _isotherms(levels_c: range) -> dict:
+    """Dashed isotherms on the native Fahrenheit grid with Celsius labels."""
+    return {
+        "levels": [32 + c * 9 / 5 for c in levels_c],
+        "colors": ["#9bcbff" if c < 0 else "#ff9c8f" if c > 0 else "#d7a1ff" for c in levels_c],
+        "linestyles": "dashed", "linewidths": 0.36, "alpha": 0.8,
+        "stroke_width": 0.7, "smooth_sigma": 0.7, "labels": True,
+        "label_color": "#f8fafc", "label_fmt": "celsius",
+    }
+
 
 # Color scale definitions for each rendered parameter
 # Precipitation type: composite reflectivity colored by surface type.
@@ -504,7 +540,7 @@ COLOR_SCALES = {
         "vmin": 0,
         "vmax": 60,
         "unit": "mph",
-        "label": "Wind (mph)",
+        "label": "10 m Wind (mph)",
     },
     "wind_gusts": {
         "cmap": "wx_wind",
@@ -535,15 +571,7 @@ COLOR_SCALES = {
         "vmax": 95,
         "unit": "\u00b0F",
         "label": "850mb Temperature (\u00b0F)",
-        "contours": {
-            "levels": [32],
-            "colors": "#f8fafc",
-            "linewidths": 0.7,
-            "alpha": 0.7,
-            "smooth_sigma": 0.7,
-            "labels": True,
-            "label_fmt": "32F",
-        },
+        "contours": _isotherms(range(-35, 41, 5)),
     },
     "temp_700mb": {
         "cmap": "wx_temp_upper",
@@ -551,13 +579,7 @@ COLOR_SCALES = {
         "vmax": 75,
         "unit": "\u00b0F",
         "label": "700mb Temperature (\u00b0F)",
-        "contours": {
-            "levels": [0, 32],
-            "colors": "#f8fafc",
-            "linewidths": 0.55,
-            "alpha": 0.55,
-            "smooth_sigma": 0.7,
-        },
+        "contours": _isotherms(range(-50, 31, 10)),
     },
     "temp_500mb": {
         "cmap": "wx_temp_upper",
@@ -565,13 +587,7 @@ COLOR_SCALES = {
         "vmax": 35,
         "unit": "\u00b0F",
         "label": "500mb Temperature (\u00b0F)",
-        "contours": {
-            "levels": [-40, -20, 0],
-            "colors": "#f8fafc",
-            "linewidths": 0.45,
-            "alpha": 0.45,
-            "smooth_sigma": 0.7,
-        },
+        "contours": _isotherms(range(-60, 11, 10)),
     },
     "gh_850mb": {
         "cmap": "wx_heights",
@@ -619,13 +635,11 @@ COLOR_SCALES = {
             {
                 "levels": [-8, -6, -4, -2],
                 "colors": "#22d3ee",
-                "linewidths": 0.92,
+                "linewidths": 0.35,
                 "alpha": 0.96,
-                "smooth_sigma": 0.9,
-                "halo_width": 2.6,
-                "halo_alpha": 0.72,
-                "stroke_width": 1.55,
-                "stroke_alpha": 0.82,
+                "smooth_sigma": 1.8,
+                "stroke_width": 0.7,
+                "stroke_alpha": 0.52,
                 "labels": True,
                 "label_levels": [-6, -4, -2],
                 "label_fontsize": 5.6,
@@ -634,14 +648,12 @@ COLOR_SCALES = {
             {
                 "levels": [2, 4],
                 "colors": "#7c2d12",
-                "linewidths": 0.86,
+                "linewidths": 0.35,
                 "alpha": 0.92,
                 "linestyles": "dashed",
-                "smooth_sigma": 0.9,
-                "halo_width": 2.5,
-                "halo_alpha": 0.70,
-                "stroke_width": 1.45,
-                "stroke_alpha": 0.78,
+                "smooth_sigma": 1.8,
+                "stroke_width": 0.7,
+                "stroke_alpha": 0.52,
                 "labels": True,
                 "label_levels": [2, 4],
                 "label_fontsize": 5.5,
@@ -653,8 +665,8 @@ COLOR_SCALES = {
     # -- Precipitation --
     "reflectivity": {
         "cmap": "nws_refl",
-        "vmin": -10,
-        "vmax": 75,
+        "vmin": 5,
+        "vmax": 80,
         "unit": "dBZ",
         "label": "Composite Refl (dBZ)",
     },
@@ -666,7 +678,7 @@ COLOR_SCALES = {
         "vmin": 0.01,
         "vmax": 3.0,
         "unit": "in",
-        "label": "Hourly QPF (in)",
+        "label": "Precipitation (in)",
     },
 
     # -- Instability --
@@ -804,8 +816,8 @@ COLOR_SCALES = {
         "cmap": "discrete",
         "bounds": SRH_BOUNDS,
         "colors": SRH_COLORS,
-        "tick_vals": [-250, 0, 100, 200, 300, 400, 500],
-        "vmin": -500,
+        "tick_vals": [25, 100, 150, 200, 300, 400, 500],
+        "vmin": 25,
         "vmax": 500,
         "unit": "m\u00b2/s\u00b2",
         "label": "0-1km SRH (m\u00b2/s\u00b2)",
@@ -814,8 +826,8 @@ COLOR_SCALES = {
         "cmap": "discrete",
         "bounds": SRH_BOUNDS,
         "colors": SRH_COLORS,
-        "tick_vals": [-250, 0, 100, 200, 300, 400, 500],
-        "vmin": -500,
+        "tick_vals": [25, 100, 150, 200, 300, 400, 500],
+        "vmin": 25,
         "vmax": 500,
         "unit": "m\u00b2/s\u00b2",
         "label": "0-3km SRH (m\u00b2/s\u00b2)",
@@ -975,8 +987,8 @@ COLOR_SCALES = {
         "cmap": "inferno",
         "vmin": 0,
         "vmax": 2,
-        "unit": "flashes",
-        "label": "Lightning",
+        "unit": "",
+        "label": "Lightning Potential",
     },
 
     # -- Winter --
@@ -1016,9 +1028,10 @@ COLOR_SCALES = {
                        8000, 9000, 10000, 11000, 12000, 13000, 14000, 15000, 16000],
             "label_levels": [0, 2000, 4000, 6000, 8000, 10000, 12000, 14000, 16000],
             "colors": "#f8fafc",
-            "linewidths": 0.55,
-            "alpha": 0.72,
-            "smooth_sigma": 0.9,
+            "linewidths": 0.36,
+            "alpha": 0.80,
+            "stroke_width": 0.7,
+            "smooth_sigma": 1.6,
             "labels": True,
             "label_fmt": "%d",
         },
@@ -1031,7 +1044,7 @@ COLOR_SCALES = {
         "vmin": 0.1,
         "vmax": 36,
         "unit": "in",
-        "label": "6hr Kuchera Snow (in)",
+        "label": "6h Kuchera Snow (in)",
     },
     "kuchera_12hr": {
         "cmap": "discrete",
@@ -1041,7 +1054,7 @@ COLOR_SCALES = {
         "vmin": 0.1,
         "vmax": 36,
         "unit": "in",
-        "label": "12hr Kuchera Snow (in)",
+        "label": "12h Kuchera Snow (in)",
     },
     "snow10_12hr": {
         "cmap": "discrete",
@@ -1051,7 +1064,7 @@ COLOR_SCALES = {
         "vmin": 0.1,
         "vmax": 36,
         "unit": "in",
-        "label": "12hr 10:1 Snow (in)",
+        "label": "12h All-Snow 10:1 (in)",
     },
 
     # -- Additional pressure levels --
@@ -1061,15 +1074,7 @@ COLOR_SCALES = {
         "vmax": 110,
         "unit": "\u00b0F",
         "label": "925mb Temperature (\u00b0F)",
-        "contours": {
-            "levels": [32],
-            "colors": "#f8fafc",
-            "linewidths": 0.7,
-            "alpha": 0.7,
-            "smooth_sigma": 0.7,
-            "labels": True,
-            "label_fmt": "32F",
-        },
+        "contours": _isotherms(range(0, 1)),
     },
     "temp_250mb": {
         "cmap": "wx_temp_upper",
@@ -1366,18 +1371,14 @@ COLOR_SCALES = {
         "label": "500mb RH (%)",
     },
     "vort_500mb": {
-        "cmap": "YlOrRd",
+        # Shading shows absolute vorticity. Only geopotential heights get lines.
+        "cmap": "wx_vorticity",
+        "palette": "vorticity",
+        "boost": False,
         "vmin": 4,
         "vmax": 30,
         "unit": "10⁻⁵ s⁻¹",
-        "label": "500mb Vorticity",
-        "contours": {
-            "levels": [8, 12, 16, 20, 24],
-            "colors": "#f8fafc",
-            "linewidths": 0.4,
-            "alpha": 0.46,
-            "smooth_sigma": 0.8,
-        },
+        "label": "500mb Absolute Vorticity",
     },
     # -- 6-hour Accumulated Precip --
     "precip_6h": {
@@ -1984,7 +1985,7 @@ COLOR_SCALES.setdefault("wind_gust_10m", {
     "label": "10m Wind Gust (mph)",
 })
 COLOR_SCALES.setdefault("temp_300mb", {
-    "cmap": "RdBu_r",
+    "cmap": "wx_temp_upper",
     "vmin": -85,
     "vmax": -15,
     "unit": "°F",
@@ -2004,6 +2005,78 @@ COLOR_SCALES.setdefault("cape_probability_1000", {
     "unit": "%",
     "label": "Prob CAPE >1000 J/kg (%)",
 })
+
+# These products used continuous colormaps or contours in earlier runs. Keep them
+# available for older images and for workers finishing an in-progress run.
+_LEGACY_SCALES = {}
+_STEPPED_SINCE = {"vort_500mb": 5, "visibility": 5, "ceil": 5, "lightning": 6, "hail": 6, "frzlvl": 7}
+for _param in _STEPPED_SINCE:
+    _old = COLOR_SCALES[_param]
+    _LEGACY_SCALES[_param] = _old
+    _palette = _old.get("palette", _param)
+    _table = _get_palette(_palette)
+    COLOR_SCALES[_param] = {
+        **_old, **_table, "palette": _palette, "cmap": "discrete",
+        "vmin": _table["bounds"][0], "vmax": _table["bounds"][-1],
+    }
+
+
+# Archived freezing-level charts contained only unfilled contours.
+_freezing = COLOR_SCALES["frzlvl"]
+_freezing.pop("render")
+_freezing["contours"] = {
+    **_freezing["contours"],
+    "levels": list(range(2000, 20001, 2000)),
+    "label_levels": list(range(2000, 20001, 2000)),
+    "linewidths": 0.30, "alpha": 0.77, "stroke_width": 0.72,
+    "stroke_alpha": 0.65,
+}
+
+_vort = COLOR_SCALES["vort_500mb"]
+_vort["categories"] = [
+    {"start": lo, "end": hi,
+     "text": (f"{lo}–{hi}" if lo < 40 else "≥40") + " " + _vort["unit"]}
+    for lo, hi in zip(_vort["bounds"], _vort["bounds"][1:])
+]
+
+
+# EPS daily snowfall is estimated per perturbed member at a fixed 10:1 ratio.
+for _inches in (1, 3, 6, 12, 18):
+    COLOR_SCALES[f"eps_snow_24h_{_inches}in"] = {
+        "cmap": "wx_probability", "vmin": 0, "vmax": 100, "unit": "%",
+        "label": f"24h Snow ≥ {_inches} in · 10:1 (%)",
+    }
+for _mm in (1, 10, 25, 50):
+    COLOR_SCALES[f"eps_precip_24h_{_mm}mm"] = {
+        "cmap": "wx_probability", "vmin": 0, "vmax": 100, "unit": "%",
+        "label": f"24h Precip ≥ {_mm} mm (%)",
+    }
+
+for _hours in (6, 12):
+    COLOR_SCALES[f"snow_10to1_{_hours}hr"] = {
+        **COLOR_SCALES[f"kuchera_{_hours}hr"],
+        "label": f"{_hours}h Snowfall 10:1 (in)",
+    }
+
+# SNOWLR is the Blend's own ratio. The colors distinguish wet, typical
+# and high-ratio snow and do not represent accumulated inches.
+COLOR_SCALES["snow_ratio"] = {
+    "cmap": "discrete", "unit": ":1", "label": "NBM Snow-to-Liquid Ratio",
+    "vmin": 0.1, "vmax": 40,
+    "bounds": [0.1, 4, 6, 8, 10, 12, 15, 18, 20, 25, 30, 40],
+    "colors": ["#bf6d33", "#e6a15e", "#f7d8a0", "#e5f5f5", "#a1dded",
+               "#5cb4de", "#3082c6", "#3c57af", "#6945aa", "#9b41a7", "#d161ab"],
+    "tick_vals": [4, 8, 12, 18, 30],
+    "tick_labels": ["4:1", "8:1", "12:1", "18:1", "30:1"],
+}
+_register_nbm_scales(COLOR_SCALES)
+
+def model_scale(param: str, version: int | None = None) -> dict:
+    """Return the scale, including the normalization used by retained frames."""
+    if version is not None and version < _STEPPED_SINCE.get(param, 0):
+        return _LEGACY_SCALES[param]
+    return COLOR_SCALES.get(param, {})
+
 
 # Tag scales that draw from the versioned palette registry so the web API can
 # resolve PNGs rendered under an older palette (see /api/value-png).

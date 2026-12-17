@@ -45,9 +45,9 @@
     }
   </script>
   <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css?v=1.9.4" />
-  <link rel="stylesheet" href="/static/css/tokens.css?v=20260930e" />
+  <link rel="stylesheet" href="/static/css/tokens.css?v=20261212-design" />
   <link rel="stylesheet" href="/static/css/surface-obs.css?v=20260329d" />
-  <link rel="stylesheet" href="/static/css/style.css?v=20261019-ptypelegend6" />
+  <link rel="stylesheet" href="/static/css/style.css?v=20261217-readout" />
   <link rel="stylesheet" href="/static/css/pressure-contours.css?v=20261008d" />
   <!-- v4 interface is the default; ?ui=classic switches back (remembered), ?ui=v4 returns. -->
   <script>
@@ -59,7 +59,9 @@
       } catch (e) { document.documentElement.dataset.ui = 'v4'; }
     })();
   </script>
-  <link rel="stylesheet" href="/static/css/theme-v4.css?v=20261018-dock1" />
+  <link rel="stylesheet" href="/static/css/theme-v4.css?v=20261216-filter" />
+  <link rel="stylesheet" href="/static/css/forecast-page.css?v=20261212-week2">
+  <link rel="stylesheet" href="/static/css/viewer-tools.css?v=20261217-sidebar1">
 </head>
 <body>
 
@@ -110,13 +112,6 @@
           </svg>
           Satellite
         </button>
-        <button class="source-tab" data-source="chase" id="tabChase" role="tab" aria-selected="false" aria-controls="chaseSidebar">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/>
-            <polyline points="13 11 9 17 15 17 11 23"/>
-          </svg>
-          Chase
-        </button>
 
       </div>
       
@@ -133,38 +128,45 @@
         </div>
         <!-- Product dropdown removed - use left sidebar buttons instead -->
       </div>
-      
 
+      <div class="hover-slot">
+        <div id="hoverValue" class="hover-value"></div>
+      </div>
     </div>
     
     <div class="topbar-right">
       <!-- Satellite Controls (visible in satellite mode) -->
-      <button id="mobileMenuBtn" class="capture-btn mobile-only" title="Parameters" aria-label="Open parameters">
+      <button id="mobileMenuBtn" aria-expanded="false" class="capture-btn mobile-only" title="Parameters" aria-label="Open parameters">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>
         </svg>
       </button>
-      <button id="captureBtn" class="capture-btn" title="Download screenshot">
+      <button id="captureBtn" class="capture-btn" title="Download screenshot" aria-label="Download screenshot">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="7 10 12 15 17 10"/>
           <line x1="12" y1="15" x2="12" y2="3"/>
         </svg>
       </button>
-      <button id="copyBtn" class="capture-btn" title="Copy to clipboard">
+      <button id="copyBtn" class="capture-btn" title="Copy to clipboard" aria-label="Copy map image to clipboard">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
         </svg>
       </button>
-      <button id="loopCaptureBtn" class="capture-btn" title="Download loop as GIF" aria-label="Download loop as GIF">
+      <button id="loopCaptureBtn" class="capture-btn" title="Download loop as MP4" aria-label="Download loop as MP4">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="5" width="18" height="14" rx="2"/>
           <path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>
           <path d="m10.5 9.5 3.5 2.5-3.5 2.5z" fill="currentColor"/>
         </svg>
       </button>
-      <div id="hoverValue" class="hover-value"></div>
+      <button id="refreshPageBtn" class="capture-btn refresh-page-btn" type="button" title="Refresh page (F5 / Cmd+R)" aria-label="Refresh page">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
+        </svg>
+      </button>
     </div>
   </header>
 
@@ -184,22 +186,24 @@
           <div class="sidebar-control-group">
             <label class="sidebar-label" for="modelSelect">Model</label>
             <select id="modelSelect" class="select sidebar-select">
-              <option value="ecmwf">ECMWF</option>
+              <option value="ecmwf">ECMWF · 11 km</option>
+              <option value="aifs">AIFS</option>
+              <option value="aigfs">AIGFS</option>
+              <option value="eps">EPS Ensemble</option>
               <option value="gefs">GEFS Ensemble</option>
               <option value="gfs">GFS</option>
               <option value="gdps">GDPS</option>
-              <option value="href">HREF Ensemble</option>
               <option value="hrrr" selected>HRRR</option>
-              <option value="nam12km">NAM 12km</option>
-              <option value="nam3km">NAM 3km</option>
+              <option value="nbm">NBM · National Blend of Models</option>
               <option value="rap">RAP 13km</option>
+              <option value="refs">REFS Ensemble</option>
               <option value="rrfs">RRFS</option>
               <option value="rtma">RTMA 2.5km</option>
             </select>
           </div>
           <div class="sidebar-control-group">
             <label class="sidebar-label" for="runSelect">Run (UTC)</label>
-            <select id="runSelect" class="select sidebar-select">
+            <select id="runSelect" aria-label="Model run (UTC)" class="select sidebar-select">
               <option value="">Loading...</option>
             </select>
           </div>
@@ -236,43 +240,43 @@
         </div>
 
         <!-- Surface -->
-        <div class="param-group" data-group="surface">
-          <button class="param-group-toggle" aria-expanded="false">
+        <div class="param-group expanded" data-group="surface">
+          <button class="param-group-toggle" aria-expanded="true">
             <svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Surface
           </button>
           <div class="param-group-items">
-            <button class="param-btn" data-param="temp_2m" data-models="ecmwf,gdps,gefs,gfs,href,hrrr,nam12km,nam3km,rap,rrfs,rtma">
+            <button class="param-btn" data-param="temp_2m" data-models="ecmwf,gdps,gefs,gfs,refs,hrrr,rap,rrfs,rtma,nbm,aigfs,aifs,eps">
               <span class="param-icon"></span>Temp 2m
             </button>
-            <button class="param-btn" data-param="dewpoint_2m" data-models="ecmwf,gdps,gefs,gfs,href,hrrr,nam12km,nam3km,rap,rrfs,rtma">
+            <button class="param-btn" data-param="dewpoint_2m" data-models="ecmwf,gdps,gefs,gfs,refs,hrrr,rap,rrfs,rtma,nbm,aifs">
               <span class="param-icon"></span>Dewpoint
             </button>
-            <button class="param-btn" data-param="rh_2m" data-models="rtma">
+            <button class="param-btn" data-param="rh_2m" data-models="rtma,nbm">
               <span class="param-icon"></span>2m RH
             </button>
-            <button class="param-btn" data-param="wind_speed" data-models="ecmwf,gdps,gefs,gfs,hrrr,nam12km,nam3km,rap,rrfs,rtma">
+            <button class="param-btn" data-param="wind_speed" data-models="ecmwf,gdps,gefs,gfs,refs,hrrr,rap,rrfs,rtma,nbm,aigfs,aifs">
               <span class="param-icon"></span>Wind
             </button>
-            <button class="param-btn" data-param="wind_gusts" data-models="ecmwf,gdps,gfs,hrrr,nam12km,nam3km,rap,rrfs,rtma">
+            <button class="param-btn" data-param="wind_gusts" data-models="ecmwf,gdps,gefs,gfs,hrrr,rap,rrfs,rtma,nbm">
               <span class="param-icon"></span>Wind Gusts
             </button>
             <button class="param-btn" data-param="max_wind" data-models="hrrr,rrfs">
               <span class="param-icon"></span>Max 10m Wind
             </button>
-            <button class="param-btn" data-param="mslp" data-models="ecmwf,gdps,gfs,href,hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="mslp" data-models="ecmwf,gdps,gefs,gfs,refs,hrrr,rap,rrfs,aigfs,aifs,eps">
               <span class="param-icon"></span>MSLP
             </button>
             <button class="param-btn" data-param="psfc" data-models="rtma">
               <span class="param-icon"></span>Surface Pressure
             </button>
-            <button class="param-btn" data-param="pwat" data-models="ecmwf,gefs,gfs,href,hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="pwat" data-models="ecmwf,gefs,gfs,refs,hrrr,rap,rrfs,nbm">
               <span class="param-icon"></span>PWAT
             </button>
-            <button class="param-btn" data-param="cloud_cover" data-models="ecmwf,gdps,gefs,gfs,href,hrrr,nam12km,nam3km,rap,rrfs,rtma">
+            <button class="param-btn" data-param="cloud_cover" data-models="ecmwf,gdps,gefs,refs,hrrr,rap,rrfs,rtma,nbm,aifs">
               <span class="param-icon"></span>Cloud Cover
             </button>
-            <button class="param-btn" data-param="pbl_height" data-models="gfs,hrrr,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="pbl_height" data-models="gfs,hrrr,rap,rrfs">
               <span class="param-icon"></span>PBL Height
             </button>
             <button class="param-btn" data-param="max_temp_1h" data-models="rrfs">
@@ -285,43 +289,37 @@
         </div>
 
         <!-- Precipitation -->
-        <div class="param-group" data-group="precip">
-          <button class="param-group-toggle" aria-expanded="false">
+        <div class="param-group expanded" data-group="precip">
+          <button class="param-group-toggle" aria-expanded="true">
             <svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
             Precipitation
           </button>
           <div class="param-group-items">
-            <button class="param-btn active" data-param="reflectivity" data-models="gfs,hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn active" data-param="reflectivity" data-models="gfs,refs,hrrr,rap,rrfs">
               <span class="param-icon"></span>Reflectivity
             </button>
             <button class="param-btn" data-param="refl_1km" data-models="rrfs">
               <span class="param-icon"></span>1km Reflectivity
             </button>
-            <button class="param-btn" data-param="refl_probability_40dbz" data-models="href">
+            <button class="param-btn" data-param="refl_probability_40dbz" data-models="refs">
               <span class="param-icon"></span>40dBZ Probability
             </button>
-            <button class="param-btn" data-param="precip" data-models="ecmwf,gfs,href,hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="precip" data-models="ecmwf,gdps,gfs,refs,hrrr,rap,rrfs,nbm,aifs">
               <span class="param-icon"></span>Precip
             </button>
-            <button class="param-btn" data-param="precip_12h" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="precip_12h" data-models="hrrr,rrfs,nbm">
               <span class="param-icon"></span>12hr Precip
             </button>
-            <button class="param-btn" data-param="precip_6h" data-models="gefs">
+            <button class="param-btn" data-param="precip_6h" data-models="gefs,nbm,aigfs">
               <span class="param-icon"></span>6hr Precip
             </button>
-            <button class="param-btn" data-param="precip_probability" data-models="href">
+            <button class="param-btn" data-param="precip_probability" data-models="refs">
               <span class="param-icon"></span>Precip Probability
             </button>
-            <button class="param-btn" data-param="precip_probability_6h_05in" data-models="gefs">
-              <span class="param-icon"></span>6hr &gt;0.5&quot; Prob
+            <button class="param-btn" data-param="lightning" data-models="hrrr,rap,rrfs">
+              <span class="param-icon"></span>Lightning Potential
             </button>
-            <button class="param-btn" data-param="precip_probability_6h_1in" data-models="gefs">
-              <span class="param-icon"></span>6hr &gt;1&quot; Prob
-            </button>
-            <button class="param-btn" data-param="lightning" data-models="hrrr,nam12km,nam3km,rap,rrfs">
-              <span class="param-icon"></span>Lightning
-            </button>
-            <button class="param-btn" data-param="echo_tops" data-models="hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="echo_tops" data-models="refs,hrrr,rap,rrfs,nbm">
               <span class="param-icon"></span>Echo Tops
             </button>
           </div>
@@ -334,10 +332,10 @@
             Instability
           </button>
           <div class="param-group-items">
-            <button class="param-btn" data-param="mlcape" data-models="gfs,hrrr,nam12km,nam3km,rap">
+            <button class="param-btn" data-param="mlcape" data-models="gfs,hrrr,rap">
               <span class="param-icon"></span>MLCAPE
             </button>
-            <button class="param-btn" data-param="mlcin" data-models="gfs,hrrr,nam12km,nam3km,rap">
+            <button class="param-btn" data-param="mlcin" data-models="gfs,hrrr,rap">
               <span class="param-icon"></span>MLCIN
             </button>
             <button class="param-btn" data-param="cape_ml" data-models="rrfs">
@@ -346,37 +344,34 @@
             <button class="param-btn" data-param="cin_ml" data-models="rrfs">
               <span class="param-icon"></span>MLCIN
             </button>
-            <button class="param-btn" data-param="mucape" data-models="ecmwf,gfs,hrrr,nam12km,nam3km,rap">
+            <button class="param-btn" data-param="mucape" data-models="ecmwf,gfs,hrrr,rap">
               <span class="param-icon"></span>MUCAPE
             </button>
-            <button class="param-btn" data-param="mucin" data-models="gfs,hrrr,nam12km,nam3km,rap">
+            <button class="param-btn" data-param="mucin" data-models="gfs,hrrr,rap">
               <span class="param-icon"></span>MUCIN
             </button>
-            <button class="param-btn" data-param="cape" data-models="gefs,gfs,href,hrrr,nam12km,rap,rrfs">
+            <button class="param-btn" data-param="cape" data-models="gefs,gfs,refs,hrrr,rap,rrfs,nbm">
               <span class="param-icon"></span>SBCAPE
             </button>
             <button class="param-btn" data-param="cape_surface" data-models="gdps">
               <span class="param-icon"></span>Surface CAPE
             </button>
-            <button class="param-btn" data-param="cin" data-models="gfs,href,hrrr,nam12km,rap,rrfs">
+            <button class="param-btn" data-param="cin" data-models="gfs,refs,hrrr,rap,rrfs">
               <span class="param-icon"></span>SBCIN
             </button>
             <button class="param-btn" data-param="cin_surface" data-models="gdps">
               <span class="param-icon"></span>Surface CIN
             </button>
-            <button class="param-btn" data-param="cape_probability" data-models="href">
+            <button class="param-btn" data-param="cape_probability" data-models="refs">
               <span class="param-icon"></span>CAPE Probability
             </button>
-            <button class="param-btn" data-param="cape_probability_1000" data-models="gefs">
-              <span class="param-icon"></span>CAPE &gt;1000 Prob
-            </button>
-            <button class="param-btn" data-param="cape_03km" data-models="hrrr,nam12km,rap">
+            <button class="param-btn" data-param="cape_03km" data-models="hrrr,rap">
               <span class="param-icon"></span>0-3km CAPE
             </button>
-            <button class="param-btn" data-param="lifted_index" data-models="gfs,hrrr,nam12km,nam3km,rap">
+            <button class="param-btn" data-param="lifted_index" data-models="gfs,hrrr,rap">
               <span class="param-icon"></span>Lifted Index
             </button>
-            <button class="param-btn" data-param="lcl" data-models="hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="lcl" data-models="hrrr,rrfs">
               <span class="param-icon"></span>LCL Height
             </button>
           </div>
@@ -389,55 +384,55 @@
             Composites
           </button>
           <div class="param-group-items">
-            <button class="param-btn" data-param="stp" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="stp" data-models="hrrr">
               <span class="param-icon"></span>STP
             </button>
-            <button class="param-btn" data-param="scp" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="scp" data-models="hrrr">
               <span class="param-icon"></span>Supercell Comp
             </button>
-            <button class="param-btn" data-param="vil" data-models="hrrr,nam12km,nam3km,rrfs">
+            <button class="param-btn" data-param="vil" data-models="hrrr,rrfs,nbm">
               <span class="param-icon"></span>VIL
             </button>
-            <button class="param-btn" data-param="uh_25km" data-models="hrrr,nam3km,rrfs">
+            <button class="param-btn" data-param="uh_25km" data-models="hrrr,rrfs">
               <span class="param-icon"></span>2-5km UH
             </button>
-            <button class="param-btn" data-param="uh_25km_probability" data-models="href">
+            <button class="param-btn" data-param="uh_25km_probability" data-models="refs">
               <span class="param-icon"></span>2-5km UH Probability
             </button>
-            <button class="param-btn" data-param="uh_02km" data-models="hrrr,rrfs">
+            <button class="param-btn" data-param="uh_02km" data-models="hrrr">
               <span class="param-icon"></span>0-2km UH
             </button>
-            <button class="param-btn" data-param="uh_03km" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="uh_03km" data-models="hrrr">
               <span class="param-icon"></span>0-3km UH
             </button>
-            <button class="param-btn" data-param="uh_25km_swath" data-models="hrrr,nam3km,rrfs">
+            <button class="param-btn" data-param="uh_25km_swath" data-models="hrrr,rrfs">
               <span class="param-icon"></span>2-5km UH Swath
             </button>
-            <button class="param-btn" data-param="uh_03km_swath" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="uh_03km_swath" data-models="hrrr">
               <span class="param-icon"></span>0-3km UH Swath
             </button>
             <button class="param-btn" data-param="hail" data-models="hrrr">
               <span class="param-icon"></span>Max Hail Size
             </button>
-            <button class="param-btn" data-param="cti" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="cti" data-models="hrrr">
               <span class="param-icon"></span>Chase Target
             </button>
             <button class="param-btn" data-param="msi" data-models="hrrr">
               <span class="param-icon"></span>Meso Strength
             </button>
-            <button class="param-btn" data-param="smi" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="smi" data-models="hrrr">
               <span class="param-icon"></span>Storm Mode
             </button>
-            <button class="param-btn" data-param="ship" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="ship" data-models="hrrr">
               <span class="param-icon"></span>Sig Hail
             </button>
-            <button class="param-btn" data-param="dcp" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="dcp" data-models="hrrr">
               <span class="param-icon"></span>Derecho Comp
             </button>
-            <button class="param-btn" data-param="citi" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="citi" data-models="hrrr">
               <span class="param-icon"></span>CI Timing
             </button>
-            <button class="param-btn" data-param="cvi" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="cvi" data-models="hrrr">
               <span class="param-icon"></span>Chase Visibility
             </button>
           </div>
@@ -450,13 +445,13 @@
             Chase Diagnostics
           </button>
           <div class="param-group-items">
-            <button class="param-btn" data-param="llmt" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="llmt" data-models="hrrr">
               <span class="param-icon"></span>Low-Level Moisture Transport
             </button>
-            <button class="param-btn" data-param="ascent" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="ascent" data-models="hrrr">
               <span class="param-icon"></span>Forcing for Ascent
             </button>
-            <button class="param-btn" data-param="hp_risk" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="hp_risk" data-models="hrrr">
               <span class="param-icon"></span>Storm Obscuration / HP Risk
             </button>
           </div>
@@ -469,19 +464,19 @@
             Kinematics
           </button>
           <div class="param-group-items">
-            <button class="param-btn" data-param="srh_01km" data-models="hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="srh_01km" data-models="hrrr,rap,rrfs">
               <span class="param-icon"></span>0-1km SRH
             </button>
-            <button class="param-btn" data-param="srh_03km" data-models="hrrr,nam3km,rap,nam12km,gfs,href,rrfs">
+            <button class="param-btn" data-param="srh_03km" data-models="hrrr,rap,gfs,refs,rrfs">
               <span class="param-icon"></span>0-3km SRH
             </button>
             <button class="param-btn" data-param="efhl" data-models="hrrr">
               <span class="param-icon"></span>Eff. Helicity
             </button>
-            <button class="param-btn" data-param="shear_06km" data-models="hrrr,nam3km,rap,nam12km,rrfs">
+            <button class="param-btn" data-param="shear_06km" data-models="hrrr,rap,rrfs">
               <span class="param-icon"></span>0-6km Shear
             </button>
-            <button class="param-btn" data-param="shear_01km" data-models="hrrr,nam12km,rrfs">
+            <button class="param-btn" data-param="shear_01km" data-models="hrrr,rrfs">
               <span class="param-icon"></span>0-1km Shear
             </button>
           </div>
@@ -494,44 +489,167 @@
             Winter
           </button>
           <div class="param-group-items">
-            <button class="param-btn" data-param="precip_type" data-models="gfs,hrrr,nam3km,rap">
+            <button class="param-btn" data-param="precip_type" data-models="gfs,hrrr,rap">
               <span class="param-icon"></span>Precip Type
             </button>
-            <button class="param-btn" data-param="visibility" data-models="gfs,href,hrrr,nam12km,nam3km,rap,rrfs,rtma">
+            <button class="param-btn" data-param="visibility" data-models="gfs,refs,hrrr,rap,rrfs,rtma,nbm">
               <span class="param-icon"></span>Visibility
             </button>
-            <button class="param-btn" data-param="ceil" data-models="rrfs">
+            <button class="param-btn" data-param="ceil" data-models="rrfs,nbm">
               <span class="param-icon"></span>Ceiling Height
             </button>
-            <button class="param-btn" data-param="snow_depth" data-models="ecmwf,gdps,gfs,hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="snow_depth" data-models="ecmwf,gdps,gfs,hrrr,rap,rrfs,nbm">
               <span class="param-icon"></span>Snow Depth
             </button>
-            <button class="param-btn" data-param="snowfall" data-models="ecmwf">
-              <span class="param-icon"></span>Snowfall
+            <button class="param-btn" data-param="snowfall" data-models="ecmwf,aifs">
+              <span class="param-icon"></span>Snowfall Water Eq.
             </button>
-            <button class="param-btn" data-param="snowfall_6h" data-models="gefs">
-              <span class="param-icon"></span>6hr Snowfall
-            </button>
-            <button class="param-btn" data-param="snowfall_probability_6h_1in" data-models="gefs">
-              <span class="param-icon"></span>6hr Snow &gt;1&quot; Prob
-            </button>
-            <button class="param-btn" data-param="weasd" data-models="gfs,hrrr,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="weasd" data-models="gfs,hrrr,rap,rrfs">
               <span class="param-icon"></span>Snow Water Eq.
             </button>
-            <button class="param-btn" data-param="frozen_pct" data-models="hrrr,nam3km,rrfs">
+            <button class="param-btn" data-param="frozen_pct" data-models="hrrr,rrfs">
               <span class="param-icon"></span>Frozen Precip %
             </button>
-            <button class="param-btn" data-param="frzlvl" data-models="gfs,hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="frzlvl" data-models="gfs,hrrr,rap,rrfs">
               <span class="param-icon"></span>Freezing Level
             </button>
-            <button class="param-btn" data-param="kuchera_6hr" data-models="hrrr,nam3km">
-              <span class="param-icon"></span>6hr Kuchera Snow
+            <button class="param-btn" data-param="snow_1h" data-models="nbm">
+              <span class="param-icon"></span>1h Snowfall
             </button>
-            <button class="param-btn" data-param="kuchera_12hr" data-models="hrrr,nam3km">
-              <span class="param-icon"></span>12hr Kuchera Snow
+            <button class="param-btn" data-param="snow_6h" data-models="nbm">
+              <span class="param-icon"></span>6h Snowfall
             </button>
-            <button class="param-btn" data-param="snow10_12hr" data-models="hrrr,nam3km">
-              <span class="param-icon"></span>12hr 10:1 Snow
+            <button class="param-btn" data-param="snow_12h" data-models="nbm">
+              <span class="param-icon"></span>12h Snowfall
+            </button>
+            <button class="param-btn" data-param="snow_ratio" data-models="nbm">
+              <span class="param-icon"></span>Snow-to-Liquid Ratio
+            </button>
+            <button class="param-btn" data-param="snow_level" data-models="nbm">
+              <span class="param-icon"></span>Snow Level MSL
+            </button>
+            <button class="param-btn" data-param="kuchera_6hr" data-models="hrrr,rrfs,gfs,ecmwf,aifs,aigfs">
+              <span class="param-icon"></span>6h Kuchera Snow
+            </button>
+            <button class="param-btn" data-param="kuchera_12hr" data-models="hrrr,rrfs,gfs,ecmwf,aifs,aigfs">
+              <span class="param-icon"></span>12h Kuchera Snow
+            </button>
+            <button class="param-btn" data-param="snow_10to1_6hr" data-models="gfs,ecmwf,aifs,aigfs">
+              <span class="param-icon"></span>6h Snowfall 10:1
+            </button>
+            <button class="param-btn" data-param="snow_10to1_12hr" data-models="gfs,ecmwf,aifs,aigfs">
+              <span class="param-icon"></span>12h Snowfall 10:1
+            </button>
+            <button class="param-btn" data-param="snow10_12hr" data-models="hrrr,rrfs">
+              <span class="param-icon"></span>12h All-Snow 10:1
+            </button>
+          </div>
+        </div>
+        <div class="param-group" data-group="nbm-fields">
+          <button class="param-group-toggle" aria-expanded="false">
+            <svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Blend guidance
+          </button>
+          <div class="param-group-items">
+            <button class="param-btn" data-param="apparent_temp" data-models="nbm">
+              <span class="param-icon"></span>Apparent Temp
+            </button>
+            <button class="param-btn" data-param="max_refl_1km" data-models="nbm">
+              <span class="param-icon"></span>1h Max Reflectivity · 1 km
+            </button>
+          </div>
+        </div>
+        <div class="param-group" data-group="nbm-prob">
+          <button class="param-group-toggle" aria-expanded="false">
+            <svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Probabilities
+          </button>
+          <div class="param-group-items">
+            <button class="param-btn" data-param="pop_1h" data-legend-label="Probability · 1h Precip &gt; 0.01 in" data-models="nbm">
+              <span class="param-icon"></span>1h Precip &gt; 0.01 in
+            </button>
+            <button class="param-btn" data-param="pop_6h" data-legend-label="Probability · 6h Precip &gt; 0.01 in" data-models="nbm">
+              <span class="param-icon"></span>6h Precip &gt; 0.01 in
+            </button>
+            <button class="param-btn" data-param="pop_12h" data-legend-label="Probability · 12h Precip &gt; 0.01 in" data-models="nbm">
+              <span class="param-icon"></span>12h Precip &gt; 0.01 in
+            </button>
+            <button class="param-btn" data-param="rain_6h_gt1" data-legend-label="Probability · 6h Precip &gt; 1 in" data-models="nbm">
+              <span class="param-icon"></span>6h Precip &gt; 1 in
+            </button>
+            <button class="param-btn" data-param="thunder_1h" data-legend-label="Probability · 1h Thunderstorms" data-models="nbm">
+              <span class="param-icon"></span>1h Thunderstorms
+            </button>
+            <button class="param-btn" data-param="thunder_6h" data-legend-label="Probability · 6h Thunderstorms" data-models="nbm">
+              <span class="param-icon"></span>6h Thunderstorms
+            </button>
+            <button class="param-btn" data-param="snow_6h_gt1" data-legend-label="Probability · 6h Snow &gt; 1 in" data-models="nbm">
+              <span class="param-icon"></span>6h Snow &gt; 1 in
+            </button>
+            <button class="param-btn" data-param="snow_6h_gt4" data-legend-label="Probability · 6h Snow &gt; 4 in" data-models="nbm">
+              <span class="param-icon"></span>6h Snow &gt; 4 in
+            </button>
+            <button class="param-btn" data-param="ice_6h_gt025" data-legend-label="Probability · 6h Ice &gt; 0.25 in" data-models="nbm">
+              <span class="param-icon"></span>6h Ice &gt; 0.25 in
+            </button>
+            <button class="param-btn" data-param="ceiling_lt1000" data-legend-label="Probability · Ceiling &lt; 1,000 ft" data-models="nbm">
+              <span class="param-icon"></span>Ceiling &lt; 1,000 ft
+            </button>
+            <button class="param-btn" data-param="visibility_lt3" data-legend-label="Probability · Visibility &lt; 3 mi" data-models="nbm">
+              <span class="param-icon"></span>Visibility &lt; 3 mi
+            </button>
+          </div>
+        </div>
+        <div class="param-group" data-group="nbm-percentiles">
+          <button class="param-group-toggle" aria-expanded="false">
+            <svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Percentiles
+          </button>
+          <div class="param-group-items">
+            <button class="param-btn" data-param="temp_2m_p10" data-models="nbm">
+              <span class="param-icon"></span>2 m Temperature · P10
+            </button>
+            <button class="param-btn" data-param="temp_2m_p50" data-models="nbm">
+              <span class="param-icon"></span>2 m Temperature · P50
+            </button>
+            <button class="param-btn" data-param="temp_2m_p90" data-models="nbm">
+              <span class="param-icon"></span>2 m Temperature · P90
+            </button>
+            <button class="param-btn" data-param="wind_gusts_p10" data-models="nbm">
+              <span class="param-icon"></span>10 m Gust · P10
+            </button>
+            <button class="param-btn" data-param="wind_gusts_p50" data-models="nbm">
+              <span class="param-icon"></span>10 m Gust · P50
+            </button>
+            <button class="param-btn" data-param="wind_gusts_p90" data-models="nbm">
+              <span class="param-icon"></span>10 m Gust · P90
+            </button>
+            <button class="param-btn" data-param="precip_6h_p10" data-models="nbm">
+              <span class="param-icon"></span>6h Precip · P10
+            </button>
+            <button class="param-btn" data-param="precip_6h_p50" data-models="nbm">
+              <span class="param-icon"></span>6h Precip · P50
+            </button>
+            <button class="param-btn" data-param="precip_6h_p90" data-models="nbm">
+              <span class="param-icon"></span>6h Precip · P90
+            </button>
+            <button class="param-btn" data-param="snow_6h_p10" data-models="nbm">
+              <span class="param-icon"></span>6h Snow · P10
+            </button>
+            <button class="param-btn" data-param="snow_6h_p50" data-models="nbm">
+              <span class="param-icon"></span>6h Snow · P50
+            </button>
+            <button class="param-btn" data-param="snow_6h_p90" data-models="nbm">
+              <span class="param-icon"></span>6h Snow · P90
+            </button>
+            <button class="param-btn" data-param="cape_p10" data-models="nbm">
+              <span class="param-icon"></span>SBCAPE · P10
+            </button>
+            <button class="param-btn" data-param="cape_p50" data-models="nbm">
+              <span class="param-icon"></span>SBCAPE · P50
+            </button>
+            <button class="param-btn" data-param="cape_p90" data-models="nbm">
+              <span class="param-icon"></span>SBCAPE · P90
             </button>
           </div>
         </div>
@@ -542,58 +660,58 @@
             Pressure Levels
           </button>
           <div class="param-group-items">
-            <button class="param-btn" data-param="temp_925mb" data-models="gefs,gfs,hrrr,nam12km,rap,rrfs">
+            <button class="param-btn" data-param="temp_925mb" data-models="gefs,gfs,hrrr,rap,rrfs">
               <span class="param-icon"></span>925mb Temp
             </button>
             <button class="param-btn" data-param="wind_925mb" data-models="gefs,rrfs">
               <span class="param-icon"></span>925mb Wind
             </button>
-            <button class="param-btn" data-param="temp_850mb" data-legend-label="850mb Heights / Temperature" data-models="ecmwf,gdps,gefs,gfs,href,hrrr,nam3km,nam12km,rap,rrfs">
+            <button class="param-btn" data-param="temp_850mb" data-legend-label="850mb Heights / Temperature" data-models="ecmwf,gdps,gefs,gfs,refs,hrrr,rap,rrfs,aigfs,aifs,eps">
               <span class="param-icon"></span>850mb Heights / Temp
             </button>
-            <button class="param-btn" data-param="dewpoint_850mb" data-legend-label="850mb Heights / Dewpoint" data-models="hrrr,nam3km">
+            <button class="param-btn" data-param="dewpoint_850mb" data-legend-label="850mb Heights / Dewpoint" data-models="hrrr">
               <span class="param-icon"></span>850mb Heights / Dewpoint
             </button>
-            <button class="param-btn" data-param="rh_850mb" data-legend-label="850mb Heights / Relative Humidity" data-models="ecmwf,gdps,gefs,gfs,href,nam3km,nam12km,rap,rrfs">
+            <button class="param-btn" data-param="rh_850mb" data-legend-label="850mb Heights / Relative Humidity" data-models="ecmwf,gdps,gefs,gfs,hrrr,rap,rrfs">
               <span class="param-icon"></span>850mb Heights / RH
             </button>
-            <button class="param-btn" data-param="wind_850mb" data-legend-label="850mb Heights / Wind Speed" data-models="ecmwf,gdps,gefs,gfs,href,hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="wind_850mb" data-legend-label="850mb Heights / Wind Speed" data-models="ecmwf,gdps,gefs,gfs,refs,hrrr,rap,rrfs,aigfs,aifs">
               <span class="param-icon"></span>850mb Heights / Wind
             </button>
-            <button class="param-btn" data-param="temp_700mb" data-legend-label="700mb Heights / Temperature" data-models="ecmwf,gdps,gefs,gfs,href,hrrr,nam3km,nam12km,rap,rrfs">
+            <button class="param-btn" data-param="temp_700mb" data-legend-label="700mb Heights / Temperature" data-models="ecmwf,gdps,gefs,gfs,refs,hrrr,rap,rrfs,aigfs,aifs">
               <span class="param-icon"></span>700mb Heights / Temp
             </button>
-            <button class="param-btn" data-param="rh_700mb" data-legend-label="700mb Heights / Relative Humidity" data-models="ecmwf,gdps,gefs,gfs,href,nam3km,nam12km,rap,rrfs">
+            <button class="param-btn" data-param="rh_700mb" data-legend-label="700mb Heights / Relative Humidity" data-models="ecmwf,gdps,gefs,gfs,refs,hrrr,rap,rrfs">
               <span class="param-icon"></span>700mb Heights / RH
             </button>
-            <button class="param-btn" data-param="omega_700mb" data-legend-label="700mb Heights / Vertical Velocity" data-models="ecmwf,gdps,gefs,gfs,href,hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="omega_700mb" data-legend-label="700mb Heights / Vertical Velocity" data-models="ecmwf,gdps,gfs,hrrr,rap,rrfs,aigfs,aifs">
               <span class="param-icon"></span>700mb Heights / Vert Vel
             </button>
-            <button class="param-btn" data-param="wind_700mb" data-legend-label="700mb Heights / Wind Speed" data-models="gdps,gefs,href,hrrr,nam3km,rrfs">
+            <button class="param-btn" data-param="wind_700mb" data-legend-label="700mb Heights / Wind Speed" data-models="gdps,gefs,refs,hrrr,rrfs">
               <span class="param-icon"></span>700mb Heights / Wind
             </button>
-            <button class="param-btn" data-param="temp_500mb" data-models="ecmwf,gdps,gefs,gfs,href,hrrr,nam3km,nam12km,rap,rrfs">
+            <button class="param-btn" data-param="temp_500mb" data-models="ecmwf,gdps,gefs,gfs,refs,hrrr,rap,rrfs,aigfs,aifs,eps">
               <span class="param-icon"></span>500mb Heights / Temp
             </button>
             <button class="param-btn" data-param="rh_500mb" data-legend-label="500mb Heights / Relative Humidity" data-models="gefs,rrfs">
               <span class="param-icon"></span>500mb Heights / RH
             </button>
-            <button class="param-btn" data-param="vort_500mb" data-legend-label="500mb Heights / Vorticity" data-models="gdps,hrrr,nam12km,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="vort_500mb" data-legend-label="500mb Absolute Vorticity" data-models="gdps,gfs,hrrr,rap,rrfs">
               <span class="param-icon"></span>500mb Heights / Vorticity
             </button>
-            <button class="param-btn" data-param="wind_500mb" data-legend-label="500mb Heights / Wind Speed" data-models="ecmwf,gdps,gefs,gfs,href,hrrr,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="wind_500mb" data-legend-label="500mb Heights / Wind Speed" data-models="ecmwf,gdps,gefs,gfs,refs,hrrr,rap,rrfs,aigfs,aifs">
               <span class="param-icon"></span>500mb Heights / Wind
             </button>
-            <button class="param-btn" data-param="temp_300mb" data-legend-label="300mb Heights / Temperature" data-models="gefs,rrfs">
+            <button class="param-btn" data-param="temp_300mb" data-legend-label="300mb Heights / Temperature" data-models="rrfs">
               <span class="param-icon"></span>300mb Heights / Temp
             </button>
-            <button class="param-btn" data-param="wind_300mb" data-legend-label="300mb Heights / Wind Speed" data-models="ecmwf,gdps,gefs,gfs,hrrr,rap,rrfs">
+            <button class="param-btn" data-param="wind_300mb" data-legend-label="300mb Heights / Wind Speed" data-models="ecmwf,gdps,gefs,gfs,hrrr,rap,rrfs,aigfs,aifs">
               <span class="param-icon"></span>300mb Heights / Wind
             </button>
             <button class="param-btn" data-param="temp_250mb" data-legend-label="250mb Heights / Temperature" data-models="gefs,rrfs">
               <span class="param-icon"></span>250mb Heights / Temp
             </button>
-            <button class="param-btn" data-param="wind_250mb" data-legend-label="250mb Heights / Wind Speed" data-models="gefs,gfs,hrrr,nam3km,rap,rrfs">
+            <button class="param-btn" data-param="wind_250mb" data-legend-label="250mb Heights / Wind Speed" data-models="gefs,gfs,hrrr,rap,rrfs">
               <span class="param-icon"></span>250mb Heights / Wind
             </button>
             <button class="param-btn" data-param="temp_200mb" data-legend-label="200mb Heights / Temperature" data-models="gefs">
@@ -612,23 +730,41 @@
             Ensemble
           </button>
           <div class="param-group-items">
-            <button class="param-btn" data-param="gh_500mb_spread" data-models="gefs">
+            <button class="param-btn" data-param="gh_500mb_spread" data-models="gefs,eps">
               <span class="param-icon"></span>500mb Hgt Spread
             </button>
-            <button class="param-btn" data-param="gh_500mb_anomaly" data-models="gefs">
-              <span class="param-icon"></span>500mb Hgt Anomaly
+            <button class="param-btn" data-param="temp_2m_spread" data-models="eps">
+              <span class="param-icon"></span>2m Temp Spread
             </button>
-            <button class="param-btn" data-param="pwat_probability_1in" data-models="gefs">
-              <span class="param-icon"></span>PWAT &gt;1&quot; Prob
+            <button class="param-btn" data-param="temp_850mb_spread" data-models="eps">
+              <span class="param-icon"></span>850mb Temp Spread
             </button>
-            <button class="param-btn" data-param="cloud_cover_low" data-models="gefs">
-              <span class="param-icon"></span>Low Cloud Cover
+            <button class="param-btn" data-param="eps_snow_24h_1in" data-models="eps">
+              <span class="param-icon"></span>24h Snow ≥ 1 in (%)
             </button>
-            <button class="param-btn" data-param="cloud_cover_mid" data-models="gefs">
-              <span class="param-icon"></span>Mid Cloud Cover
+            <button class="param-btn" data-param="eps_snow_24h_3in" data-models="eps">
+              <span class="param-icon"></span>24h Snow ≥ 3 in (%)
             </button>
-            <button class="param-btn" data-param="cloud_cover_high" data-models="gefs">
-              <span class="param-icon"></span>High Cloud Cover
+            <button class="param-btn" data-param="eps_snow_24h_6in" data-models="eps">
+              <span class="param-icon"></span>24h Snow ≥ 6 in (%)
+            </button>
+            <button class="param-btn" data-param="eps_snow_24h_12in" data-models="eps">
+              <span class="param-icon"></span>24h Snow ≥ 12 in (%)
+            </button>
+            <button class="param-btn" data-param="eps_snow_24h_18in" data-models="eps">
+              <span class="param-icon"></span>24h Snow ≥ 18 in (%)
+            </button>
+            <button class="param-btn" data-param="eps_precip_24h_1mm" data-models="eps">
+              <span class="param-icon"></span>24h Precip ≥ 1 mm (%)
+            </button>
+            <button class="param-btn" data-param="eps_precip_24h_10mm" data-models="eps">
+              <span class="param-icon"></span>24h Precip ≥ 10 mm (%)
+            </button>
+            <button class="param-btn" data-param="eps_precip_24h_25mm" data-models="eps">
+              <span class="param-icon"></span>24h Precip ≥ 25 mm (%)
+            </button>
+            <button class="param-btn" data-param="eps_precip_24h_50mm" data-models="eps">
+              <span class="param-icon"></span>24h Precip ≥ 50 mm (%)
             </button>
           </div>
         </div>
@@ -653,7 +789,7 @@
       <div class="sidebar-section">
         <div class="section-label">Satellite Products</div>
 
-        <div class="sat-scope-tabs" role="tablist" aria-label="Satellite Scope">
+        <div class="sat-scope-tabs" role="group" aria-label="Satellite Scope">
           <button class="sat-scope-tab active" type="button" data-sat-scope="national" id="satScopeNational">
             National
           </button>
@@ -879,7 +1015,7 @@
         <div class="sat-status-tabs">
           <button class="sat-tab active" data-sat="goes19">GOES-19 East</button>
         </div>
-        <div class="sat-product-status" id="satProductStatus">
+        <div class="sat-product-status" id="satProductStatus" role="region" aria-label="Satellite product status" tabindex="0">
           <div class="sat-status-loading">Loading…</div>
         </div>
       </div>
@@ -1078,236 +1214,9 @@
       <div class="sidebar-section">
         <div class="section-label">Surface Observations</div>
 
-        <div class="sat-info-box">
-          <div class="sat-info-title">IEM Mesonet ASOS</div>
-          <div class="sat-info-text">
-            Current surface stations from the Iowa State IEM Mesonet ASOS network, refreshed every 5 minutes.
-          </div>
-        </div>
-
-        <div class="param-group expanded" data-group="surface-layer">
-          <button class="param-group-toggle" aria-expanded="true">
-            <svg class="chevron" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Display
-          </button>
-          <div class="param-group-items">
-            <div class="sat-info-text" style="padding: 6px 8px 0;">
-              Temperature is colorized at each station. Wind barbs, dewpoint, visibility, weather, and MSLP are available by clicking a station.
-            </div>
-            <div class="sat-info-text" style="padding: 6px 8px 0;">
-              Density adapts by zoom level to keep the map usable nationwide.
-            </div>
-          </div>
-        </div>
-      </div>
-    </nav>
-
-    <!-- Storm Chasing sidebar -->
-    <nav class="param-sidebar hidden" id="chaseSidebar" role="tabpanel" aria-labelledby="tabChase">
-      <div class="mobile-sheet-handle"><div class="handle-bar"></div></div>
-      <div class="sidebar-section sidebar-section--model-picker">
-        <div class="sidebar-model-row">
-          <div class="sidebar-control-group">
-            <label class="sidebar-label" for="chaseModelSelect">Model Source</label>
-            <select id="chaseModelSelect" class="select">
-              <option value="hrrr" selected>HRRR (0-48h)</option>
-              <option value="nam3km">NAM 3km (0-60h)</option>
-            </select>
-          </div>
-          <div class="sidebar-control-group">
-            <label class="sidebar-label" for="chaseRunSelect">Run</label>
-            <select id="chaseRunSelect" class="select"></select>
-          </div>
-        </div>
-        <div class="chase-overlay-toggles">
-          <label class="toggle-label">
-            <input type="checkbox" id="chaseReflectivityToggle" />
-            <span class="toggle-slider"></span>
-            <span class="toggle-text">Reflectivity Overlay</span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Targeting -->
-      <div class="sidebar-section">
-        <div class="section-label chase-section-label">Targeting</div>
-        <div class="chase-product-list">
-
-          <button class="chase-product-btn active" data-chase-param="cti" data-chase-models="hrrr,nam3km">
-            <div class="chase-product-header">
-              <span class="chase-product-icon chase-icon-tornado">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>
-              </span>
-              <span class="chase-product-name">Chase Target Index</span>
-            </div>
-            <div class="chase-product-formula">
-              CTI = (MLCAPE/2000) &times; (SRH<sub>01</sub>/200) &times; (Shear<sub>06</sub>/25) &times; (1 &minus; LCL/6500ft) &times; CIN<sub>gate</sub>
-            </div>
-            <div class="chase-product-desc">
-              Overall tornado/supercell potential. Where instability, shear, rotation, and low cloud bases converge.
-            </div>
-          </button>
-
-          <button class="chase-product-btn" data-chase-param="msi" data-chase-models="hrrr">
-            <div class="chase-product-header">
-              <span class="chase-product-icon chase-icon-meso">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15 15 0 0 1 4 20"/><path d="M12 2a15 15 0 0 0-4 20"/></svg>
-              </span>
-              <span class="chase-product-name">Mesocyclone Strength</span>
-            </div>
-            <div class="chase-product-formula">
-              MSI = (MUCAPE/1500) &times; (SRH<sub>03</sub>/250) &times; (Shear<sub>06</sub>/35) &times; (CAPE<sub>03km</sub>/150) &times; CIN<sub>gate</sub>
-            </div>
-            <div class="chase-product-desc">
-              Persistent rotating supercell potential. Uses deep-layer helicity and low-level buoyancy for mesocyclone longevity.
-            </div>
-          </button>
-
-          <button class="chase-product-btn" data-chase-param="citi" data-chase-models="hrrr,nam3km">
-            <div class="chase-product-header">
-              <span class="chase-product-icon chase-icon-clock">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              </span>
-              <span class="chase-product-name">Initiation Timing</span>
-            </div>
-            <div class="chase-product-formula">
-              CITI = (MLCAPE/1000) &times; CAPweakness &times; (0.45 + 0.4 &times; PBL<sub>forcing</sub> + 0.35 &times; Ascent<sub>700mb</sub>) &times; Cloud<sub>factor</sub>
-            </div>
-            <div class="chase-product-desc">
-              Where and when the cap breaks. Now includes 700mb ascent so initiation timing reflects both heating and synoptic lift.
-            </div>
-          </button>
-
-          <button class="chase-product-btn" data-chase-param="ascent" data-chase-models="hrrr,nam3km">
-            <div class="chase-product-header">
-              <span class="chase-product-icon chase-icon-clock">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16"/><path d="M6 15l4-4 3 3 5-7"/></svg>
-              </span>
-              <span class="chase-product-name">Forcing for Ascent</span>
-            </div>
-            <div class="chase-product-formula">
-              ASCENT = UpwardMotion<sub>700mb</sub> &times; JetSupport
-            </div>
-            <div class="chase-product-desc">
-              Highlights synoptic lift. Best for separating capped-but-dead areas from places that actually have upward forcing.
-            </div>
-          </button>
-
-        </div>
-      </div>
-
-      <!-- Storm Type -->
-      <div class="sidebar-section">
-        <div class="section-label chase-section-label">Storm Type</div>
-        <div class="chase-product-list">
-
-          <button class="chase-product-btn" data-chase-param="smi" data-chase-models="hrrr,nam3km">
-            <div class="chase-product-header">
-              <span class="chase-product-icon chase-icon-mode">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="18" height="7"/></svg>
-              </span>
-              <span class="chase-product-name">Storm Mode</span>
-            </div>
-            <div class="chase-product-formula">
-              SMI = CAPE<sub>term</sub> &times; Discrete<sub>shear</sub> &times; (1 &minus; 0.7 &times; Linear<sub>penalty</sub>) &times; LCL<sub>bonus</sub>
-            </div>
-            <div class="chase-product-desc">
-              Discrete supercells (high/warm) vs linear squall lines (low/cool). High = chaseable discrete storms. Low = QLCS.
-            </div>
-          </button>
-
-          <button class="chase-product-btn" data-chase-param="dcp" data-chase-models="hrrr,nam3km">
-            <div class="chase-product-header">
-              <span class="chase-product-icon chase-icon-wind">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
-              </span>
-              <span class="chase-product-name">Derecho Composite</span>
-            </div>
-            <div class="chase-product-formula">
-              DCP = (MUCAPE/2000) &times; Downdraft<sub>proxy</sub> &times; (Shear<sub>06</sub>/30) &times; Gust<sub>factor</sub>
-            </div>
-            <div class="chase-product-desc">
-              Damaging wind and bow echo potential. High DCP + low CTI = wind event. High both = extremely dangerous.
-            </div>
-          </button>
-
-        </div>
-      </div>
-
-      <!-- Hazard Specific -->
-      <div class="sidebar-section">
-        <div class="section-label chase-section-label">Hazard Specific</div>
-        <div class="chase-product-list">
-
-          <button class="chase-product-btn" data-chase-param="ship" data-chase-models="hrrr,nam3km">
-            <div class="chase-product-header">
-              <span class="chase-product-icon chase-icon-hail">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="6" cy="8" r="2"/><circle cx="17" cy="7" r="2.5"/><circle cx="8" cy="17" r="2"/><circle cx="17" cy="16" r="2"/></svg>
-              </span>
-              <span class="chase-product-name">Sig Hail Parameter</span>
-            </div>
-            <div class="chase-product-formula">
-              SHiP = (MUCAPE/2000) &times; LapseRate<sub>700-500</sub> &times; FrzLvl<sub>sweet</sub> &times; (Shear<sub>06</sub>/30)
-            </div>
-            <div class="chase-product-desc">
-              Significant hail (&gt;2&quot;) potential. Combines steep lapse rates, optimal freezing level, and deep shear for hail growth.
-            </div>
-          </button>
-
-          <button class="chase-product-btn" data-chase-param="llmt" data-chase-models="hrrr,nam3km">
-            <div class="chase-product-header">
-              <span class="chase-product-icon chase-icon-wind">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h11"/><path d="M3 8h15"/><path d="M3 16h9"/></svg>
-              </span>
-              <span class="chase-product-name">Low-Level Moisture Transport</span>
-            </div>
-            <div class="chase-product-formula">
-              LLMT = Moisture<sub>850 Td</sub> &times; Flow<sub>850</sub> &times; Saturation<sub>850</sub>
-            </div>
-            <div class="chase-product-desc">
-              Flags the strongest low-level moisture feed into the warm sector. Useful for return-flow quality and nocturnal jet setups.
-            </div>
-          </button>
-
-        </div>
-      </div>
-
-      <!-- Conditions -->
-      <div class="sidebar-section">
-        <div class="section-label chase-section-label">Chase Conditions</div>
-        <div class="chase-product-list">
-
-          <button class="chase-product-btn" data-chase-param="cvi" data-chase-models="hrrr,nam3km">
-            <div class="chase-product-header">
-              <span class="chase-product-icon chase-icon-vis">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              </span>
-              <span class="chase-product-name">Chase Visibility</span>
-            </div>
-            <div class="chase-product-formula">
-              CVI = Vis<sub>term</sub> &times; (0.6 &times; Cloud<sub>clear</sub> + 0.4 &times; PBL<sub>mixing</sub>)
-            </div>
-            <div class="chase-product-desc">
-              Can you actually see storms? Combines visibility, cloud cover, and PBL mixing. Low = blind chase. High = visual chase.
-            </div>
-          </button>
-
-          <button class="chase-product-btn" data-chase-param="hp_risk" data-chase-models="hrrr,nam3km">
-            <div class="chase-product-header">
-              <span class="chase-product-icon chase-icon-vis">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18"/><path d="M10.6 10.6a3 3 0 0 0 4.24 4.24"/><path d="M9.9 5.1A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.86 21.86 0 0 1-4.35 4.77"/><path d="M6.23 6.23C3.35 8.1 1 12 1 12s4 7 11 7a10.9 10.9 0 0 0 5.01-1.17"/></svg>
-              </span>
-              <span class="chase-product-name">Storm Obscuration / HP Risk</span>
-            </div>
-            <div class="chase-product-formula">
-              HP Risk = LowVis + Cloud + RH<sub>700/850</sub> + PoorMixing
-            </div>
-            <div class="chase-product-desc">
-              Flags hidden, messy, rain-wrapped storm environments where visual structure and road decisions degrade quickly.
-            </div>
-          </button>
-
-        </div>
+        <div class="wx-station-key"><b>42°</b> Temperature · °F (top)<br><strong>24°</strong> Dew point · °F (bottom)</div>
+        <p>Wind barbs show speed and direction. Gray readings are older. Select a station for details.</p>
+        <small>IEM ASOS · Updates every 5 minutes</small>
       </div>
     </nav>
 
@@ -1537,10 +1446,14 @@
       <!-- Scrubber bar overlay -->
       <div class="scrubber-bar" id="scrubberBar">
         <div class="scrubber-controls">
-          <button id="playBtn" class="play-btn" title="Play/Pause (Space)" aria-label="Play"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+          <div class="scrubber-transport" role="group" aria-label="Playback controls">
+            <button id="prevFrameBtn" class="step-btn" type="button" title="Previous frame (← or [)" aria-label="Previous frame"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+            <button id="playBtn" class="play-btn" title="Play/Pause (Space)" aria-label="Play"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+            <button id="nextFrameBtn" class="step-btn" type="button" title="Next frame (→ or ])" aria-label="Next frame"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
           <div class="scrubber-speed-group">
             <button class="speed-btn active" data-speed="2">1×</button>
-            <button class="speed-btn" data-speed="5">3×</button>
+            <button class="speed-btn" data-speed="6">3×</button>
             <button class="speed-btn" data-speed="10">5×</button>
             <button class="speed-btn satellite-speed-btn" data-speed="20">10×</button>
           </div>
@@ -1649,16 +1562,18 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <script src="/static/vendor/leaflet/leaflet.js?v=1.9.4"></script>
-  <script defer src="/static/js/pressure-contours.js?v=20261008f"></script>
-  <script defer src="/static/js/map-capture.js?v=20261008e"></script>
-  <script defer src="/static/js/viewer-ui.js?v=20261008g"></script>
+  <script defer src="/static/js/pressure-contours.js?v=20261215-full1"></script>
+  <script defer src="/static/js/map-capture.js?v=20261216-global1"></script>
+  <script defer src="/static/js/viewer-ui.js?v=20261217-extent1"></script>
   <!-- main.js (module) must execute before the deferred legacy scripts:
        module scripts and deferred scripts run in document order. -->
   <script type="module" src="/static/js/main.js?v=20260709a"></script>
   <script defer src="/static/js/surface-obs.js?v=20261014a"></script>
-  <script defer src="/static/js/app.js?v=20261019-ptypelegend6"></script>
-  <script defer src="/static/js/ui-v4.js?v=20261017e"></script>
-  <script defer src="/static/js/meteogram.js?v=20261017d"></script>
+  <script defer src="/static/js/forecast-page.js?v=20261216-audit3"></script>
+  <script defer src="/static/js/app.js?v=20261217-extent1"></script>
+  <script defer src="/static/js/ui-v4.js?v=20261216-global1"></script>
+  <script defer src="/static/js/meteogram.js?v=20261216-global1"></script>
   <script defer src="/static/js/storm3d-modal.js?v=20261017a"></script>
+  <script defer src="/static/js/viewer-tools.js?v=20261217-extent1"></script>
 </body>
 </html>

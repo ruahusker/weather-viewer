@@ -43,14 +43,14 @@ SCHEDULER_PRIORITY = 5
 
 def get_run_fxx(run_hour: int) -> range:
     """Return forecast hour range for RRFS.
-    
-    Currently 0-24 hours for most runs, some to 60 hours.
-    Planning for longer forecasts as system matures.
+
+    Operational RRFS (SCN 26-48) runs to 84 h on the 00/06/12/18 UTC cycles
+    and to 18 h on the other hourly cycles.
     """
+    if run_hour in (0, 6, 12, 18):
+        return range(0, 85)
     if run_hour in RUN_TIMES:
-        # Full hourly output to 24 hours
-        # May expand to 60+ hours for certain runs
-        return range(0, 25)
+        return range(0, 19)
     return range(0)
 
 
@@ -64,6 +64,7 @@ PARAM_SEARCH_STRINGS = {
     "vgrd_10m": ":VGRD:10 m above ground:",
     "mslp": ":MSLET:mean sea level:",
     "psfc": ":PRES:surface:",
+    "snow_water": ":TSNOWP:surface:[0-9]+-[0-9]+ hour acc fcst:",
     "wind_gusts": ":GUST:surface:",
     
     # Precipitation
@@ -158,6 +159,11 @@ PARAM_SEARCH_STRINGS = {
     "soil_temp_0_10cm": ":TMP:0-0.1 m below ground:",
     "soil_moisture_0_10cm": ":SOILW:0-0.1 m below ground:",
 }
+
+# Pressure-level temperatures used only for the Kuchera profile.
+for _level in range(500, 1001, 25):
+    PARAM_SEARCH_STRINGS.setdefault(f"temp_{_level}mb", f":TMP:{_level} mb:")
+
 
 # GRIB short names
 GRIB_SHORTNAMES = {

@@ -27,10 +27,10 @@ const CAPTURE_SOURCE = (URL_PARAMS.get('source') || '').toLowerCase();
 const CAPTURE_FRAME = URL_PARAMS.get('frame') || 'latest';
 const BACKGROUND_ONLY = URL_PARAMS.get('background_only') === '1';
 const DEBUG_SCRUBBER = URL_PARAMS.get('debug_scrubber') === '1';
-const MODEL_IMAGE_VERSION = '20261017-shading1';
-const SHAREABLE_VIEWS = new Set(['home', 'models', 'satellite', 'radar', 'chase', 'surface']);
+const MODEL_IMAGE_VERSION = '20261216-global1';
+const SHAREABLE_VIEWS = new Set(['home', 'models', 'satellite', 'radar', 'surface']);
 const SHAREABLE_MODELS = new Set([
-  'ecmwf', 'gdps', 'gefs', 'gfs', 'href', 'hrrr', 'nam12km', 'nam3km', 'rap', 'rrfs', 'rtma',
+  'aifs', 'aigfs', 'eps', 'ecmwf', 'gdps', 'gefs', 'gfs', 'hrrr', 'nbm', 'rap', 'refs', 'rrfs', 'rtma',
 ]);
 const SHAREABLE_SATELLITES = new Set(['goes18', 'goes19']);
 const SHAREABLE_QUERY_KEYS = [
@@ -100,7 +100,6 @@ let _satelliteResumeAfterZoom = false;
 let _modelRunsId = 0;
 let _modelSelectionId = 0;
 let _legendRequestId = 0;
-let _chaseRequestId = 0;
 
 function getCaptureConfig() {
   if (!CAPTURE_MODE) return null;
@@ -251,7 +250,6 @@ let sharedModelSelectionPending = Boolean(
   SHARED_VIEW_CONFIG?.view === 'models'
   && (SHARED_VIEW_CONFIG.runId || SHARED_VIEW_CONFIG.fxx !== null)
 );
-let sharedChaseSelectionPending = Boolean(SHARED_VIEW_CONFIG?.view === 'chase');
 let sharedFramePending = SHARED_VIEW_CONFIG?.frame || null;
 let sharedMapViewPending = SHARED_VIEW_CONFIG?.mapView || null;
 
@@ -278,7 +276,8 @@ function persistRadarSite(site) {
 function getStoredHomeLayerPanelCollapsed() {
   if (CAPTURE_MODE) return false;
   try {
-    return localStorage.getItem('wx_home_layer_panel_collapsed') === '1';
+    const saved = localStorage.getItem('wx_home_layer_panel_collapsed');
+    return saved === null ? window.innerWidth <= 1150 : saved === '1';
   } catch {
     return false;
   }
@@ -621,7 +620,7 @@ const MODEL_DATA_OUTLINE = [
   [44.6, -131.26], [47.36, -132.85],
 ];
 // Where the clear part of the map is centred on open (central US).
-const MODEL_DEFAULT_FOCUS = [38.8, -96.5];
+const MODEL_DEFAULT_FOCUS = [38.5, -97.35];
 const MODEL_SPARSE_CANVAS_PARAMS = new Set([
   'cape', 'mlcape', 'mucape', 'cape_03km',
   'cape_ml', 'cape_surface', 'cape_probability', 'cape_probability_1000',
@@ -678,13 +677,15 @@ function syncSatelliteRegionButtons() {
 // must match what updateMiniModelStatus() queries (mini-{fill,badge,text}-<name>).
 const MODEL_STATUS_CARDS = [
   ['ecmwf', 'ECMWF', 'ecmwf'],
+  ['aifs', 'AIFS', 'ecmwf'],
+  ['aigfs', 'AIGFS', 'gfs'],
+  ['eps', 'EPS', 'gefs'],
   ['gdps', 'GDPS', 'gdps'],
+  ['nbm', 'NBM', 'href'],
   ['gfs', 'GFS', 'gfs'],
   ['hrrr', 'HRRR', 'hrrr'],
-  ['href', 'HREF', 'href'],
-  ['nam12km', 'NAM 12km', 'nam'],
-  ['nam3km', 'NAM 3km', 'nam3km'],
   ['rap', 'RAP', 'rap'],
+  ['refs', 'REFS', 'href'],
   ['rrfs', 'RRFS', 'rrfs'],
   ['rtma', 'RTMA', 'rtma'],
   ['gefs', 'GEFS', 'gefs'],
@@ -711,10 +712,11 @@ function initParamFilter() {
   const input = document.getElementById('paramFilter');
   const sidebar = document.getElementById('modelSidebar');
   if (!input || !sidebar) return;
-  input.addEventListener('input', () => {
+  const applyFilter = () => {
     const q = input.value.trim().toLowerCase();
     sidebar.querySelectorAll('.param-btn[data-param]').forEach((btn) => {
-      btn.classList.toggle('param-filter-hidden', !!q && !btn.textContent.toLowerCase().includes(q));
+      const hay = `${btn.textContent} ${btn.dataset.param || ''}`.toLowerCase();
+      btn.classList.toggle('param-filter-hidden', !!q && !hay.includes(q));
     });
     sidebar.querySelectorAll('.param-group').forEach((group) => {
       const buttons = [...group.querySelectorAll('.param-btn[data-param]')];
@@ -733,6 +735,14 @@ function initParamFilter() {
         toggle?.setAttribute('aria-expanded', 'false');
       }
     });
+  };
+  input.addEventListener('input', applyFilter);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && input.value) {
+      e.preventDefault();
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
   });
 }
 
@@ -769,6 +779,8 @@ function renderModelFavorites() {
     visibleCount++;
   }
   note.hidden = visibleCount > 0;
+  // Lets v4 shrink the block to its header row until something is saved.
+  list.closest('.sidebar-favorites')?.classList.toggle('is-empty', !saved.length);
   note.textContent = saved.length ? 'Saved favorites are unavailable for this model/run.' : 'Select a product, then save it here.';
 }
 
@@ -802,7 +814,7 @@ const PARAM_TOOLTIPS = {
   cape_surface: 'Surface-based CAPE — storm fuel (instability) for air rising from the surface',
   cin: 'Surface-based CIN — the "cap" that inhibits surface-based storms',
   cin_surface: 'Surface-based CIN — the "cap" that inhibits surface-based storms',
-  stp: 'Significant tornado parameter — composite of instability, shear, and spin; values above 1 favor strong tornadoes',
+  stp: 'WX Viewer tornado environment proxy using CAPE, CIN, 0–1 km SRH and 0–6 km shear',
   srh_01km: 'Storm-relative helicity, 0–1 km — low-level spin available to storms; key for tornado potential',
   srh_03km: 'Storm-relative helicity, 0–3 km — low-level spin available to storms over a deeper layer',
   vil: 'Vertically integrated liquid — radar estimate of total liquid water aloft; spikes can indicate hail',
@@ -812,8 +824,11 @@ const PARAM_TOOLTIPS = {
   echo_tops: 'Echo tops — height of the storm top; taller storms are usually stronger',
   lifted_index: 'Lifted index — surface-parcel stability; negative values mean unstable air',
   lcl: 'Lifted condensation level — approximate cloud-base height; low values favor tornadoes',
-  kuchera_6hr: '6-hour snowfall using the Kuchera ratio — adjusts totals for colder, fluffier snow',
-  kuchera_12hr: '12-hour snowfall using the Kuchera ratio — adjusts totals for colder, fluffier snow',
+  kuchera_6hr: '6-hour snowfall using snow water and the warmest air from 2 m to 500 mb',
+  kuchera_12hr: '12-hour snowfall using snow water and the warmest air from 2 m to 500 mb',
+  snow_10to1_6hr: '6-hour snowfall using estimated snow water and a fixed 10:1 ratio',
+  snow_10to1_12hr: '12-hour snowfall using estimated snow water and a fixed 10:1 ratio',
+  snow10_12hr: 'Assumes that all precipitation in the window falls as snow at 10 to 1',
 };
 
 const RADAR_PRODUCT_TOOLTIPS = {
@@ -840,7 +855,9 @@ function syncAriaPressed() {
 
 function updateSatelliteScopeButtons() {
   document.querySelectorAll('[data-sat-scope]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.satScope === state.satScope);
+    const selected = btn.dataset.satScope === state.satScope;
+    btn.classList.toggle('active', selected);
+    btn.setAttribute('aria-pressed', String(selected));
   });
 }
 
@@ -925,7 +942,6 @@ const tabHome = $('tabHome');
 const tabModels = $('tabModels');
 const tabSatellite = $('tabSatellite');
 const tabRadar = $('tabRadar');
-const tabChase = $('tabChase');
 const tabSurface = $('tabSurface');
 
 // Controls
@@ -937,7 +953,6 @@ const modelSidebar = $('modelSidebar');
 const satelliteSidebar = $('satelliteSidebar');
 const radarSidebar = $('radarSidebar');
 const surfaceSidebar = $('surfaceSidebar');
-const chaseSidebar = $('chaseSidebar');
 const scrubberBar = $('scrubberBar');
 const mapSection = document.querySelector('.map-section');
 const homeLayerPanel = $('homeLayerPanel');
@@ -967,55 +982,6 @@ const scrubberTicks = $('scrubberTicks');
 const playBtn = $('playBtn');
 const validTimeDisplay = $('validTimeDisplay');
 
-// ── Image preload cache ──────────────────────────────────────────────────────
-// Tracks load state per URL: 'pending' | 'ok' | 'error'
-const _imgCache = new Map();
-const _loadQueue = [];
-let _loadActive = 0;
-const PRELOAD_CONCURRENCY = 4;
-let _productUrls = [];   // URLs belonging to the current product
-
-function _pumpQueue() {
-  if (document.hidden) return;
-  while (_loadActive < PRELOAD_CONCURRENCY && _loadQueue.length) {
-    const url = _loadQueue.shift();
-    const s = _imgCache.get(url);
-    if (s === 'ok' || s === 'error') continue;
-    _loadActive++;
-    if (window.PressureContours?.isUrl(url)) {
-      window.PressureContours.load(url).then(
-        () => { _imgCache.set(url, 'ok'); },
-        () => { _imgCache.set(url, 'error'); },
-      ).finally(() => { _loadActive--; _pumpQueue(); updateLoadStatus(); });
-      continue;
-    }
-    const img = new Image();
-    img.onload  = () => { _imgCache.set(url, 'ok');    _loadActive--; _pumpQueue(); updateLoadStatus(); };
-    img.onerror = () => { _imgCache.set(url, 'error'); _loadActive--; _pumpQueue(); updateLoadStatus(); };
-    img.src = url;
-  }
-}
-
-// Queue URLs for background preloading. front=true loads them first.
-function cacheFrames(urls, front = false) {
-  const pending = urls.filter(u => u && !_imgCache.has(u));
-  for (const u of pending) _imgCache.set(u, 'pending');
-  if (front) _loadQueue.unshift(...pending);
-  else _loadQueue.push(...pending);
-  _pumpQueue();
-}
-
-function isCached(url) { return url ? _imgCache.get(url) === 'ok' : false; }
-function isErrored(url) { return url ? _imgCache.get(url) === 'error' : false; }
-
-// Clear pending queue when switching products (already-loaded images stay in browser cache)
-function clearLoadQueue() {
-  // Canceled entries must be eligible for loading when this product is revisited.
-  for (const url of _loadQueue) _imgCache.delete(url);
-  _loadQueue.length = 0;
-  _productUrls = [];
-}
-
 /** Current frame index and total frame count for the active source. */
 function currentFramePosition() {
   if (state.dataSource === 'models') {
@@ -1028,25 +994,11 @@ function currentFramePosition() {
   return { idx: -1, count: 0 };
 }
 
-// Frame counter shows the position in the whole loop ("37/72"). The preload
-// window around the current frame only adds a "loading" state, never its own
-// count, so the total always reflects every frame in the loop.
-function updateLoadStatus() {
-  const fc = document.getElementById('frameCounter');
-  if (!fc) return;
-  const { idx, count } = currentFramePosition();
-  fc.textContent = count > 0 && idx >= 0 ? `${idx + 1}/${count}` : '--';
-  const loading = _productUrls.some((u) => _imgCache.get(u) === 'pending');
-  fc.classList.toggle('loading', loading);
-  fc.title = loading ? 'Loading nearby frames' : '';
-}
-
 const captureBtn = $('captureBtn');
 const copyBtn = $('copyBtn');
 const mapNoticeOverlay = $('mapNoticeOverlay');
 const mapLoadingOverlay = $('mapLoadingOverlay');
 const mapLoadingText = $('mapLoadingText');
-const chaseReflectivityToggle = $('chaseReflectivityToggle');
 const soundingProbeBtn = $('soundingProbeBtn');
 const soundingPanel = $('soundingPanel');
 const soundingPanelTitle = $('soundingPanelTitle');
@@ -1458,184 +1410,46 @@ function applySatelliteBackgroundWashFromImage(img) {
   mapEl.classList.add('satellite-wash');
 }
 
-// Debounce control for hover queries - wait for mouse to stop before querying
+// Keep only the most recent pending cursor position while a lookup is in flight.
 let _hoverDebounceTimer = null;
 const HOVER_DEBOUNCE_MS = 30; // Fast response - 30ms after mouse stops
 let _hoverAbortController = null;
-let _lastHoverLat = null;
-let _lastHoverLon = null;
-let _isQueryInProgress = false;
-
-// Client-side PNG sampling for instant value lookups
-let _paramColorScaleCache = {};
-let _overlayCanvasCache = { src: null, canvas: null, ctx: null };
+let _pointClickController = null;
 let _modelWashCanvasCache = { src: null, canvas: null, ctx: null };
-
-function parseLegendColor(color) {
-  if (!color) return null;
-  const value = String(color).trim();
-  if (value.startsWith('#') && value.length === 7) {
-    return [
-      parseInt(value.slice(1, 3), 16),
-      parseInt(value.slice(3, 5), 16),
-      parseInt(value.slice(5, 7), 16),
-    ];
-  }
-  const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-  if (!match) return null;
-  return [parseInt(match[1]), parseInt(match[2]), parseInt(match[3])];
-}
 
 function paletteQueryForCurrentRun() {
   if (state.dataSource !== 'models' || !state.runPaletteVersions || state.runId == null) return '';
-  const v = state.runPaletteVersions[String(state.runId)];
-  return v ? `?palette_version=${v}` : '';
+  const v = state.vectorAvailableByParam?._palette_versions?.[state.parameter] || state.runPaletteVersions[String(state.runId)];
+  const palette = v ? `?palette_version=${v}` : '';
+  if (state.vectorAvailableByParam?._legacy_snow && state.parameter?.startsWith('kuchera_')) {
+    return palette + (v ? '&' : '?') + 'legacy_snow=1';
+  }
+  return palette;
 }
 
-async function getValueFromOverlayImage(lat, lon, parameter) {
-  const overlayImg = state.overlayLayer?.getElement?.();
-  if (!overlayImg || !overlayImg.complete) return null;
-  const transparentIsZeroParams = new Set(['snow_depth', 'weasd']);
-
-  const paletteQ = paletteQueryForCurrentRun();
-  const scaleCacheKey = parameter + paletteQ;
-  let scaleInfo = _paramColorScaleCache[scaleCacheKey];
-  if (!scaleInfo) {
-    try {
-      const data = await apiFetch(`${BASE}/api/legend/${parameter}${paletteQ}`);
-      const lookup = {};
-
-      if (data.color_lookup && data.color_lookup.length > 0) {
-        // Use server-computed lookup (exact colormap + enhancement match)
-        for (const [r, g, b, value] of data.color_lookup) {
-          lookup[`${r},${g},${b}`] = value;
-        }
-      } else if (data.discrete && data.colors && data.bounds) {
-        for (let i = 0; i < data.colors.length; i++) {
-          const rgb = parseLegendColor(data.colors[i]);
-          if (!rgb) continue;
-          const upperIdx = Math.min(i + 1, data.bounds.length - 1);
-          const value = (Number(data.bounds[i]) + Number(data.bounds[upperIdx])) / 2;
-          lookup[`${rgb[0]},${rgb[1]},${rgb[2]}`] = value;
-        }
-      } else if (data.stops && data.stops.length > 0) {
-        // Fallback for radar/reflectivity: interpolate from stops (no enhancement)
-        for (let i = 0; i < 256; i++) {
-          const t = i / 255;
-          let stopIdx = 0;
-          for (let j = 0; j < data.stops.length - 1; j++) {
-            if (t >= data.stops[j].pos && t <= data.stops[j + 1].pos) {
-              stopIdx = j;
-              break;
-            }
-          }
-          const stop1 = data.stops[stopIdx];
-          const stop2 = data.stops[Math.min(stopIdx + 1, data.stops.length - 1)];
-          const range = stop2.pos - stop1.pos;
-          const localT = range > 0 ? (t - stop1.pos) / range : 0;
-          const c1 = parseLegendColor(stop1.color);
-          const c2 = parseLegendColor(stop2.color);
-          if (!c1 || !c2) continue;
-          const r = Math.round(c1[0] + (c2[0] - c1[0]) * localT);
-          const g = Math.round(c1[1] + (c2[1] - c1[1]) * localT);
-          const b = Math.round(c1[2] + (c2[2] - c1[2]) * localT);
-          const value = data.vmin + t * (data.vmax - data.vmin);
-          lookup[`${r},${g},${b}`] = value;
-        }
-      }
-      scaleInfo = { vmin: data.vmin, vmax: data.vmax, label: data.label, unit: data.unit, lookup: lookup, categories: data.categories || null };
-      _paramColorScaleCache[scaleCacheKey] = scaleInfo;
-    } catch (e) { return null; }
+async function handleMapValueQuery(lat, lon, source, clicked = false) {
+  _hoverAbortController?.abort();
+  const controller = new AbortController();
+  if (source === 'models' && clicked) {
+    _pointClickController?.abort();
+    _pointClickController = controller;
+  } else {
+    _hoverAbortController = controller;
   }
 
-  const img = overlayImg;
-  if (!img.naturalWidth) return null;
-  const bounds = state.overlayBounds;
-  if (!bounds) return null;
-  const [[south, west], [north, east]] = bounds;
-  if (lat < south || lat > north || lon < west || lon > east) return null;
-
-  // Cache canvas per image src to avoid re-drawing on every mousemove
-  if (_overlayCanvasCache.src !== img.src) {
-    const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-    _overlayCanvasCache = { src: img.src, canvas, ctx };
-  }
-  const ctx = _overlayCanvasCache.ctx;
-
-  const px = ((lon - west) / (east - west)) * img.naturalWidth;
-  // Image is rendered in Mercator Y-space — convert lat to Mercator before interpolating
-  const latToMerc = (d) => { const r = d * Math.PI / 180; return (Math.log(Math.tan(Math.PI / 4 + r / 2))) * 180 / Math.PI; };
-  const mercNorth = latToMerc(north), mercSouth = latToMerc(south), mercLat = latToMerc(lat);
-  const py = ((mercNorth - mercLat) / (mercNorth - mercSouth)) * img.naturalHeight;
-  const sx = Math.max(0, Math.min(Math.floor(px), img.naturalWidth - 1));
-  const sy = Math.max(0, Math.min(Math.floor(py), img.naturalHeight - 1));
-  const pixel = ctx.getImageData(sx, sy, 1, 1).data;
-  const alpha = pixel[3];
-  if (alpha < 16) {
-    if (transparentIsZeroParams.has(parameter)) {
-      return { value: 0, unit: scaleInfo.unit || '', label: scaleInfo.label || parameter };
+  if (source === 'models') {
+    const { model, runId, currentFxx, parameter } = state;
+    if (!runId || currentFxx == null || !parameter) return;
+    const point = await window.ViewerUI.modelPoint(BASE, model, runId, currentFxx,
+      parameter, lat, lon, controller.signal).catch(() => null);
+    if (controller.signal.aborted || state.dataSource !== source || model !== state.model ||
+        runId !== state.runId || parameter !== state.parameter || currentFxx !== state.currentFxx) return;
+    const label = point ? `${point.label} · ${point.provenance}` : 'Grid value unavailable';
+    const value = point?.summary || '—';
+    if (!clicked || _hoverAbortController?.signal.aborted || !_hoverAbortController) {
+      setHoverValueHtml(`<span class="value">${escapeHtml(value)}</span><br><span>${escapeHtml(label)}</span>`, true);
     }
-    return null;
-  }
-  const rgbKey = `${pixel[0]},${pixel[1]},${pixel[2]}`;
-  let value = scaleInfo.lookup[rgbKey];
-  if (value === undefined) {
-    let bestDist = Infinity, bestVal = null;
-    for (const [key, val] of Object.entries(scaleInfo.lookup)) {
-      const [lr, lg, lb] = key.split(',').map(Number);
-      const dist = (pixel[0] - lr) ** 2 + (pixel[1] - lg) ** 2 + (pixel[2] - lb) ** 2;
-      if (dist < bestDist) { bestDist = dist; bestVal = val; }
-    }
-    if (bestDist < 20000) value = bestVal;
-  }
-  if (value === undefined) return null;
-  const text = describeCategoryValue(scaleInfo.categories, value, scaleInfo.unit);
-  if (text) return { value, text, unit: '', label: scaleInfo.label || parameter };
-  return { value, unit: scaleInfo.unit || '', label: scaleInfo.label || parameter };
-}
-
-/**
- * Name a value from a categorical scale (e.g. precip type: category start +
- * intensity step) as "Snow · 25–30 dBZ". Returns null for ordinary scales.
- */
-function describeCategoryValue(categories, value, unit) {
-  if (!Array.isArray(categories) || !Number.isFinite(value)) return null;
-  const category = categories.find((c) => value >= c.start && value < c.end);
-  if (!category) return null;
-  const step = Math.floor(value - category.start);
-  const low = category.dbz_min + step * category.dbz_step;
-  const span = step === 0 ? `≤${low + category.dbz_step}` : `${low}–${low + category.dbz_step}`;
-  return `${category.name} · ${span}${unit ? ` ${unit}` : ''}`;
-}
-
-
-async function handleMapValueQuery(lat, lon, source) {
-  _lastHoverLat = lat;
-  _lastHoverLon = lon;
-  
-  // Cancel any pending query
-  if (_hoverAbortController) {
-    _hoverAbortController.abort();
-  }
-  _hoverAbortController = new AbortController();
-  
-  // Mark query as in progress (but don't show loading state)
-  _isQueryInProgress = true;
-  
-  if (source === 'models' && state.runId != null && state.currentFxx != null && state.parameter) {
-    const result = await getValueFromOverlayImage(lat, lon, state.parameter);
-    if (result) {
-      const label = escapeHtml(result.label || state.parameter);
-      const value = result.text || (Number.isFinite(result.value) ? result.value.toFixed(1) : '--');
-      const unit = escapeHtml(result.unit || '');
-      setHoverValueHtml(`<span class="value">${escapeHtml(value)}${unit ? ` ${unit}` : ''}</span><br><span>${label}</span>`, true);
-    }
-    _isQueryInProgress = false;
-    return;
+    return { point, label, value: point?.value || '—' };
   }
 
   if (source === 'radar' && state.radarSite && state.radarProduct) {
@@ -1657,7 +1471,6 @@ async function handleMapValueQuery(lat, lon, source) {
         setHoverValueHtml(`<span>${escapeHtml(formatCoord(lat))}°N, ${escapeHtml(formatCoord(lon))}°W</span>`, true);
       }
     }
-    _isQueryInProgress = false;
     return;
   }
 
@@ -1666,31 +1479,70 @@ async function handleMapValueQuery(lat, lon, source) {
   else if (source === 'satellite') label = `${state.satellite.toUpperCase()} ${state.satProduct}`;
   else if (source === 'home') label = 'Home map';
   setHoverValueHtml(`<span>${escapeHtml(formatCoord(lat))}°N, ${escapeHtml(formatCoord(lon))}°W</span><br><span>${escapeHtml(label)}</span>`, true);
-  _isQueryInProgress = false;
+}
+
+let _pendingModelHover = null;
+let _runningModelHover = null;
+let _warmPointTimer = null;
+let _warmPointController = null;
+
+function clearHoverRequests() {
+  clearTimeout(_hoverDebounceTimer);
+  _pendingModelHover = null;
+  _runningModelHover = null;
+  _hoverAbortController?.abort();
+  _hoverAbortController = null;
+}
+
+/** Sample continuously at up to 20 Hz, without canceling the last lookup on every pixel. */
+async function drainModelHover() {
+  if (!_pendingModelHover || _runningModelHover) return;
+  const cursor = _pendingModelHover;
+  _pendingModelHover = null;
+  if (state.dataSource !== 'models' || state.isPlaying || _mapPointerDragged) return;
+  _runningModelHover = cursor;
+  const start = performance.now();
+  await handleMapValueQuery(cursor.lat, cursor.lng, 'models');
+  if (_runningModelHover !== cursor) return;
+  const delay = Math.max(0, 50 - (performance.now() - start));
+  _hoverDebounceTimer = setTimeout(() => {
+    _runningModelHover = null;
+    drainModelHover();
+  }, delay);
+}
+
+/** Decode only the resting frame, without drawing a fictitious cursor reading. */
+function warmModelPoint() {
+  if (CAPTURE_MODE || document.hidden || state.isPlaying || state.dataSource !== 'models' ||
+      !window.matchMedia('(hover: hover)').matches || !state.overlayBounds) return;
+  const [[south, west], [north, east]] = state.overlayBounds;
+  _warmPointController = new AbortController();
+  window.ViewerUI.modelPoint(BASE, state.model, state.runId, state.currentFxx, state.parameter,
+    (north + south) / 2, (east + west) / 2, _warmPointController.signal, true).catch(() => {});
+}
+
+function cancelModelWarmup() {
+  clearTimeout(_warmPointTimer);
+  _warmPointController?.abort();
+  _warmPointController = null;
 }
 
 function debouncedMapHover(evt) {
   if (!evt?.latlng) return;
-
-  const lat = evt.latlng.lat;
-  const lon = evt.latlng.lng;
   const source = state.dataSource;
-
   if (source === 'models') {
-    // Client-side sampling is instant — no debounce needed
-    handleMapValueQuery(lat, lon, source);
-  } else {
-    // Server-side queries (radar, satellite) still debounce
-    if (_hoverDebounceTimer) {
-      clearTimeout(_hoverDebounceTimer);
-    }
-    _hoverDebounceTimer = setTimeout(() => {
-      handleMapValueQuery(lat, lon, source);
-    }, HOVER_DEBOUNCE_MS);
+    clearTimeout(_warmPointTimer);
+    _pendingModelHover = evt.latlng;
+    drainModelHover();
+    return;
   }
+  clearHoverRequests();
+  const {lat, lng} = evt.latlng;
+  _hoverDebounceTimer = setTimeout(() => {
+    if (state.dataSource === source) handleMapValueQuery(lat, lng, source);
+  }, HOVER_DEBOUNCE_MS);
 }
 
-// Keep click handler for compatibility
 async function handleMapValueClick(evt) {
   if (!evt?.latlng) return;
   const meteogramProbe = window.WXMeteogram?.isEnabled?.() === true;
@@ -1709,17 +1561,12 @@ async function handleMapValueClick(evt) {
     return;
   }
   // Click just triggers the same query as hover (immediate)
-  if (_hoverDebounceTimer) clearTimeout(_hoverDebounceTimer);
-  await handleMapValueQuery(evt.latlng.lat, evt.latlng.lng, state.dataSource);
-  // The v4 point readout (ui-v4.js) listens for clicked points.
+  clearHoverRequests();
+  const source = state.dataSource;
+  const result = await handleMapValueQuery(evt.latlng.lat, evt.latlng.lng, source, true);
+  if (!result || source !== 'models') return;
   document.dispatchEvent(new CustomEvent('wx:point-query', {
-    detail: {
-      lat: evt.latlng.lat,
-      lng: evt.latlng.lng,
-      source: state.dataSource,
-      value: hoverValue?.querySelector('.value')?.textContent || '',
-      label: hoverValue?.querySelector('.value ~ span')?.textContent || '',
-    },
+    detail: { lat: evt.latlng.lat, lng: evt.latlng.lng, source, ...result },
   }));
 }
 
@@ -1769,6 +1616,7 @@ function setSoundingProbeEnabled(enabled) {
 }
 
 function closeSoundingPanel(resetProbe = false) {
+  ++_soundingRequestSeq;
   state.soundingData = null;
   if (resetProbe) {
     state.soundingPoint = null;
@@ -2444,7 +2292,7 @@ function renderSoundingPanel(data, point) {
 }
 
 async function loadModelSounding(latlng) {
-  if (!latlng || state.dataSource !== 'models' || !state.runId) return;
+  if (!latlng || state.dataSource !== 'models' || !state.runId || ['nbm', 'eps'].includes(state.model)) return;
   state.soundingPoint = { lat: latlng.lat, lng: latlng.lng };
   state.soundingData = null;
   const requestId = ++_soundingRequestSeq;
@@ -2501,22 +2349,19 @@ function attachImageFallbacks(scope = document) {
 }
 
 function buildCaptureMetadata() {
-  if (state.dataSource === 'models' || state.dataSource === 'chase') {
-    const chase = state.dataSource === 'chase';
-    const selection = chase ? chaseState : state;
-    const parameter = chase ? selection.param : selection.parameter;
-    const product = chase
-      ? document.querySelector(`.chase-product-btn[data-chase-param="${parameter}"] .chase-product-name`)?.textContent?.trim()
-      : document.getElementById('legendLabel')?.textContent?.trim();
+  if (state.dataSource === 'models') {
+    const product = document.getElementById('legendLabel')?.textContent?.trim();
     return window.MapCaptureMetadata.model({
-      model: selection.model, product: product || parameter,
-      runId: selection.runId, fxx: selection.currentFxx,
+      model: state.model, product: product || state.parameter,
+      runId: state.runId, fxx: state.currentFxx,
     });
   }
   const modelText = document.getElementById('mapInfoModel')?.textContent?.trim() || '';
   const productText = document.getElementById('mapInfoProduct')?.textContent?.trim() || '';
   let timeText;
-  if (state.dataSource === 'satellite') {
+  if (state.dataSource === 'radar') {
+    timeText = document.getElementById('validTimeDisplay')?.textContent?.trim() || '';
+  } else if (state.dataSource === 'satellite') {
     // validTimeDisplay is updated on every frame scrub; mapInfoTime is only set at load
     const vt = document.getElementById('validTimeDisplay')?.textContent?.trim() || '';
     timeText = vt.replace(/^Satellite\s+/i, '')
@@ -2606,7 +2451,7 @@ async function captureMapSectionCanvas({ scale, hidden = [], transparent = false
   } finally {
     endMapLoading();
   }
-  if (state.overlayLayer?.isPressureContours) await state.overlayLayer._loading;
+  if (state.overlayLayer?._loading) await state.overlayLayer._loading;
   const cleanupCaptureOverlay = prepareMapCaptureOverlays();
   // Loop capture renders the map in layers: hide some, or drop backgrounds.
   const restoreVisibility = hidden.filter(Boolean).map((el) => {
@@ -2811,33 +2656,22 @@ async function downloadMapScreenshot() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// ── Loop capture (animated GIF) ──────────────────────────────────────────────
-const LOOP_CAPTURE_MAX_FRAMES = 60;   // satellite archives can hold hundreds
-const LOOP_CAPTURE_MAX_WIDTH = 960;   // keeps GIFs shareable
-const LOOP_CAPTURE_HOLD_MS = 1200;    // pause on the last frame before repeating
-let _loopCapture = null;              // { cancelled } while a capture runs
-
-/** Frame delay for the GIF: model hours step slower than observations. */
-function loopCaptureFrameDelay() {
-  return (state.dataSource === 'models' || state.dataSource === 'chase') ? 450 : 140;
-}
+// ── Loop capture (H.264 MP4) ───────────────────────────────────────────────
+const LOOP_CAPTURE_MAX_SIZE = 1280;
+let _loopCapture = null;
 
 const CANVAS_BLEND_MODES = { multiply: 'multiply', overlay: 'overlay', screen: 'screen' };
 
 /**
- * Fast loop frames: when only one weather image changes per frame, capture
- * the map below and above it once, then each frame is just below + image +
- * above + time stamp. Returns null when the view needs a full capture per
- * frame (pressure contours, Home, Chase).
+ * Capture the fixed layers once, then draw the weather and timestamp between
+ * them for each frame. Pressure contours use the same drawing as screenshots.
  */
 async function buildLoopCompositor(scale) {
-  if (!['models', 'satellite', 'radar'].includes(state.dataSource)) return null;
-  if (state.overlayLayer?.isPressureContours && state.dataSource === 'models') return null;
   const frameImg = getActiveOverlayImage();
   const framePane = frameImg?.closest?.('.leaflet-pane');
   const mapPane = leafletMap?.getPane?.('mapPane');
   const mapSectionEl = document.querySelector('.map-section');
-  if (!frameImg || frameImg.tagName !== 'IMG' || !framePane || !mapPane || !mapSectionEl) return null;
+  if (!framePane || !mapPane || !mapSectionEl) return null;
   const zOf = (pane) => Number.parseInt(getComputedStyle(pane).zIndex, 10) || 0;
   const frameZ = zOf(framePane);
   const panes = [...mapPane.children].filter((el) => el.classList.contains('leaflet-pane'));
@@ -2849,15 +2683,23 @@ async function buildLoopCompositor(scale) {
   const below = await captureMapSectionCanvas({ scale, hidden: belowHidden, stamp: false });
   const above = await captureMapSectionCanvas({ scale, hidden: aboveHidden, transparent: true, stamp: false });
   const sectionRect = mapSectionEl.getBoundingClientRect();
+  const mapRect = leafletMap.getContainer().getBoundingClientRect();
   const ratio = below.width / sectionRect.width;
+  const out = document.createElement('canvas');
+  out.width = below.width;
+  out.height = below.height;
+  const ctx = out.getContext('2d');
   return function composeFrame() {
     const img = getActiveOverlayImage();
-    const out = document.createElement('canvas');
-    out.width = below.width;
-    out.height = below.height;
-    const ctx = out.getContext('2d');
+    ctx.clearRect(0, 0, out.width, out.height);
     ctx.drawImage(below, 0, 0);
-    if (img?.complete && img.naturalWidth) {
+    if (state.dataSource === 'models' && state.overlayLayer?.isPressureContours) {
+      ctx.save();
+      ctx.scale(ratio, ratio);
+      ctx.translate(mapRect.left - sectionRect.left, mapRect.top - sectionRect.top);
+      state.overlayLayer.drawToCanvas(ctx);
+      ctx.restore();
+    } else if (img?.complete && img.naturalWidth) {
       const rect = img.getBoundingClientRect();
       const style = getComputedStyle(img);
       ctx.save();
@@ -2878,16 +2720,38 @@ async function buildLoopCompositor(scale) {
 /** Wait until the map's image overlays (and pressure contours) have loaded. */
 async function waitForMapImages(timeoutMs = 10000) {
   const deadline = performance.now() + timeoutMs;
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   while (performance.now() < deadline) {
-    if (state.overlayLayer?.isPressureContours) {
-      try { await state.overlayLayer._loading; } catch { /* drawn as far as it got */ }
+    if (_loopCapture?.cancelled) throw new DOMException('Loop cancelled', 'AbortError');
+    const pending = [
+      _radarOverlayBuffer.pendingPromise,
+      _homeRadarOverlayBuffer.pendingPromise,
+      state.overlayLayer?._loading,
+    ].filter(Boolean);
+    if (state.dataSource === 'satellite') {
+      const img = getActiveOverlayImage();
+      if (img?.decode) pending.push(img.decode());
+    }
+    if (pending.length) {
+      const remaining = Math.max(0, deadline - performance.now());
+      await Promise.race([
+        Promise.all(pending),
+        new Promise((resolve) => setTimeout(resolve, remaining)),
+      ]);
     }
     const mapEl = leafletMap?.getContainer?.();
     const images = mapEl ? [...mapEl.querySelectorAll('.leaflet-overlay-pane img, img.leaflet-image-layer')] : [];
-    if (images.every((img) => img.complete)) return;
-    await new Promise((resolve) => setTimeout(resolve, 80));
+    const active = getActiveOverlayImage();
+    if (images.every(img => img.complete) && active?.complete && !state.overlayLayer?.pendingImage) {
+      if (state.dataSource === 'models' && state.overlayLayer?.isPressureContours) {
+        if (state.overlayLayer._loaded) return;
+      } else if (active.naturalWidth) {
+        return;
+      }
+      throw new Error('Could not decode the active weather frame');
+    }
+    await new Promise((resolve) => setTimeout(resolve, 16));
   }
+  throw new Error('Timed out waiting for a map frame');
 }
 
 function setLoopCaptureStatus(text) {
@@ -2896,8 +2760,8 @@ function setLoopCaptureStatus(text) {
   if (!text) {
     pill?.remove();
     btn?.classList.remove('active');
-    btn?.setAttribute('aria-label', 'Download loop as GIF');
-    if (btn) btn.title = 'Download loop as GIF';
+    btn?.setAttribute('aria-label', 'Download loop as MP4');
+    if (btn) btn.title = 'Download loop as MP4';
     return;
   }
   if (!pill) {
@@ -2913,87 +2777,123 @@ function setLoopCaptureStatus(text) {
   if (btn) btn.title = 'Cancel loop capture';
 }
 
-/**
- * Step through the loop, capture each frame like the screenshot does, and
- * download the frames as an animated GIF. Clicking again cancels.
- */
-async function downloadLoopGif() {
+/** Send one frame at a time so a long archive never queues uncompressed video. */
+function encodeLoopFrame(worker, ctx, fps, repeat, last) {
+  const {width, height} = ctx.canvas;
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  return new Promise((resolve, reject) => {
+    worker.onerror = (event) => reject(new Error(event.message || 'Video encoder failed to load'));
+    worker.onmessage = ({data}) => {
+      if (data.error) reject(new Error(data.error));
+      else resolve(data.bytes);
+    };
+    worker.postMessage({width, height, pixels, fps, repeat, last}, [pixels.buffer]);
+  });
+}
+
+/** Record one pass through the selected timeline with the viewer's own timing. */
+async function downloadLoopVideo() {
   if (_loopCapture) {
     _loopCapture.cancelled = true;
     return;
   }
-  const total = (parseInt(scrubber.max, 10) || 0) + 1;
-  if (scrubber.disabled || total < 2) {
+  const {idx: startIdx, count} = currentFramePosition();
+  if (startIdx < 0 || count < 2) {
     showToast('This view has no loop to capture.');
     return;
   }
-  const job = { cancelled: false };
-  _loopCapture = job;
-  const startIdx = parseInt(scrubber.value, 10) || 0;
-  const wasPlaying = !!state.isPlaying;
+  const urls = Array.from({length: count}, (_, i) => desktopFrameUrl(i));
+  const sameTimeline = () => currentFramePosition().count === count &&
+    urls[0] === desktopFrameUrl(0) && urls.at(-1) === desktopFrameUrl(count - 1);
+  const {fps, interval} = loopTiming();
+  const hold = Math.round(playbackDelay(interval, true) * fps / 1000);
+  const speed = document.querySelector('.scrubber-speed-group .active')?.textContent.trim() || '';
+  const filename = buildCaptureFilename().replace(/\.png$/, '-loop.mp4');
+  const job = _loopCapture = {cancelled: false};
+  const wasPlaying = state.isPlaying;
   if (wasPlaying) pause();
-  // Observations keep their newest frames; forecasts start at the first hour.
-  const observed = ['satellite', 'radar', 'home'].includes(state.dataSource);
-  const count = Math.min(total, LOOP_CAPTURE_MAX_FRAMES);
-  const first = observed ? total - count : 0;
-  const goTo = (idx) => {
-    scrubber.value = String(idx);
-    scrubber.dispatchEvent(new Event('input', { bubbles: true }));
+  const cancel = () => { job.cancelled = true; };
+  const check = () => {
+    if (job.cancelled || !sameTimeline()) throw new DOMException('Loop cancelled', 'AbortError');
   };
+  let worker;
+  const controls = document.getElementById('scrubberBar');
+  const wasInert = controls.inert;
+  controls.inert = true;
   try {
-    setLoopCaptureStatus('Preparing loop capture…');
-    const { GIFEncoder, quantize, applyPalette } = await import('/static/vendor/gifenc/gifenc.esm.js?v=1.0.3');
-    const gif = GIFEncoder();
+    // Export the whole loop, even when the button is pressed during prefetch.
+    let lastProgress = performance.now(), previous = -1;
+    while (true) {
+      check();
+      const downloaded = urls.filter(window.ViewerUI.frames.has).length;
+      if (downloaded === count) break;
+      if (downloaded !== previous) lastProgress = performance.now();
+      if (performance.now() - lastProgress > 30000) throw new Error('Missing loop frames');
+      previous = downloaded;
+      setLoopCaptureStatus(`Downloading frames ${downloaded}/${count} · click the loop button to cancel`);
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
+
+    setLoopCaptureStatus(`Preparing ${speed} video…`);
+    const section = document.querySelector('.map-section');
+    const scale = Math.min(window.devicePixelRatio || 1,
+      LOOP_CAPTURE_MAX_SIZE / Math.max(section.clientWidth, section.clientHeight));
     const scratch = document.createElement('canvas');
-    const ctx = scratch.getContext('2d', { willReadFrequently: true });
-    const delay = loopCaptureFrameDelay();
-    const sectionWidth = document.querySelector('.map-section')?.clientWidth || LOOP_CAPTURE_MAX_WIDTH;
-    const scale = Math.min(window.devicePixelRatio || 1, LOOP_CAPTURE_MAX_WIDTH / sectionWidth);
-    goTo(first);
-    await waitForMapImages();
-    const compose = await buildLoopCompositor(scale);
-    for (let n = 0; n < count; n++) {
-      if (job.cancelled) break;
-      setLoopCaptureStatus(`Capturing loop ${n + 1}/${count} · click the loop button to cancel`);
-      goTo(first + n);
+    const ctx = scratch.getContext('2d', {willReadFrequently: true, alpha: false});
+    let compose;
+    for (let i = 0; i < count; i++) {
+      check();
+      setLoopCaptureStatus(`Recording ${speed} video ${i + 1}/${count} · click the loop button to cancel`);
+      selectDesktopFrame(i, true);
       await waitForMapImages();
-      const frame = compose ? compose() : await captureMapSectionCanvas({ scale });
-      if (job.cancelled) break;
-      const scale = Math.min(1, LOOP_CAPTURE_MAX_WIDTH / frame.width);
-      scratch.width = Math.round(frame.width * scale);
-      scratch.height = Math.round(frame.height * scale);
+      check();
+      if (currentFramePosition().idx !== i || desktopFrameUrl(i) !== urls[i]) {
+        throw new DOMException('Frame changed', 'AbortError');
+      }
+      if (i === 0) {
+        compose = await buildLoopCompositor(scale);
+        // Allow initial map layout to settle before locking the viewport.
+        leafletMap.on('movestart resize', cancel);
+      }
+      const frame = compose ? compose() : await captureMapSectionCanvas({scale});
+      check();
+      if (i === 0) {
+        // H.264 uses even dimensions. Keep the same viewport for every frame.
+        scratch.width = frame.width - frame.width % 2;
+        scratch.height = frame.height - frame.height % 2;
+        worker = new Worker('/static/js/loop-video-worker.js?v=20261215-mp4');
+      }
       ctx.drawImage(frame, 0, 0, scratch.width, scratch.height);
-      const { data, width, height } = ctx.getImageData(0, 0, scratch.width, scratch.height);
-      const palette = quantize(data, 256);
-      gif.writeFrame(applyPalette(data, palette), width, height, {
-        palette,
-        delay: n === count - 1 ? LOOP_CAPTURE_HOLD_MS : delay,
-      });
+      const last = i === count - 1;
+      const bytes = await encodeLoopFrame(worker, ctx, fps, last ? hold : 1, last);
+      if (!last) continue;
+      check();
+      const blob = new Blob([bytes], {type: 'video/mp4'});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      showToast(`Saved ${speed} MP4 · ${count} frames · ${(blob.size / 1048576).toFixed(1)} MB`);
     }
-    if (job.cancelled) {
-      showToast('Loop capture cancelled.');
-      return;
-    }
-    setLoopCaptureStatus('Saving GIF…');
-    gif.finish();
-    const blob = new Blob([gif.bytes()], { type: 'image/gif' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = buildCaptureFilename().replace(/\.png$/, '-loop.gif');
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`Loop saved: ${count} frames, ${(blob.size / 1048576).toFixed(1)} MB.`);
   } catch (err) {
-    console.error('Loop capture failed:', err);
-    showToast('Loop capture failed. Try again.', 'error');
+    if (err.name === 'AbortError') showToast('Loop capture cancelled.');
+    else {
+      console.error('Loop capture failed:', err);
+      showToast('Could not save the video. Check that all frames loaded and try again.', 'error');
+    }
   } finally {
+    worker?.terminate();
+    leafletMap.off('movestart resize', cancel);
+    controls.inert = wasInert;
     _loopCapture = null;
     setLoopCaptureStatus('');
-    goTo(Math.min(startIdx, total - 1));
-    if (wasPlaying && !state.isPlaying) play();
+    if (sameTimeline()) {
+      selectDesktopFrame(startIdx);
+      if (wasPlaying && !state.isPlaying) play();
+    }
   }
 }
 
@@ -3101,13 +3001,6 @@ function buildShareableDesktopUrl() {
     if (state.currentFxx !== null && state.currentFxx !== undefined) {
       url.searchParams.set('fxx', String(state.currentFxx));
     }
-  } else if (state.dataSource === 'chase') {
-    if (chaseState.model) url.searchParams.set('model', chaseState.model);
-    if (chaseState.runId) url.searchParams.set('run', chaseState.runId);
-    if (chaseState.param) url.searchParams.set('param', chaseState.param);
-    if (chaseState.currentFxx !== null && chaseState.currentFxx !== undefined) {
-      url.searchParams.set('fxx', String(chaseState.currentFxx));
-    }
   } else if (state.dataSource === 'satellite') {
     if (state.satellite) url.searchParams.set('satellite', state.satellite);
     if (state.satProduct) url.searchParams.set('sat_product', state.satProduct);
@@ -3121,12 +3014,12 @@ function buildShareableDesktopUrl() {
   const frame = currentShareableFrame();
   if (frame) url.searchParams.set('frame', frame);
 
-  if (leafletMap && ['home', 'radar', 'surface', 'chase'].includes(state.dataSource)) {
+  if (leafletMap) {
     const center = leafletMap.getCenter();
     const zoom = leafletMap.getZoom();
     if (center && Number.isFinite(zoom)) {
       url.searchParams.set('lat', center.lat.toFixed(4));
-      url.searchParams.set('lon', center.lng.toFixed(4));
+      url.searchParams.set('lon', center.wrap().lng.toFixed(4));
       url.searchParams.set('z', Number(zoom.toFixed(2)).toString());
     }
   }
@@ -3134,6 +3027,11 @@ function buildShareableDesktopUrl() {
   url.hash = '';
   return url;
 }
+
+document.addEventListener('wx:forecast-visibility', function onForecastVisibility(event) {
+  if (event.detail.active) pause();
+  else syncShareableDesktopUrl();
+});
 
 function syncShareableDesktopUrl() {
   if (CAPTURE_MODE) return;
@@ -3151,6 +3049,7 @@ function restoreSharedMapView(source) {
   if (!leafletMap || !sharedMapViewPending || SHARED_VIEW_CONFIG?.view !== source) return false;
   const { lat, lon, zoom } = sharedMapViewPending;
   sharedMapViewPending = null;
+  if (source === "models") _modelViewTouched = true;
   leafletMap.setView([lat, lon], zoom, { animate: false });
   return true;
 }
@@ -3166,7 +3065,7 @@ function getStoredActiveView() {
   if (CAPTURE_MODE) return null;
   try {
     const view = localStorage.getItem(VIEW_STORAGE_KEY);
-    return ['home', 'models', 'satellite', 'radar', 'chase', 'surface'].includes(view) ? view : null;
+    return ['home', 'models', 'satellite', 'radar', 'surface'].includes(view) ? view : null;
   } catch {
     return null;
   }
@@ -3178,7 +3077,7 @@ function getInitialView() {
   }
   if (SHARED_VIEW_CONFIG?.view) return SHARED_VIEW_CONFIG.view;
   const hashView = (window.location.hash || '').replace('#', '');
-  if (['home', 'models', 'satellite', 'radar', 'chase', 'surface'].includes(hashView)) {
+  if (['home', 'models', 'satellite', 'radar', 'surface'].includes(hashView)) {
     return hashView;
   }
   return 'home';
@@ -3317,8 +3216,8 @@ function syncScrubberVisibility() {
   if (!scrubberBar) return;
   const visible = (state.dataSource !== 'home' && state.dataSource !== 'surface')
     || (state.radarCompositeEnabled && state.homeRadarFrames.length > 0);
-  if (state.dataSource !== 'satellite' && state.playSpeed === 10) {
-    setPlaySpeed(5);
+  if (state.dataSource !== 'satellite' && state.playSpeed === 20) {
+    setPlaySpeed(10);
   }
   scrubberBar.style.display = visible ? 'flex' : 'none';
   scrubberBar.dataset.mode = state.dataSource || 'home';
@@ -3465,32 +3364,6 @@ function ensureScrubberDebug() {
 // Source Tab Switching
 // ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// Storm Chasing tab — derived composite maps
-// ---------------------------------------------------------------------------
-const chaseState = {
-  model: 'hrrr',
-  runId: null,
-  param: 'cti',
-  currentFxx: 0,
-  availableFxx: [],
-  overlayBounds: null,
-  reflectivityEnabled: false,
-  reflectivityAvailableFxx: [],
-};
-if (SHARED_VIEW_CONFIG?.view === 'chase') {
-  if (SHARED_VIEW_CONFIG.model) chaseState.model = SHARED_VIEW_CONFIG.model;
-  if (SHARED_VIEW_CONFIG.runId) chaseState.runId = SHARED_VIEW_CONFIG.runId;
-  if (SHARED_VIEW_CONFIG.parameter) chaseState.param = SHARED_VIEW_CONFIG.parameter;
-  if (SHARED_VIEW_CONFIG.fxx !== null) {
-    chaseState.currentFxx = /^\d+$/.test(SHARED_VIEW_CONFIG.fxx)
-      ? Number.parseInt(SHARED_VIEW_CONFIG.fxx, 10)
-      : SHARED_VIEW_CONFIG.fxx;
-  }
-}
-let _chaseOverlayGen = 0;
-let _chaseReflectivityGen = 0;
-
 function showMapNotice(message) {
   if (!mapNoticeOverlay) return;
   if (!message) {
@@ -3506,320 +3379,9 @@ function hideMapNotice() {
   showMapNotice('');
 }
 
-function clearChaseReflectivityLayer() {
-  ++_chaseReflectivityGen;
-  if (state.chaseReflectivityLayer) {
-    leafletMap.removeLayer(state.chaseReflectivityLayer);
-    state.chaseReflectivityLayer = null;
-  }
-}
-
-function clearChaseOverlayState() {
-  ++_chaseOverlayGen;
-  clearChaseReflectivityLayer();
-  chaseState.availableFxx = [];
-  chaseState.reflectivityAvailableFxx = [];
-  chaseState.currentFxx = 0;
-  state.availableFxx = [];
-  if (scrubber) {
-    scrubber.min = 0;
-    scrubber.max = 0;
-    scrubber.value = 0;
-  }
-  renderScrubberTicks([]);
-  if (state.overlayLayer) {
-    leafletMap.removeLayer(state.overlayLayer);
-    state.overlayLayer = null;
-  }
-  if (validTimeDisplay) {
-    validTimeDisplay.textContent = 'No data available';
-  }
-}
-
-let _chaseInitialized = false;
-function initChaseTab() {
-  const modelSel = document.getElementById('chaseModelSelect');
-  const runSel = document.getElementById('chaseRunSelect');
-  if (!modelSel || !runSel) return;
-
-  if (!_chaseInitialized) {
-    _chaseInitialized = true;
-
-    // Wire up model selector
-    modelSel.addEventListener('change', () => {
-      chaseState.model = modelSel.value;
-      updateChaseProductVisibility();
-      loadChaseRuns();
-    });
-
-    // Wire up run selector
-    runSel.addEventListener('change', () => {
-      chaseState.runId = runSel.value;
-      loadChaseData();
-    });
-
-    if (chaseReflectivityToggle) {
-      chaseReflectivityToggle.checked = chaseState.reflectivityEnabled;
-      chaseReflectivityToggle.addEventListener('change', () => {
-        chaseState.reflectivityEnabled = chaseReflectivityToggle.checked;
-        updateChaseReflectivityOverlay();
-      });
-    }
-
-    // Wire up product buttons
-    document.querySelectorAll('.chase-product-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.chase-product-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        chaseState.param = btn.dataset.chaseParam;
-        loadChaseData();
-      });
-    });
-  }
-
-  modelSel.value = chaseState.model;
-  document.querySelectorAll('.chase-product-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.chaseParam === chaseState.param);
-  });
-  updateChaseProductVisibility();
-  loadChaseRuns();
-}
-
-function updateChaseProductVisibility() {
-  const model = chaseState.model;
-  let anyActive = false;
-  document.querySelectorAll('.chase-product-btn').forEach(btn => {
-    const models = (btn.dataset.chaseModels || '').split(',');
-    const visible = models.includes(model);
-    btn.style.display = visible ? '' : 'none';
-    if (visible && btn.classList.contains('active')) anyActive = true;
-  });
-  // If active product is hidden, select first visible
-  if (!anyActive) {
-    const first = document.querySelector('.chase-product-btn[style=""], .chase-product-btn:not([style])');
-    if (first) {
-      document.querySelectorAll('.chase-product-btn').forEach(b => b.classList.remove('active'));
-      first.classList.add('active');
-      chaseState.param = first.dataset.chaseParam;
-    }
-  }
-}
-
-async function loadChaseRuns() {
-  const runSel = document.getElementById('chaseRunSelect');
-  if (!runSel) return;
-  try {
-    const resp = await fetch(BASE + '/api/runs?model=' + chaseState.model);
-    const runs = await resp.json();
-    runSel.innerHTML = '';
-    if (runs.length === 0) {
-      runSel.innerHTML = '<option value="">No runs</option>';
-      return;
-    }
-    runs.forEach(r => {
-      const opt = document.createElement('option');
-      opt.value = r.run_id || r;
-      const rid = opt.value;
-      // Format: 2026032012 -> "03/20 12Z"
-      if (rid.length >= 10) {
-        const mm = rid.substring(4, 6);
-        const dd = rid.substring(6, 8);
-        const hh = rid.substring(8, 10);
-        opt.textContent = mm + '/' + dd + ' ' + hh + 'Z';
-      } else {
-        opt.textContent = rid;
-      }
-      runSel.appendChild(opt);
-    });
-    const requestedRun = sharedChaseSelectionPending ? SHARED_VIEW_CONFIG?.runId : null;
-    if (requestedRun && runs.some((run) => String(run.run_id || run) === String(requestedRun))) {
-      runSel.value = requestedRun;
-    }
-    chaseState.runId = runSel.value;
-    loadChaseData();
-  } catch (e) {
-    console.error('Chase runs fetch failed:', e);
-  }
-}
-
-async function loadChaseData() {
-  const requestId = ++_chaseRequestId;
-  const isCurrent = () => requestId === _chaseRequestId && state.dataSource === 'chase';
-  if (!chaseState.runId) return;
-  beginMapLoading('Loading chase guidance…');
-  const model = chaseState.model;
-  const runId = chaseState.runId;
-  const param = chaseState.param;
-
-  // Invalidate any in-flight overlay loads (the swap in updateChaseOverlay handles removal)
-  ++_chaseOverlayGen;
-  ++_chaseReflectivityGen;
-
-  try {
-    // Get available fxx for this param
-    const availResp = await fetch(BASE + '/api/available/' + model + '/' + runId);
-    const avail = await availResp.json();
-    if (!isCurrent()) return;
-    const fxxList = avail[param] || [];
-    chaseState.reflectivityAvailableFxx = (avail.reflectivity || []).slice().sort((a, b) => a - b);
-    if (fxxList.length === 0) {
-      clearChaseOverlayState();
-      showMapNotice('No product data for this run.');
-      console.warn('No chase data for', param, 'in', model, runId);
-      updateLegend();
-      return;
-    }
-    hideMapNotice();
-    chaseState.availableFxx = fxxList.sort((a, b) => a - b);
-    const requestedFxx = sharedChaseSelectionPending ? SHARED_VIEW_CONFIG?.fxx : null;
-    const sharedFxx = requestedFxx !== null
-      ? chaseState.availableFxx.find((value) => String(value) === String(requestedFxx))
-      : undefined;
-    chaseState.currentFxx = sharedFxx !== undefined ? sharedFxx : fxxList[0];
-    sharedChaseSelectionPending = false;
-
-    // Get bounds
-    const boundsResp = await fetch(BASE + '/api/bounds/' + model + '/' + runId);
-    const bounds = await boundsResp.json();
-    if (!isCurrent()) return;
-    chaseState.overlayBounds = bounds;
-
-    // Populate scrubber
-    populateChaseScrubber();
-    updateChaseOverlay();
-    updateChaseReflectivityOverlay();
-  } catch (e) {
-    if (!isCurrent()) return;
-    clearChaseOverlayState();
-    showMapNotice('Unable to load this chase product right now.');
-    updateLegend();
-    console.error('Chase data load failed:', e);
-  } finally {
-    syncShareableDesktopUrl();
-    endMapLoading();
-  }
-}
-
-function populateChaseScrubber() {
-  const fxxList = chaseState.availableFxx;
-  if (!fxxList || fxxList.length === 0) return;
-  state.availableFxx = fxxList;
-  state.fxxIndex = Math.max(0, fxxList.findIndex((value) => String(value) === String(chaseState.currentFxx)));
-  scrubber.min = 0;
-  scrubber.max = Math.max(0, fxxList.length - 1);
-  scrubber.value = state.fxxIndex;
-  renderScrubberTicks(fxxList);
-  syncScrubberVisibility();
-}
-
-function updateChaseOverlay() {
-  if (!chaseState.overlayBounds) return;
-  updateChaseReflectivityOverlay();
-  const b = chaseState.overlayBounds;
-  const bounds = [[b.south, b.west], [b.north, b.east]];
-  const fxx = chaseState.currentFxx;
-  const fxxStr = String(fxx).padStart(2, '0');
-  const url = BASE + '/rendered/' + chaseState.model + '/' + chaseState.runId + '/' + chaseState.param + '/f' + fxxStr + '.png';
-
-  hideMapNotice();
-  if (state.overlayLayer) {
-    state.overlayLayer.setUrl(url);
-    state.overlayLayer.setBounds(bounds);
-  } else {
-    state.overlayLayer = L.imageOverlay(url, bounds, { opacity: 1.0, interactive: false, className: modelOverlayClass(chaseState.param) });
-    state.overlayLayer.addTo(leafletMap);
-  }
-  applyModelOverlayClass(chaseState.param);
-
-  const overlayImg = state.overlayLayer?.getElement?.();
-  if (overlayImg) {
-    const gen = ++_chaseOverlayGen;
-    const onLoad = () => {
-      if (gen !== _chaseOverlayGen) return;
-      updateLegend();
-      updateChaseValidTime();
-    };
-    const onError = () => {
-      if (gen !== _chaseOverlayGen) return;
-      if (state.overlayLayer) {
-        leafletMap.removeLayer(state.overlayLayer);
-        state.overlayLayer = null;
-      }
-      showMapNotice('No values met display threshold for this frame.');
-    };
-    if (overlayImg.complete && overlayImg.naturalWidth > 0) {
-      onLoad();
-    } else {
-      overlayImg.addEventListener('load', onLoad, { once: true });
-      overlayImg.addEventListener('error', onError, { once: true });
-    }
-  }
-  syncShareableDesktopUrl();
-}
-
-function updateChaseReflectivityOverlay() {
-  const shouldShow = (
-    state.dataSource === 'chase'
-    && chaseState.reflectivityEnabled
-    && chaseState.runId
-    && chaseState.overlayBounds
-    && chaseState.reflectivityAvailableFxx.includes(chaseState.currentFxx)
-  );
-
-  if (!shouldShow) {
-    clearChaseReflectivityLayer();
-    return;
-  }
-
-  const b = chaseState.overlayBounds;
-  const bounds = [[b.south, b.west], [b.north, b.east]];
-  const fxxStr = String(chaseState.currentFxx).padStart(2, '0');
-  const url = BASE + '/rendered/' + chaseState.model + '/' + chaseState.runId + '/reflectivity/f' + fxxStr + '.png?_=' + Date.now();
-  const gen = ++_chaseReflectivityGen;
-  const oldLayer = state.chaseReflectivityLayer;
-
-  const img = new Image();
-  img.onload = () => {
-    if (gen !== _chaseReflectivityGen) return;
-    if (state.chaseReflectivityLayer) {
-      leafletMap.removeLayer(state.chaseReflectivityLayer);
-    }
-    state.chaseReflectivityLayer = L.imageOverlay(url, bounds, {
-      opacity: 1.0,
-      interactive: false,
-      className: 'chase-reflectivity-overlay',
-      pane: 'chaseReflectivityPane',
-    });
-    state.chaseReflectivityLayer.addTo(leafletMap);
-  };
-  img.onerror = () => {
-    if (gen !== _chaseReflectivityGen) return;
-    if (oldLayer && state.chaseReflectivityLayer === oldLayer) {
-      leafletMap.removeLayer(oldLayer);
-      state.chaseReflectivityLayer = null;
-    }
-  };
-  img.src = url;
-}
-
-function updateChaseValidTime() {
-  if (!validTimeDisplay) return;
-  const fxx = chaseState.currentFxx;
-  const runId = chaseState.runId;
-  if (!runId || runId.length < 10) return;
-  const yyyy = parseInt(runId.substring(0, 4), 10);
-  const mm = parseInt(runId.substring(4, 6), 10) - 1;
-  const dd = parseInt(runId.substring(6, 8), 10);
-  const hh = parseInt(runId.substring(8, 10), 10);
-  const init = new Date(Date.UTC(yyyy, mm, dd, hh));
-  const valid = new Date(init.getTime() + fxx * 3600000);
-  const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][valid.getUTCDay()];
-  const utcH = String(valid.getUTCHours()).padStart(2, '0');
-  const fxxStr = 'F+' + String(fxx).padStart(2, '0');
-  validTimeDisplay.textContent = fxxStr + '  Valid: ' + weekday + ' ' + utcH + 'z ' + (valid.getUTCMonth() + 1) + '/' + valid.getUTCDate();
-}
-
 function switchDataSource(source) {
+  clearHoverRequests();
+  cancelModelWarmup();
   if (DEBUG_SCRUBBER && typeof window.__wxPushDebugEvent === 'function') {
     const stack = new Error().stack?.split('\n').slice(2, 5).map((line) => line.trim()).join(' <- ') || 'no stack';
     window.__wxPushDebugEvent(`switchDataSource(${source}) hash=${window.location.hash || '-'} ${stack}`);
@@ -3829,10 +3391,9 @@ function switchDataSource(source) {
   ++_modelRunsId;
   ++_modelSelectionId;
   ++_legendRequestId;
-  ++_chaseRequestId;
   ++state.satRequestId;
   ++state.radarRequestId;
-  clearLoadQueue();
+  window.ViewerUI.frames.clear();
   state.dataSource = source;
   setReferenceOverlayMode(source);
   if (!CAPTURE_MODE) persistActiveView(source);
@@ -3843,7 +3404,6 @@ function switchDataSource(source) {
   tabModels.classList.toggle('active', source === 'models');
   tabSatellite.classList.toggle('active', source === 'satellite');
   tabRadar.classList.toggle('active', source === 'radar');
-  tabChase.classList.toggle('active', source === 'chase');
   tabSurface.classList.toggle('active', source === 'surface');
   document.querySelectorAll('.source-tabs [role="tab"]').forEach((t) => {
     t.setAttribute('aria-selected', String(t.dataset.source === source));
@@ -3859,18 +3419,22 @@ function switchDataSource(source) {
   satelliteSidebar.classList.toggle('hidden', source !== 'satellite');
   radarSidebar.classList.toggle('hidden', source !== 'radar');
   if (surfaceSidebar) surfaceSidebar.classList.toggle('hidden', source !== 'surface');
-  if (chaseSidebar) chaseSidebar.classList.toggle('hidden', source !== 'chase');
   const homeDashboard = document.getElementById('homeDashboard');
   if (homeDashboard) homeDashboard.classList.toggle('hidden', source !== 'home');
   if (mapSection) mapSection.classList.toggle('hidden', false);
   syncSatelliteImageViewerMode();
-  
+  const selectedTab = document.querySelector('.source-tab.active[data-source]');
+  if (!document.documentElement.classList.contains('fc-on')) {
+    selectedTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
   // Scrubber visible for both modes - satellite shows time history
   syncScrubberVisibility();
 
   if (mapSection) mapSection.classList.toggle('radar-mode', source === 'radar');
   if (mapSection) mapSection.classList.toggle('models-mode', source === 'models');
-  if (mapSection) mapSection.classList.toggle('chase-mode', source === 'chase');
+  // The desktop model viewport sits between the sidebar and transport.
+  leafletMap.invalidateSize(false);
   if (mapSection) mapSection.classList.toggle('surface-mode', source === 'surface');
   if (source !== 'models' && soundingPanel) {
     soundingPanel.classList.add('hidden');
@@ -3887,26 +3451,20 @@ function switchDataSource(source) {
     scheduleUsaViewportRefresh(true);
   }
 
-  if (source !== 'chase') {
-    hideMapNotice();
-  }
+  hideMapNotice();
 
   // Clear current overlay
   if (state.overlayLayer) {
     leafletMap.removeLayer(state.overlayLayer);
     state.overlayLayer = null;
   }
-  clearChaseReflectivityLayer();
   if (state.satOverlayLayer) {
     leafletMap.removeLayer(state.satOverlayLayer);
     state.satOverlayLayer = null;
   }
-  if (state.radarOverlayLayer) {
-    leafletMap.removeLayer(state.radarOverlayLayer);
-    state.radarOverlayLayer = null;
-  }
+  clearOverlayBuffer(_radarOverlayBuffer);
   syncSurfaceObsMode(source);
-  if (source === 'radar' || source === 'home' || source === 'chase') {
+  if (source === 'radar' || source === 'home') {
     refreshExternalOverlays();
   } else {
     clearOverlayLayer('alertsLayer');
@@ -3939,9 +3497,6 @@ function switchDataSource(source) {
     loadSatelliteData();
     updateMapInfoForSatellite();
     refreshSatelliteStatus();
-  } else if (source === 'chase') {
-    setModelReferenceMode(true, { fitViewport: true });
-    initChaseTab();
   } else if (source === 'radar') {
     if (state.radarTilt === 0.5) loadRadarData();
     else loadRadarTilt();
@@ -3955,7 +3510,7 @@ function switchDataSource(source) {
     if (!restoringSharedMap) flyToRadarSite(state.radarSite);
   }
 
-  if (restoringSharedMap) restoreSharedMapView(source);
+  if (restoringSharedMap && source !== 'satellite') restoreSharedMapView(source);
 
   // Hide radar site markers when leaving radar view
   if (source !== 'radar') {
@@ -3969,7 +3524,7 @@ function switchDataSource(source) {
 function clearSatelliteLayers() {
   state.satFrames = [];
   state.satFrameIdx = 0;
-  clearLoadQueue();
+  window.ViewerUI.frames.clear();
   if (satelliteImageViewerImg) {
     satelliteImageViewerImg.removeAttribute('src');
   }
@@ -4166,6 +3721,7 @@ function applyModelDataView() {
 function updateModelViewport() {
   if (!leafletMap || state.dataSource !== 'models') return;
   const bounds = MODEL_PRESENTATION_BOUNDS;
+  leafletMap.setMinZoom(defaultMinZoom);
   applyModelDataView();
   // Panels and the map container are still settling during start-up and tab
   // switches; refit a few times unless the viewer has touched the map.
@@ -4190,6 +3746,7 @@ function updateModelViewport() {
 
 function reflowActiveMapSource() {
   if (!leafletMap) return;
+  if (state.dataSource === 'models' && !_modelViewTouched) applyModelDataView();
   if (state.dataSource === 'satellite') {
     if (shouldUseSatelliteImageViewer()) {
       applySatelliteImageViewerLayout();
@@ -4420,27 +3977,275 @@ function setModelReferenceMode(enabled, options = {}) {
 
 
 
-function clearRadarLayers() {
-  state.radarFrames = [];
-  state.radarFrameIdx = 0;
-  clearLoadQueue();
-  if (state.radarOverlayLayer) {
-    leafletMap.removeLayer(state.radarOverlayLayer);
-    state.radarOverlayLayer = null;
+function createOverlayBuffer(layerKey, options) {
+  return {
+    layerKey,
+    options,
+    front: null,
+    back: null,
+    pendingToken: 0,
+    pendingCleanup: null,
+    pendingPromise: null,
+    pendingResolve: null,
+  };
+}
+
+const _radarOverlayBuffer = createOverlayBuffer('radarOverlayLayer', {
+  pane: 'radarCompositePane',
+  opacity: 1.0,
+  interactive: false,
+  crossOrigin: true,
+  className: 'radar-overlay',
+});
+
+const _homeRadarOverlayBuffer = createOverlayBuffer('radarCompositeLayer', {
+  pane: 'radarCompositePane',
+  opacity: 0.78,
+  interactive: false,
+  crossOrigin: true,
+  className: 'radar-composite-overlay',
+});
+
+function clearOverlayBuffer(buf) {
+  buf.pendingToken += 1;
+  if (buf.pendingCleanup) {
+    buf.pendingCleanup();
+    buf.pendingCleanup = null;
+  }
+  if (buf.pendingResolve) {
+    const resolve = buf.pendingResolve;
+    buf.pendingResolve = null;
+    buf.pendingPromise = null;
+    resolve();
+  } else {
+    buf.pendingPromise = null;
+  }
+  if (buf.front) {
+    if (leafletMap.hasLayer(buf.front)) leafletMap.removeLayer(buf.front);
+    buf.front = null;
+  }
+  if (buf.back) {
+    if (leafletMap.hasLayer(buf.back)) leafletMap.removeLayer(buf.back);
+    buf.back = null;
+  }
+  state[buf.layerKey] = null;
+}
+
+function _extractBoundsCoords(bounds) {
+  if (!bounds) return null;
+  if (typeof bounds.getSouth === 'function') {
+    return [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()];
+  }
+  if (Array.isArray(bounds) && bounds.length === 2) {
+    const sw = bounds[0];
+    const ne = bounds[1];
+    if (Array.isArray(sw) && Array.isArray(ne) && sw.length >= 2 && ne.length >= 2) {
+      return [Number(sw[0]), Number(sw[1]), Number(ne[0]), Number(ne[1])];
+    }
+    if (sw && ne && 'lat' in sw && 'lng' in sw && 'lat' in ne && 'lng' in ne) {
+      return [Number(sw.lat), Number(sw.lng), Number(ne.lat), Number(ne.lng)];
+    }
+  }
+  return null;
+}
+
+function overlayBoundsMatch(layer, bounds) {
+  if (!layer || !bounds) return false;
+  const current = _extractBoundsCoords(layer.getBounds?.() || layer._bounds);
+  const next = _extractBoundsCoords(bounds);
+  if (!current || !next) return false;
+  return current.every((val, idx) => Number.isFinite(val) && Number.isFinite(next[idx]) && Math.abs(val - next[idx]) <= 1e-6);
+}
+
+function setOverlayBoundsIfChanged(layer, bounds) {
+  if (!layer || !bounds || overlayBoundsMatch(layer, bounds)) return false;
+  layer.setBounds(bounds);
+  return true;
+}
+
+function updateBufferedOverlay(buf, url, bounds) {
+  const token = ++buf.pendingToken;
+  if (buf.pendingCleanup) {
+    buf.pendingCleanup();
+    buf.pendingCleanup = null;
+  }
+  if (buf.pendingResolve) {
+    const resolve = buf.pendingResolve;
+    buf.pendingResolve = null;
+    buf.pendingPromise = null;
+    resolve();
+  } else {
+    buf.pendingPromise = null;
+  }
+
+  if (!buf.front || !leafletMap.hasLayer(buf.front)) {
+    buf.front = L.imageOverlay(url, bounds, buf.options).addTo(leafletMap);
+    state[buf.layerKey] = buf.front;
+    const frontEl = buf.front.getElement?.();
+    if (frontEl) {
+      frontEl.style.visibility = '';
+    }
+    return;
+  }
+
+  if (buf.front._url === url) {
+    if (!overlayBoundsMatch(buf.front, bounds)) {
+      if (leafletMap._animatingZoom && typeof leafletMap.once === 'function') {
+        const onZoomEnd = () => {
+          if (buf.pendingCleanup === cleanupZoom) buf.pendingCleanup = null;
+          if (token !== buf.pendingToken) return;
+          setOverlayBoundsIfChanged(buf.front, bounds);
+        };
+        const cleanupZoom = () => leafletMap.off?.('zoomend', onZoomEnd);
+        buf.pendingCleanup = cleanupZoom;
+        leafletMap.once('zoomend', onZoomEnd);
+      } else {
+        setOverlayBoundsIfChanged(buf.front, bounds);
+      }
+    }
+    return;
+  }
+
+  const reusingBack = !!(buf.back && leafletMap.hasLayer(buf.back));
+  const needsGeometryReset = !reusingBack || !overlayBoundsMatch(buf.back, bounds);
+  if (leafletMap._animatingZoom && needsGeometryReset && typeof leafletMap.once === 'function') {
+    buf.pendingPromise = new Promise((resolve) => {
+      buf.pendingResolve = resolve;
+    });
+    const onZoomEnd = () => {
+      if (buf.pendingCleanup === cleanupZoom) buf.pendingCleanup = null;
+      if (token !== buf.pendingToken) return;
+      updateBufferedOverlay(buf, url, bounds);
+    };
+    const cleanupZoom = () => leafletMap.off?.('zoomend', onZoomEnd);
+    buf.pendingCleanup = cleanupZoom;
+    leafletMap.once('zoomend', onZoomEnd);
+    return;
+  }
+
+  buf.pendingPromise = new Promise((resolve) => {
+    buf.pendingResolve = resolve;
+  });
+
+  if (!reusingBack) {
+    buf.back = L.imageOverlay(url, bounds, { ...buf.options, opacity: 0 }).addTo(leafletMap);
+  }
+  const backLayer = buf.back;
+  backLayer.setOpacity(0);
+  const backImg = backLayer.getElement?.();
+  if (backImg) {
+    backImg.style.visibility = 'hidden';
+  }
+  if (reusingBack) {
+    setOverlayBoundsIfChanged(backLayer, bounds);
+    backLayer.setUrl(url);
+  }
+
+  const finishPending = () => {
+    if (token === buf.pendingToken && buf.pendingResolve) {
+      const resolve = buf.pendingResolve;
+      buf.pendingResolve = null;
+      buf.pendingPromise = null;
+      resolve();
+    }
+  };
+
+  const commitSwap = () => {
+    if (token !== buf.pendingToken || !buf.back || !leafletMap.hasLayer(buf.back)) return;
+    const prevLayer = buf.front;
+    const nextLayer = buf.back;
+    const nextEl = nextLayer.getElement?.();
+    const prevEl = prevLayer?.getElement?.();
+    if (nextEl) {
+      nextEl.style.visibility = '';
+    }
+    nextLayer.setOpacity(buf.options.opacity);
+    if (prevLayer) {
+      prevLayer.setOpacity(0);
+      if (prevEl) {
+        prevEl.style.visibility = 'hidden';
+      }
+    }
+    buf.front = nextLayer;
+    buf.back = prevLayer;
+    state[buf.layerKey] = nextLayer;
+    finishPending();
+  };
+
+  const decodeAndSwap = () => {
+    if (token !== buf.pendingToken) return;
+    if (backImg && typeof backImg.decode === 'function') {
+      backImg.decode().then(
+        () => commitSwap(),
+        () => {
+          if (token === buf.pendingToken && backImg.complete && backImg.naturalWidth > 0) {
+            commitSwap();
+          } else {
+            finishPending();
+          }
+        },
+      );
+    } else {
+      commitSwap();
+    }
+  };
+
+  if (!backImg) {
+    commitSwap();
+  } else if (backImg.complete && backImg.naturalWidth > 0) {
+    decodeAndSwap();
+  } else {
+    const cleanup = () => {
+      backImg.removeEventListener('load', onLoad);
+      backImg.removeEventListener('error', onError);
+      if (buf.pendingCleanup === cleanup) buf.pendingCleanup = null;
+    };
+    const onLoad = () => {
+      cleanup();
+      decodeAndSwap();
+    };
+    const onError = () => {
+      cleanup();
+      finishPending();
+    };
+    buf.pendingCleanup = cleanup;
+    backImg.addEventListener('load', onLoad);
+    backImg.addEventListener('error', onError);
   }
 }
 
+function clearHomeRadarLayers() {
+  clearOverlayBuffer(_homeRadarOverlayBuffer);
+}
+
+function clearRadarLayers() {
+  state.radarFrames = [];
+  state.radarFrameIdx = 0;
+  window.ViewerUI.frames.clear();
+  clearOverlayBuffer(_radarOverlayBuffer);
+}
+
 function clearModelLayers() {
+  clearHoverRequests();
+  cancelModelWarmup();
+  window.ViewerUI.frames.clear();
   if (state.overlayLayer) {
     leafletMap.removeLayer(state.overlayLayer);
     state.overlayLayer = null;
   }
-  clearChaseReflectivityLayer();
 }
 
 // ---------------------------------------------------------------------------
 // Leaflet map initialization
 // ---------------------------------------------------------------------------
+function refreshCurrentPage(triggerEl = null) {
+  if (triggerEl) triggerEl.classList.add('is-refreshing');
+  if (!document.documentElement.classList.contains('fc-on') && typeof syncShareableDesktopUrl === 'function') {
+    syncShareableDesktopUrl();
+  }
+  window.location.reload();
+}
+
 function initMap() {
   const hrrrBounds = L.latLngBounds([21.0, -135.0], [53.0, -60.0]);
   const conusReferenceBounds = {
@@ -4494,16 +4299,7 @@ function initMap() {
   leafletMap.on('click', handleMapValueClick);
   leafletMap.on('mouseout', () => {
     setHoverValueHtml('', false);
-    // Cancel any pending query
-    if (_hoverAbortController) {
-      _hoverAbortController.abort();
-      _hoverAbortController = null;
-    }
-    // Clear debounce timer
-    if (_hoverDebounceTimer) {
-      clearTimeout(_hoverDebounceTimer);
-      _hoverDebounceTimer = null;
-    }
+    clearHoverRequests();
   });
 
   // Keep satellite clipping in sync with Leaflet's internal resize handling,
@@ -4532,10 +4328,6 @@ function initMap() {
   const modelCanvasPane = leafletMap.createPane('modelCanvasPane');
   modelCanvasPane.style.zIndex = 392;
   modelCanvasPane.style.pointerEvents = 'none';
-
-  const chaseReflectivityPane = leafletMap.createPane('chaseReflectivityPane');
-  chaseReflectivityPane.style.zIndex = 404;
-  chaseReflectivityPane.style.pointerEvents = 'none';
 
   // Vector boundaries pane
   const boundaryPane = leafletMap.createPane('boundaryPane');
@@ -4852,6 +4644,8 @@ function initMap() {
 // ---------------------------------------------------------------------------
 async function loadSatelliteData() {
   const requestId = ++state.satRequestId;
+  scrubber.value = 0;
+  scrubber.disabled = true;
   clearCaptureReady();
   beginMapLoading('Loading satellite imagery…');
   try {
@@ -4864,32 +4658,34 @@ async function loadSatelliteData() {
     } catch (_) {}
     if (requestId !== state.satRequestId || state.dataSource !== 'satellite') return;
 
-    // Fetch latest as fallback / always show latest on load
-    const meta = await apiFetch(`${BASE}/api/satellite/latest/${state.satellite}/${state.satProduct}${satQuery}`);
+    // History is oldest first. Avoid a second API round trip before prefetching.
+    const newest = frames.at(-1);
+    const meta = newest?.bounds ? newest :
+      await apiFetch(`${BASE}/api/satellite/latest/${state.satellite}/${state.satProduct}${satQuery}`);
     if (requestId !== state.satRequestId || state.dataSource !== 'satellite') return;
-    state.satMetadata = meta;
-
-    if (meta && meta.bounds) {
-      state.satelliteBounds = [[meta.bounds.south, meta.bounds.west], [meta.bounds.north, meta.bounds.east]];
+    if (meta?.bounds) {
+      state.satelliteBounds = [[meta.bounds.south, meta.bounds.west], [meta.bounds.north, meta.bounds.east]];
       setSatelliteBasemapMode(true);
-    }
+    }
 
-    // Build frame list: timestamped history + latest
+    restoreSharedMapView('satellite');
+
+    // Use a single latest frame when there is no history.
     if (frames.length > 0) {
       state.satFrames = frames;
     } else {
       // Only latest available — wrap it as a single frame
       state.satFrames = [{ timestamp: meta.timestamp, png_path: meta.png_path, bounds: meta.bounds }];
     }
-    state.satFrameIdx = state.satFrames.length - 1; // start at newest
+    state.satFrameIdx = CAPTURE_MODE ? state.satFrames.length - 1 : 0;
     if (sharedFramePending && SHARED_VIEW_CONFIG?.view === 'satellite') {
       const sharedIdx = state.satFrames.findIndex((frame) => String(frame.timestamp) === sharedFramePending);
       if (sharedIdx >= 0) state.satFrameIdx = sharedIdx;
       sharedFramePending = null;
     }
 
-    preloadAllDesktopFrames();
-    updateSatScrubber();
+    updateSatScrubber();
+    preloadAllDesktopFrames();
     showSatelliteFrame(state.satFrameIdx);
 
 
@@ -5012,42 +4808,40 @@ function showSatelliteFrame(idx) {
   const frame = state.satFrames[idx];
   if (!frame || !frame.png_path) return;
 
-  const bounds = state.satelliteBounds || (
-    frame.bounds
-      ? [[frame.bounds.south, frame.bounds.west], [frame.bounds.north, frame.bounds.east]]
-      : null
-  );
+  const bounds = frame.bounds
+    ? [[frame.bounds.south, frame.bounds.west], [frame.bounds.north, frame.bounds.east]]
+    : state.satelliteBounds;
 
-  const url = `${BASE}/rendered/${String(frame.png_path).replace(/^\//, '')}`;
+  showDesktopImage(idx, url => {
+    if (state.satOverlayLayer) {
+      state.satOverlayLayer.setUrl(url);
+      if (bounds) setOverlayBoundsIfChanged(state.satOverlayLayer, bounds);
+    } else {
+      state.satOverlayLayer = L.imageOverlay(url, bounds || state.satelliteBounds, {
+        opacity: 1.0,
+        interactive: false,
+        className: 'satellite-overlay',
+      }).addTo(leafletMap);
+      const _el = state.satOverlayLayer?.getElement?.();
+      if (_el) { _el.style.mixBlendMode = 'normal'; }
+    }
 
-  if (state.satOverlayLayer) {
-    state.satOverlayLayer.setUrl(url);
-    if (bounds) state.satOverlayLayer.setBounds(bounds);
-  } else {
-    state.satOverlayLayer = L.imageOverlay(url, bounds || state.satelliteBounds, {
-      opacity: 1.0,
-      interactive: false,
-      className: 'satellite-overlay',
-    }).addTo(leafletMap);
-    const _el = state.satOverlayLayer?.getElement?.();
-    if (_el) { _el.style.mixBlendMode = 'normal'; }
-  }
-
+    const overlayImg = state.satOverlayLayer?.getElement?.();
+    if (overlayImg && !overlayImg.complete) {
+      overlayImg.addEventListener('load', () => markCaptureReady('satellite'), { once: true });
+      overlayImg.addEventListener('error', () => markCaptureReady('satellite'), { once: true });
+    } else {
+      markCaptureReady('satellite');
+    }
+  });
   // Update time display
+  updateMapInfoForSatellite();
   if (frame.timestamp) {
     const t = parseSatTimestamp(frame.timestamp);
     validTimeDisplay.textContent = `Satellite  ${t.full}`;
   }
 
-  const overlayImg = state.satOverlayLayer?.getElement?.();
-  if (overlayImg && !overlayImg.complete) {
-    overlayImg.addEventListener('load', () => markCaptureReady('satellite'), { once: true });
-    overlayImg.addEventListener('error', () => markCaptureReady('satellite'), { once: true });
-  } else {
-    markCaptureReady('satellite');
-  }
   syncShareableDesktopUrl();
-  preloadAllDesktopFrames();
 }
 
 function updateSatScrubber() {
@@ -5142,13 +4936,9 @@ function updateMapInfoForSatellite() {
   }
   if (productEl) productEl.textContent = productNames[state.satProduct] || state.satProduct;
   if (timeEl) {
-    if (state.satMetadata && state.satMetadata.timestamp) {
-      const date = new Date(state.satMetadata.timestamp);
-      timeEl.textContent = date.toUTCString();
-    } else {
-      timeEl.textContent = 'Valid: --';
-    }
-  }
+    const timestamp = state.satFrames[state.satFrameIdx]?.timestamp;
+    timeEl.textContent = timestamp ? formatSatTime(timestamp) : 'Valid: --';
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -5185,7 +4975,6 @@ async function loadRadarData() {
   const isCurrent = () => requestId === state.radarRequestId && state.dataSource === 'radar';
   pause();
   stopRadarAutoRefresh();
-  clearLoadQueue();
   clearRadarLayers();
   state.radarFrames = [];
   state.radarFrameIdx = 0;
@@ -5207,14 +4996,22 @@ async function loadRadarData() {
     }
     state.radarFrames = filterRadarFramesByLoopLength(frames, state.radarLoopLength);
     state.radarFrameIdx = state.radarFrames.length - 1;
+    const latestFrameTilt = Number(state.radarFrames[state.radarFrameIdx]?.tilt);
+    if (tilt <= 0.65 && Number.isFinite(latestFrameTilt)) {
+      state.radarTilt = latestFrameTilt;
+      const tiltSelect = document.getElementById('radarTiltSelect');
+      if (tiltSelect && [...tiltSelect.options].some((option) => Number(option.value) === latestFrameTilt)) {
+        tiltSelect.value = String(latestFrameTilt);
+      }
+    }
     if (sharedFramePending && SHARED_VIEW_CONFIG?.view === 'radar') {
       const sharedIdx = state.radarFrames.findIndex((frame) => String(frame.timestamp) === sharedFramePending);
       if (sharedIdx >= 0) state.radarFrameIdx = sharedIdx;
       sharedFramePending = null;
     }
     updateScrubberForRadar();
-    showRadarFrame(state.radarFrameIdx);
     preloadAllDesktopFrames();
+    showRadarFrame(state.radarFrameIdx);
     updateMapInfoForRadar();
     updateLegend();
     startRadarAutoRefresh();
@@ -5241,7 +5038,7 @@ function stopRadarAutoRefresh() {
 }
 
 async function refreshRadarFrames() {
-  if (document.hidden) return;
+  if (document.hidden || _loopCapture) return;
   if (state.dataSource !== 'radar') { stopRadarAutoRefresh(); return; }
   const requestId = state.radarRequestId;
   try {
@@ -5254,7 +5051,7 @@ async function refreshRadarFrames() {
       if (requestId !== state.radarRequestId || state.dataSource !== 'radar') return;
       frames = frame ? [frame] : [];
     }
-    if (!frames || !frames.length) return;
+    if (_loopCapture || !frames || !frames.length) return;
 
     frames = filterRadarFramesByLoopLength(frames, state.radarLoopLength);
 
@@ -5271,10 +5068,9 @@ async function refreshRadarFrames() {
     state.radarFrames = frames;
     state.radarFrameIdx = wasAtEnd ? frames.length - 1 : Math.max(0, frames.findIndex((frame) => frame.timestamp === selectedTimestamp));
 
-    showRadarFrame(state.radarFrameIdx);
-    // Always update scrubber to reflect new frame count
     updateScrubberForRadar();
     preloadAllDesktopFrames();
+    showRadarFrame(state.radarFrameIdx);
     updateMapInfoForRadar();
   } catch (e) {
     console.log('Radar auto-refresh failed:', e);
@@ -5286,7 +5082,7 @@ function updateScrubberForRadar() {
   syncScrubberVisibility();
   const frameCount = state.radarFrames.length;
   scrubber.disabled = frameCount < 2;
-  document.getElementById('frameCounter').textContent = frameCount ? `${state.radarFrameIdx + 1}/${frameCount}` : '—';
+  if (!frameCount) document.getElementById('frameCounter').textContent = '—';
   scrubberTicks.classList.remove('satellite-mode');
   scrubberTicks.innerHTML = '';
   
@@ -5316,11 +5112,6 @@ function updateScrubberForRadar() {
     }
   }
   
-  // Update frame counter
-  const frameCounter = document.getElementById('frameCounter');
-  if (frameCounter) {
-    frameCounter.textContent = frameCount > 0 ? `${state.radarFrameIdx + 1}/${frameCount}` : '--';
-  }
 }
 
 function updateMapInfoForRadar() {
@@ -5555,13 +5346,11 @@ async function initHomeDashboard() {
 }
 
 function cleanupHomeDashboard() {
+  ++state.homeRadarRequestId;
   // Remove site layers and composite
   clearHomeSiteLayers();
   state.homeSiteLayersActive = false;
-  if (state.radarCompositeLayer) {
-    leafletMap.removeLayer(state.radarCompositeLayer);
-    state.radarCompositeLayer = null;
-  }
+  clearHomeRadarLayers();
   state.homeRadarFrames = [];
   state.homeRadarFrameIdx = 0;
   // Remove multi-SPC layers
@@ -5713,9 +5502,8 @@ function updateHomeRadarMode() {
     state.homeSiteLayersActive = true;
     // Keep composite visible until canvas is ready, then remove it
     loadHomeSiteLayers().then(() => {
-      if (state.homeSiteLayersActive && state.radarCompositeLayer) {
-        leafletMap.removeLayer(state.radarCompositeLayer);
-        state.radarCompositeLayer = null;
+      if (state.homeSiteLayersActive) {
+        clearHomeRadarLayers();
       }
     });
     if (!state.homeSiteLayersTimer) {
@@ -5732,9 +5520,7 @@ function updateHomeRadarMode() {
 }
 
 // --- Cached local national radar composite ---
-// Defer loop-frame and site-image preloading until the visible frame has
-// painted, so first page load isn't competing with tens of MB of background
-// fetches. Loop frames load first; site PNGs (~89 images) follow.
+// Defer individual site images until the composite is visible.
 let _homeBgPreloadTimer = null;
 function scheduleHomeBackgroundPreload() {
   if (_homeBgPreloadTimer) clearTimeout(_homeBgPreloadTimer);
@@ -5744,7 +5530,6 @@ function scheduleHomeBackgroundPreload() {
     started = true;
     if (_homeBgPreloadTimer) { clearTimeout(_homeBgPreloadTimer); _homeBgPreloadTimer = null; }
     if (state.dataSource !== 'home' || !state.radarCompositeEnabled) return;
-    preloadAllDesktopFrames();
     setTimeout(() => {
       if (state.dataSource === 'home' && state.radarCompositeEnabled) preloadHomeSiteImages();
     }, 4000);
@@ -5760,13 +5545,10 @@ function scheduleHomeBackgroundPreload() {
 }
 
 async function initRainViewerLayer() {
-  if (state.radarCompositeLayer) {
-    leafletMap.removeLayer(state.radarCompositeLayer);
-    state.radarCompositeLayer = null;
-  }
-  state.homeRadarFrames = [];
-  state.homeRadarFrameIdx = 0;
   if (!state.radarCompositeEnabled) {
+    clearHomeRadarLayers();
+    state.homeRadarFrames = [];
+    state.homeRadarFrameIdx = 0;
     syncScrubberVisibility();
     return;
   }
@@ -5793,13 +5575,24 @@ async function initRainViewerLayer() {
       frames = [fallback];
     }
 
-    if (requestId !== state.homeRadarRequestId) return;
+    if (requestId !== state.homeRadarRequestId || _loopCapture) return;
     frames = filterRadarFramesByLoopLength(frames, state.radarLoopLength);
-    clearLoadQueue();
+    const prevCount = state.homeRadarFrames.length;
+    const prevIdx = state.homeRadarFrameIdx;
+    const prevSelectedTs = state.homeRadarFrames[prevIdx]?.timestamp || null;
+    const wasAtEnd = prevCount === 0 || prevIdx >= prevCount - 1;
     state.homeRadarFrames = frames;
-    state.homeRadarFrameIdx = Math.max(0, frames.length - 1);
+    if (wasAtEnd) {
+      state.homeRadarFrameIdx = Math.max(0, frames.length - 1);
+    } else {
+      const matched = prevSelectedTs ? frames.findIndex((f) => f.timestamp === prevSelectedTs) : -1;
+      state.homeRadarFrameIdx = matched >= 0 ? matched : Math.max(0, Math.min(prevIdx, frames.length - 1));
+    }
     updateScrubberForHomeRadar();
-    showHomeRadarFrame(state.homeRadarFrameIdx); // visible frame loads via the overlay itself
+    preloadAllDesktopFrames();
+    if (!state.isPlaying) {
+      showHomeRadarFrame(state.homeRadarFrameIdx); // visible frame loads via buffered overlay
+    }
     updateMapInfoForHomeRadar();
     updateLegend();
     updateHomeRadarMode();
@@ -5851,41 +5644,23 @@ function updateScrubberForHomeRadar() {
     }
   }
 
-  const frameCounter = document.getElementById('frameCounter');
-  if (frameCounter) {
-    frameCounter.textContent = frameCount > 0 ? `${state.homeRadarFrameIdx + 1}/${frameCount}` : '--';
-  }
 }
 
 function showHomeRadarFrame(idx) {
   const frame = state.homeRadarFrames[idx];
   if (!frame) return;
   const bounds = [[frame.bounds.south, frame.bounds.west], [frame.bounds.north, frame.bounds.east]];
-  // Stable URL matching preload cache
-  const token = encodeURIComponent(frame.generated_at || frame.timestamp || "");
-  const url = `${BASE}/rendered/${frame.png_path}?v=${token}`;
-
-  if (state.radarCompositeLayer) {
-    state.radarCompositeLayer.setUrl(url);
-    state.radarCompositeLayer.setBounds(bounds);
-  } else {
-    state.radarCompositeLayer = L.imageOverlay(url, bounds, {
-      pane: 'radarCompositePane',
-      opacity: 0.78,
-      interactive: false,
-      className: 'satellite-overlay',
-    }).addTo(leafletMap);
-  }
+  showDesktopImage(idx, url => {
+    updateBufferedOverlay(_homeRadarOverlayBuffer, url, bounds);
+    markCaptureReady('home_radar');
+  });
 
   if (validTimeDisplay) {
     validTimeDisplay.textContent = frame.timestamp
       ? `Composite: ${parseRadarTimestamp(frame.timestamp).full}`
       : 'Composite: --';
   }
-  const frameCounter = document.getElementById('frameCounter');
-  if (frameCounter) frameCounter.textContent = `${idx + 1}/${state.homeRadarFrames.length}`;
-  markCaptureReady('home_radar');
-  preloadAllDesktopFrames();
+
 }
 
 function updateMapInfoForHomeRadar() {
@@ -5932,6 +5707,10 @@ async function refreshWarningsPanel() {
     // Update badge count and tab highlight
     if (badgeEl) {
       badgeEl.textContent = items.length;
+      if (homeSidePanelToggle) {
+        if (items.length) homeSidePanelToggle.dataset.alerts = String(items.length);
+        else delete homeSidePanelToggle.dataset.alerts;
+      }
       badgeEl.style.display = items.length > 0 ? 'inline-flex' : 'none';
     }
     const warningsTab = document.getElementById('warningsTab');
@@ -6047,20 +5826,7 @@ async function loadHomeSidePanelData() {
         const action = el.dataset.action;
         if (action === 'radar') {
           const site = el.dataset.site;
-          if (site) {
-            switchDataSource('radar');
-            pause();
-            clearRadarLayers();
-            state.radarSite = site;
-            persistRadarSite(site);
-            state.radarTilt = 0.5;
-            const sel = document.getElementById('radarSiteSelect');
-            if (sel) sel.value = site;
-            await flyToRadarSite(site);
-            await loadRadarTilts();
-            await loadRadarData();
-            updateMapInfoForRadar();
-          }
+          if (site) selectRadarSite(site);
         } else if (action === 'model') {
           const model = el.dataset.model;
           const runId = el.dataset.run;
@@ -6207,6 +5973,11 @@ function wireHomeLayerControls() {
   if (homeLayerPanelToggle) {
     homeLayerPanelToggle.onclick = () => {
       state.homeLayerPanelCollapsed = !state.homeLayerPanelCollapsed;
+      if (!state.homeLayerPanelCollapsed && window.innerWidth <= 1150) {
+        state.homeSidePanelCollapsed = true;
+        applyHomeSidePanelState();
+        persistHomeSidePanelCollapsed(true);
+      }
       applyHomeLayerPanelState();
       persistHomeLayerPanelCollapsed(state.homeLayerPanelCollapsed);
       if (state.dataSource === 'home') scheduleUsaViewportRefresh(true);
@@ -6215,6 +5986,11 @@ function wireHomeLayerControls() {
   if (homeSidePanelToggle) {
     homeSidePanelToggle.onclick = () => {
       state.homeSidePanelCollapsed = !state.homeSidePanelCollapsed;
+      if (!state.homeSidePanelCollapsed && window.innerWidth <= 1150) {
+        state.homeLayerPanelCollapsed = true;
+        applyHomeLayerPanelState();
+        persistHomeLayerPanelCollapsed(true);
+      }
       applyHomeSidePanelState();
       persistHomeSidePanelCollapsed(state.homeSidePanelCollapsed);
       if (state.dataSource === 'home') scheduleUsaViewportRefresh(true);
@@ -6229,12 +6005,12 @@ function wireHomeLayerControls() {
       if (state.radarCompositeEnabled) {
         initRainViewerLayer();
       } else {
+        ++state.homeRadarRequestId;
+        pause();
+        window.ViewerUI.frames.clear();
         clearHomeSiteLayers();
         state.homeSiteLayersActive = false;
-        if (state.radarCompositeLayer) {
-          leafletMap.removeLayer(state.radarCompositeLayer);
-          state.radarCompositeLayer = null;
-        }
+        clearHomeRadarLayers();
         state.homeRadarFrames = [];
         state.homeRadarFrameIdx = 0;
         syncScrubberVisibility();
@@ -6883,6 +6659,7 @@ async function refreshMcdOverlay() {
 function applyHomeLayerPanelState() {
   if (!homeLayerPanel || !homeLayerPanelToggle) return;
   homeLayerPanel.classList.toggle('collapsed', state.homeLayerPanelCollapsed);
+  homeLayerPanelToggle.setAttribute('aria-label', state.homeLayerPanelCollapsed ? 'Show layers' : 'Hide layers');
   homeLayerPanelToggle.setAttribute('aria-expanded', String(!state.homeLayerPanelCollapsed));
   syncHomeSpcControls();
 }
@@ -6890,6 +6667,7 @@ function applyHomeLayerPanelState() {
 function applyHomeSidePanelState() {
   if (!homeSidePanel || !homeSidePanelToggle) return;
   homeSidePanel.classList.toggle('collapsed', state.homeSidePanelCollapsed);
+  homeSidePanelToggle.setAttribute('aria-label', state.homeSidePanelCollapsed ? 'Show warnings and quicklooks' : 'Hide warnings and quicklooks');
   homeSidePanelToggle.setAttribute('aria-expanded', String(!state.homeSidePanelCollapsed));
 }
 
@@ -7007,81 +6785,33 @@ let radarLegendPaletteVersion = null;
 
 function showRadarFrame(idx) {
   if (state.dataSource !== 'radar') return;
-  const frame = state.radarFrames[idx];
-  if (!frame) return;
+  const frame = state.radarFrames[idx];
+  if (!frame) return;
 
   const paletteVersion = frame.palette_version || 1;
   if (radarLegendPaletteVersion !== paletteVersion) {
     radarLegendPaletteVersion = paletteVersion;
     updateLegend();
   }
-  const oldLayer = state.radarOverlayLayer;
 
-  // Stable URL so preloaded browser cache is reused
-  const url = `${BASE}/rendered/${frame.png_path}?_=${frame.timestamp || ""}&palette=${frame.palette_version || 1}`;
-  const bounds = [[frame.bounds.south, frame.bounds.west], [frame.bounds.north, frame.bounds.east]];
+  const bounds = [[frame.bounds.south, frame.bounds.west], [frame.bounds.north, frame.bounds.east]];
 
-  const newLayer = L.imageOverlay(url, bounds, {
-    pane: 'radarCompositePane',
-    opacity: 1.0,
-    interactive: false,
-    crossOrigin: true,
-    className: 'radar-overlay'
-  });
+  showDesktopImage(idx, url => {
+    updateBufferedOverlay(_radarOverlayBuffer, url, bounds);
+    markCaptureReady('radar');
+  });
 
-  // Preload: add new layer, then remove old once loaded
-  newLayer.addTo(leafletMap);
-  state.radarOverlayLayer = newLayer;
-
-  const img = newLayer.getElement();
-  if (img && oldLayer) {
-    img.addEventListener('load', () => {
-      leafletMap.removeLayer(oldLayer);
-    }, { once: true });
-    // Fallback: remove old layer after 2s even if load event doesn't fire
-    setTimeout(() => {
-      if (leafletMap.hasLayer(oldLayer)) leafletMap.removeLayer(oldLayer);
-    }, 2000);
-  } else if (oldLayer) {
-    leafletMap.removeLayer(oldLayer);
-  }
-  
-  // Update time display — timestamp format is YYYYMMDD_HHMMSS
-  if (frame.timestamp) {
-    const timeEl = document.getElementById('validTimeDisplay');
-    if (timeEl) {
-      timeEl.textContent = `Scan: ${parseRadarTimestamp(frame.timestamp).full}`;
-    }
-  }
-  
-  // Update frame counter
-  const frameCounter = document.getElementById('frameCounter');
-  if (frameCounter) {
-    frameCounter.textContent = `${idx + 1}/${state.radarFrames.length}`;
+  // Update time display — timestamp format is YYYYMMDD_HHMMSS
+  if (frame.timestamp) {
+    const timeEl = document.getElementById('validTimeDisplay');
+    if (timeEl) {
+      timeEl.textContent = `Scan: ${parseRadarTimestamp(frame.timestamp).full}`;
+    }
   }
-  markCaptureReady('radar');
+
   syncShareableDesktopUrl();
-
-  preloadAllDesktopFrames();
 }
 
-function radarStepForward() {
-  if (state.radarFrames.length <= 1) return;
-  const nextIdx = Math.min(state.radarFrameIdx + 1, state.radarFrames.length - 1);
-  state.radarFrameIdx = nextIdx;
-  scrubber.value = nextIdx;
-  showRadarFrame(nextIdx);
-}
-
-function radarStepBackward() {
-  if (state.radarFrames.length <= 1) return;
-  const prevIdx = Math.max(state.radarFrameIdx - 1, 0);
-  state.radarFrameIdx = prevIdx;
-  scrubber.value = prevIdx;
-  showRadarFrame(prevIdx);
-}
-
-// Fly map to a radar site
 let _radarSiteLocations = null;
 async function centerRadarSiteInView(site, { animate = true, zoom = 8 } = {}) {
   if (!_radarSiteLocations) {
@@ -7186,24 +6916,14 @@ async function buildRadarSiteMarkers() {
       interactive: true,
       pane: 'radarSitePane',
     });
+    window.ViewerUI.stationMarker(marker, siteId, info.name, () => state.radarSite);
     marker.bindTooltip(`${siteId} – ${info.name || ''}`, {
       direction: 'top',
       offset: [0, -12],
       className: 'radar-site-tooltip',
     });
-    marker.on('click', async () => {
-      switchDataSource('radar');
-      pause();
-      clearRadarLayers();
-      state.radarSite = siteId;
-      persistRadarSite(siteId);
-      state.radarTilt = 0.5;
-      const sel = document.getElementById('radarSiteSelect');
-      if (sel) sel.value = siteId;
-      await flyToRadarSite(siteId);
-      await loadRadarTilts();
-      await loadRadarData();
-      updateMapInfoForRadar();
+    marker.on('click', () => {
+      selectRadarSite(siteId);
     });
     _radarSiteMarkerLayer.addLayer(marker);
   }
@@ -7221,6 +6941,27 @@ function showRadarSiteMarkers() {
 function hideRadarSiteMarkers() {
   const pane = leafletMap?.getPane('radarSitePane');
   if (pane) pane.style.display = 'none';
+}
+
+function selectRadarSite(siteId) {
+  if (!siteId) return;
+  const sel = document.getElementById('radarSiteSelect');
+  state.radarSite = siteId;
+  persistRadarSite(siteId);
+  state.radarTilt = 0.5;
+  if (sel) sel.value = siteId;
+  if (state.dataSource !== 'radar') {
+    switchDataSource('radar');
+    syncShareableDesktopUrl();
+    return;
+  }
+  pause();
+  clearRadarLayers();
+  syncShareableDesktopUrl();
+  loadRadarData();
+  loadRadarTilts();
+  flyToRadarSite(siteId);
+  updateMapInfoForRadar();
 }
 
 // Load available tilts for current site and populate the dropdown
@@ -7269,7 +7010,8 @@ function overlayUrl(runId, param, fxx) {
   const fxxStr = typeof fxx === 'number' ? String(fxx).padStart(2, '0') : fxx;
   const vector = window.PressureContours && state.vectorAvailableByParam?.[param]?.some((frame) => String(frame) === String(fxx));
   // Wind products with barbs (wind_*, max_wind) publish a vector .wind.svg beside the PNG.
-  const extension = vector ? (param.startsWith('wind_') || param === 'max_wind' ? 'wind.svg' : 'contours.json') : 'png';
+  const original = vector ? (param.startsWith('wind_') || param === 'max_wind' ? 'wind.svg' : 'contours.json') : 'png';
+  const extension = window.ViewerUI?.modelExtension?.(original, state.vectorAvailableByParam, param, fxxStr) || original;
   return `${BASE}/rendered/${state.model}/${runId}/${param}/f${fxxStr}.${extension}?v=${MODEL_IMAGE_VERSION}`;
 }
 
@@ -7293,7 +7035,15 @@ function applyModelOverlayClass(param) {
   img.classList.add('model-overlay', modelOverlayParamClass(param));
 }
 
-function showOverlay() {
+function showOverlay(scrubbing = false) {
+  clearHoverRequests();
+  cancelModelWarmup();
+  if (_pointClickController) {
+    _pointClickController.abort();
+    _pointClickController = null;
+    document.dispatchEvent(new Event('wx:clear-point'));
+  }
+  setHoverValueHtml('', false);
   if (state.dataSource !== 'models') return;
   if (!state.overlayBounds || !state.runId) return;
 
@@ -7302,8 +7052,25 @@ function showOverlay() {
   const existing = document.getElementById('noDataMsg');
   if (existing) existing.remove();
 
-  const url = overlayUrl(state.runId, param, fxx);
+  const note = document.getElementById('legendNote');
+  if (note) note.textContent = window.ViewerUI.modelNote(state.model, param, fxx, note.dataset.annotation);
+  const url = overlayUrl(state.runId, param, fxx);
+  showDesktopImage(state.availableFxx.indexOf(fxx), () => {
+    setModelOverlay(url);
+    if (!scrubbing && !state.isPlaying) {
+      updateModelFrame();
+      _warmPointTimer = setTimeout(warmModelPoint, 200);
+    }
+    markCaptureReady('model');
+  });
+  if (!scrubbing) syncShareableDesktopUrl();
+}
+
+/** Change the displayed hour without moving the overlay. */
+function setModelOverlay(url) {
+  const param = state.parameter;
   const vector = !!window.PressureContours?.isUrl(url);
+  if (!vector) url = window.ViewerUI.frames.source(url);
   if (state.overlayLayer && !!state.overlayLayer.isPressureContours !== vector) {
     leafletMap.removeLayer(state.overlayLayer);
     state.overlayLayer = null;
@@ -7311,21 +7078,17 @@ function showOverlay() {
 
   if (state.overlayLayer) {
     state.overlayLayer.setUrl(url);
-    state.overlayLayer.setBounds(state.overlayBounds);
+    setOverlayBoundsIfChanged(state.overlayLayer, state.overlayBounds);
   } else if (vector) {
     state.overlayLayer = window.PressureContours.layer(url).addTo(leafletMap);
   } else {
-    state.overlayLayer = L.imageOverlay(url, state.overlayBounds, {
+    state.overlayLayer = window.ViewerUI.modelOverlay(url, state.overlayBounds, {
       opacity: 1.0,
       interactive: false,
       className: modelOverlayClass(param),
     }).addTo(leafletMap);
   }
   applyModelOverlayClass(param);
-  updateModelFrame();
-  markCaptureReady('model');
-  syncShareableDesktopUrl();
-  preloadAllDesktopFrames();
 }
 
 async function loadAvailability() {
@@ -7336,7 +7099,7 @@ async function loadAvailability() {
   try {
     const [data, vectors] = await Promise.all([
       apiFetch(`${BASE}/api/available/${model}/${runId}?_=${Date.now()}`),
-      apiFetch(`${BASE}/api/available/${model}/${runId}/vectors?_=${Date.now()}`).catch(() => ({})),
+      apiFetch(`${BASE}/api/available/${model}/${runId}/vectors?lossless=1&_=${Date.now()}`).catch(() => ({})),
     ]);
     if (requestId !== _modelSelectionId || model !== state.model || runId !== state.runId || state.dataSource !== 'models') return;
     state.availableByParam = data || {};
@@ -7348,8 +7111,10 @@ async function loadAvailability() {
 }
 
 function clearModelDisplay() {
+  clearHoverRequests();
+  cancelModelWarmup();
+  window.ViewerUI.frames.clear();
   pause();
-  clearLoadQueue();
   if (state.overlayLayer) leafletMap.removeLayer(state.overlayLayer);
   state.overlayLayer = null;
   state.overlayBounds = null;
@@ -7363,7 +7128,7 @@ function clearModelDisplay() {
   document.getElementById('frameCounter').textContent = '—';
 }
 
-async function loadRuns(preferredValidTime = null) {
+async function loadRuns() {
 	if (state.dataSource !== 'models') return;
   const requestId = ++_modelRunsId;
   ++_modelSelectionId;
@@ -7390,7 +7155,7 @@ async function loadRuns(preferredValidTime = null) {
         || (sharedRunId && runs.find(r => String(r.run_id) === sharedRunId))
         || prioritizeModelRuns(runs, model).find(r => r.is_complete || r.completed_fxx?.length)
         || runs[0];
-      await selectRun(selectedRun.run_id, preferredValidTime);
+      await selectRun(selectedRun.run_id);
       if (isCurrent()) updateParamVisibilityForModel(state.model);
     }
   } catch (e) {
@@ -7428,34 +7193,7 @@ function formatRunId(runId) {
   return runId;
 }
 
-function getModelValidTime(runId, fxx) {
-  if (!runId || fxx === null || fxx === undefined) return null;
-  if (String(runId).length !== 10) return null;
-  const parsed = parseFxx(fxx);
-  if (!Number.isFinite(parsed.hours) || !Number.isFinite(parsed.minutes)) return null;
-  const init = new Date(`${runId.slice(0,4)}-${runId.slice(4,6)}-${runId.slice(6,8)}T${runId.slice(8,10)}:00:00Z`);
-  if (Number.isNaN(init.getTime())) return null;
-  return new Date(init.getTime() + parsed.hours * 3600_000 + parsed.minutes * 60_000);
-}
-
-function findClosestAvailableFxx(runId, availableFxx, targetValidTime) {
-  if (!targetValidTime || !(targetValidTime instanceof Date) || Number.isNaN(targetValidTime.getTime())) return null;
-  if (!Array.isArray(availableFxx) || availableFxx.length === 0) return null;
-  let bestFxx = null;
-  let bestDiff = Infinity;
-  for (const fxx of availableFxx) {
-    const valid = getModelValidTime(runId, fxx);
-    if (!valid) continue;
-    const diff = Math.abs(valid.getTime() - targetValidTime.getTime());
-    if (diff < bestDiff) {
-      bestDiff = diff;
-      bestFxx = fxx;
-    }
-  }
-  return bestFxx;
-}
-
-async function selectRun(runId, preferredValidTime = null) {
+async function selectRun(runId) {
   const requestId = ++_modelSelectionId;
   const model = state.model;
   const isCurrent = () => requestId === _modelSelectionId && model === state.model && state.dataSource === 'models';
@@ -7464,7 +7202,6 @@ async function selectRun(runId, preferredValidTime = null) {
   const requestedSharedFxx = sharedModelSelectionPending ? SHARED_VIEW_CONFIG?.fxx : null;
 	state.runId = runId;
   if (runSelect) runSelect.value = runId;
-  clearLoadQueue();
   clearCaptureReady();
   beginMapLoading('Loading model data…');
 
@@ -7473,16 +7210,20 @@ async function selectRun(runId, preferredValidTime = null) {
       apiFetch(`${BASE}/api/runs/${model}/${runId}`),
       apiFetch(`${BASE}/api/available/${model}/${runId}`),
       apiFetch(`${BASE}/api/bounds/${model}/${runId}`),
-      apiFetch(`${BASE}/api/available/${model}/${runId}/vectors`).catch(() => ({})),
+      apiFetch(`${BASE}/api/available/${model}/${runId}/vectors?lossless=1`).catch(() => ({})),
     ]);
     if (!isCurrent()) return;
     state.runMeta = meta;
+    // A shared link can select its product before the run list arrives.
+    // Rebuild the legend whenever the actual run (and its palette) is known.
+    if (meta.palette_version) state.runPaletteVersions[String(runId)] = meta.palette_version;
     state.availableByParam = availability || {};
     state.vectorAvailableByParam = vectors;
     state.overlayBounds = [[bounds.south, bounds.west], [bounds.north, bounds.east]];
     updateModelFrame();
     setModelReferenceMode(true);
     updateParamVisibilityForModel(state.model);
+    updateLegend();
     state.availableFxx = state.availableByParam[state.parameter] || [];
 
     createFxxProgress();
@@ -7500,13 +7241,11 @@ async function selectRun(runId, preferredValidTime = null) {
         const sharedFxx = state.availableFxx.find((value) => String(value) === String(requestedSharedFxx));
         state.currentFxx = sharedFxx !== undefined ? sharedFxx : state.availableFxx[0];
       } else {
-        const matchedFxx = findClosestAvailableFxx(runId, state.availableFxx, preferredValidTime);
-        state.currentFxx = matchedFxx !== null ? matchedFxx : state.availableFxx[0];
+        state.currentFxx = state.availableFxx[0];
       }
       const currentIdx = Math.max(0, state.availableFxx.findIndex((value) => String(value) === String(state.currentFxx)));
       scrubber.value = currentIdx;
-      preloadAllDesktopFrames();
-      showOverlay();
+      preloadAllDesktopFrames();
       displayCurrentFrame();
     }
   } catch (e) {
@@ -7549,91 +7288,61 @@ function desktopFrameUrl(idx) {
   return null;
 }
 
-// Preload all frames for the current product with priority on the next 6.
+// Stop adding network requests while the page is hidden.
 let resumePlaybackWhenVisible = false;
 function handlePageVisibility() {
   if (document.hidden) {
     resumePlaybackWhenVisible = state.isPlaying;
     pause();
   } else {
-    preloadAllDesktopFrames();
-    _pumpQueue();
+    window.ViewerUI.frames.pump();
     if (resumePlaybackWhenVisible) play();
     resumePlaybackWhenVisible = false;
   }
 }
 document.addEventListener('visibilitychange', handlePageVisibility);
 
-function frameWindow(count, current) {
-  if (!Number.isFinite(count) || count <= 0) return [];
-  current = Number.isFinite(current) ? current : 0;
-  return [...new Set([0, 1, 2, 3, 4, 5, 6, -1, -2]
-    .map(offset => ((current + offset) % count + count) % count))];
-}
-
-function trimPreloadCache() {
-  const keep = new Set(_productUrls);
-  for (const [url, status] of _imgCache) {
-    if (_imgCache.size <= 96) break;
-    if (status !== 'pending' && !keep.has(url)) _imgCache.delete(url);
-  }
-}
-
+/** Prime every frame in the active timeline once, including live additions. */
 function preloadAllDesktopFrames() {
-  if (document.hidden) return;
-  clearLoadQueue();
-  let totalCount = 0;
-  let currentIdx = 0;
-  if (state.dataSource === 'models') {
-    totalCount = state.availableFxx.length;
-    currentIdx = Math.max(0, state.availableFxx.indexOf(state.currentFxx));
-  } else if (state.dataSource === 'satellite') {
-    totalCount = state.satFrames.length;
-    currentIdx = state.satFrameIdx;
-  } else if (state.dataSource === 'radar') {
-    totalCount = state.radarFrames.length;
-    currentIdx = state.radarFrameIdx;
-  } else if (state.dataSource === 'home') {
-    totalCount = state.homeRadarFrames.length;
-    currentIdx = state.homeRadarFrameIdx;
-  } else {
-    return;
-  }
-
-  _productUrls = frameWindow(totalCount, currentIdx).map(desktopFrameUrl).filter(Boolean);
-  trimPreloadCache();
-  cacheFrames(_productUrls, true);
-  updateLoadStatus();
+  if (CAPTURE_MODE) return;
+  const {idx, count} = currentFramePosition();
+  if (idx < 0 || !count) return window.ViewerUI.frames.clear();
+  window.ViewerUI.frames.plan(Array.from({length: count}, (_, i) => desktopFrameUrl(i)),
+    idx, document.getElementById('frameCounter'), scrubber, state.dataSource);
 }
 
-// Returns the URL of the next frame to be shown (for playback wait-check).
-function _getNextDesktopFrameUrl() {
-  if (state.dataSource === 'models') {
-    const fxxList = state.availableFxx;
-    if (!fxxList.length) return null;
-    const cur = fxxList.indexOf(state.currentFxx);
-    return desktopFrameUrl(cur >= fxxList.length - 1 ? 0 : cur + 1);
-  }
-  if (state.dataSource === 'satellite') {
-    if (!state.satFrames.length) return null;
-    return desktopFrameUrl(state.satFrameIdx >= state.satFrames.length - 1 ? 0 : state.satFrameIdx + 1);
-  }
-  if (state.dataSource === 'radar') {
-    if (!state.radarFrames.length) return null;
-    return desktopFrameUrl(state.radarFrameIdx >= state.radarFrames.length - 1 ? 0 : state.radarFrameIdx + 1);
-  }
+function showDesktopImage(idx, draw) {
+  const url = desktopFrameUrl(idx);
+  if (CAPTURE_MODE) return draw(url);
+  const frames = window.ViewerUI.frames;
+  if (!url) return;
+  if (!frames.accepts(url)) preloadAllDesktopFrames();
+  frames.show(idx, draw);
+}
+
+/** Playback, keys, buttons and dragging all use the same downloaded range. */
+function selectDesktopFrame(requested, scrubbing = false) {
+  const idx = window.ViewerUI.frames.clamp(requested);
+  scrubber.value = idx;
   if (state.dataSource === 'home') {
-    if (!state.homeRadarFrames.length) return null;
-    return desktopFrameUrl(state.homeRadarFrameIdx >= state.homeRadarFrames.length - 1 ? 0 : state.homeRadarFrameIdx + 1);
+    state.homeRadarFrameIdx = idx;
+    showHomeRadarFrame(idx);
+    updateMapInfoForHomeRadar();
+  } else if (state.dataSource === 'satellite') {
+    state.satFrameIdx = idx;
+    showSatelliteFrame(idx);
+  } else if (state.dataSource === 'radar') {
+    state.radarFrameIdx = idx;
+    showRadarFrame(idx);
+  } else if (state.availableFxx[idx] !== undefined) {
+    state.currentFxx = state.availableFxx[idx];
+    displayCurrentFrame(scrubbing);
   }
-  return null;
+  syncShareableDesktopUrl();
 }
 
-
-
-
-function displayCurrentFrame() {
-  showOverlay();
+function displayCurrentFrame(scrubbing = false) {
+  showOverlay(scrubbing);
   updateValidTimeDisplay();
   refreshSoundingForCurrentPoint();
 
@@ -7660,26 +7369,37 @@ function parseFxx(fxx) {
   return { hours: parseInt(fxx, 10), minutes: 0, display: `F+${fxx.padStart(2,'0')}` };
 }
 
+function formatLocalClockShort(date) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      hour: 'numeric',
+      minute: date.getMinutes() ? '2-digit' : undefined,
+      timeZoneName: 'short',
+    }).formatToParts(date);
+    return parts.map((p) => p.value).join('').replace(/\s+/g, ' ').trim();
+  } catch (err) {
+    const h = date.getHours();
+    const m = date.getMinutes() ? `:${String(date.getMinutes()).padStart(2, '0')}` : '';
+    return `${h % 12 || 12}${m} ${h < 12 ? 'AM' : 'PM'}`;
+  }
+}
+
 function updateValidTimeDisplay() {
-  if (!state.runMeta) return;
-  const fxx = state.currentFxx;
-  const initTime = state.runMeta.init_time;
-  const parsed = parseFxx(fxx);
-  
-  if (initTime) {
-    const init = new Date(initTime);
-    const valid = new Date(init.getTime() + parsed.hours * 3600_000 + parsed.minutes * 60_000);
-    const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][valid.getUTCDay()];
-    const month = valid.getUTCMonth() + 1;
-    const day = valid.getUTCDate();
-    const utcH = String(valid.getUTCHours()).padStart(2, '0');
-    const utcM = valid.getUTCMinutes() > 0 ? `:${String(valid.getUTCMinutes()).padStart(2,'0')}` : '';
-    validTimeDisplay.textContent = `${parsed.display}  Valid: ${weekday} ${utcH}${utcM}z ${month}/${day}`;
-  } else {
-    validTimeDisplay.textContent = parsed.display;
-  }
-  
-  updateMapInfoForModel();
+  if (!state.runMeta) return;
+  const fxx = state.currentFxx;
+  const initTime = state.runMeta.init_time;
+  const parsed = parseFxx(fxx);
+
+  if (initTime) {
+    const init = new Date(initTime);
+    const valid = new Date(init.getTime() + parsed.hours * 3600_000 + parsed.minutes * 60_000);
+    const date = valid.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    validTimeDisplay.textContent = `${date} · ${formatLocalClockShort(valid)} · ${parsed.display}`;
+  } else {
+    validTimeDisplay.textContent = parsed.display;
+  }
+
+  updateMapInfoForModel();
 }
 
 function updateMapInfoForModel() {
@@ -7691,14 +7411,13 @@ function updateMapInfoForModel() {
   
   const modelNames = {
     'hrrr': 'HRRR',
-    'nam3km': 'NAM 3km',
-    'nam12km': 'NAM 12km',
-    'ecmwf': 'ECMWF',
+    'ecmwf': 'ECMWF', 'aifs': 'AIFS', 'aigfs': 'AIGFS', 'eps': 'EPS',
     'rap': 'RAP',
     'gfs': 'GFS',
     'gdps': 'GDPS',
+    'nbm': 'National Blend of Models',
     'rtma': 'RTMA',
-    'href': 'HREF Ensemble',
+    'refs': 'REFS Ensemble',
     'rrfs': 'RRFS',
     'gefs': 'GEFS Ensemble'
   };
@@ -7785,17 +7504,29 @@ function togglePlay() {
 const LOOP_END_PAUSE_MULTIPLIER = 1.75;
 
 function getActiveOverlayImage() {
-  if (state.dataSource === 'home' && state.radarCompositeLayer) {
-    return state.radarCompositeLayer.getElement?.() || null;
+  if (state.dataSource === 'home') {
+    if (typeof _homeRadarOverlayBuffer !== 'undefined' && _homeRadarOverlayBuffer.pendingPromise) {
+      const backEl = _homeRadarOverlayBuffer.back?.getElement?.();
+      if (backEl && !backEl.complete) return backEl;
+    }
+    if (state.radarCompositeLayer) {
+      return state.radarCompositeLayer.getElement?.() || null;
+    }
   }
-  if ((state.dataSource === 'models' || state.dataSource === 'chase') && state.overlayLayer) {
-    return state.overlayLayer.getElement?.() || null;
+  if (state.dataSource === 'models' && state.overlayLayer) {
+    return state.overlayLayer.pendingImage || state.overlayLayer.getElement?.() || null;
   }
   if (state.dataSource === 'satellite' && state.satOverlayLayer) {
     return state.satOverlayLayer.getElement?.() || null;
   }
-  if (state.dataSource === 'radar' && state.radarOverlayLayer) {
-    return state.radarOverlayLayer.getElement?.() || null;
+  if (state.dataSource === 'radar') {
+    if (typeof _radarOverlayBuffer !== 'undefined' && _radarOverlayBuffer.pendingPromise) {
+      const backEl = _radarOverlayBuffer.back?.getElement?.();
+      if (backEl && !backEl.complete) return backEl;
+    }
+    if (state.radarOverlayLayer) {
+      return state.radarOverlayLayer.getElement?.() || null;
+    }
   }
   return null;
 }
@@ -7804,12 +7535,21 @@ let _loopPlaybackId = 0;
 let _playbackImageCleanup = null;
 const LOOP_END_HOLD_MS = 1000;
 
+/** Use one clock for interactive playback and fixed-rate MP4 encoding. */
+function loopTiming() {
+  const interval = Math.max(25, state.playSpeedMs / state.playSpeed);
+  return {interval, fps: 1000 / interval};
+}
+
+function playbackDelay(interval, last) {
+  return last ? Math.max(LOOP_END_HOLD_MS, Math.round(interval * LOOP_END_PAUSE_MULTIPLIER)) : interval;
+}
+
 /** Whether the frame on screen is the last frame of the active sequence. */
 function isLastPlaybackFrame() {
   if (state.dataSource === 'radar') return state.radarFrameIdx === state.radarFrames.length - 1;
   if (state.dataSource === 'satellite') return state.satFrameIdx === state.satFrames.length - 1;
   if (state.dataSource === 'home') return state.homeRadarFrameIdx === state.homeRadarFrames.length - 1;
-  if (state.dataSource === 'chase') return chaseState.currentFxx === chaseState.availableFxx.at(-1);
   return state.currentFxx === state.availableFxx.at(-1);
 }
 
@@ -7820,9 +7560,7 @@ function startLoopPlayback(interval, advanceFrame) {
   const isCurrent = () => state.isPlaying && playbackId === _loopPlaybackId;
   const scheduleNext = () => {
     if (!isCurrent()) return;
-    const delay = isLastPlaybackFrame()
-      ? Math.max(LOOP_END_HOLD_MS, Math.round(interval * LOOP_END_PAUSE_MULTIPLIER))
-      : interval;
+    const delay = playbackDelay(interval, isLastPlaybackFrame());
     const img = getActiveOverlayImage();
     const queue = () => {
       if (!isCurrent()) return;
@@ -7841,12 +7579,12 @@ function startLoopPlayback(interval, advanceFrame) {
   };
   const tick = () => {
     if (!isCurrent()) return;
-    const nextUrl = _getNextDesktopFrameUrl();
-    if (nextUrl && _imgCache.get(nextUrl) === 'pending') {
+    const next = window.ViewerUI.frames.next(currentFramePosition().idx);
+    if (next === null) {
       state.playTimer = setTimeout(tick, 50);
       return;
     }
-    advanceFrame();
+    advanceFrame(next);
     scheduleNext();
   };
 
@@ -7859,84 +7597,8 @@ function startLoopPlayback(interval, advanceFrame) {
 }
 
 function play() {
-  if (state.dataSource === 'home') {
-    if (state.homeRadarFrames.length <= 1) return;
-    const interval = Math.max(25, Math.round(state.playSpeedMs / state.playSpeed));
-    startLoopPlayback(interval, () => {
-      if (state.homeRadarFrameIdx >= state.homeRadarFrames.length - 1) {
-        state.homeRadarFrameIdx = 0;
-        scrubber.value = 0;
-        showHomeRadarFrame(0);
-        return true;
-      }
-      state.homeRadarFrameIdx += 1;
-      scrubber.value = state.homeRadarFrameIdx;
-      showHomeRadarFrame(state.homeRadarFrameIdx);
-      return false;
-    });
-    return;
-  }
-  if (state.dataSource === 'satellite') {
-    if (state.satFrames.length <= 1) return;
-    const interval = Math.max(25, Math.round(state.playSpeedMs / state.playSpeed));
-    startLoopPlayback(interval, () => {
-      if (state.satFrameIdx >= state.satFrames.length - 1) {
-        state.satFrameIdx = 0;
-        scrubber.value = 0;
-        showSatelliteFrame(0);
-        return true;
-      }
-      satStepForward();
-      return false;
-    });
-    return;
-  }
-  if (state.dataSource === 'radar') {
-    if (state.radarFrames.length <= 1) return;
-    const interval = Math.max(25, Math.round(state.playSpeedMs / state.playSpeed));
-    startLoopPlayback(interval, () => {
-      if (state.radarFrameIdx >= state.radarFrames.length - 1) {
-        state.radarFrameIdx = 0;
-        scrubber.value = 0;
-        showRadarFrame(0);
-        return true;
-      }
-      radarStepForward();
-      return false;
-    });
-    return;
-  }
-  if (state.dataSource === 'chase') {
-    if (chaseState.availableFxx.length <= 1) return;
-    const interval = Math.round(state.playSpeedMs / state.playSpeed);
-    startLoopPlayback(interval, () => {
-      const fxxList = chaseState.availableFxx;
-      const currentIdx = fxxList.indexOf(chaseState.currentFxx);
-      if (currentIdx >= fxxList.length - 1) {
-        chaseState.currentFxx = fxxList[0];
-        scrubber.value = 0;
-        updateChaseOverlay();
-        return true;
-      }
-      chaseState.currentFxx = fxxList[currentIdx + 1];
-      scrubber.value = currentIdx + 1;
-      updateChaseOverlay();
-      return false;
-    });
-    return;
-  }
-  if (state.availableFxx.length <= 1) return;
-  const interval = Math.round(state.playSpeedMs / state.playSpeed);
-  startLoopPlayback(interval, () => {
-    if (state.currentFxx === state.availableFxx.at(-1)) {
-      state.currentFxx = state.availableFxx[0];
-      scrubber.value = state.availableFxx.indexOf(state.currentFxx);
-      displayCurrentFrame();
-      return true;
-    }
-    stepForward();
-    return false;
-  });
+  if (currentFramePosition().count <= 1) return;
+  startLoopPlayback(loopTiming().interval, selectDesktopFrame);
 }
 
 function setPlaySpeed(speed) {
@@ -7962,66 +7624,6 @@ function pause() {
   clearTimeout(state.playTimer);
 }
 
-function satStepForward() {
-  if (state.satFrameIdx < state.satFrames.length - 1) {
-    state.satFrameIdx++;
-    scrubber.value = state.satFrameIdx;
-    showSatelliteFrame(state.satFrameIdx);
-  }
-}
-
-function satStepBackward() {
-  if (state.satFrameIdx > 0) {
-    state.satFrameIdx--;
-    scrubber.value = state.satFrameIdx;
-    showSatelliteFrame(state.satFrameIdx);
-  }
-}
-
-function stepForward() {
-  if (state.dataSource === 'chase') {
-    const fxxList = chaseState.availableFxx;
-    if (fxxList.length === 0) return;
-    const currentIdx = fxxList.indexOf(chaseState.currentFxx);
-    if (currentIdx < fxxList.length - 1) {
-      chaseState.currentFxx = fxxList[currentIdx + 1];
-      scrubber.value = currentIdx + 1;
-      updateChaseOverlay();
-    }
-    return;
-  }
-  const fxxList = state.availableFxx;
-  if (fxxList.length === 0) return;
-  const currentIdx = fxxList.indexOf(state.currentFxx);
-  if (currentIdx < fxxList.length - 1) {
-    state.currentFxx = fxxList[currentIdx + 1];
-    scrubber.value = currentIdx + 1;
-    displayCurrentFrame();
-  }
-}
-
-function stepBackward() {
-  if (state.dataSource === 'chase') {
-    const fxxList = chaseState.availableFxx;
-    if (fxxList.length === 0) return;
-    const currentIdx = fxxList.indexOf(chaseState.currentFxx);
-    if (currentIdx > 0) {
-      chaseState.currentFxx = fxxList[currentIdx - 1];
-      scrubber.value = currentIdx - 1;
-      updateChaseOverlay();
-    }
-    return;
-  }
-  const fxxList = state.availableFxx;
-  if (fxxList.length === 0) return;
-  const currentIdx = fxxList.indexOf(state.currentFxx);
-  if (currentIdx > 0) {
-    state.currentFxx = fxxList[currentIdx - 1];
-    scrubber.value = currentIdx - 1;
-    displayCurrentFrame();
-  }
-}
-
 function createFxxProgress() {
   if (!fxxProgress) return;
   fxxProgress.innerHTML = '';
@@ -8040,11 +7642,12 @@ function createFxxProgress() {
     span.textContent = typeof fxx === 'number' ? String(fxx).padStart(2,'0') : fxx;
     box.appendChild(span);
 
-    box.addEventListener('click', () => {
-      state.currentFxx = fxx;
-      scrubber.value = state.availableFxx.indexOf(fxx);
-      displayCurrentFrame();
-    });
+    box.addEventListener('click', () => {
+      const idx = state.availableFxx.indexOf(fxx);
+      if (idx < 0 || window.ViewerUI.frames.clamp(idx) !== idx) return;
+      pause();
+      selectDesktopFrame(idx);
+    });
 
     fxxProgress.appendChild(box);
   }
@@ -8070,67 +7673,146 @@ function updateFxxProgress() {
 }
 
 async function pollForNewFrames() {
+  if (_loopCapture) return;
   if (state.dataSource !== 'models' || !state.runId) return;
   const requestId = _modelSelectionId;
   const model = state.model;
   const runId = state.runId;
   try {
-    const data = await apiFetch(`${BASE}/api/available/${state.model}/${state.runId}?_=${Date.now()}`);
-    if (requestId !== _modelSelectionId || model !== state.model || runId !== state.runId || state.dataSource !== 'models') return;
-    const previous = new Set(state.availableFxx);
-    state.availableByParam = data || {};
-    state.availableFxx = state.availableByParam[state.parameter] || [];
+    const previous = state.availableFxx.map((_, i) => desktopFrameUrl(i));
+    await loadAvailability();
+    if (requestId !== _modelSelectionId || model !== state.model || runId !== state.runId || state.dataSource !== 'models') return;
     updateParamVisibilityForModel(state.model);
     state.availableFxx = state.availableByParam[state.parameter] || [];
-    
-    const current = new Set(state.availableFxx);
-    if (current.size > previous.size) {
-      updateFxxProgress();
-      updateScrubber();
-      preloadAllDesktopFrames();
-    }
+    if (previous.length !== state.availableFxx.length || previous.some((url, i) => url !== desktopFrameUrl(i))) {
+      const idx = Math.max(0, state.availableFxx.indexOf(state.currentFxx));
+      updateFxxProgress();
+      updateScrubber();
+      scrubber.value = idx;
+      if (!state.availableFxx.length) {
+        pause();
+        clearModelLayers();
+        return;
+      }
+      state.currentFxx = state.availableFxx[idx];
+      preloadAllDesktopFrames();
+      displayCurrentFrame();
+    }
   } catch (e) {
     console.warn('Poll failed:', e);
   }
 }
 
+const PARAM_EQUIVALENTS = {
+  mlcape: ['cape_ml', 'mucape', 'cape', 'cape_surface'],
+  cape_ml: ['mlcape', 'mucape', 'cape', 'cape_surface'],
+  cape: ['cape_surface', 'mlcape', 'cape_ml', 'mucape'],
+  cape_surface: ['cape', 'mlcape', 'cape_ml', 'mucape'],
+  mucape: ['mlcape', 'cape_ml', 'cape', 'cape_surface'],
+  mlcin: ['cin_ml', 'mucin', 'cin', 'cin_surface'],
+  cin_ml: ['mlcin', 'mucin', 'cin', 'cin_surface'],
+  cin: ['cin_surface', 'mlcin', 'cin_ml', 'mucin'],
+  cin_surface: ['cin', 'mlcin', 'cin_ml', 'mucin'],
+  mucin: ['mlcin', 'cin_ml', 'cin', 'cin_surface'],
+  precip: ['precip_6h', 'precip_12h'],
+  precip_6h: ['precip', 'precip_12h'],
+  mslp: ['psfc'],
+  psfc: ['mslp'],
+  snowfall: ['kuchera_12hr', 'snow_depth'],
+  kuchera_12hr: ['snowfall', 'snow_depth'],
+};
+
+function resolveEquivalentParamButton(currentParam, visibleByParam) {
+  const candidates = PARAM_EQUIVALENTS[currentParam] || [];
+  for (const cand of candidates) {
+    if (visibleByParam.has(cand)) return visibleByParam.get(cand);
+  }
+  return null;
+}
+
+function ensureActiveParamGroupExpanded() {
+  const activeBtn = document.querySelector('#modelSidebar .param-btn[data-param].active');
+  const group = activeBtn?.closest('.param-group');
+  if (!group || group.classList.contains('expanded')) return;
+  group.classList.add('expanded');
+  group.querySelector(':scope > .param-group-toggle')?.setAttribute('aria-expanded', 'true');
+}
+
 function updateParamVisibilityForModel(selectedModel) {
-  if (state.dataSource !== 'models') return;
+  if (state.dataSource !== 'models') return;
+  // NBM supplies blended fields without an atmospheric sounding profile.
+  if (soundingProbeBtn) {
+    soundingProbeBtn.style.display = ['nbm', 'eps'].includes(selectedModel) ? 'none' : '';
+    if (['nbm', 'eps'].includes(selectedModel)) closeSoundingPanel(true);
+  }
 
   const availabilityReady = state.runId
     && state.availableByParam
     && Object.keys(state.availableByParam).length > 0;
   let firstVisibleParam = null;
   let activeStillVisible = false;
-  
-  document.querySelectorAll('.param-btn[data-param]').forEach(btn => {
-    const models = btn.dataset.models;
+  const visibleByParam = new Map();
+
+  document.querySelectorAll('.param-btn[data-param]').forEach(btn => {
+    const models = btn.dataset.models;
     if (!models) return;
-    const modelList = models.split(',');
+    const param = btn.dataset.param;
+    const experimental = window.ViewerUI.experimentalSnowLabel(selectedModel, param);
+    if (experimental) {
+      btn.lastChild.textContent = experimental;
+      btn.title = 'Experimental · Counts precipitation as snow only when both profiles are freezing or colder from 2 m to 500 mb';
+    } else if (param.startsWith('kuchera_') || param.startsWith('snow_10to1_')) {
+      const fixed = param.startsWith('snow_10to1_');
+      const legacy = !fixed && state.vectorAvailableByParam?._legacy_snow;
+      const period = param.endsWith('_6hr') ? 6 : 12;
+      btn.lastChild.textContent = fixed ? `${period}h Snowfall 10:1` : `${period}h ${legacy ? 'Variable-Ratio' : 'Kuchera'} Snow`;
+      btn.title = legacy ? 'Legacy estimate from ending 2 m and 850 mb temperatures' : PARAM_TOOLTIPS[param];
+    }
+    const modelList = models.split(',');
     const modelOk = modelList.includes(selectedModel);
     const frames = state.availableByParam?.[btn.dataset.param] || [];
     const availabilityOk = !availabilityReady || frames.length > 0;
     const visible = modelOk && availabilityOk;
-    btn.style.display = visible ? 'flex' : 'none';
+    btn.style.display = visible ? 'flex' : 'none';
     btn.disabled = !visible;
-    if (visible && !firstVisibleParam) firstVisibleParam = btn;
-    if (visible && btn.classList.contains('active')) activeStillVisible = true;
-  });
+    if (visible) {
+      visibleByParam.set(btn.dataset.param, btn);
+      if (!firstVisibleParam) firstVisibleParam = btn;
+      if (btn.classList.contains('active')) activeStillVisible = true;
+    }
+  });
 
-  if (availabilityReady && !activeStillVisible && firstVisibleParam) {
-    document.querySelectorAll('.param-btn[data-param]').forEach(btn => btn.classList.remove('active'));
-    firstVisibleParam.classList.add('active');
-    syncAriaPressed();
-    state.parameter = firstVisibleParam.dataset.param;
-    state.availableFxx = state.availableByParam[state.parameter] || [];
-    updateLegend();
+  if (!activeStillVisible && visibleByParam.size > 0) {
+    const fallbackBtn = resolveEquivalentParamButton(state.parameter, visibleByParam) || firstVisibleParam;
+    if (fallbackBtn) {
+      document.querySelectorAll('.param-btn[data-param]').forEach(btn => btn.classList.remove('active'));
+      fallbackBtn.classList.add('active');
+      syncAriaPressed();
+      state.parameter = fallbackBtn.dataset.param;
+      if (availabilityReady) {
+        state.availableFxx = state.availableByParam[state.parameter] || [];
+      }
+      updateLegend();
+    }
   }
 
-  document.querySelectorAll('#modelSidebar .param-group').forEach(group => {
-    const visibleItems = group.querySelectorAll('.param-btn[data-param][style*="flex"]');
-    group.style.display = visibleItems.length > 0 ? 'block' : 'none';
-  });
+  document.querySelectorAll('#modelSidebar .param-group').forEach(group => {
+    const visibleItems = group.querySelectorAll('.param-btn[data-param][style*="flex"]');
+    group.style.display = visibleItems.length > 0 ? 'block' : 'none';
+    const toggle = group.querySelector(':scope > .param-group-toggle');
+    if (toggle) {
+      let badge = toggle.querySelector('.param-group-count');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'param-group-count';
+        toggle.appendChild(badge);
+      }
+      badge.textContent = String(visibleItems.length);
+    }
+  });
+  ensureActiveParamGroupExpanded();
   renderModelFavorites();
+  document.dispatchEvent(new CustomEvent('wx:model-params-updated', { detail: { model: selectedModel, parameter: state.parameter } }));
 }
 
 async function loadColorScales() {
@@ -8144,6 +7826,7 @@ async function loadColorScales() {
 
 async function updateLegend() {
   const requestId = ++_legendRequestId;
+  if (state.dataSource === 'models' && !state.runMeta) return;
   const legendLabel = document.getElementById('legendLabel');
   const legendCanvas = document.getElementById('legendCanvas');
   const legendTicks = document.getElementById('legendTicks');
@@ -8157,45 +7840,11 @@ async function updateLegend() {
     ? (activeModelParamBtn?.dataset.legendLabel || activeModelParamBtn?.textContent || '').trim()
     : '';
 
+  if (state.dataSource === 'surface') return;
   let param, label;
   
   if (state.dataSource === 'satellite') {
-    const satLegendKeys = {
-      // Visible/Near-IR
-      'vis':           'goes_vis_02',
-      'vis_blue':      'goes_vis_blue_01',
-      'veggie':        'goes_veggie',
-      'cirrus':        'goes_cirrus_04',
-      'snow_ice':      'goes_snow_ice_05',
-      'cloud_particle': 'goes_cloud_particle_06',
-      // IR bands
-      'ir':            'goes_ir_13',
-      'ir_14':         'goes_ir_14',
-      'ir_dirty':      'goes_ir_dirty_15',
-      'co2':           'goes_co2_16',
-      'cloud_top':     'goes_cloud_top_11',
-      'ozone':         'goes_ozone_12',
-      'sw_ir':         'goes_sw_ir_07',
-      // Water Vapor
-      'wv':            'goes_wv_09',
-      'upper_wv':      'goes_upper_wv_08',
-      'lower_wv':      'goes_lower_wv_10',
-      // Derived products
-      'pwat':          'goes_pwat',
-      'sst':           'goes_sst',
-      'rain_rate':     'goes_rain_rate',
-      'stability':     'goes_stability',
-      'fire':          'goes_fire',
-      // Detail products
-      'vis_1km':       'goes_vis_1km',
-      'ir_native':     'goes_ir_native',
-      // Mesoscale sectors reuse the same visible/IR color scales
-      'm1_ir_1km':     'goes_m1_ir_1km',
-      'm2_ir_1km':     'goes_m2_ir_1km',
-      'm1_vis_1km':    'goes_m1_vis_1km',
-      'm2_vis_1km':    'goes_m2_vis_1km',
-    };
-    param = satLegendKeys[state.satProduct];
+    param = window.ViewerUI.satLegendKeys[state.satProduct];
     if (!param) {
       // RGB products have no colorscale legend — clear it
       legendLabel.textContent = {
@@ -8244,8 +7893,6 @@ async function updateLegend() {
       legendTicks.innerHTML = '';
       return;
     }
-  } else if (state.dataSource === 'chase') {
-    param = chaseState.param;
   } else {
     param = state.parameter;
   }
@@ -8256,9 +7903,13 @@ async function updateLegend() {
       : state.dataSource === 'home' ? '?radar_palette_version=1' : paletteQueryForCurrentRun();
     const data = await apiFetch(`${BASE}/api/legend/${param}${paletteQuery}`);
     if (requestId !== _legendRequestId) return;
-    const title = preferredLabel || data.label || label || param;
-    legendLabel.textContent = `${title}${data.unit && !title.includes(data.unit) ? ` · ${data.unit}` : ''}`;
-    document.getElementById('legendNote').textContent = data.annotation || '';
+    const title = param === 'wind_speed' ? '10 m Wind' : preferredLabel || data.label || label || param;
+    legendLabel.textContent = `${title}${data.unit && data.unit !== ':1' && !title.includes(data.unit) ? ` · ${data.unit}` : ''}`;
+    const note = document.getElementById('legendNote');
+    note.dataset.annotation = data.annotation || '';
+    note.textContent = state.dataSource === 'models'
+      ? window.ViewerUI.modelNote(state.model, param, state.currentFxx, note.dataset.annotation)
+      : note.dataset.annotation;
     legendCanvas.hidden = Boolean(data.contour_only);
     legendTicks.hidden = Boolean(data.contour_only);
     
@@ -8266,16 +7917,7 @@ async function updateLegend() {
     ctx.clearRect(0, 0, legendCanvas.width, legendCanvas.height);
     
     if (data.discrete && data.colors && data.bounds && data.bounds.length >= 2) {
-      const min = Number(data.bounds[0]);
-      const max = Number(data.bounds[data.bounds.length - 1]);
-      const range = Math.max(max - min, 1e-6);
-      for (let i = 0; i < data.colors.length; i++) {
-        const start = ((Number(data.bounds[i]) - min) / range) * legendCanvas.width;
-        const upperIdx = Math.min(i + 1, data.bounds.length - 1);
-        const end = ((Number(data.bounds[upperIdx]) - min) / range) * legendCanvas.width;
-        ctx.fillStyle = data.colors[i];
-        ctx.fillRect(start, 0, Math.max(end - start, 1), legendCanvas.height);
-      }
+      window.ViewerUI.paintLegendBands(ctx, legendCanvas, data.colors);
     } else if (data.stops && data.stops.length > 0) {
       const gradient = ctx.createLinearGradient(0, 0, legendCanvas.width, 0);
       for (const stop of data.stops) {
@@ -8293,13 +7935,10 @@ async function updateLegend() {
       ? data.tick_vals
       : null;
     if (ticks) {
-      const min = Number(data.bounds?.[0] ?? data.vmin);
-      const max = Number(data.bounds?.at(-1) ?? data.vmax);
-      const range = Math.max(max - min, 1e-6);
       ticks.forEach((rawValue, index) => {
         const value = Number(rawValue);
         const tick = document.createElement('span');
-        tick.style.left = `${Math.max(0, Math.min(1, (value - min) / range)) * 100}%`;
+        tick.style.left = `${window.ViewerUI.legendPosition(data, value) * 100}%`;
         const text = data.tick_labels?.[index];
         tick.textContent = text != null ? text
           : Math.abs(value) < 10 && !Number.isInteger(value) ? value.toFixed(2).replace(/0+$/, '').replace(/\.$/, '') : Math.round(value);
@@ -8558,28 +8197,29 @@ async function init() {
     });
   }
 
-  tabHome.addEventListener('click', () => {
+  tabHome.addEventListener('click', (event) => {
+    if (event.defaultPrevented) return;
     if (DEBUG_SCRUBBER && typeof window.__wxPushDebugEvent === 'function') window.__wxPushDebugEvent('tabHome click');
     switchDataSource('home');
   });
-  tabModels.addEventListener('click', () => {
+  tabModels.addEventListener('click', (event) => {
+    if (event.defaultPrevented) return;
     if (DEBUG_SCRUBBER && typeof window.__wxPushDebugEvent === 'function') window.__wxPushDebugEvent('tabModels click');
     switchDataSource('models');
   });
-  tabSatellite.addEventListener('click', () => {
+  tabSatellite.addEventListener('click', (event) => {
+    if (event.defaultPrevented) return;
     if (DEBUG_SCRUBBER && typeof window.__wxPushDebugEvent === 'function') window.__wxPushDebugEvent('tabSatellite click');
     switchDataSource('satellite');
   });
-  tabRadar.addEventListener('click', () => {
+  tabRadar.addEventListener('click', (event) => {
+    if (event.defaultPrevented) return;
     if (DEBUG_SCRUBBER && typeof window.__wxPushDebugEvent === 'function') window.__wxPushDebugEvent('tabRadar click');
     switchDataSource('radar');
   });
-  tabChase.addEventListener('click', () => {
-    if (DEBUG_SCRUBBER && typeof window.__wxPushDebugEvent === 'function') window.__wxPushDebugEvent('tabChase click');
-    switchDataSource('chase');
-  });
   if (tabSurface) {
-    tabSurface.addEventListener('click', () => {
+    tabSurface.addEventListener('click', (event) => {
+      if (event.defaultPrevented) return;
       if (DEBUG_SCRUBBER && typeof window.__wxPushDebugEvent === 'function') window.__wxPushDebugEvent('tabSurface click');
       switchDataSource('surface');
     });
@@ -8639,20 +8279,18 @@ async function init() {
   
   // Model controls
 	modelSelect.addEventListener('change', () => {
-    const preferredValidTime = getModelValidTime(state.runId, state.currentFxx);
     pause();
     clearModelLayers();
     state.model = modelSelect.value;
     syncShareableDesktopUrl();
-    loadRuns(preferredValidTime);
+    loadRuns();
 	  updateParamVisibilityForModel(state.model);
 	});
   
   runSelect.addEventListener('change', () => {
-    const preferredValidTime = getModelValidTime(state.runId, state.currentFxx);
     pause();
     clearModelLayers();
-    selectRun(runSelect.value, preferredValidTime);
+    selectRun(runSelect.value);
   });
 
   if (soundingProbeBtn) {
@@ -8707,61 +8345,75 @@ async function init() {
 	});
 
   // Scrubber controls
-  scrubber.addEventListener('input', () => {
-    const idx = parseInt(scrubber.value, 10);
-    if (state.dataSource === 'home') {
-      state.homeRadarFrameIdx = idx;
-      showHomeRadarFrame(idx);
-      updateMapInfoForHomeRadar();
-    } else if (state.dataSource === 'satellite') {
-      state.satFrameIdx = idx;
-      showSatelliteFrame(idx);
-    } else if (state.dataSource === 'radar') {
-      state.radarFrameIdx = idx;
-      showRadarFrame(idx);
-    } else if (state.dataSource === 'chase') {
-      if (chaseState.availableFxx[idx] !== undefined) {
-        chaseState.currentFxx = chaseState.availableFxx[idx];
-        updateChaseOverlay();
-      }
-    } else if (state.availableFxx[idx] !== undefined) {
-      state.currentFxx = state.availableFxx[idx];
-      displayCurrentFrame();
-    }
-    syncShareableDesktopUrl();
+  scrubber.addEventListener('input', () => {
+    if (state.isPlaying) pause();
+    selectDesktopFrame(Number(scrubber.value), !_loopCapture);
   });
-  
-  playBtn.addEventListener('click', togglePlay);
 
-  document.querySelectorAll('.speed-btn').forEach(btn => {
-    btn.addEventListener('click', () => setPlaySpeed(parseInt(btn.dataset.speed)));
-  });
-  
-  // Keyboard shortcuts
-  document.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' ||
+  playBtn.addEventListener('click', togglePlay);
+  const stepActiveSequence = (dir) => {
+    pause();
+    selectDesktopFrame(currentFramePosition().idx + dir);
+  };
+  const jumpActiveSequenceEdge = (toEnd) => {
+    pause();
+    const maxIdx = parseInt(scrubber.max, 10) || 0;
+    const targetIdx = toEnd ? maxIdx : 0;
+    scrubber.value = targetIdx;
+    scrubber.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  document.getElementById('prevFrameBtn')?.addEventListener('click', () => stepActiveSequence(-1));
+  document.getElementById('nextFrameBtn')?.addEventListener('click', () => stepActiveSequence(1));
+
+  document.querySelectorAll('.speed-btn').forEach(btn => {
+    btn.addEventListener('click', () => setPlaySpeed(parseInt(btn.dataset.speed)));
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (document.documentElement.classList.contains('fc-on') || e.target.closest?.('#satProductStatus')) return;
+    if (_loopCapture && [' ', 'ArrowLeft', 'ArrowRight', '[', ']', 'Home', 'End'].includes(e.key)) return;
+    if (e.key === 'F5' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      refreshCurrentPage(document.getElementById('refreshPageBtn'));
+      return;
+    }
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' ||
         e.target.tagName === 'BUTTON' || e.target.tagName === 'TEXTAREA' ||
         e.target.isContentEditable) return;
-    
-    switch (e.key) {
-      case ' ':
-        e.preventDefault();
-        togglePlay();
-        break;
-      case 'ArrowRight':
-        e.preventDefault();
-        if (state.dataSource === 'satellite') satStepForward();
-        else if (state.dataSource === 'radar') radarStepForward();
-        else stepForward();
-        break;
-      case 'ArrowLeft':
-        e.preventDefault();
-        if (state.dataSource === 'satellite') satStepBackward();
-        else if (state.dataSource === 'radar') radarStepBackward();
-        else stepBackward();
-        break;
-    }
-  });
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    switch (e.key) {
+      case ' ':
+        e.preventDefault();
+        togglePlay();
+        break;
+      case 'ArrowRight':
+      case ']':
+        e.preventDefault();
+        stepActiveSequence(1);
+        break;
+      case 'ArrowLeft':
+      case '[':
+        e.preventDefault();
+        stepActiveSequence(-1);
+        break;
+      case 'Home':
+        e.preventDefault();
+        jumpActiveSequenceEdge(false);
+        break;
+      case 'End':
+        e.preventDefault();
+        jumpActiveSequenceEdge(true);
+        break;
+      case '/':
+        if (state.dataSource === 'models') {
+          const filterEl = document.getElementById('paramFilter');
+          if (filterEl) { e.preventDefault(); filterEl.focus(); filterEl.select(); }
+        }
+        break;
+    }
+  });
   
   // Parameter buttons
 	document.querySelectorAll('.param-btn[data-param]').forEach(btn => {
@@ -8769,26 +8421,30 @@ async function init() {
 	    document.querySelectorAll('.param-btn[data-param]').forEach(b => b.classList.remove('active'));
 	    btn.classList.add('active');
 	    syncAriaPressed();
-	    state.parameter = btn.dataset.param;
+      state.parameter = btn.dataset.param;
+      ensureActiveParamGroupExpanded();
       renderModelFavorites();
+      document.dispatchEvent(new CustomEvent('wx:model-params-updated', { detail: { model: state.model, parameter: state.parameter } }));
       syncShareableDesktopUrl();
       
       if (state.dataSource === 'models') {
-        const preferredValidTime = getModelValidTime(state.runId, state.currentFxx);
         const wasPlaying = state.isPlaying;
+        const pausedFxx = wasPlaying ? null : state.currentFxx;
         pause();
         clearModelLayers();
-  clearLoadQueue();
-        loadAvailability().then(() => {
+        const requestId = ++_modelSelectionId;
+        state.availableFxx = [];
+        updateScrubber();
+        loadAvailability().then(() => {
+          if (requestId !== _modelSelectionId || state.dataSource !== 'models') return;
           updateParamVisibilityForModel(state.model);
           updateScrubber();
           if (state.availableFxx.length > 0) {
-            const matchedFxx = findClosestAvailableFxx(state.runId, state.availableFxx, preferredValidTime);
-            state.currentFxx = matchedFxx !== null ? matchedFxx : state.availableFxx[0];
-            scrubber.value = Math.max(0, state.availableFxx.findIndex((value) => String(value) === String(state.currentFxx)));
-            preloadAllDesktopFrames();
-            showOverlay();
-            displayCurrentFrame();
+            const index = window.ViewerUI.pausedForecastIndex(state.availableFxx, pausedFxx);
+            state.currentFxx = state.availableFxx[index];
+            scrubber.value = index;
+            preloadAllDesktopFrames();
+            displayCurrentFrame();
             if (wasPlaying) play();
           }
           updateLegend();
@@ -8978,29 +8634,38 @@ async function init() {
     group.classList.toggle('expanded', !expanded);
   });
 
-  // Mobile menu
-  const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-  const mobileBackdrop = document.getElementById('mobileBackdrop');
-
-  if (mobileMenuBtn) {
-    mobileMenuBtn.addEventListener('click', () => {
-      let sidebar;
-      if (state.dataSource === 'models') sidebar = document.getElementById('modelSidebar');
-      else if (state.dataSource === 'radar') sidebar = document.getElementById('radarSidebar');
-      else if (state.dataSource === 'satellite') sidebar = document.getElementById('satSidebar');
-      else if (state.dataSource === 'surface') sidebar = document.getElementById('surfaceSidebar');
-      if (!sidebar) return;
-      const open = sidebar.classList.toggle('mobile-open');
-      if (mobileBackdrop) mobileBackdrop.classList.toggle('active', open);
-    });
+  // The tablet menu uses the same panel IDs as the source tabs.
+  const mobileMenuBtn = $('mobileMenuBtn');
+  const mobileBackdrop = $('mobileBackdrop');
+  function closeParameters() {
+    document.querySelectorAll('.param-sidebar.mobile-open').forEach(panel => panel.classList.remove('mobile-open'));
+    mobileBackdrop?.classList.remove('visible');
+    mobileMenuBtn?.setAttribute('aria-expanded', 'false');
+    mobileMenuBtn?.setAttribute('aria-label', 'Open parameters');
   }
 
-  if (mobileBackdrop) {
-    mobileBackdrop.addEventListener('click', () => {
-      document.querySelectorAll('.param-sidebar.mobile-open').forEach(s => s.classList.remove('mobile-open'));
-      mobileBackdrop.classList.remove('active');
-    });
-  }
+  mobileMenuBtn?.addEventListener('click', function toggleParameters() {
+    const panelId = document.querySelector('.source-tab.active[data-source]')?.getAttribute('aria-controls');
+    const panel = panelId && document.getElementById(panelId);
+    if (!panel?.matches('.param-sidebar') || panel.classList.contains('mobile-open')) {
+      closeParameters();
+      return;
+    }
+    panel.classList.add('mobile-open');
+    mobileBackdrop?.classList.add('visible');
+    mobileMenuBtn.setAttribute('aria-expanded', 'true');
+    mobileMenuBtn.setAttribute('aria-label', 'Close parameters');
+  });
+  mobileBackdrop?.addEventListener('click', closeParameters);
+  _sourceTablist?.addEventListener('click', closeParameters);
+  matchMedia('(max-width: 768px), (max-width: 900px) and (orientation: landscape) and (max-height: 500px)')
+    .addEventListener('change', closeParameters);
+  document.addEventListener('keydown', function dismissParameters(event) {
+    if (event.key === 'Escape' && mobileBackdrop?.classList.contains('visible')) {
+      closeParameters();
+      mobileMenuBtn?.focus();
+    }
+  });
 
   if (captureBtn) {
     captureBtn.addEventListener('click', async () => {
@@ -9013,7 +8678,12 @@ async function init() {
   }
 
   const loopCaptureBtn = document.getElementById('loopCaptureBtn');
-  if (loopCaptureBtn) loopCaptureBtn.addEventListener('click', downloadLoopGif);
+  if (loopCaptureBtn) loopCaptureBtn.addEventListener('click', downloadLoopVideo);
+
+  const refreshPageBtn = document.getElementById('refreshPageBtn');
+  if (refreshPageBtn) {
+    refreshPageBtn.addEventListener('click', () => refreshCurrentPage(refreshPageBtn));
+  }
 
   if (copyBtn) {
     copyBtn.addEventListener('click', async () => {

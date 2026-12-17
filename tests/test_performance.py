@@ -110,17 +110,17 @@ class RenderMemoryTests(unittest.TestCase):
             self.assertEqual(read_volume_tilts(Path("scan.ar2v")), [.5, 1.5, 2.5])
         archive.assert_called_once_with("scan.ar2v", delay_field_loading=True)
 
-    def test_interrupted_model_frame_does_not_replace_a_complete_png(self):
-        from pipeline.renderer import _atomic_write_png
+    def test_interrupted_model_frame_does_not_replace_a_complete_webp(self):
+        from pipeline.raster import write_frame
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "frame.png"
+            path = Path(tmp) / "frame.webp"
             path.write_bytes(b"previous complete frame")
-            def interrupted(output, **kwargs):
+            def interrupted(output, *args, **kwargs):
                 output.write(b"partial replacement")
                 raise OSError("interrupted encode")
-            image = SimpleNamespace(save=interrupted)
+            image = SimpleNamespace(mode="RGBA", save=interrupted)
             with self.assertRaises(OSError):
-                _atomic_write_png(image, path)
+                write_frame(image, path)
             self.assertEqual(path.read_bytes(), b"previous complete frame")
             self.assertEqual(list(Path(tmp).iterdir()), [path])
 
@@ -207,6 +207,32 @@ class RenderMemoryTests(unittest.TestCase):
 
 
 class SatelliteCacheTests(unittest.TestCase):
+    def test_empty_and_failed_listings_clear_satellite_worker_status(self):
+        from pipeline.satellite import scheduler as sat
+
+        scheduler = object.__new__(sat.SatelliteScheduler)
+        scheduler._status_lock = threading.Lock()
+        scheduler.loop_hours = scheduler.loop_frames_per_band = 1
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(sat, "SATELLITE_CACHE_DIR", Path(tmp)), \
+                patch.object(sat, "SATELLITE_WORKER_STATUS_DIR", Path(tmp)):
+            def listing(**kwargs):
+                status, = Path(tmp).glob("*.json")
+                data = json.loads(status.read_text())
+                self.assertEqual(data["stage"], "checking")
+                self.assertEqual(data["native_id"], threading.get_native_id())
+                return []
+
+            downloader = SimpleNamespace(list_available=listing)
+            scheduler.l2_downloaders = {"19_ABI-L2-RRQPE_F": downloader}
+            with self.assertNoLogs(sat.logger, level="WARNING"):
+                self.assertFalse(scheduler.process_l2_product("goes19", "rain_rate", "ABI-L2-RRQPE"))
+            self.assertFalse(list(Path(tmp).glob("*.json")))
+            with patch.object(downloader, "list_available", side_effect=OSError("offline")), \
+                    self.assertLogs(sat.logger, level="WARNING"):
+                self.assertFalse(scheduler.process_l2_product("goes19", "rain_rate", "ABI-L2-RRQPE"))
+            self.assertFalse(list(Path(tmp).glob("*.json")))
+
     def test_sst_preserves_quality_gaps_and_converts_kelvin_to_celsius(self):
         from pipeline.satellite.satellite_renderer import SatelliteRenderer
         source = xr.Dataset({

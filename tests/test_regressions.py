@@ -114,9 +114,47 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.headers['cache-control'], 'no-store')
 
+    def test_probe_reads_grid_without_raster_color_sampling(self):
+        from web import model_points
+        run = self.root / 'hrrr' / '2026121523'
+        (run / 'wind_speed').mkdir(parents=True)
+        frame = run / 'wind_speed' / 'f02.webp'
+        frame.write_bytes(b'no usable colors')
+        (run / 'bounds.json').write_text(json.dumps(self.bounds))
+        field = dict(data=np.full((2, 2), 6.009), lat=np.array([35, 36]), lon=np.array([265, 266]),
+                     u=np.zeros((2, 2)), v=np.full((2, 2), -6.009), rotation=(-105, .5))
+        with patch.object(api, 'RENDERED_DIR', self.root), patch.object(api, '_find_grib_for_fxx', return_value=frame), \
+             patch.object(model_points, '_decode', return_value=field) as decode:
+            url = '/api/value/hrrr/2026121523/2/wind_speed'
+            d = self.client.get(url + '?lat=35.1&lon=-94.9').json()
+            self.assertEqual((d['value'], d['speed_kt'], d['direction_deg']), (6.009, 5.2, 5))
+            self.assertEqual((d['source'], d['grid_lon'], d['valid_time']), ('grib', -95, '2026-12-16T01:00Z'))
+            self.assertEqual(self.client.get(url + '?lat=39&lon=-95').status_code, 404)
+            self.assertEqual(decode.call_count, 1)
+
+    def test_grid_boundaries_missing_values_and_categories(self):
+        from web.model_points import _index
+        from pipeline.processor import FieldProcessor
+        lat, lon = np.mgrid[30:53, 248:283]
+        self.assertEqual(_index(lat, lon, 52.2, -78.3), (22, 34))
+        self.assertIsNone(_index(lat, lon, 52.7, -78.3))
+        self.assertIsNone(_index(lat, lon, 42.0, -113))
+        for param in ['frozen_pct', 'echo_tops']:
+            self.assertTrue(np.isnan(FieldProcessor()._convert_units(param, np.array([-50]))[0]))
+        cats = api.COLOR_SCALES['precip_type']['categories']
+        self.assertEqual(api._describe_category_value(cats, 17.5, 'dBZ'), 'Snow · 30–35 dBZ')
+
+    def test_legacy_hail_and_lightning_preserve_old_normalization(self):
+        for param in ('lightning', 'hail'):
+            previous = self.client.get('/api/legend/' + param + '?palette_version=5').json()
+            current = self.client.get('/api/legend/' + param).json()
+            self.assertFalse(previous['discrete'])
+            self.assertTrue(current['discrete'])
+            self.assertEqual(len(current['bounds']), len(current['colors']) + 1)
+
     def test_legends_explain_lines_and_units(self):
         wind = self.client.get('/api/legend/wind_500mb').json()
-        self.assertEqual(wind['annotation'], 'Height contours (m) · Wind barbs (kt)')
+        self.assertEqual(wind['annotation'], 'Heights (m) · Isotachs and barbs (kt)')
         pressure = self.client.get('/api/legend/mslp').json()
         self.assertTrue(pressure['contour_only'])
         self.assertIn('mb', pressure['annotation'])
@@ -131,6 +169,27 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(response.json(), {'mslp': [0, 2]})
             self.assertEqual(self.client.get('/api/available/nam3km/invalid/vectors').status_code, 400)
 
+    def test_lossless_availability_is_opt_in(self):
+        from pipeline.raster import write_frame
+        png = self.root / 'gfs' / '2026121512' / 'vort_500mb' / 'f00.png'
+        png.parent.mkdir(parents=True)
+        Image.new('RGBA', (80, 80), (241, 36, 7, 151)).save(png, compress_level=0)
+        with Image.open(png) as image:
+            write_frame(image, png.with_name('f01.webp'))
+        png.with_name('f02.loop.webp').touch()
+        (png.parent.parent / 'bounds.json').write_text(json.dumps(self.bounds))
+        with patch.object(api, 'RENDERED_DIR', self.root):
+            url = '/api/available/gfs/2026121512/vectors'
+            self.assertEqual(self.client.get(url).json(), {})
+            self.assertEqual(self.client.get(url+'?lossless=1').json(),
+                             {'_lossless': {'vort_500mb': {'f01': 'webp'}}})
+            self.assertEqual(self.client.get('/api/available/gfs/2026121512').json()['vort_500mb'], [0, 1])
+            self.assertEqual(api._disk_completed_fxx(png.parent.parent, ['vort_500mb']), [0, 1])
+            values = [self.client.get(f'/api/value-png/gfs/2026121512/{hour}/vort_500mb?lat=35&lon=-95').json()
+                      for hour in (0, 1)]
+            self.assertEqual([v['source'] for v in values], ['png', 'webp'])
+            self.assertEqual(values[0]['value'], values[1]['value'])
+
     def test_explicit_view_and_shared_source_routing(self):
         response = self.client.get('/?view=mobile&source=models')
         self.assertIn('mobile.js?', response.text)
@@ -141,6 +200,30 @@ class ApiTests(unittest.TestCase):
         self.client.cookies.clear()
         response = self.client.get('/?desktop=1', headers={'User-Agent': 'iPhone Mobile'})
         self.assertIn('js/app.js?', response.text)
+
+    def test_sounding_missing_code_and_real_values(self):
+        self.assertIsNone(api._sounding_number(-9999))
+        self.assertIsNone(api._sounding_number(float("nan")))
+        self.assertEqual(api._sounding_number(0), 0)
+        self.assertEqual(api._sounding_number(40.25), 40.2)
+        self.assertEqual(api._sounding_number(-52), -52)
+
+    def test_active_monitor_uses_scheduled_hours(self):
+        for model, hours in (("gefs", list(range(0, 241, 3))), ("nbm", [1, 2, 3, 6, 12, 264])):
+            run = self.root / model / '2026121600'
+            run.mkdir(parents=True)
+            (run / 'run_meta.json').write_text(json.dumps({'forecast_hours': hours}))
+            active = dict(model=model, current_run=run.name, status='processing',
+                          completed_fxx=hours[:-1], total_fxx=len(hours))
+            with patch.object(api, 'RENDERED_DIR', self.root), \
+                    patch.object(api, '_MODEL_NAMES', [model]), \
+                    patch.object(api, '_MODEL_STATUS_CACHE', {'data': None, 'ts': 0}), \
+                    patch.object(api, '_reported_completed_fxx', return_value=hours[:-1]), \
+                    patch.object(api, '_read_pipeline_state', return_value=active):
+                status = api._get_model_status()[0]
+            self.assertEqual(status['max_fxx'], hours[-1])
+            self.assertEqual(status['total_fxx'], len(hours))
+            self.assertEqual(status['max_completed_fxx'], hours[-2])
 
     def test_monitor_marks_old_completed_runs_as_stale(self):
         run = self.root / 'gdps' / '2026052100'
@@ -173,6 +256,8 @@ class MapRenderTests(unittest.TestCase):
             contour = next(f for f in data['features'] if f['properties'].get('kind') == 'isobar'
                            and f['properties']['value'] == 1008)
             self.assertTrue(contour['properties']['major'])
+            self.assertTrue(all(f['properties']['value'] % 4 == 0 for f in data['features']
+                                if f['properties'].get('kind') == 'isobar'))
             coordinates = np.asarray(contour['geometry']['coordinates'][0])
             np.testing.assert_allclose(coordinates[:, 0], -100, atol=.00001)
             self.assertAlmostEqual(coordinates[:, 1].min(), 25, places=4)
@@ -193,6 +278,156 @@ class MapRenderTests(unittest.TestCase):
                         from pipeline.processor import FieldProcessor
                         candidates = FieldProcessor()._build_match_candidates([height])
                         self.assertTrue(candidates[0][1])
+
+    def test_gfs_vorticity_uses_native_500mb_absolute_vorticity_and_heights(self):
+        from pipeline.models import gfs
+        from pipeline.processor import FieldProcessor
+        param = "vort_500mb"
+        self.assertIn(param, _scheduler_catalog()["models"]["gfs"])
+        self.assertEqual(gfs.PARAM_SEARCH_STRINGS[param], ":ABSV:500 mb:")
+        self.assertEqual(gfs.GRIB_SHORTNAMES[param], "absv")
+        self.assertEqual(gfs.LEVEL_TYPES[param], {"typeOfLevel": "isobaricInhPa", "level": 500})
+        self.assertEqual(_SCALAR_HEIGHT_OVERLAYS[param], "gh_500mb")
+        np.testing.assert_allclose(FieldProcessor()._convert_units(param, np.array([0.00012])), [12.0])
+
+    def test_pressure_temperatures_use_celsius_without_changing_render_units(self):
+        client = TestClient(api.app)
+        scales = client.get("/api/colorscales").json()
+        self.assertEqual(scales["temp_2m"]["unit"], "°F")
+        self.assertEqual(scales["temp_850mb_spread"]["unit"], "K")
+        for level in (1000, 925, 850, 700, 500, 300, 250, 200):
+            param = f"temp_{level}mb"
+            legend = client.get(f"/api/legend/{param}").json()
+            self.assertEqual(legend["unit"], "°C")
+            self.assertIn("°C", legend["label"])
+            self.assertEqual(legend["vmin"], scales[param]["vmin"])
+            self.assertEqual(api.COLOR_SCALES[param]["unit"], "°F")
+            for _, _, _, value in legend["color_lookup"]:
+                self.assertTrue(legend["vmin"] <= value <= legend["vmax"])
+        legend = client.get("/api/legend/temp_850mb").json()
+        self.assertIn(0, legend["tick_vals"])
+        self.assertEqual(legend["vmax"], 35)
+        self.assertEqual(api._display_scale("temp_850mb", {"unit": "°F", "value": 32})["value"], 0)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(api, "RENDERED_DIR", Path(tmp)):
+            directory = Path(tmp) / "gfs/2026121518/temp_850mb"
+            directory.mkdir(parents=True)
+            (directory.parent / "bounds.json").write_text(json.dumps(
+                dict(south=30, north=40, west=-100, east=-90)))
+            r, g, b, expected = min(legend["color_lookup"], key=lambda row: abs(row[3] - 10))
+            Image.new("RGB", (4, 4), (r, g, b)).save(directory / "f00.png")
+            point = client.get("/api/value-png/gfs/2026121518/0/temp_850mb?lat=35&lon=-95").json()
+            self.assertEqual(point["unit"], "°C")
+            self.assertAlmostEqual(point["value"], expected, delta=0.01)
+
+    def test_vorticity_legend_and_values_follow_the_rendered_run(self):
+        import matplotlib
+        client = TestClient(api.app)
+        from pipeline.palettes import CURRENT_PALETTE_VERSION
+        param = "vort_500mb"
+        old = OverlayRenderer._boost_cmap_lut(matplotlib.colormaps["YlOrRd"], param)
+        current, norm = OverlayRenderer()._make_cmap_norm(param)
+        self.assertNotIn("contours", api.COLOR_SCALES[param])
+        for version, cmap in ((3, old), (4, matplotlib.colormaps["wx_vorticity"])):
+            with self.subTest(version=version):
+                legend = client.get(f"/api/legend/{param}?palette_version={version}").json()
+                self.assertFalse(legend["discrete"])
+                self.assertEqual((legend["vmin"], legend["vmax"]), (4, 30))
+                rgb = cmap((16 - 4) / 26, bytes=True)[:3]
+                value = api._rgb_to_value(rgb, "discrete", 16, 44, param, palette_version=version)
+                self.assertAlmostEqual(value, 16, delta=0.12)
+                self.assertTrue(any(tuple(row[:3]) == rgb for row in legend["color_lookup"]))
+        legend = client.get(f"/api/legend/{param}?palette_version={CURRENT_PALETTE_VERSION}").json()
+        self.assertEqual(legend["annotation"], "Height contours (m)")
+        self.assertEqual(legend["tick_labels"], ["16", "20", "24", "28", "32", "36", "40+"])
+        self.assertTrue(np.isnan(OverlayRenderer._prepare_scalar_data(param, np.array([15.99]))[0]))
+        self.assertEqual(current(norm(15.99))[-1], 0)
+        for index, level in enumerate([16, 20, 24, 28, 32, 36, 40, 70]):
+            rgb = current(norm(level), bytes=True)[:3]
+            self.assertEqual(list(rgb), legend["color_lookup"][min(index, 6)][:3])
+            value = api._rgb_to_value(rgb, "discrete", 16, 44, param)
+            self.assertEqual(value, min(level, 40) + 2)
+            if level >= 40:
+                self.assertIn("≥40", api._describe_category_value(legend["categories"], value))
+
+    def test_resumed_run_keeps_its_palette_across_worker_reuse(self):
+        from pipeline import unified_scheduler as scheduler
+        from datetime import datetime
+        renderer = OverlayRenderer()
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            meta = directory / "run_meta.json"
+            meta.write_text(json.dumps({"palette_version": 4}))
+            with patch.object(scheduler, "_run_dir", return_value=directory):
+                scheduler._write_meta("rap", datetime(2026, 12, 16, 2), {"palette_version": 5})
+            self.assertEqual(json.loads(meta.read_text())["palette_version"], 4)
+            field = {"lat": np.arange(4), "lon": np.arange(4), "data": np.full((4, 4), 10.0)}
+            with patch.object(renderer, "_regrid", return_value=field["data"]):
+                for version, alpha in ((4, 255), (5, 0)):
+                    meta.write_text(json.dumps({"palette_version": version}))
+                    renderer.render_all_params({"vort_500mb": field}, directory, version)
+                    with Image.open(directory / "vort_500mb" / f"f{version:02}.webp") as frame:
+                        self.assertEqual(frame.convert("RGBA").getpixel((1, 1))[3], alpha)
+
+    def test_swath_keeps_the_strongest_opaque_uh_color(self):
+        from pipeline.swath import _max_merge
+        for param in ("uh_03km", "uh_25km"):
+            cmap, norm = OverlayRenderer()._make_cmap_norm(param)
+            weak, strong = cmap(norm([50, 220]), bytes=True)
+            self.assertEqual(weak[3], strong[3])
+            first = np.array([[weak, strong]])
+            second = np.array([[strong, weak]])
+            np.testing.assert_array_equal(_max_merge(first, second, param), [[strong, strong]])
+
+    def test_analysis_intervals_and_temperature_units(self):
+        from pipeline.renderer import _HEIGHT_CONTOUR_CONFIG
+        for level, interval in [(850, 30), (700, 30), (500, 60), (300, 120), (250, 120), (200, 120)]:
+            self.assertEqual(_HEIGHT_CONTOUR_CONFIG[f"gh_{level}mb"]["interval"], interval)
+        for level in (925, 850, 700, 500):
+            config = api.COLOR_SCALES[f"temp_{level}mb"]["contours"]
+            self.assertEqual(config["linestyles"], "dashed")
+            labels = OverlayRenderer._contour_label_format(config["levels"], config["label_fmt"])
+            self.assertEqual(labels[32], "0°C")
+            self.assertTrue(all((f - 32) % 9 == 0 for f in labels))
+        renderer = OverlayRenderer()
+        self.assertEqual(renderer._get_wind_layout("wind_250mb")["major_contours"], [100, 125, 150, 175])
+        self.assertEqual(renderer._get_wind_layout("wind_500mb")["major_contours"], [50, 70, 90])
+
+    def test_model_legends_cover_rendered_catalog(self):
+        from pipeline.renderer import _HEIGHT_CONTOUR_CONFIG
+        renderer = OverlayRenderer()
+        params = set.union(*_scheduler_catalog()["generated"].values(), set(_HEIGHT_CONTOUR_CONFIG))
+        client = TestClient(api.app)
+        for param in sorted(params):
+            with self.subTest(param=param):
+                scale = api.COLOR_SCALES[param]
+                legend = client.get(f"/api/legend/{param}").json()
+                if legend["contour_only"]:
+                    self.assertTrue(legend["annotation"])
+                    continue
+                cmap, norm = renderer._make_cmap_norm(param)
+                self.assertTrue(legend["color_lookup"])
+                if legend["discrete"]:
+                    bounds = legend["bounds"]
+                    self.assertEqual(len(bounds), len(legend["colors"]) + 1)
+                    self.assertTrue(all(a < b for a, b in zip(bounds, bounds[1:])))
+                    self.assertEqual((legend["vmin"], legend["vmax"]), (bounds[0], bounds[-1]))
+                    for low, high, row in zip(bounds, bounds[1:], legend["color_lookup"]):
+                        self.assertEqual(list(cmap(norm((low + high) / 2), bytes=True)[:3]), row[:3])
+                else:
+                    if legend["unit"] == scale["unit"]:
+                        self.assertEqual((norm.vmin, norm.vmax), (legend["vmin"], legend["vmax"]))
+                    for stop in legend["stops"]:
+                        color = cmap(norm(norm.vmin + stop["pos"] * (norm.vmax - norm.vmin)), bytes=True)
+                        self.assertEqual(stop["color"], "rgb(%d,%d,%d)" % color[:3])
+
+    def test_aviation_measurement_thresholds_and_archives(self):
+        client = TestClient(api.app)
+        for param, levels in (("visibility", [.9, 1, 3, 5, 5.01]), ("ceil", [499, 500, 1000, 3000, 3001])):
+            cmap, norm = OverlayRenderer()._make_cmap_norm(param)
+            magenta, red, blue, upper, green = cmap(norm(np.array(levels)))[:, :3]
+            self.assertGreater(min(magenta[0], magenta[2]), magenta[1])
+            self.assertEqual([int(c.argmax()) for c in (red, blue, upper, green)], [0, 2, 2, 1])
+            self.assertFalse(client.get(f"/api/legend/{param}?palette_version=4").json()["discrete"])
 
     def test_upper_tilt_render_does_not_replace_latest_low_tilt(self):
         sweep = SimpleNamespace(data=np.full((8, 10), 35.0), cc_data=None,
@@ -226,6 +461,70 @@ class MapRenderTests(unittest.TestCase):
         self.assertGreater(centers['H'][0][0], 1020)
         self.assertLess(centers['L'][0][0], 1000)
 
+    def test_mslp_rejects_spurious_low_inside_high_pressure_ridge(self):
+        renderer = OverlayRenderer()
+        n = 360
+        y, x = np.mgrid[:n, :n]
+        # Strong 1038 mb high with a shallow 1031 mb saddle dimple on its flank
+        values = (
+            1026.0
+            + 12.0 * np.exp(-((x - 140) ** 2 + (y - 180) ** 2) / 1400.0)
+            - 2.5 * np.exp(-((x - 165) ** 2 + (y - 180) ** 2) / 120.0)
+        )
+        lon, lat = np.meshgrid(np.linspace(-120, -70, n), np.linspace(25, 50, n))
+        field = {'data': values.astype(np.float32), 'lat': lat, 'lon': lon}
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch.object(renderer, '_get_mpl_resolution', return_value=(n, n)), \
+             patch.object(renderer, '_regrid', return_value=values), \
+             patch.object(renderer, '_get_target_grid', return_value={'lon': lon, 'lat': lat}), \
+             patch.object(renderer, '_annotate_pressure_centers') as annotate:
+            renderer._render_mslp(field, Path(tmp) / 'pressure.png')
+        centers = {call.args[2]: call.args[1] for call in annotate.call_args_list}
+        self.assertTrue(centers['H'])
+        self.assertEqual(centers['L'], [])
+
+    def test_irregular_regrid_disk_cache_round_trips_5tuple_key(self):
+        renderer = OverlayRenderer()
+        lon, lat = np.meshgrid(np.linspace(-105, -90, 24), np.linspace(32, 44, 18))
+        data = np.linspace(20, 80, lon.size, dtype=np.float32).reshape(lon.shape)
+        bounds = (30.0, 46.0, -108.0, -88.0)
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch('pipeline.renderer._REGRID_CACHE_DIR', Path(tmp)):
+            first = renderer._regrid_irregular(lon, lat, data, bounds, 96, 72)
+            renderer.clear_caches()
+            with self.assertNoLogs('pipeline.renderer', level='WARNING'):
+                second = renderer._regrid_irregular(lon, lat, data, bounds, 96, 72)
+            np.testing.assert_allclose(first, second)
+
+    def test_regular_regrid_bilinear_smooths_gradients_and_preserves_categorical_nn(self):
+        renderer = OverlayRenderer()
+        lon = np.array([-100.0, -90.0], dtype=np.float32)
+        lat = np.array([30.0, 40.0], dtype=np.float32)
+        data = np.array([[10.0, 30.0], [10.0, 30.0]], dtype=np.float32)
+        bounds = (30.0, 40.0, -100.0, -90.0)
+        with tempfile.TemporaryDirectory() as tmp, \
+             patch('pipeline.renderer._REGRID_CACHE_DIR', Path(tmp)):
+            smooth = renderer._regrid_regular(lon, lat, data, bounds, 5, 3, interp='bilinear')
+            nearest = renderer._regrid_regular(lon, lat, data, bounds, 5, 3, interp='nearest')
+        self.assertAlmostEqual(float(smooth[1, 2]), 20.0, delta=0.2)
+        self.assertIn(float(nearest[1, 2]), (10.0, 30.0))
+
+    def test_ecmwf_unit_conversions_and_derived_rh2m(self):
+        from pipeline.processor import FieldProcessor
+        proc = FieldProcessor()
+        np.testing.assert_allclose(
+            proc._convert_units('precip', np.array([0.0254], dtype=np.float32), units='m'),
+            [1.0], rtol=1e-3,
+        )
+        np.testing.assert_allclose(
+            proc._convert_units('snowfall', np.array([0.0254], dtype=np.float32), units='m of water equivalent'),
+            [1.0], rtol=1e-3,
+        )
+        np.testing.assert_allclose(
+            proc._convert_units('cloud_cover', np.array([0.75], dtype=np.float32), units='(0 - 1)'),
+            [75.0], rtol=1e-4,
+        )
+
     def test_height_contours_have_visible_outlines_and_labels(self):
         renderer = OverlayRenderer()
         lon, lat = np.meshgrid(np.linspace(-120, -70, 80), np.linspace(25, 50, 60))
@@ -235,8 +534,12 @@ class MapRenderTests(unittest.TestCase):
         with patch.object(renderer, '_regrid', return_value=values), \
              patch.object(renderer, '_get_target_grid', return_value={'lon': lon, 'lat': lat}):
             renderer._draw_height_contours(ax, 'gh_500mb', field, (25, 50, -120, -70), 800, 500)
-        self.assertTrue(ax.collections[0].get_path_effects())
+        lines = ax.collections[0]
+        self.assertLessEqual(lines.get_linewidths().max() * fig.dpi / 72, 1.2)
+        self.assertTrue(lines.get_path_effects())
         self.assertTrue(ax.texts)
+        self.assertTrue(ax.texts[0].get_path_effects())
+        self.assertGreater(ax.texts[0].get_alpha(), lines.get_alpha())
         import matplotlib.pyplot as plt
         plt.close(fig)
 
@@ -254,6 +557,8 @@ class DownloadTests(unittest.TestCase):
                      'datetime': datetime, 'Path': Path, 'logger': Mock(),
                      'SOURCE_RACE_MODELS': set(), '_HEIGHT_OVERLAY_DEPENDENCIES': _SCALAR_HEIGHT_OVERLAYS}
         from pipeline.source_circuit import SourceCircuit
+        from pipeline.models import global_feeds
+        namespace['global_feeds'] = global_feeds
         namespace['SOURCE_CIRCUIT'] = SourceCircuit()
         exec(compile(ast.Module(body=[function], type_ignores=[]), '<download>', 'exec'), namespace)
         return namespace
@@ -326,7 +631,7 @@ class WindRenderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, \
              patch.object(renderer, '_get_mpl_resolution', return_value=(160, 120)), \
              patch.object(renderer, '_get_wind_layout', return_value={**renderer._get_wind_layout('wind_speed'), 'resolution_scale': 1}):
-            output = Path(tmp) / 'f00.png'
+            output = Path(tmp) / 'f00.webp'
             renderer._render_wind_overlay('wind_speed', field, field, field, output)
             with Image.open(output) as image:
                 self.assertEqual(image.size, (160, 120))
@@ -334,7 +639,7 @@ class WindRenderTests(unittest.TestCase):
             ns = {'svg': 'http://www.w3.org/2000/svg'}
             images = svg.findall('.//svg:image', ns)
             self.assertEqual(len(images), 1)
-            self.assertTrue(images[0].get('{http://www.w3.org/1999/xlink}href').startswith('data:image/png;base64,'))
+            self.assertTrue(images[0].get('{http://www.w3.org/1999/xlink}href').startswith('data:image/webp;base64,'))
             symbols = svg.findall('.//svg:g[@id="Barbs_2"]//svg:path', ns)
             self.assertTrue(symbols, 'Wind symbols must remain vector paths')
             self.assertIn('#edf6ff', ET.tostring(svg, encoding='unicode'))
@@ -557,9 +862,19 @@ class MeteogramTests(unittest.TestCase):
 
             with patch.object(meteogram, 'RENDERED_DIR', root / 'rendered'), \
                     patch.object(meteogram, 'CACHE_DIR', root / 'cache'):
+                for hour in ('01', '02', '03'):
+                    for folder in ('rendered', 'cache'):
+                        (root / folder / 'hrrr' / ('20261016' + hour)).mkdir(parents=True)
                 self.assertTrue(meteogram.needs_build('hrrr', '2026101600'))
-                built = meteogram.build_run('hrrr', '2026101600', 3, api._rgb_to_value)
+                (run_dir / 'cloud_cover').mkdir()
+                Image.new('RGBA', (20, 20), 'white').save(run_dir / 'cloud_cover' / 'f01.png')
+                built = meteogram.build_run('hrrr', '2026101600', 3, api._rgb_to_value, hourly=True)
                 self.assertEqual(built, 3)
+                self.assertFalse(meteogram.needs_build('hrrr', '2026101600', hourly=True))
+                self.assertTrue(meteogram.needs_build('hrrr', '2026101600'))
+                self.assertEqual(meteogram.build_run('hrrr', '2026101600', 3, api._rgb_to_value), 1)
+                meteogram._prune_model_cache('hrrr', '2026101603')
+                self.assertFalse((root / 'cache' / 'hrrr' / '2026101601').exists())
                 self.assertFalse(meteogram.needs_build('hrrr', '2026101600'))
                 west = meteogram.sample_run('hrrr', '2026101600', 35.0, -97.5, None)
                 east = meteogram.sample_run('hrrr', '2026101600', 35.0, -92.5, None)
@@ -589,6 +904,24 @@ class MeteogramTests(unittest.TestCase):
 
 
 class DashboardWorkerStatusTests(unittest.TestCase):
+    def test_satellite_rows_only_count_current_scheduler_and_live_threads(self):
+        scheduler = SimpleNamespace(pid=321, threads=lambda: [SimpleNamespace(id=17)])
+        with tempfile.TemporaryDirectory() as tmp, patch.object(api, "DATA_DIR", Path(tmp)), \
+                patch.object(api.sys, "platform", "linux"):
+            directory = Path(tmp) / "satellite_worker_status"
+            directory.mkdir()
+            (Path(tmp) / "satellite_worker_status.json").write_text('{"stage":"checking"}')
+            for name, pid, tid, updated in [
+                ("other_process", 222, 17, 6), ("dead_thread", 321, 24, 5),
+                ("old_pool", 321, 17, 3), ("active", 321, 17, 4),
+            ]:
+                (directory / f"{name}.json").write_text(json.dumps({
+                    "pid": pid, "native_id": tid, "updated": updated, "product_type": name,
+                }))
+            self.assertEqual([s["product_type"] for s in api._satellite_worker_statuses(scheduler)], ["active"])
+            scheduler.threads = lambda: []
+            self.assertEqual(api._satellite_worker_statuses(scheduler), [])
+
     def test_busy_worker_without_status_file_is_not_idle(self):
         watcher = api._WorkerTaskWatcher()
         with patch.object(api, '_worker_task_watcher', watcher):

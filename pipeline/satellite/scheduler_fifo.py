@@ -18,6 +18,7 @@ from typing import Optional
 
 from .config import SATELLITE_CONFIG, SATELLITE_CACHE_DIR, SATELLITE_RENDERED_DIR
 from .goes_downloader import GOESDownloader
+from .images import frame_filename, image_exists
 from .satellite_renderer import SatelliteRenderer
 
 logger = logging.getLogger(__name__)
@@ -81,7 +82,7 @@ def _render_job(job: SatelliteJob) -> bool:
         # Simple ABI product rendering (core products)
         if product_type in ["ir", "wv", "vis", "sw_ir"]:
             result = renderer.render_abi_product(file_path, product_type, 
-                filename=f"{source_id}_{product_type}_{Path(goes_file.filename).stem}.png")
+                filename=frame_filename(product_type, f"{source_id}_{product_type}_{Path(goes_file.filename).stem}"))
         else:
             # Skip complex products for now
             return False
@@ -151,8 +152,8 @@ class SatelliteFifoScheduler:
             png_dir = SATELLITE_RENDERED_DIR / "png"
             new_files = []
             for f in files:
-                png_name = f"{source_id}_{product_type}_{Path(f.filename).stem}.png"
-                if not (png_dir / png_name).exists():
+                png_name = frame_filename(product_type, f"{source_id}_{product_type}_{Path(f.filename).stem}")
+                if not image_exists(png_dir / png_name):
                     new_files.append(f)
             
             # Sort by timestamp (newest first)

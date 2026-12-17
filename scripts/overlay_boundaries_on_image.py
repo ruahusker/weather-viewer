@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake WX Viewer boundary overlays onto a rendered model PNG."""
+"""Bake WX Viewer boundary overlays onto a rendered model frame."""
 
 from __future__ import annotations
 
@@ -81,7 +81,9 @@ def draw_geojson_fill(draw: ImageDraw.ImageDraw, geojson: dict, bounds: dict[str
 
 def main() -> None:
     run_id = "2026031216"
-    src = ROOT / "data" / "rendered" / "hrrr" / run_id / "temp_2m" / "f00.png"
+    src = ROOT / "data" / "rendered" / "hrrr" / run_id / "temp_2m" / "f00.webp"
+    if not src.exists():
+        src = src.with_suffix(".png")
     bounds = json.loads((ROOT / "data" / "rendered" / "hrrr" / run_id / "bounds.json").read_text())
     out = ROOT / "web" / "static" / "export" / "hrrr_latest_temp_2m_f00_sharpest_frost3.png"
 

@@ -679,3 +679,11 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .sheet-favorites-note { color: var(--text-mid); font: 12px/1.5 var(--font-ui); }
 .sheet-favorites .sheet-list { display: grid; gap: 8px; }
 .sheet-run-select { display: block; width: 100%; margin-top: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg2); color: var(--text); font: 12px var(--font-ui); }
+
+#scrubSlider[data-prefetch] {
+  --download-track: linear-gradient(to right, rgba(108,182,255,.25) var(--ready-from),
+    var(--accent) var(--ready-from) var(--ready-to), rgba(108,182,255,.25) var(--ready-to));
+}
+#scrubSlider[data-prefetch]::-webkit-slider-runnable-track { background: var(--download-track); }
+#scrubSlider[data-prefetch]::-moz-range-track { background: var(--download-track); }
+#scrubFrameCount { white-space: nowrap; font-variant-numeric: tabular-nums; }

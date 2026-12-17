@@ -136,7 +136,7 @@ class AdaptiveFourTests(unittest.TestCase):
                 self.assertFalse(render._height_grid_cache)
                 self.assertNotIn("processed", scheduler._burst_render_state)
                 for name in expected:
-                    with Image.open(root/"expected"/name/"f00.png") as a, Image.open(root/"actual"/name/"f00.png") as b:
+                    with Image.open(root/"expected"/name/"f00.webp") as a, Image.open(root/"actual"/name/"f00.webp") as b:
                         np.testing.assert_array_equal(np.asarray(a), np.asarray(b), err_msg=name)
                 # Fresh-hour heights must differ and must never reuse prior values.
                 fresh = actual_fields()

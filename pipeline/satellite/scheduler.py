@@ -54,6 +54,8 @@ from .satellite_renderer import (
     write_frame_meta,
 )
 from .frame_index import FrameIndex
+from .images import frame_filename, image_exists
+from ..raster import publish
 
 logger = logging.getLogger(__name__)
 SATELLITE_STATUS_FILE = DATA_DIR / "satellite_worker_status.json"
@@ -120,7 +122,7 @@ def _parse_satellite_timestamp(ts_str: str) -> datetime | None:
         return None
 
 
-_FILENAME_TS_RE = re.compile(r"_(\d{7})_(\d{4})(?:_|$)")
+_FILENAME_TS_RE = re.compile(r"_(\d{7})_(\d{4})(?:_|\.|$)")
 
 
 def _parse_satellite_timestamp_from_filename(name: str) -> datetime | None:
@@ -204,6 +206,7 @@ class SatelliteScheduler:
         SATELLITE_WORKER_STATUS_DIR.mkdir(parents=True, exist_ok=True)
         for status_file in SATELLITE_WORKER_STATUS_DIR.glob("*.json"):
             status_file.unlink(missing_ok=True)
+        # Remove the legacy last-task snapshot, which stayed populated between cycles.
         SATELLITE_STATUS_FILE.unlink(missing_ok=True)
         
         logger.info("SatelliteScheduler initialized (CURRENT DATA ONLY mode)")
@@ -259,16 +262,16 @@ class SatelliteScheduler:
         for region_name, region_bounds in self._configured_regions_for_product(product_type, source_id=source_id):
             regional_filename = self._regional_filename(ts_filename, region_name)
             png_path = self.sat_renderer.png_dir / regional_filename
-            meta_path = self.sat_renderer.meta_dir / regional_filename.replace(".png", ".json")
-            if not png_path.exists() or not meta_path.exists():
+            meta_path = self.sat_renderer.meta_dir / Path(regional_filename).with_suffix(".json").name
+            if not image_exists(png_path) or not meta_path.exists():
                 missing.append((region_name, region_bounds))
         return missing
 
     def _cmip_render_is_current(self, product_type: str, filename: str) -> bool:
         """Return true when an existing render was produced from native CMIP."""
         png_path = self.sat_renderer.png_dir / filename
-        meta_path = self.sat_renderer.meta_dir / filename.replace(".png", ".json")
-        if not png_path.exists() or not meta_path.exists():
+        meta_path = self.sat_renderer.meta_dir / Path(filename).with_suffix(".json").name
+        if not image_exists(png_path) or not meta_path.exists():
             return False
         try:
             meta = json.loads(meta_path.read_text())
@@ -351,13 +354,15 @@ class SatelliteScheduler:
                     "pid": os.getpid(),
                     "thread_name": threading.current_thread().name,
                     "thread_ident": threading.get_ident(),
+                    "native_id": threading.get_native_id(),
                     "updated": time.time(),
                     **status,
                 }
-                worker_file.write_text(json.dumps(payload))
-                SATELLITE_STATUS_FILE.write_text(json.dumps(payload))
-        except Exception:
-            pass
+                temporary = worker_file.with_suffix(".tmp")
+                temporary.write_text(json.dumps(payload))
+                temporary.replace(worker_file)
+        except OSError as exc:
+            logger.warning("Could not update satellite worker status: %s", exc)
 
     def _load_state(self) -> dict:
         if self.state_file.exists():
@@ -411,8 +416,8 @@ class SatelliteScheduler:
             file_ts = f"{s_part[1:5]}-{s_part[5:8]} {s_part[8:10]}:{s_part[10:12]}"
             
             # Check existing latest file
-            latest_png = png_dir / f"{source_id}_{product_type}_latest.png"
-            if latest_png.exists():
+            latest_png = png_dir / frame_filename(product_type, f"{source_id}_{product_type}_latest")
+            if image_exists(latest_png):
                 # Compare timestamps from our state
                 last_ts = self.state.get(f"{source_id}_{product_type}_timestamp", "")
                 if last_ts == file_ts:
@@ -445,7 +450,6 @@ class SatelliteScheduler:
                         logger.info(f"{_sat_tag(source_id, product_type)} Rendered: {result.png_path.name}")
                         self.state["last_download"][f"{source_id}_{product_type}"] = \
                             datetime.now(timezone.utc).isoformat()
-                        self._write_status(None)
                         return True
                 except Exception as open_err:
                     logger.warning("Corrupt cache file, deleting for re-download: %s (%s)",
@@ -456,7 +460,8 @@ class SatelliteScheduler:
                         pass
         except Exception as e:
             logger.warning(f"{_sat_tag(source_id, product_type)} Error: {e}")
-        self._write_status(None)
+        finally:
+            self._write_status(None)
         return False
 
     def process_l1b_band(self, source_id: str, product_type: str, band: str, filename: str,
@@ -518,11 +523,11 @@ class SatelliteScheduler:
                     iso_ts = f"{year}-{doy}T{hour}:{minute}:00Z"
                     
                     # Create timestamped filename
-                    ts_filename = f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}.png"
+                    ts_filename = frame_filename(product_type, f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}")
                     ts_png_path = png_dir / ts_filename
                     
                     # Skip if already rendered
-                    if ts_png_path.exists():
+                    if image_exists(ts_png_path):
                         continue
                     
                     # Download
@@ -583,11 +588,11 @@ class SatelliteScheduler:
             
             if rendered_count > 0:
                 logger.info(f"{_sat_tag(source_id, product_type)} Rendered {rendered_count} frames")
-                self._write_status(None)
                 return True
         except Exception as e:
             logger.warning(f"{_sat_tag(source_id, product_type)}-{band} Error: {e}")
-        self._write_status(None)
+        finally:
+            self._write_status(None)
         return False
     
     def _cleanup_old_frames(
@@ -597,7 +602,7 @@ class SatelliteScheduler:
         keep: int = 30,
         region: str | None = None,
     ):
-        """Remove stale PNG/meta files outside the active loop window."""
+        """Remove stale image/metadata files outside the active loop window."""
         try:
             self.frame_index.prune(
                 source_id,
@@ -643,7 +648,7 @@ class SatelliteScheduler:
                 else f"{source_id}_{product_type}_{region}_latest.json"
             )
             latest_meta_path = self.sat_renderer.meta_dir / latest_name
-            latest_meta_path.write_text(json.dumps(meta, indent=2))
+            publish(latest_meta_path, json.dumps(meta, indent=2).encode())
             self._latest_meta_refresh_times[cache_key] = now
             self._prune_latest_meta_cache()
         except Exception as e:
@@ -731,7 +736,7 @@ class SatelliteScheduler:
             logger.warning(f"Satellite cleanup error: {exc}")
     
     def render_l1b_band(self, ds, product_type: str, band: str, filename: str, timestamp_str: str = None):
-        """Render L1b raw radiance data to PNG with proper Web Mercator reprojection."""
+        """Render L1b raw radiance data to a satellite image with proper Web Mercator reprojection."""
         try:
             from .satellite_renderer import RenderedSatellite
             
@@ -763,6 +768,7 @@ class SatelliteScheduler:
                 return None
             
             # Use proper Web Mercator reprojection
+            filename = frame_filename(product_type, filename)
             png_path = self.sat_renderer.png_dir / filename
             bounds = self.sat_renderer.render_to_mercator(
                 display_data.astype(np.float32),
@@ -795,13 +801,13 @@ class SatelliteScheduler:
                     "png_path": f"satellite/png/{filename}"
                 }
                 # Create timestamped meta filename
-                meta_filename = filename.replace('.png', '.json')
+                meta_filename = Path(filename).with_suffix(".json").name
                 meta_path = self.sat_renderer.meta_dir / meta_filename
                 write_frame_meta(meta_path, meta)
                 
                 # Also update the "latest" meta file
                 latest_meta_path = self.sat_renderer.meta_dir / f"goes19_{product_type}_latest.json"
-                latest_meta_path.write_text(json.dumps(meta, indent=2))
+                publish(latest_meta_path, json.dumps(meta, indent=2).encode())
             except Exception as e:
                 logger.warning(f"Failed to write meta file: {e}")
             
@@ -911,8 +917,8 @@ class SatelliteScheduler:
                     year, doy = s_part[1:5], s_part[5:8]
                     hour, minute = s_part[8:10], s_part[10:12]
                     iso_ts = f"{year}-{doy}T{hour}:{minute}:00Z"
-                    ts_filename = f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}.png"
-                    base_exists = (png_dir / ts_filename).exists()
+                    ts_filename = frame_filename(product_type, f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}")
+                    base_exists = image_exists(png_dir / ts_filename)
                     missing_regions = self._missing_regional_renders(
                         product_type,
                         ts_filename,
@@ -957,11 +963,11 @@ class SatelliteScheduler:
                 self.state["last_download"][f"{source_id}_{product_type}"] = \
                     datetime.now(timezone.utc).isoformat()
                 logger.info(f"{_sat_tag(source_id, product_type)} Rendered {rendered_count} frames")
-                self._write_status(None)
                 return True
         except Exception as e:
             logger.warning(f"{_sat_tag(source_id, product_type)} Error: {e}")
-        self._write_status(None)
+        finally:
+            self._write_status(None)
         return False
 
     def process_cmip_band(self, source_id: str, product_type: str, band_num: int,
@@ -1012,7 +1018,7 @@ class SatelliteScheduler:
                     s_part = parts[3]
                     year, doy = s_part[1:5], s_part[5:8]
                     hour, minute = s_part[8:10], s_part[10:12]
-                    ts_filename = f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}.png"
+                    ts_filename = frame_filename(product_type, f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}")
                     base_current = self._cmip_render_is_current(product_type, ts_filename)
                     missing_regions = self._missing_cmip_regional_renders(
                         product_type,
@@ -1075,11 +1081,11 @@ class SatelliteScheduler:
                 self.state["last_download"][f"{source_id}_{product_type}"] = \
                     datetime.now(timezone.utc).isoformat()
                 logger.info(f"{_sat_tag(source_id, product_type)} Rendered {rendered_count} frames")
-                self._write_status(None)
                 return True
         except Exception as e:
             logger.warning(f"{_sat_tag(source_id, product_type)} Error: {e}")
-        self._write_status(None)
+        finally:
+            self._write_status(None)
         return False
 
     def process_mcmip_single_band(
@@ -1137,8 +1143,8 @@ class SatelliteScheduler:
                     year, doy = s_part[1:5], s_part[5:8]
                     hour, minute = s_part[8:10], s_part[10:12]
                     iso_ts = f"{year}-{doy}T{hour}:{minute}:00Z"
-                    ts_filename = f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}.png"
-                    base_exists = (png_dir / ts_filename).exists()
+                    ts_filename = frame_filename(product_type, f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}")
+                    base_exists = image_exists(png_dir / ts_filename)
                     missing_regions = self._missing_regional_renders(product_type, ts_filename)
 
                     if regions_only:
@@ -1216,11 +1222,11 @@ class SatelliteScheduler:
                 self.state["last_download"][f"{source_id}_{product_type}"] = \
                     datetime.now(timezone.utc).isoformat()
                 logger.info(f"{_sat_tag(source_id, product_type)} Rendered {rendered_count} frames")
-                self._write_status(None)
                 return True
         except Exception as e:
             logger.warning(f"{_sat_tag(source_id, product_type)} Error: {e}")
-        self._write_status(None)
+        finally:
+            self._write_status(None)
         return False
 
     def process_rgb_composite(self, source_id: str, product_type: str, bands: list,
@@ -1270,9 +1276,9 @@ class SatelliteScheduler:
                     year, doy = s_part[1:5], s_part[5:8]
                     hour, minute = s_part[8:10], s_part[10:12]
                     iso_ts = f"{year}-{doy}T{hour}:{minute}:00Z"
-                    ts_filename = f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}.png"
+                    ts_filename = frame_filename(product_type, f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}")
 
-                    if (png_dir / ts_filename).exists():
+                    if image_exists(png_dir / ts_filename):
                         continue
 
                     self._write_status({
@@ -1312,11 +1318,11 @@ class SatelliteScheduler:
                 self.state["last_download"][f"{source_id}_{product_type}"] = \
                     datetime.now(timezone.utc).isoformat()
                 logger.info(f"{_sat_tag(source_id, product_type)} Rendered {rendered_count} frames")
-                self._write_status(None)
                 return True
         except Exception as e:
             logger.warning(f"{_sat_tag(source_id, product_type)} Error: {e}")
-        self._write_status(None)
+        finally:
+            self._write_status(None)
         return False
 
     def process_mesoscale_band(self, source_id: str, product_type: str, band: str,
@@ -1358,9 +1364,9 @@ class SatelliteScheduler:
                     year, doy = s_part[1:5], s_part[5:8]
                     hour, minute = s_part[8:10], s_part[10:12]
                     iso_ts = f"{year}-{doy}T{hour}:{minute}:00Z"
-                    ts_filename = f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}.png"
+                    ts_filename = frame_filename(product_type, f"{source_id}_{product_type}_{year}{doy}_{hour}{minute}")
 
-                    if (png_dir / ts_filename).exists():
+                    if image_exists(png_dir / ts_filename):
                         continue
 
                     path = downloader.download_file(goes_file, output_dir)
@@ -1390,11 +1396,11 @@ class SatelliteScheduler:
                 self.state["last_download"][f"{source_id}_{product_type}"] = \
                     datetime.now(timezone.utc).isoformat()
                 logger.info(f"{_sat_tag(source_id, product_type)} Rendered {rendered_count} frames")
-                self._write_status(None)
                 return True
         except Exception as e:
             logger.warning(f"{_sat_tag(source_id, product_type)} Error: {e}")
-        self._write_status(None)
+        finally:
+            self._write_status(None)
         return False
 
     # ------------------------------------------------------------------
@@ -1483,7 +1489,6 @@ class SatelliteScheduler:
             )
             if not pairs:
                 logger.warning("[composite] No time-matched pairs for %s", product_type)
-                self._write_status(None)
                 return False
 
             cfg = None
@@ -1520,8 +1525,8 @@ class SatelliteScheduler:
                     break
                 try:
                     iso_ts = f"{year}-{doy}T{hour}:{minute}:00Z"
-                    ts_filename = f"{output_source_id}_{product_type}_{year}{doy}_{hour}{minute}.png"
-                    base_exists = (png_dir / ts_filename).exists()
+                    ts_filename = frame_filename(product_type, f"{output_source_id}_{product_type}_{year}{doy}_{hour}{minute}")
+                    base_exists = image_exists(png_dir / ts_filename)
                     missing_regions = (
                         self._missing_regional_renders(product_type, ts_filename)
                         if render_regions else []
@@ -1613,7 +1618,7 @@ class SatelliteScheduler:
                                 "composite": True,
                                 "region": region_name,
                             }
-                            regional_meta_path = self.sat_renderer.meta_dir / regional_filename.replace(".png", ".json")
+                            regional_meta_path = self.sat_renderer.meta_dir / Path(regional_filename).with_suffix(".json").name
                             write_frame_meta(regional_meta_path, regional_meta)
                             did_render = True
 
@@ -1627,7 +1632,7 @@ class SatelliteScheduler:
                             "png_path": f"satellite/png/{ts_filename}",
                             "composite": True,
                         }
-                        meta_path = self.sat_renderer.meta_dir / ts_filename.replace(".png", ".json")
+                        meta_path = self.sat_renderer.meta_dir / Path(ts_filename).with_suffix(".json").name
                         write_frame_meta(meta_path, meta)
                     if did_render:
                         rendered_count += 1
@@ -1642,11 +1647,11 @@ class SatelliteScheduler:
                     datetime.now(timezone.utc).isoformat()
                 logger.info("[G18+G19-%s] Composited %d frames",
                             _PRODUCT_LABELS.get(product_type, product_type), rendered_count)
-                self._write_status(None)
                 return True
         except Exception as e:
             logger.warning("[composite] %s error: %s", product_type, e)
-        self._write_status(None)
+        finally:
+            self._write_status(None)
         return False
 
     def process_composite_rgb(
@@ -1679,7 +1684,6 @@ class SatelliteScheduler:
             )
             if not pairs:
                 logger.warning("[composite] No time-matched pairs for %s", product_type)
-                self._write_status(None)
                 return False
 
             png_dir = self.sat_renderer.png_dir
@@ -1709,9 +1713,9 @@ class SatelliteScheduler:
                     break
                 try:
                     iso_ts = f"{year}-{doy}T{hour}:{minute}:00Z"
-                    ts_filename = f"{output_source_id}_{product_type}_{year}{doy}_{hour}{minute}.png"
+                    ts_filename = frame_filename(product_type, f"{output_source_id}_{product_type}_{year}{doy}_{hour}{minute}")
 
-                    if (png_dir / ts_filename).exists():
+                    if image_exists(png_dir / ts_filename):
                         continue
 
                     self._write_status({
@@ -1765,7 +1769,7 @@ class SatelliteScheduler:
                             "png_path": f"satellite/png/{ts_filename}",
                             "composite": True,
                         }
-                        meta_path = self.sat_renderer.meta_dir / ts_filename.replace(".png", ".json")
+                        meta_path = self.sat_renderer.meta_dir / Path(ts_filename).with_suffix(".json").name
                         write_frame_meta(meta_path, meta)
                         rendered_count += 1
                         self._refresh_latest_meta(output_source_id, product_type)
@@ -1779,11 +1783,11 @@ class SatelliteScheduler:
                     datetime.now(timezone.utc).isoformat()
                 logger.info("[G18+G19-%s] Composited %d frames",
                             _PRODUCT_LABELS.get(product_type, product_type), rendered_count)
-                self._write_status(None)
                 return True
         except Exception as e:
             logger.warning("[composite] %s RGB error: %s", product_type, e)
-        self._write_status(None)
+        finally:
+            self._write_status(None)
         return False
 
     def _extract_natural_color_rgb(self, ds: xr.Dataset) -> np.ndarray | None:
@@ -1899,12 +1903,12 @@ class SatelliteScheduler:
             ("ir_native", 13, True),
         ]
         core_bands = [
-            ("vis_blue",      "C01", "goes19_vis_blue_latest.png"),
-            ("cloud_particle","C06", "goes19_cloud_particle_latest.png"),
-            ("cloud_top",     "C11", "goes19_cloud_top_latest.png"),
-            ("ozone",         "C12", "goes19_ozone_latest.png"),
-            ("ir_dirty",      "C15", "goes19_ir_dirty_latest.png"),
-            ("co2",           "C16", "goes19_co2_latest.png"),
+            ("vis_blue",      "C01", "goes19_vis_blue_latest.webp"),
+            ("cloud_particle","C06", "goes19_cloud_particle_latest.webp"),
+            ("cloud_top",     "C11", "goes19_cloud_top_latest.webp"),
+            ("ozone",         "C12", "goes19_ozone_latest.webp"),
+            ("ir_dirty",      "C15", "goes19_ir_dirty_latest.webp"),
+            ("co2",           "C16", "goes19_co2_latest.webp"),
         ]
         rgb_products = [
             ("natural_color", [1, 2, 3]),
@@ -1915,7 +1919,7 @@ class SatelliteScheduler:
             ("fire", "ABI-L2-FDC", "F"),
             ("pwat", "ABI-L2-TPW", "F"),
             ("sst", "ABI-L2-SST", "F"),
-            ("rain_rate", "ABI-L2-RRQPE", "F"),
+            # NOAA retired the legacy ABI-L2-RRQPEF feed on 2026-11-02.
             ("stability", "ABI-L2-DSI", "F"),
         ]
         cmip_products = [
