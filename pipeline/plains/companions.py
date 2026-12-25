@@ -41,6 +41,9 @@ EXTRA_FILES = {
         "member-4.pt", "member-5.pt", "member-6.pt",
         "normals.npy", "blend.json",
     ),
+    "air_v2": (
+        "member-1.pt", "member-2.pt", "member-3.pt", "member-4.pt", "blend.json",
+    ),
 }
 
 
@@ -256,6 +259,29 @@ def check(
             )
         ):
             raise ValueError(f"Mismatched {kind} core ensemble and validation")
+    elif kind == "air_v2":
+        import math
+
+        b_cfg = json.loads((folder / "blend.json").read_bytes())
+        cw = b_cfg.get("channel_weights")
+        checks = report.get("checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or not isinstance(cw, list)
+            or len(cw) != 5
+            or any(
+                not isinstance(v, (int, float))
+                or isinstance(v, bool)
+                or not math.isfinite(float(v))
+                or not (0.0 <= float(v) <= 1.0)
+                for v in cw
+            )
+            or report.get("channel_weights") != cw
+        ):
+            raise ValueError("Mismatched air_v2 ensemble and validation")
     elif kind == "storm" and (
         report["leads"] != list(range(1, 13))
         or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}

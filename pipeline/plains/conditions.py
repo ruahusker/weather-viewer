@@ -721,6 +721,53 @@ class CoreEnsembleCompanion:
         return blended_base, blended_anchors, meta
 
 
+class AirEnsembleCompanion:
+    """Optional verified 4-member physics-complete AirNet-v2 blended with v2a/air.pt."""
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import json
+        import torch
+
+        from .air import VERSION, AirNet
+        from .training import site_signature
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        b_cfg = json.loads((folder / "blend.json").read_text())
+        cw = np.asarray(b_cfg["channel_weights"], dtype=np.float32)
+        if cw.shape != (5,) or not np.isfinite(cw).all() or np.any((cw < 0.0) | (cw > 1.0)):
+            raise ValueError("Invalid air_v2 channel_weights")
+        self.channel_weights = cw
+        self._torch = torch
+        sig = site_signature()
+        self.models: list[AirNet] = []
+        for k in range(1, 5):
+            saved = torch.load(folder / f"member-{k}.pt", map_location="cpu", weights_only=True)
+            meta = saved["info"]
+            if meta.get("inventory") != sig or meta.get("version") != VERSION:
+                raise ValueError(f"Incompatible air_v2 member-{k}.pt")
+            model = AirNet(
+                int(meta["width"]),
+                float(meta["dropout"]),
+                gradients=bool(meta.get("gradients", True)),
+                steering=bool(meta.get("steering", True)),
+            )
+            model.load_state_dict(saved["weights"])
+            self.models.append(model.eval())
+
+    def predict(self, window, original: np.ndarray, base_air) -> np.ndarray:
+        from .air import combine, inputs
+
+        with self._torch.inference_mode():
+            use_grad = any(m.gradients for m in self.models) or any(m.gradients for m in base_air.models)
+            values = inputs(window, gradients=use_grad)
+            p_base = np.mean([m(*values).numpy() for m in base_air.models], axis=0).astype(np.float32)
+            p_v2 = np.mean([m(*values).numpy() for m in self.models], axis=0).astype(np.float32)
+        alternate = (p_base * (1.0 - self.channel_weights) + p_v2 * self.channel_weights).astype(np.float32)
+        return combine(original, alternate, window.age, base_air.coef, base_air.gains, base_air.thermal)
+
+
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:
     """Locate reports at their registered cells and record observation age at launch."""
     reg, points, _ = ground.inventory()

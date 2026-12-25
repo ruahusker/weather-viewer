@@ -298,7 +298,26 @@ def stage(
         profiles = interpolate_profiles(window, anchors)[0]
         published_profiles = profiles
         if release.air:
-            published_profiles = interpolate_profiles(window, release.air.predict(window, anchors))[0]
+            air_cfg = companions.configured("air_v2", release.path, now)
+            if air_cfg is not None:
+                from .conditions import AirEnsembleCompanion
+
+                air_companion = AirEnsembleCompanion(*air_cfg)
+                published_profiles = interpolate_profiles(
+                    window, air_companion.predict(window, anchors, release.air)
+                )[0]
+                geometry["air_v2"] = {
+                    "version": air_cfg[1]["version"],
+                    "members": len(air_companion.models),
+                    "channel_weights": [round(float(x), 3) for x in air_companion.channel_weights.tolist()],
+                }
+                LOG.info(
+                    "Loaded AirEnsemble companion %s (members=%d, weights=%s)",
+                    air_cfg[1]["version"], len(air_companion.models), geometry["air_v2"]["channel_weights"],
+                )
+                del air_companion
+            else:
+                published_profiles = interpolate_profiles(window, release.air.predict(window, anchors))[0]
         continuation = Continuation.load(release.path, workspace, now, window, base, profiles)
         horizon = len(FORECAST_HOURS) - 1
         profile_join = None

@@ -500,7 +500,7 @@ Live production is now **`fart-conus-v2a` · `r13`** (adds **`fart-qpf-dist-v1`*
     - `height_m`: `33.4813→33.4297 m` (CI `[-0.1429, +0.0578]`)
   - Ready for `AirBlend` companion wiring in `r21` (`< 0.5 s/cycle`, zero grid cost!).
 
-#### Live Promotion: `r20b` (Zero-PyTorch 5-Upgrade Super-Release)
+#### Live Promotion: `r20b` (Zero-PyTorch 5-Upgrade Super-Release) & Staged `r21` (7-Upgrade)
 - Snapshot lineage caught & fixed two real promotion hazards:
   - `r19` missed 9 transitive relative imports (`synoptic_net.py`, `calibrate_qpf_v13c.py`, etc., fixed in `r19b` via full `from . import` closure walker + isolated `pipeline.plains.__path__` rehearsal).
   - `r19b` & `r20` carried a stale `products.py` from `r12` lacking `precip_rate=` (fixed in `r20b` by syncing live `products.py` `6ab487274620` + adding `Derive.hour` signature and synthetic forward smoke tests to the isolated rehearsal).
@@ -510,4 +510,9 @@ Live production is now **`fart-conus-v2a` · `r13`** (adds **`fart-qpf-dist-v1`*
   - `WX_PLAINS_RESIDUAL_FAST_VERSION=fart-response-fast-v1` (`c270e078...`)
   - `WX_PLAINS_CEILING_FAST_VERSION=fart-ceiling-fast-v1` (`ec655950...`)
   - `WX_PLAINS_RANGES_FAST_VERSION=fart-ranges-fast-v1` (`9ee310b6...`)
-- All 5 companions loaded in `11 ms` on `2026122521` and `Rendered F00 with 89 layers` at `15:30:52` (`1m 12s` from radar intake, matching `r12`). Next up (`r21`): add `fart-gust-fast-v1` (`677fa442...`) + 8-member `AirNet-v2 + v2a` blend (`channel_2025`).
+- **Live `2026122521` pace under `r20b`:** All 5 companions loaded in `11 ms`; `Rendered F00` at `15:30:52` (`1m 12s` from radar intake), `Rendered F06` at `15:34:54` (**`4m 02s`**, vs `r13` taking `6m 08s` — **34% faster!**), `12/85` by `15:38:49` (`~3m 55s` for `F06→F11`).
+- **Staged & isolated-rehearsed `r21` (`333` entries, `R21_FULL_REHEARSAL_OK`, waiting for `2026122521` idle window):** adds `fart-gust-fast-v1` (`677fa442...`) + `fart-air-v2` (`f0e77463c1bef17285a2c270d8a7766ee9978e1853ff2659691e4940884aa41c`, `AirEnsembleCompanion` wired in `companions.py`/`conditions.py`/`publish.py`, `7/7` companion unit tests OK).
+
+#### Active Wave 16 Training
+- **M1 Pro:** `DailyResNet-v2` (`pipeline/plains/train_daily_v2.py --steps 12000`, 3-seed pre-LayerNorm residual MLP for 24h snow/liquid, strictly `2020–2024` train / `2025` dev / untouched `2026` test).
+- **M5 Pro (`caffeinate -dimsu`):** `PlainsNet-v3.4` (`pipeline/plains/train_plains_v34.py train --steps 20000`, 3 bias-free 11-year `BuoyGraftedPlainsNet` members with **2.0× lead emphasis on `F01–F24`** to target the short-to-medium lead gap vs HRRR/RAP while preserving full `F01–F60` supervision).
