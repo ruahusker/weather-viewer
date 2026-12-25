@@ -18,6 +18,7 @@ from pipeline.plains.qpf_dist import (
     load_checkpoint as load_qpf,
     qpf_dist_loss,
     reconstruct_amount,
+    reconstruct_amount_v2,
     save_checkpoint as save_qpf,
 )
 from pipeline.plains.spatial_downscale import (
@@ -129,6 +130,26 @@ class SpatialAndQPFTests(unittest.TestCase):
             self.assertEqual(meta["step"], 12)
             with torch.inference_mode():
                 torch.testing.assert_close(model(x, prior)[0], loaded(x, prior)[0])
+
+    def test_reconstruct_amount_v2_zero_floor_smooth_gate(self) -> None:
+        # 0: completely dry, 1: light snow marginal (p_wet=0.10), 2: heavy rain (p_wet=0.95)
+        p_np = np.zeros((3, len(THRESHOLDS)), dtype=np.float32)
+        p_np[0, 0] = 0.01
+        p_np[1, 0] = 0.10
+        p_np[1, 1] = 0.01
+        p_np[2, :] = [0.95, 0.90, 0.85, 0.75, 0.55, 0.40, 0.30, 0.18]
+        r_np = np.array([0.02, 0.02, 1.15], dtype=np.float32)
+        # Pure unclipped expectation: no 0.01 in/hr floor on dry hours.
+        pure = reconstruct_amount_v2(p_np, r_np, soft_lo=0.0, soft_hi=0.0, scale_factor=1.0)
+        self.assertLess(float(pure[0]), 0.001)
+        self.assertLess(float(pure[1]), 0.005)
+        self.assertGreater(float(pure[2]), 0.30)
+        # Smooth Hermite gate: zeroes out p_wet <= soft_lo, preserves marginal light wet, leaves heavy intact.
+        gated = reconstruct_amount_v2(p_np, r_np, soft_lo=0.04, soft_hi=0.20, scale_factor=1.0)
+        self.assertEqual(float(gated[0]), 0.0)
+        self.assertGreater(float(gated[1]), 0.0)
+        self.assertLess(float(gated[1]), float(pure[1]))
+        self.assertAlmostEqual(float(gated[2]), float(pure[2]), places=5)
 
 
 if __name__ == "__main__":

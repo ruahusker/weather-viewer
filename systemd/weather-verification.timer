@@ -1,0 +1,10 @@
+[Unit]
+Description=Collect model verification snapshots hourly before GRIB cache rotates
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=60min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

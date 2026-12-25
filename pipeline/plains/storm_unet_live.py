@@ -356,7 +356,7 @@ class UNetEvolution:
         self.models = [load_checkpoint(folder / f"network-{i}.pt", "cpu")[0] for i in (1, 2)]
         self.cuts = np.load(folder / "cutoffs.npy", allow_pickle=False)
         ver = json.loads((folder / "verification.json").read_text())
-        self.detail: Tracked = restore(ver["detail"])
+        self.detail: Tracked | None = restore(ver["detail"]) if ver.get("detail") is not None else None
         self.scene, self.now = scene, now
         self.cells = len(points)
         self.sites = points[local]
@@ -439,8 +439,9 @@ class UNetEvolution:
         np.rint(out * 100.0, out=out)
         out /= 100.0
 
-        displacement = (self.scene.pos[self.y, self.x] - self.scene.origin[self.y, self.x]) / (h * STEPS)
-        out = self.detail.apply(self.y, self.x, displacement, h, self.launch, moved[self.y, self.x], out)
+        if self.detail is not None:
+            displacement = (self.scene.pos[self.y, self.x] - self.scene.origin[self.y, self.x]) / (h * STEPS)
+            out = self.detail.apply(self.y, self.x, displacement, h, self.launch, moved[self.y, self.x], out)
         if not np.array_equal(np.isfinite(out), np.isfinite(self.launch)):
             raise ValueError("StormUNet forecast changed radar data coverage")
 

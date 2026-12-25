@@ -1,0 +1,17 @@
+[Unit]
+Description=Hourly ASOS verification comparing FART against closest peer models
+After=network.target
+
+[Service]
+Type=oneshot
+User=main
+WorkingDirectory=/home/main/weather-viewer
+Environment=OMP_NUM_THREADS=1
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=MKL_NUM_THREADS=1
+Environment=NUMEXPR_NUM_THREADS=1
+UMask=0022
+Nice=15
+CPUWeight=10
+MemoryMax=1G
+ExecStart=/home/main/weather-viewer/.venv/bin/python -m pipeline.model_verification

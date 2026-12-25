@@ -166,6 +166,33 @@ def reconstruct_amount(
     return np.where(active, np.maximum(raw, 0.01), 0.0).astype(np.float32)
 
 
+def reconstruct_amount_v2(
+    p_exc: np.ndarray,
+    cond_rate: np.ndarray,
+    soft_lo: float = 0.04,
+    soft_hi: float = 0.20,
+    scale_factor: float = 1.0,
+) -> np.ndarray:
+    """Zero-floor survival-function QPF expectation with a smooth Hermite wet gate.
+
+    Unlike reconstruct_amount(), this function applies NO 0.01 in/hr floor to
+    active hours, so lowering the threshold smoothly preserves light rain and
+    snow (0.1"-1.0") without adding dry-sky drizzle mass.
+    """
+    p = np.clip(p_exc, 0.0, 1.0)
+    widths = np.diff(np.concatenate(([0.0], THRESHOLDS)))
+    e_disc = (p * widths).sum(axis=-1)
+    e_tail = p[:, -1] * np.maximum(0.0, cond_rate - float(THRESHOLDS[-1]))
+    raw = (e_disc + e_tail) * float(scale_factor)
+    p_wet = p[:, 0]
+    if soft_hi <= soft_lo:
+        gate = (p_wet >= soft_lo).astype(np.float32)
+    else:
+        t = np.clip((p_wet - float(soft_lo)) / float(soft_hi - soft_lo), 0.0, 1.0)
+        gate = (t * t * (3.0 - 2.0 * t)).astype(np.float32)
+    return (raw * gate).astype(np.float32)
+
+
 def save_checkpoint(model: QPFDistNet, path: Path, meta: dict) -> None:
     tmp = path.with_suffix(".partial")
     torch.save(
