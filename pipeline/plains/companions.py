@@ -26,6 +26,7 @@ EXTRA_FILES = {
     "storm": ("network-1.pt", "network-2.pt", "cutoffs.npy"),
     "background": ("network-1.pt", "network-2.pt", "cutoffs.npy", "response.npy"),
     "qpf": ("qpf-1.pt", "qpf-2.pt", "calibration_v13c.json"),
+    "gusts": ("gust-1.pt", "gust-2.pt", "gust-3.pt", "calibration_v21.json"),
 }
 
 
@@ -101,6 +102,18 @@ def check(
             or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
         ):
             raise ValueError("Mismatched QPF distribution and validation")
+    elif kind == "gusts":
+        cal = json.loads((folder / "calibration_v21.json").read_bytes())
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("calibration", {}).get("weights_by_band") != cal.get("weights_by_band")
+            or report.get("calibration", {}).get("tails_by_band") != cal.get("tails_by_band")
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+        ):
+            raise ValueError("Mismatched gust ensemble and validation")
     elif kind == "storm" and (
         report["leads"] != list(range(1, 13))
         or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}

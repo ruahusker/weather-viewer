@@ -359,7 +359,23 @@ def stage(
         }
         LOG.info("Loaded QPF companion %s (lo=%.2f hi=%.2f scale=%.2f)",
                  qpf_cfg[1]["version"], qpf_companion.soft_lo, qpf_companion.soft_hi, qpf_companion.scale_factor)
-    conditions = Conditions(release, analysis.layout.points, local, analysis.elev, qpf=qpf_companion)
+    gusts_cfg = configured("gusts", release.path, now)
+    gust_companion = None
+    if gusts_cfg is not None:
+        from .conditions import GustCompanion
+
+        gust_companion = GustCompanion(*gusts_cfg)
+        geometry["gust_distribution"] = {
+            "version": gusts_cfg[1]["version"],
+            "first": gust_companion.FIRST,
+            "last": gust_companion.LAST,
+            "weights_by_band": gust_companion.weights_by_band,
+        }
+        LOG.info("Loaded Gust companion %s (weights=%s)",
+                 gusts_cfg[1]["version"], gust_companion.weights_by_band)
+    conditions = Conditions(
+        release, analysis.layout.points, local, analysis.elev, qpf=qpf_companion, gusts=gust_companion
+    )
     conditions.start(now, window.surface[0], depths)
     check, issued, unmodified = [], [], []
     writer = Writer(updating.grid if updating else workspace / "grids", horizon=horizon)

@@ -65,6 +65,69 @@ class QPFCompanion:
         return np.where(np.isfinite(out), np.clip(out, 0.0, 8.0), 0.0).astype(np.float32)
 
 
+class GustCompanion:
+    """Optional verified GustResNet-v2.1 lead-aware blend + tail-calibrated peak wind."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import json
+        import torch
+
+        from .train_gusts_v2 import _load_member
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        cal = json.loads((folder / "calibration_v21.json").read_text())
+        self.weights_by_band: dict[str, float] = {k: float(v) for k, v in cal["weights_by_band"].items()}
+        self.tails_by_band: dict[str, list] = cal["tails_by_band"]
+        self._device = torch.device("cpu")
+        self.models = [_load_member(folder / f"gust-{i}.pt", self._device)[0] for i in (1, 2, 3)]
+
+    def predict(self, x: np.ndarray, base_gusts) -> np.ndarray:
+        from .calibrate_gusts_v21 import LEAD_BANDS, predict_v2a_pdf
+        from .gusts import IDENTITY, PRODUCTS, fields, redistribute
+        from .train_gusts_v2 import _ensemble_pdf
+
+        leads = np.rint(x[:, 25]).astype(np.int64)
+        out = np.empty((len(x), len(PRODUCTS)), dtype=np.float32)
+        covered = np.zeros(len(x), dtype=bool)
+        for name, lo, hi in LEAD_BANDS:
+            m = (leads >= lo) & (leads <= hi)
+            if not m.any():
+                continue
+            covered |= m
+            xm = x[m]
+            w = self.weights_by_band[name]
+            co = np.asarray(self.tails_by_band[name], dtype=np.float32)
+            if w <= 0.0:
+                pdf = predict_v2a_pdf(base_gusts, xm)
+            elif w >= 1.0:
+                pdf = _ensemble_pdf(self.models, xm, self._device)
+            else:
+                p2 = _ensemble_pdf(self.models, xm, self._device)
+                pa = predict_v2a_pdf(base_gusts, xm)
+                pdf = w * p2 + (1.0 - w) * pa
+                pdf = pdf / pdf.sum(axis=1, keepdims=True).clip(1e-20)
+            if not np.array_equal(co, IDENTITY):
+                pdf = redistribute(pdf, co)
+            out[m] = fields(pdf)
+        if not covered.all():
+            out[~covered] = base_gusts.predict(x[~covered])
+        if not np.isfinite(out).all():
+            raise ValueError("Invalid forecast from GustCompanion")
+        return out
+
+    def maps(self, x: np.ndarray, base_gusts) -> dict[str, np.ndarray]:
+        from .gusts import PRODUCTS
+
+        values = self.predict(x, base_gusts)
+        values[:, 2:] *= 100
+        return {key: values[:, i] for i, key in enumerate(PRODUCTS) if key in base_gusts.info["products"]}
+
+
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:
     """Locate reports at their registered cells and record observation age at launch."""
     reg, points, _ = ground.inventory()
@@ -97,7 +160,7 @@ class Conditions:
 
     def __init__(
         self, release: Release, points: np.ndarray, reference: np.ndarray, elevation: np.ndarray,
-        *, block_size: int = 65536, qpf: QPFCompanion | None = None,
+        *, block_size: int = 65536, qpf: QPFCompanion | None = None, gusts: GustCompanion | None = None,
     ) -> None:
         self.release = release
         self.elev = elevation
@@ -106,6 +169,7 @@ class Conditions:
         self.block_size = block_size
         self.qpf = qpf
         self.qpf_rate: np.ndarray | None = None
+        self.gusts = gusts
 
     def start(self, now: int, surface: np.ndarray, raw: np.ndarray | None) -> None:
         self.now = now
@@ -181,7 +245,12 @@ class Conditions:
                     np.array([self.now + h]), np.array([h]), core[None], upper[None], b.weather
                 )[0]
                 if r.gusts:
-                    for key, data in r.gusts.maps(x).items():
+                    gust_maps = (
+                        self.gusts.maps(x, r.gusts)
+                        if self.gusts is not None and self.gusts.FIRST <= h <= self.gusts.LAST
+                        else r.gusts.maps(x)
+                    )
+                    for key, data in gust_maps.items():
                         if key not in layers:
                             layers[key] = np.empty(n, data.dtype)
                         layers[key][a] = data

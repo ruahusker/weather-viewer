@@ -85,6 +85,42 @@ class TestBuoyGraft(unittest.TestCase):
         self.assertGreater(float(graft.adapter.out_surface.weight.grad.abs().sum()), 0.0)
         self.assertTrue(all(p.grad is None for p in graft.base.parameters()))
 
+    def test_bias_free_adapter_zero_on_nan_and_short_leads_with_valid_grads(self) -> None:
+        coords, radios, normals, win, buoy_seq = _synthetic_inputs()
+        base = PlainsNet(coords, radios, normals, depth=2, upstream=True, adaptive=True, evolve=True)
+        graft = BuoyGraftedPlainsNet(base, coords, radios, buoy_dropout=0.0, bias_free=True)
+        self.assertIsNone(graft.adapter.out_surface.bias)
+        self.assertIsNone(graft.adapter.out_air.bias)
+        self.assertIsNone(graft.adapter.mix[1].bias)
+        self.assertIsNone(graft.adapter.encode_b[-1].weight)
+        torch.nn.init.xavier_uniform_(graft.adapter.out_surface.weight, gain=0.05)
+        torch.nn.init.xavier_uniform_(graft.adapter.out_air.weight, gain=0.05)
+
+        leads = np.array([1, 6, 12, 24, 48], dtype=np.int64)
+        b = batch(win, leads)
+        q = torch.arange(len(coords), dtype=torch.long)
+        graft.eval()
+        with torch.inference_mode():
+            f_base, a_base = base(b, q)
+            f_nan, a_nan = graft(b, torch.full_like(torch.from_numpy(buoy_seq), float("nan")), q)
+            torch.testing.assert_close(f_nan, f_base, atol=1e-6, rtol=1e-6)
+            torch.testing.assert_close(a_nan, a_base, atol=1e-6, rtol=1e-6)
+
+            f_on, a_on = graft(b, torch.from_numpy(buoy_seq), q)
+            torch.testing.assert_close(f_on[:, :2], f_base[:, :2], atol=1e-6, rtol=1e-6)
+            self.assertGreater(float((f_on[:, 3:] - f_base[:, 3:]).abs().max()), 1e-4)
+            self.assertTrue(torch.isfinite(f_on).all() and torch.isfinite(a_on).all())
+
+        graft.train()
+        f_tr, a_tr = graft(b, torch.from_numpy(buoy_seq), q)
+        loss = f_tr[..., 0].mean() + a_tr[..., 0].mean()
+        loss.backward()
+        self.assertIsNotNone(graft.adapter.out_surface.weight.grad)
+        self.assertIsNotNone(graft.adapter.out_air.weight.grad)
+        self.assertTrue(torch.isfinite(graft.adapter.out_surface.weight.grad).all())
+        self.assertTrue(torch.isfinite(graft.adapter.out_air.weight.grad).all())
+        self.assertGreater(float(graft.adapter.out_surface.weight.grad.abs().sum()), 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

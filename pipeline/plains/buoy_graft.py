@@ -75,11 +75,13 @@ class BuoyGraftAdapter(nn.Module):
         heads: int = HEADS,
         dropout: float = 0.12,
         buoy_dropout: float = 0.15,
+        bias_free: bool = False,
     ) -> None:
         super().__init__()
         self.dim = dim
         self.heads = heads
         self.buoy_dropout = buoy_dropout
+        self.bias_free = bias_free
         hubs = hub_coords(coords, radios)
         self.n_hubs = len(hubs)
         self.n_raob = len(radios)
@@ -103,28 +105,30 @@ class BuoyGraftAdapter(nn.Module):
             nn.SiLU(),
             nn.Dropout(dropout),
             nn.Linear(dim, dim),
-            nn.LayerNorm(dim),
+            nn.LayerNorm(dim, elementwise_affine=not bias_free),
         )
         self.q_proj = nn.Sequential(nn.LayerNorm(hub_dim), nn.Linear(hub_dim, dim, bias=False))
         self.kv_proj = nn.Sequential(nn.LayerNorm(dim), nn.Linear(dim, dim * 2, bias=False))
         self.mix = nn.Sequential(
             nn.Dropout(dropout),
-            nn.Linear(dim, dim),
+            nn.Linear(dim, dim, bias=not bias_free),
             nn.SiLU(),
         )
         # Lead-dependent modulation over the gated residual (F06 -> F60).
         self.lead_mod = nn.Sequential(
             nn.Linear(3, dim * 2),
             nn.SiLU(),
-            nn.Linear(dim * 2, dim * 2),
+            nn.Linear(dim * 2, dim if bias_free else dim * 2),
         )
         # Strictly zero-initialized output projections -> exact v2a parity at step 0!
-        self.out_surface = nn.Linear(dim, out_dim)
+        self.out_surface = nn.Linear(dim, out_dim, bias=not bias_free)
         nn.init.zeros_(self.out_surface.weight)
-        nn.init.zeros_(self.out_surface.bias)
-        self.out_air = nn.Linear(dim, out_dim)
+        if self.out_surface.bias is not None:
+            nn.init.zeros_(self.out_surface.bias)
+        self.out_air = nn.Linear(dim, out_dim, bias=not bias_free)
         nn.init.zeros_(self.out_air.weight)
-        nn.init.zeros_(self.out_air.bias)
+        if self.out_air.bias is not None:
+            nn.init.zeros_(self.out_air.bias)
 
     def _encode_buoys(self, buoy_seq: Tensor) -> tuple[Tensor, Tensor]:
         """Encode (B, 4, 20, 5) buoy history into (B, 20, dim) tokens and (B, 20) valid mask."""
@@ -198,8 +202,12 @@ class BuoyGraftAdapter(nn.Module):
         # Smooth lead modulation + strict 0..F06 zero ramp.
         lt = leads.float().unsqueeze(-1)
         lfeat = torch.cat((lt / 60.0, torch.log1p(lt.clamp_min(0.0)) / 4.0, (lt / 24.0).clamp(0.0, 3.0)), dim=-1)
-        gam, bet = self.lead_mod(lfeat).chunk(2, dim=-1)  # (B, L, dim)
-        surf_h = surf_ctx.unsqueeze(1) * (1.0 + gam.unsqueeze(2)) + bet.unsqueeze(2)
+        if self.bias_free:
+            gam = self.lead_mod(lfeat)
+            surf_h = surf_ctx.unsqueeze(1) * (1.0 + 0.5 * torch.tanh(gam.unsqueeze(2)))
+        else:
+            gam, bet = self.lead_mod(lfeat).chunk(2, dim=-1)  # (B, L, dim)
+            surf_h = surf_ctx.unsqueeze(1) * (1.0 + gam.unsqueeze(2)) + bet.unsqueeze(2)
         ramp_s = lead_ramp(leads)[:, :, None, None]
         surf_res = self.out_surface(surf_h) * ramp_s * has_any[:, None, None, None].float()
 
@@ -207,8 +215,12 @@ class BuoyGraftAdapter(nn.Module):
         air_ctx = ctx[:, : self.n_raob]  # (B, n_raob, dim)
         la = balloon_leads.float().unsqueeze(-1)
         afeat = torch.cat((la / 60.0, torch.log1p(la.clamp_min(0.0)) / 4.0, (la / 24.0).clamp(0.0, 3.0)), dim=-1)
-        agam, abet = self.lead_mod(afeat).chunk(2, dim=-1)
-        air_h = air_ctx.unsqueeze(1) * (1.0 + agam.unsqueeze(2)) + abet.unsqueeze(2)
+        if self.bias_free:
+            agam = self.lead_mod(afeat)
+            air_h = air_ctx.unsqueeze(1) * (1.0 + 0.5 * torch.tanh(agam.unsqueeze(2)))
+        else:
+            agam, abet = self.lead_mod(afeat).chunk(2, dim=-1)
+            air_h = air_ctx.unsqueeze(1) * (1.0 + agam.unsqueeze(2)) + abet.unsqueeze(2)
         ramp_a = lead_ramp(balloon_leads)[:, :, None, None]
         air_res = self.out_air(air_h) * ramp_a * has_any[:, None, None, None].float()
         return surf_res, air_res
@@ -217,10 +229,17 @@ class BuoyGraftAdapter(nn.Module):
 class BuoyGraftedPlainsNet(nn.Module):
     """Wraps a frozen or fine-tuned fart-conus-v2a PlainsNet with BuoyGraftAdapter."""
 
-    def __init__(self, base: PlainsNet, coords: np.ndarray, radios: np.ndarray, buoy_dropout: float = 0.15) -> None:
+    def __init__(
+        self,
+        base: PlainsNet,
+        coords: np.ndarray,
+        radios: np.ndarray,
+        buoy_dropout: float = 0.15,
+        bias_free: bool = False,
+    ) -> None:
         super().__init__()
         self.base = base
-        self.adapter = BuoyGraftAdapter(coords, radios, buoy_dropout=buoy_dropout)
+        self.adapter = BuoyGraftAdapter(coords, radios, buoy_dropout=buoy_dropout, bias_free=bias_free)
         if self.adapter.n_hubs != len(base.hpos):
             raise ValueError(f"Hub count mismatch: adapter={self.adapter.n_hubs} vs base={len(base.hpos)}")
 
