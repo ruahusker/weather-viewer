@@ -215,7 +215,6 @@ def train_member_v34(spec: dict, steps: int = 20000, batch_size: int = 12, queri
 
 
 def _predict_group(models: list, hist: History, buoy_obs, buoy_first, issues: np.ndarray, q_all: np.ndarray, device: torch.device) -> np.ndarray:
-    leads_2d = np.broadcast_to(EVAL_LEADS[None, :], (len(issues), len(EVAL_LEADS)))
     qt = torch.from_numpy(q_all).to(device)
     out = np.empty((len(issues), len(EVAL_LEADS), len(q_all), 18), dtype=np.float32)
     with torch.inference_mode():
@@ -224,7 +223,7 @@ def _predict_group(models: list, hist: History, buoy_obs, buoy_first, issues: np
             h = issues[sl]
             win = hist.inputs(h)
             bseq = torch.from_numpy(extract_buoy_windows(buoy_obs, buoy_first, h)).to(device)
-            bat = _to_device(batch(win, leads_2d[: len(h)]), device)
+            bat = _to_device(batch(win, EVAL_LEADS), device)
             preds = [m(bat, bseq, qt)[0].cpu().numpy() for m in models]
             out[sl] = _combine_ensemble(preds)
     return out
@@ -252,77 +251,126 @@ def verify_2026() -> Path:
     hist = History.load(int(issues.min()) - 72, int(issues.max()) + HORIZON + 24)
     buoy_obs, buoy_first = _load_buoy_range(2025, 2026)
 
-    # Run v2a baseline
-    leads_2d = np.broadcast_to(EVAL_LEADS[None, :], (len(issues), len(EVAL_LEADS)))
     p_v2a = np.empty((len(issues), len(EVAL_LEADS), len(q_all), 18), dtype=np.float32)
     for i in range(0, len(issues), 12):
         sl = slice(i, min(i + 12, len(issues)))
         win = hist.inputs(issues[sl])
-        p_v2a[sl] = v2a.predict(win, EVAL_LEADS)[0][:, :, q_all]
+        p_v2a[sl] = v2a.predict(win, EVAL_LEADS)[0]
 
     p_v32 = _predict_group(m32, hist, buoy_obs, buoy_first, issues, q_all, device)
     p_v34 = _predict_group(m34, hist, buoy_obs, buoy_first, issues, q_all, device)
     p_v33 = _predict_group(m33, hist, buoy_obs, buoy_first, issues, q_all, device) if has_v33 else None
 
+    p_core6 = _blend_multi([(1.0, p_v2a), (1.0, p_v32)])
     ens_v2a_32_34 = _blend_multi([(1.0, p_v2a), (1.0, p_v32), (1.0, p_v34)])
     ens_all = _blend_multi([(1.0, p_v2a), (1.0, p_v32), (1.0, p_v33), (1.0, p_v34)]) if p_v33 is not None else ens_v2a_32_34
+
+    variants = {
+        "v2a": p_v2a,
+        "v32": p_v32,
+        "v34": p_v34,
+        "core6": p_core6,
+        "ens_v2a_32_34": ens_v2a_32_34,
+        "ens_12": ens_all,
+    }
+    n_i, n_l = len(issues), len(EVAL_LEADS)
+    field_names = [k for k, _ in FIELDS_MAP]
+    asos_err = {vn: {k: np.zeros((n_i, n_l), np.float64) for k in field_names} for vn in variants}
+    asos_cnt = {k: np.zeros((n_i, n_l), np.int64) for k in field_names}
+    uscrn_err = {vn: np.zeros((n_i, n_l), np.float64) for vn in variants}
+    uscrn_cnt = np.zeros((n_i, n_l), np.int64)
 
     t_start, t_end = int(issues.min()), int(issues.max()) + int(EVAL_LEADS.max()) + 1
     uscrn_sites, uscrn_obs = reference(t_start, t_end)
     uscrn_grid = Analysis(v2a.ids, station_pixels(uscrn_sites, np.arange(len(uscrn_sites))), upper=False)
     terrain = np.load(RELEASE_V2A / "terrain.npy", allow_pickle=False)
-    truth_asos, _ = hist.labels(issues, leads_2d, q_all)
+    n_u = len(uscrn_sites)
     weeks = issues // 168
 
+    def _proj_uscrn(arr: np.ndarray, h: np.ndarray) -> np.ndarray:
+        valid = (h[:, None] + EVAL_LEADS).ravel()
+        px = uscrn_grid.surface(arr.reshape(-1, len(v2a.ids), arr.shape[-1]), valid, terrain)
+        return constrain(px.reshape(len(h), n_l, n_u, -1))
+
+    for i in range(0, n_i, 12):
+        sl = slice(i, min(i + 12, n_i))
+        h = issues[sl]
+        truth_asos, _ = hist.labels(h, EVAL_LEADS, q_all)
+        for li in range(n_l):
+            for name, col in FIELDS_MAP:
+                y = truth_asos[:, li, :, col]
+                ok = np.isfinite(y)
+                asos_cnt[name][sl, li] = ok.sum(axis=1)
+                if ok.any():
+                    y0 = np.nan_to_num(y)
+                    for vn, arr in variants.items():
+                        asos_err[vn][name][sl, li] = (np.abs(arr[sl, li, :, col] - y0) * ok).sum(axis=1)
+
+        y_u = uscrn_obs[h[:, None] + EVAL_LEADS - t_start]
+        tg = y_u[:, :, :, 0]
+        ok_u = np.isfinite(tg)
+        uscrn_cnt[sl] = ok_u.sum(axis=2)
+        if ok_u.any():
+            tg0 = np.nan_to_num(tg)
+            for vn, arr in variants.items():
+                up = _proj_uscrn(arr[sl], h)
+                uscrn_err[vn][sl] = (np.abs(up[:, :, :, 0] - tg0) * ok_u).sum(axis=2)
+
+    def _summarize(l_idx: list[int]) -> dict:
+        a_out: dict = {}
+        for name in field_names:
+            c = asos_cnt[name][:, l_idx].sum(axis=1)
+            tot = max(1, int(c.sum()))
+            row = {vn: round(float(asos_err[vn][name][:, l_idx].sum() / tot), 5) for vn in variants}
+            for cand, ref in (
+                ("ens_v2a_32_34", "v2a"),
+                ("ens_12", "v2a"),
+                ("ens_v2a_32_34", "core6"),
+                ("ens_12", "core6"),
+            ):
+                diff = (asos_err[cand][name][:, l_idx] - asos_err[ref][name][:, l_idx]).sum(axis=1)
+                lo, hi = _bootstrap_mae_diff(diff, c, weeks)
+                row[f"ci95_{cand}_minus_{ref}"] = [round(lo, 5), round(hi, 5)]
+            a_out[name] = row
+        cu = uscrn_cnt[:, l_idx].sum(axis=1)
+        totu = max(1, int(cu.sum()))
+        u_out = {vn: round(float(uscrn_err[vn][:, l_idx].sum() / totu), 5) for vn in variants}
+        for cand, ref in (
+            ("ens_v2a_32_34", "v2a"),
+            ("ens_12", "v2a"),
+            ("ens_v2a_32_34", "core6"),
+            ("ens_12", "core6"),
+        ):
+            diff = (uscrn_err[cand][:, l_idx] - uscrn_err[ref][:, l_idx]).sum(axis=1)
+            lo, hi = _bootstrap_mae_diff(diff, cu, weeks)
+            u_out[f"ci95_{cand}_minus_{ref}"] = [round(lo, 5), round(hi, 5)]
+        return {"asos": a_out, "uscrn_temp_f": u_out}
+
+    short_idx = [li for li, h in enumerate(EVAL_LEADS.tolist()) if int(h) <= 24]
+    all_idx = list(range(n_l))
     results: dict = {
         "verified_utc": datetime.now(UTC).isoformat(),
         "starts": int(len(issues)),
         "weeks": int(len(np.unique(weeks))),
         "uscrn_stations": int(len(uscrn_sites)),
         "has_v33": has_v33,
+        "overall_F01_F60": _summarize(all_idx),
+        "short_F01_F24": _summarize(short_idx),
         "asos": {},
         "uscrn": {},
     }
     for li, h in enumerate(EVAL_LEADS.tolist()):
-        a_row: dict = {}
-        for name, idx in (("temp_f", 0), ("dew_f", 1), ("wind_mph", 4), ("pressure_hpa", 6)):
-            obs_col = idx if idx < 6 else 8
-            y = truth_asos[:, li, :, obs_col]
-            ok = np.isfinite(y)
-            e_base = np.abs(p_v2a[:, li, :, idx] - np.nan_to_num(y)) * ok
-            e_34 = np.abs(p_v34[:, li, :, idx] - np.nan_to_num(y)) * ok
-            e_9 = np.abs(ens_v2a_32_34[:, li, :, idx] - np.nan_to_num(y)) * ok
-            e_12 = np.abs(ens_all[:, li, :, idx] - np.nan_to_num(y)) * ok
-            cnt_i = ok.sum(axis=1)
-            lo, hi = _bootstrap_mae_diff((e_12 - e_base).sum(axis=1), cnt_i, weeks)
-            a_row[name] = {
-                "v2a": round(float(e_base.sum() / max(1, ok.sum())), 5),
-                "v34": round(float(e_34.sum() / max(1, ok.sum())), 5),
-                "ens_v2a_32_34": round(float(e_9.sum() / max(1, ok.sum())), 5),
-                "ens_12": round(float(e_12.sum() / max(1, ok.sum())), 5),
-                "ci95_ens12_minus_v2a": [round(lo, 4), round(hi, 4)],
-            }
-        results["asos"][str(h)] = a_row
-
-        # Rural USCRN T (channel 0)
-        ti = issues + h - t_start
-        uy = uscrn_obs[ti, :, 0]
-        valid_t = issues + int(h)
-        pu_base = constrain(uscrn_grid.surface(p_v2a[:, li], valid_t, terrain))[:, :, 0]
-        pu_12 = constrain(uscrn_grid.surface(ens_all[:, li], valid_t, terrain))[:, :, 0]
-        ok_u = np.isfinite(uy) & np.isfinite(pu_base) & np.isfinite(pu_12)
-        u_base = np.abs(pu_base - np.nan_to_num(uy)) * ok_u
-        u_12 = np.abs(pu_12 - np.nan_to_num(uy)) * ok_u
-        ulo, uhi = _bootstrap_mae_diff((u_12 - u_base).sum(axis=1), ok_u.sum(axis=1), weeks)
-        results["uscrn"][str(h)] = {
-            "v2a": round(float(u_base.sum() / max(1, ok_u.sum())), 5),
-            "ens_12": round(float(u_12.sum() / max(1, ok_u.sum())), 5),
-            "ci95_ens12_minus_v2a": [round(ulo, 4), round(uhi, 4)],
-        }
+        s = _summarize([li])
+        results["asos"][str(h)] = s["asos"]
+        results["uscrn"][str(h)] = s["uscrn_temp_f"]
 
     out_path = OUT_ROOT / "verification_2026.json"
     out_path.write_text(json.dumps(results, indent=2, allow_nan=False))
     LOG.info("Saved PlainsNet-v3.4 2026 verification -> %s", out_path)
+    LOG.info("OVERALL F01-F60 ASOS: %s", json.dumps(results["overall_F01_F60"]["asos"]))
+    LOG.info("OVERALL F01-F60 USCRN: %s", json.dumps(results["overall_F01_F60"]["uscrn_temp_f"]))
+    LOG.info("SHORT   F01-F24 ASOS: %s", json.dumps(results["short_F01_F24"]["asos"]))
+    LOG.info("SHORT   F01-F24 USCRN: %s", json.dumps(results["short_F01_F24"]["uscrn_temp_f"]))
     return out_path
 
 

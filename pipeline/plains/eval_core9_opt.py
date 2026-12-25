@@ -60,18 +60,20 @@ def _sha(path: Path) -> str:
         return hashlib.file_digest(fh, "sha256").hexdigest()
 
 
-def _load_all(device: torch.device):
+def _load_all(device: torch.device, second_dir: Path = V33_ROOT, second_members: tuple[int, ...] = (4, 5, 6)):
     sites = catalog()
     coords = coordinates(sites["surface"])
     radios = coordinates(sites["balloons"])
     q_all = target_ids(sites["surface"])
     n32 = np.load(V32_ROOT / "normals.npy", allow_pickle=False)
-    n33 = np.load(V33_ROOT / "normals.npy", allow_pickle=False)
+    n2 = np.load(second_dir / "normals.npy", allow_pickle=False)
+    if _sha(V32_ROOT / "normals.npy") != _sha(second_dir / "normals.npy"):
+        raise ValueError(f"normals.npy mismatch between {V32_ROOT} and {second_dir}")
     m32 = [load_v32_checkpoint(V32_ROOT / f"member-{k}.pt", n32, coords, radios, device)[0] for k in (1, 2, 3)]
-    m33 = [load_v32_checkpoint(V33_ROOT / f"member-{k}.pt", n33, coords, radios, device)[0] for k in (4, 5, 6)]
+    m2 = [load_v32_checkpoint(second_dir / f"member-{k}.pt", n2, coords, radios, device)[0] for k in second_members]
     v2a = Forecaster([RELEASE_V2A / f"member-{k}.pt" for k in (1, 2, 3)])
     terrain = np.load(RELEASE_V2A / "terrain.npy", allow_pickle=False)
-    return v2a, m32, m33, terrain, q_all
+    return v2a, m32, m2, terrain, q_all
 
 
 def _lw_from_map(w_map: dict[str, float]) -> np.ndarray:
@@ -82,10 +84,15 @@ def _lw_from_map(w_map: dict[str, float]) -> np.ndarray:
     return lw
 
 
-def freeze_dev() -> Path:
-    OUT_ROOT.mkdir(parents=True, exist_ok=True)
+def freeze_dev(
+    out_root: Path = OUT_ROOT,
+    second_dir: Path = V33_ROOT,
+    second_members: tuple[int, ...] = (4, 5, 6),
+    model_name: str = "core9_v2a_v32_v33",
+) -> Path:
+    out_root.mkdir(parents=True, exist_ok=True)
     device = training_device()
-    v2a, m32, m33, _, q_all = _load_all(device)
+    v2a, m32, m33, _, q_all = _load_all(device, second_dir, second_members)
     qt = torch.from_numpy(q_all).to(device)
     m_all = [*m32, *m33]
 
@@ -143,22 +150,28 @@ def freeze_dev() -> Path:
 
     sel = {
         "created_utc": datetime.now(UTC).isoformat(),
-        "model": "core9_v2a_v32_v33",
+        "model": model_name,
+        "second_dir": str(second_dir.name),
+        "second_members": list(second_members),
         "dev_starts": int(len(dev_issues)),
         "weights_by_band": weights_by_band,
         "anchor_weight": round(float(np.mean(list(weights_by_band.values()))), 6),
         "dev_table": dev_table,
     }
-    sel_path = OUT_ROOT / "selection.json"
+    sel_path = out_root / "selection.json"
     sel_path.write_text(json.dumps(sel, indent=2, allow_nan=False))
     LOG.info("Frozen core9 selection SHA=%s weights=%s", _sha(sel_path), weights_by_band)
     return sel_path
 
 
-def verify_2026() -> Path:
+def verify_2026(
+    out_root: Path = OUT_ROOT,
+    second_dir: Path = V33_ROOT,
+    second_members: tuple[int, ...] = (4, 5, 6),
+) -> Path:
     from .verify_reference import reference
 
-    sel_path = OUT_ROOT / "selection.json"
+    sel_path = out_root / "selection.json"
     sel = json.loads(sel_path.read_text())
     w9_map = {k: float(v) for k, v in sel["weights_by_band"].items()}
     w6_sel = json.loads(ENS6_SEL.read_text())
@@ -168,24 +181,24 @@ def verify_2026() -> Path:
     aw9 = float(np.mean(list(w9_map.values())))
     aw6 = float(np.mean(list(w6_map.values())))
 
-    # Copy exact member-1..6.pt + normals.npy + blend.json into OUT_ROOT for packaging if approved
+    # Copy exact member-1..6.pt + normals.npy + blend.json into out_root for packaging if approved
     files = {}
-    src_paths = [*(V32_ROOT / f"member-{k}.pt" for k in (1, 2, 3)), *(V33_ROOT / f"member-{k}.pt" for k in (4, 5, 6))]
+    src_paths = [*(V32_ROOT / f"member-{k}.pt" for k in (1, 2, 3)), *(second_dir / f"member-{k}.pt" for k in second_members)]
     for k, src in enumerate(src_paths, 1):
-        dst = OUT_ROOT / f"member-{k}.pt"
+        dst = out_root / f"member-{k}.pt"
         if not dst.exists() or _sha(dst) != _sha(src):
             shutil.copyfile(src, dst)
         files[dst.name] = _sha(dst)
-    dst_norm = OUT_ROOT / "normals.npy"
+    dst_norm = out_root / "normals.npy"
     if not dst_norm.exists() or _sha(dst_norm) != _sha(V32_ROOT / "normals.npy"):
         shutil.copyfile(V32_ROOT / "normals.npy", dst_norm)
     files["normals.npy"] = _sha(dst_norm)
     blend = {"weights_by_band": w9_map, "anchor_weight": round(aw9, 6)}
-    (OUT_ROOT / "blend.json").write_text(json.dumps(blend, indent=2))
-    files["blend.json"] = _sha(OUT_ROOT / "blend.json")
+    (out_root / "blend.json").write_text(json.dumps(blend, indent=2))
+    files["blend.json"] = _sha(out_root / "blend.json")
 
     device = training_device()
-    v2a, m32, m33, terrain, q_all = _load_all(device)
+    v2a, m32, m33, terrain, q_all = _load_all(device, second_dir, second_members)
     qt = torch.from_numpy(q_all).to(device)
     cl = np.load(BLEND_DIR / "core_loss.npz", allow_pickle=False)
     issues = cl["issues"].astype(np.int64)
@@ -333,21 +346,26 @@ def verify_2026() -> Path:
         "summary": summary,
     }
     for fn in ("verification_2026.json", "verification.json"):
-        (OUT_ROOT / fn).write_text(json.dumps(report, indent=2, allow_nan=False))
+        (out_root / fn).write_text(json.dumps(report, indent=2, allow_nan=False))
     LOG.info("CORE9 APPROVED=%s BEATS_CORE6=%s ua_T=%s", report["approved"], beats_core6, summary["ua_T"])
     LOG.info("CORE9 summary: %s", json.dumps(summary))
-    return OUT_ROOT / "verification_2026.json"
+    return out_root / "verification_2026.json"
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("cmd", choices=("dev", "verify", "all"))
+    ap.add_argument("--second-dir", type=Path, default=V33_ROOT)
+    ap.add_argument("--second-members", type=str, default="4,5,6")
+    ap.add_argument("--out", type=Path, default=OUT_ROOT)
+    ap.add_argument("--model-name", type=str, default="core9_v2a_v32_v33")
     args = ap.parse_args()
+    second_members = tuple(int(x) for x in args.second_members.split(","))
     if args.cmd in ("dev", "all"):
-        freeze_dev()
+        freeze_dev(args.out, args.second_dir, second_members, args.model_name)
     if args.cmd in ("verify", "all"):
-        verify_2026()
+        verify_2026(args.out, args.second_dir, second_members)
 
 
 if __name__ == "__main__":
