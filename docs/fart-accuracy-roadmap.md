@@ -6,7 +6,12 @@
 
 **First experiment.** Give FART an hour of storm history. Test whether a sequence of radar scans, cloud-top temperatures and lightning observations helps it locate the next storm, keep a mature storm alive and let a weakening storm disappear. Begin with the current sensors and output grid. This isolates the value of more frequent measurements before buying data or moving processing.
 
-Everything below is a proposal. No new feed, training job or server change was enabled by this note.
+Everything below is a proposal. No new feed or server change was enabled by this note. See [Priority 1–3 campaign results (25 Dec 2026)](fart-priority-campaign-20261225.md) for the first completed architecture experiments against `r12`:
+
+- **`StormUNet-v1` (2D residual U-Net):** F07–12 composite 20 dBZ CSI rose `0.0932 → 0.1593` (95% weekly CI `[+0.0167, +0.1139]`) and F04–06 35 dBZ CSI rose `0.0724 → 0.1094` (bias `0.34 → 0.96`); `r12` still leads F01–03 via explicit `bounded-advection-v2` tracking. Next step: layer tracking onto `StormUNet` and re-verify on a fresh holdout.
+- **`SynopticPlainsNet-v1` (NDBC buoys + 6h Evolution + spatial dropout):** Controlled 2026 buoy ablation showed statistically significant improvements on **both** temperature and pressure from F12 through F48 (peaking at `−0.0516 hPa` at F36 and `−0.0377 °F` at F48). Needs a full ~20k-step run with GOES-West and North American border stations.
+- **`SpatialDownscaler-v1` (3DEP terrain MLP):** Beat held-out ASOS (`−0.102 °F`) and `25–50 km` USCRN (`−0.021 °F`), but degraded remote `≥50 km` USCRN (`+0.237 °F`). Rejected due to airport-to-rural distribution shift; future attempts must train on non-airport stations (keeping USCRN reserved).
+- **`QPFDistNet-v1` (ordinal/quantile QPF):** Lower hourly MAE at every lead group (up to `−23.7%` at F49–60), −2 to −10 pts lower wet-hour FAR, and 3.8×–25.5× higher F04–24 `≥0.10"` CSI across 4.34M valid 2026 gauge pairs. Pair with calibrated `prior` `P(wet)` after a 24h accumulation and snowfall replay check.
 
 ## What needs work
 
