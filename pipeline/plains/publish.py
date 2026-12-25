@@ -279,6 +279,21 @@ def stage(
         tracking_hours = []
         progress(stamp, "forecast")
         base_series, anchors = release.forecaster.predict(window)
+        core_cfg = configured("core9", release.path, now) or configured("core6", release.path, now)
+        if core_cfg is not None:
+            from .conditions import CoreEnsembleCompanion
+
+            core_companion = CoreEnsembleCompanion(*core_cfg)
+            base_series, anchors, core_info = core_companion.blend(
+                window, base_series, anchors, now, refresh=refresh
+            )
+            geometry["core_ensemble"] = core_info
+            stats["core_ensemble"] = core_info
+            LOG.info(
+                "Loaded CoreEnsemble companion %s (members=%d, buoys=%d)",
+                core_info["version"], core_info["members"], core_info["buoys_live"],
+            )
+            del core_companion
         base = base_series[0]
         profiles = interpolate_profiles(window, anchors)[0]
         published_profiles = profiles

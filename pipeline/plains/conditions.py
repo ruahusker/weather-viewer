@@ -272,6 +272,125 @@ class RangesCompanion:
         }
 
 
+def blend_core_series(
+    base_series: np.ndarray, v3_series: np.ndarray, lead_weights: np.ndarray
+) -> np.ndarray:
+    """Exact Forecaster-equivalent blend preserving F00 analysis identically."""
+    from .forecast import constrain
+
+    fa = base_series.astype(np.float32, copy=True)
+    fb = v3_series.astype(np.float32, copy=True)
+    for f in (fa, fb):
+        f[..., 9] = f[..., 9] ** 2 + f[..., 0] ** 2
+        f[..., 11] *= f[..., 10]
+    w = np.asarray(lead_weights, dtype=np.float32)[None, :, None, None]
+    out = (1.0 - w) * fa + w * fb
+    out[..., 9] = np.sqrt(np.maximum(0.0, out[..., 9] - out[..., 0] ** 2))
+    out[..., 11] /= np.maximum(1.0e-9, out[..., 10])
+    out = constrain(out)
+    # Preserve F00 analysis from base_series untouched.
+    out[:, 0] = base_series[:, 0]
+    return out
+
+
+class CoreEnsembleCompanion:
+    """Optional verified 6- or 9-member core ensemble adding bias-free 11yr v3 members."""
+
+    BANDS = (
+        ("1-3", 1, 3),
+        ("4-12", 4, 12),
+        ("13-24", 13, 24),
+        ("25-36", 25, 36),
+        ("37-48", 37, 48),
+        ("49-60", 49, 60),
+    )
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import json
+        import torch
+
+        from .archive import catalog
+        from .records import FORECAST_HOURS, coordinates, target_ids
+        from .train_plains_v32 import load_v32_checkpoint
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        blend_cfg = json.loads((folder / "blend.json").read_text())
+        w_map = {k: float(v) for k, v in blend_cfg["weights_by_band"].items()}
+        self.weights_by_band = w_map
+        self.anchor_weight = float(blend_cfg.get("anchor_weight", sum(w_map.values()) / len(w_map)))
+        lw = np.zeros(len(FORECAST_HOURS), dtype=np.float32)
+        for name, lo, hi in self.BANDS:
+            m = (FORECAST_HOURS >= lo) & (FORECAST_HOURS <= hi)
+            lw[m] = w_map[name]
+        lw[0] = 0.0
+        self.lead_weights = lw
+
+        sites = catalog()
+        coords = coordinates(sites["surface"])
+        radios = coordinates(sites["balloons"])
+        normals = np.load(folder / "normals.npy", allow_pickle=False)
+        n_extra = 6 if info["kind"] == "core9" else 3
+        self.q = torch.from_numpy(target_ids(sites["surface"]))
+        self._torch = torch
+        self.models = [
+            load_v32_checkpoint(folder / f"member-{k}.pt", normals, coords, radios, "cpu")[0]
+            for k in range(1, n_extra + 1)
+        ]
+
+    def blend(
+        self,
+        window,
+        base_series: np.ndarray,
+        anchors: np.ndarray,
+        now: int,
+        *,
+        refresh: bool = True,
+    ) -> tuple[np.ndarray, np.ndarray, dict]:
+        from . import buoys
+        from .network import batch
+        from .records import FORECAST_HOURS
+        from .synoptic_net import extract_buoy_windows
+        from .train_buoy_graft import _combine_ensemble
+
+        torch = self._torch
+        n_live_buoys = 0
+        if refresh:
+            try:
+                raw_b, live_meta = buoys.recent(now)
+                b_win = extract_buoy_windows(raw_b, now - buoys.SPAN, np.array([now]))
+                n_live_buoys = len(live_meta)
+            except Exception:
+                b_win = np.full((len(window.hours), len(buoys.LAGS), buoys.SITES, buoys.CHANNELS), np.nan, np.float32)
+        else:
+            b_win = np.full((len(window.hours), len(buoys.LAGS), buoys.SITES, buoys.CHANNELS), np.nan, np.float32)
+
+        bat = batch(window, FORECAST_HOURS)
+        b_t = torch.from_numpy(b_win.astype(np.float32))
+        with torch.inference_mode():
+            f_preds, a_preds = [], []
+            for m in self.models:
+                sf, af = m(bat, b_t, self.q)
+                f_preds.append(sf.numpy())
+                a_preds.append(af.numpy())
+        v3_surface = _combine_ensemble(f_preds)
+        v3_anchors = np.mean(a_preds, axis=0).astype(np.float32)
+        blended_base = blend_core_series(base_series, v3_surface, self.lead_weights)
+        w_a = np.float32(self.anchor_weight)
+        blended_anchors = ((1.0 - w_a) * anchors + w_a * v3_anchors).astype(np.float32)
+        if not np.isfinite(blended_base).all() or not np.isfinite(blended_anchors).all():
+            raise ValueError("Non-finite output from CoreEnsembleCompanion")
+        meta = {
+            "version": self.info["version"],
+            "kind": self.info["kind"],
+            "members": len(self.models),
+            "buoys_live": n_live_buoys,
+            "weights_by_band": self.weights_by_band,
+        }
+        return blended_base, blended_anchors, meta
+
+
 class QPFFastCompanion:
     """Zero-PyTorch pure-NumPy distilled QPFDistNet-v1.3c (~42x faster than PyTorch fp32)."""
 
@@ -481,6 +600,125 @@ class RangesFastCompanion:
             for qi, quantile in enumerate((10, 90))
             if products is None or f"{name}_p{quantile}" in products
         }
+
+
+def blend_core_series(
+    base_series: np.ndarray, v3_series: np.ndarray, lead_weights: np.ndarray
+) -> np.ndarray:
+    """Exact Forecaster-equivalent blend preserving F00 analysis identically."""
+    from .forecast import constrain
+
+    fa = base_series.astype(np.float32, copy=True)
+    fb = v3_series.astype(np.float32, copy=True)
+    for f in (fa, fb):
+        f[..., 9] = f[..., 9] ** 2 + f[..., 0] ** 2
+        f[..., 11] *= f[..., 10]
+    w = np.asarray(lead_weights, dtype=np.float32)[None, :, None, None]
+    out = (1.0 - w) * fa + w * fb
+    out[..., 9] = np.sqrt(np.maximum(0.0, out[..., 9] - out[..., 0] ** 2))
+    out[..., 11] /= np.maximum(1.0e-9, out[..., 10])
+    out = constrain(out)
+    # Preserve F00 analysis from base_series untouched.
+    out[:, 0] = base_series[:, 0]
+    return out
+
+
+class CoreEnsembleCompanion:
+    """Optional verified 6- or 9-member core ensemble adding bias-free 11yr v3 members."""
+
+    BANDS = (
+        ("1-3", 1, 3),
+        ("4-12", 4, 12),
+        ("13-24", 13, 24),
+        ("25-36", 25, 36),
+        ("37-48", 37, 48),
+        ("49-60", 49, 60),
+    )
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import json
+        import torch
+
+        from .archive import catalog
+        from .records import FORECAST_HOURS, coordinates, target_ids
+        from .train_plains_v32 import load_v32_checkpoint
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        blend_cfg = json.loads((folder / "blend.json").read_text())
+        w_map = {k: float(v) for k, v in blend_cfg["weights_by_band"].items()}
+        self.weights_by_band = w_map
+        self.anchor_weight = float(blend_cfg.get("anchor_weight", sum(w_map.values()) / len(w_map)))
+        lw = np.zeros(len(FORECAST_HOURS), dtype=np.float32)
+        for name, lo, hi in self.BANDS:
+            m = (FORECAST_HOURS >= lo) & (FORECAST_HOURS <= hi)
+            lw[m] = w_map[name]
+        lw[0] = 0.0
+        self.lead_weights = lw
+
+        sites = catalog()
+        coords = coordinates(sites["surface"])
+        radios = coordinates(sites["balloons"])
+        normals = np.load(folder / "normals.npy", allow_pickle=False)
+        n_extra = 6 if info["kind"] == "core9" else 3
+        self.q = torch.from_numpy(target_ids(sites["surface"]))
+        self._torch = torch
+        self.models = [
+            load_v32_checkpoint(folder / f"member-{k}.pt", normals, coords, radios, "cpu")[0]
+            for k in range(1, n_extra + 1)
+        ]
+
+    def blend(
+        self,
+        window,
+        base_series: np.ndarray,
+        anchors: np.ndarray,
+        now: int,
+        *,
+        refresh: bool = True,
+    ) -> tuple[np.ndarray, np.ndarray, dict]:
+        from . import buoys
+        from .network import batch
+        from .records import FORECAST_HOURS
+        from .synoptic_net import extract_buoy_windows
+        from .train_buoy_graft import _combine_ensemble
+
+        torch = self._torch
+        n_live_buoys = 0
+        if refresh:
+            try:
+                raw_b, live_meta = buoys.recent(now)
+                b_win = extract_buoy_windows(raw_b, now - buoys.SPAN, np.array([now]))
+                n_live_buoys = len(live_meta)
+            except Exception:
+                b_win = np.full((len(window.hours), len(buoys.LAGS), buoys.SITES, buoys.CHANNELS), np.nan, np.float32)
+        else:
+            b_win = np.full((len(window.hours), len(buoys.LAGS), buoys.SITES, buoys.CHANNELS), np.nan, np.float32)
+
+        bat = batch(window, FORECAST_HOURS)
+        b_t = torch.from_numpy(b_win.astype(np.float32))
+        with torch.inference_mode():
+            f_preds, a_preds = [], []
+            for m in self.models:
+                sf, af = m(bat, b_t, self.q)
+                f_preds.append(sf.numpy())
+                a_preds.append(af.numpy())
+        v3_surface = _combine_ensemble(f_preds)
+        v3_anchors = np.mean(a_preds, axis=0).astype(np.float32)
+        blended_base = blend_core_series(base_series, v3_surface, self.lead_weights)
+        w_a = np.float32(self.anchor_weight)
+        blended_anchors = ((1.0 - w_a) * anchors + w_a * v3_anchors).astype(np.float32)
+        if not np.isfinite(blended_base).all() or not np.isfinite(blended_anchors).all():
+            raise ValueError("Non-finite output from CoreEnsembleCompanion")
+        meta = {
+            "version": self.info["version"],
+            "kind": self.info["kind"],
+            "members": len(self.models),
+            "buoys_live": n_live_buoys,
+            "weights_by_band": self.weights_by_band,
+        }
+        return blended_base, blended_anchors, meta
 
 
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:

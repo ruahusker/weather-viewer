@@ -35,6 +35,12 @@ EXTRA_FILES = {
     "residual_fast": ("resp_student.npz", "gain.npy"),
     "ceiling_fast": ("ceil_student.npz",),
     "ranges_fast": ("ranges_student.npz", "gain.npy"),
+    "core6": ("member-1.pt", "member-2.pt", "member-3.pt", "normals.npy", "blend.json"),
+    "core9": (
+        "member-1.pt", "member-2.pt", "member-3.pt",
+        "member-4.pt", "member-5.pt", "member-6.pt",
+        "normals.npy", "blend.json",
+    ),
 }
 
 
@@ -227,6 +233,29 @@ def check(
             or not bool(np.all((gain >= 0.5) & (gain <= 1.5)))
         ):
             raise ValueError("Mismatched fast ranges student and validation")
+    elif kind in ("core6", "core9"):
+        import math
+
+        blend = json.loads((folder / "blend.json").read_bytes())
+        weights = blend.get("weights_by_band") or {}
+        expected_bands = {"1-3", "4-12", "13-24", "25-36", "37-48", "49-60"}
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or report.get("blend") != blend
+            or set(weights) != expected_bands
+            or any(
+                not isinstance(v, (int, float))
+                or isinstance(v, bool)
+                or not math.isfinite(float(v))
+                or not (0.0 <= float(v) <= 1.0)
+                for v in weights.values()
+            )
+        ):
+            raise ValueError(f"Mismatched {kind} core ensemble and validation")
     elif kind == "storm" and (
         report["leads"] != list(range(1, 13))
         or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}
