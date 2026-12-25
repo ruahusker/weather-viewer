@@ -463,7 +463,36 @@ Live production is now **`fart-conus-v2a` · `r13`** (adds **`fart-qpf-dist-v1`*
   - **Pure-NumPy `64→48→9` SiLU (`float32`):** **`0.71 s/hr`** (`43 s / 60hr` — **59× faster**!)
 - **Zero-PyTorch `*_fast` companions wired & tested (`117/117 OK`):** `companions.py`, `conditions.py`, and `publish.py` now support and prefer `qpf_fast`, `gusts_fast`, `residual_fast`, `ceiling_fast`, and `ranges_fast` (`.npz` pure-NumPy float32 GEMM, `h1=80, h2=48`, SiLU, **~0.7–1.0 s/hr each** at 1 thread), produced by `distill_qpf_fast.py` and `distill_specialists_fast.py`.
 
-### Active Wave 9–10 runs
-- **M5 Pro:** `PlainsNet-v3.3` (`train_plains_v33.py`, `m4..m6`, `depth=4/3/3` bias-free 11yr, `18k` steps/member) — `m4` (`1.14M` params) at `8,750/18,000` **`ema=3.9930`** (`P24/48=2.148/3.754`); auto-evaluates **9-member `v2a + v3.2 + v3.3` ensemble** on 2026 ASOS + rural USCRN.
-- **M1 Pro:** `distill_qpf_fast.py` (`p3b_qpf_fast_v1`, pure-NumPy `80→48→10` SiLU) — training finished in `147.4 s` at **`KL=0.00013`**, **`rate MAE=0.00197 in/hr`** (`qpf_student.npz`, SHA `e5ab8a0b...`); currently verifying 2025 joint cal + exact 8/8 strict 2026 gates. `distill_specialists_fast.py` staged on M1 Pro ready to launch immediately behind it.
-- **Vibe:** `2026122520` (`r13`) running; ready to package & promote zero-PyTorch `*_fast` companions + `fart-conus-v3` once distillation gates pass.
+### Active Wave 9–13 runs & promotions
+
+#### Zero-PyTorch pure-NumPy `*_fast` companions (`80→48` SiLU, float32 GEMM)
+
+| Candidate / package | Architecture & pin | 2026 strict holdout verification | Status |
+|---|---|---|---|
+| **`p3b_qpf_fast_v1`** (`fart-qpf-fast-v1`) | Pure-NumPy `80→48→10` SiLU distilled from `p3b_qpf_v13c` (`KL=0.00013`, `rmae=0.00197 in/hr`), 2025 cal `lo=0.04, hi=0.18, scale=1.65`; PIN `197ac931901809ac8b82d8cf0696bf6813059c711f07d4c0be7e74e718575118`; **1-thread Vibe `2.18 s/hr` (`131 s / 60hr`) — 19.1× faster than PyTorch fp32 (`41.68 s/hr`)** | **8/8 `APPROVED=True` (beat PyTorch teacher!).** `F24` liq MAE `0.08213→0.07680` (`b001 2.13→1.17`, `0.50" CSI 0.2334→0.2675`, `1.00" CSI 0.0505→0.0994`); `F42` `0.09748→0.08574` (`1.00" 0.0112→0.0333`); `F60` `0.11162→0.09174` (`1.00" 0.0040→0.0107`). Kuchera `3.0"` CSI: `F24 0.0942→0.1220`, `F42 0.0683→0.1210`, `F60 0.0182→0.0411`. Hourly MAE lower all 5 groups (`F1–3 0.00413→0.00409`, `F4–12 0.00506→0.00472`, `F13–24 0.00548→0.00484`, `F25–48 0.00604→0.00483`, `F49–60 0.00628→0.00451`); `0.10"` CSI `F1–3 0.2156→0.2374`, `F4–12 0.0255→0.0699`, `F13–24 0.0016→0.0195`. | **LIVE in `r19`** |
+| **`w4_ceiling_fast_v1`** (`fart-ceiling-fast-v1`) | Pure-NumPy `80→48→27` SiLU distilled from `w4_ceiling_v2` (`ceil_student.npz` SHA `3417d740...`); PIN `ec65595045e684d0e71b1b596a228c8e63a195a5c049d83a6693f801772aa270`; **1-thread Vibe `1.62 s/hr` (`97 s / 60hr`) — 13.0× faster than PyTorch fp32 (`21.12 s/hr`)** | **4/4 `APPROVED=True` (`431,019` rows).** `nll 1.159751→1.14999` (CI `[-0.010861, -0.008752]`, all bands lower), `crps 1.474013→1.465345` (CI `[-0.011492, -0.005888]`), `mae_ft 1499.42→1494.76`, `brier_ifr 0.031831→0.03174` (`[-0.000154, -3.1e-5]`), `brier_mvfr 0.068358→0.067868` (`[-0.000692, -0.000304]`). | **LIVE in `r19`** |
+| **`w5_ranges_fast_v1`** (`fart-ranges-fast-v1`) | Pure-NumPy `80→48→6` SiLU distilled from `w5_ranges_v2` (`ranges_student.npz` SHA `d46959d5...`), 2025 dev gains `[0.96, 0.96, 0.97]`; PIN `9ee310b6704d402279e59e41ee75426bcd7d39f5f6fdf75d8be3e204429380bc` | **3/3 `APPROVED=True` (`441,005` rows).** Interval scores all lower: `temp_2m 13.17293→13.16323` (`cov 0.785`), `dewpoint_2m 14.40098→14.32886` (`CI [-0.10484, -0.03788]`, `cov 0.784`), `wind_speed 13.01512→12.9676` (`CI [-0.05818, -0.03545]`, `cov 0.816`). | **LIVE in `r19`** |
+| `w4_response_fast_v1` | Pure-NumPy `80→48→9` SiLU distilled from `w4_surface_response_v2` (`resp_student.npz` SHA `4956626a...`) | **2/4 (`APPROVED=False`).** No overall MAE or RMSE regression >0.2%, `peak` improved (`[-0.00669, -0.00416]`), but `east_wind` (`[+0.00351, +0.00661]`), `north_wind` (`[+0.00405, +0.00676]`), and `speed` (`[+0.00051, +0.00198]`) softened slightly — student capacity lost precision on signed wind residuals. | **Held back cleanly** |
+| `w3_gusts_fast_v1` | Pure-NumPy `80→48` SiLU distilled from `w3_gusts_v21` (`gust_student.npz` SHA `5dec8ed2...`, 20k steps completed) | Pending 2026 verification (2025 dev tail gains positive across all bands; final scoring script hit a 1-line `IndexError` in `train_gusts.py:236` via `distill_specialists_fast.py:861`). | **Saved; needs 1-line scoring fix** |
+
+#### Completed `PlainsNet-v3.3` (`v33_plains_11yr_bf`, `m4..m6`)
+- Bias-free 11-year (`2014–2024`) 3-member expansion (`member-4.pt` depth 4 `1.14M` params, `member-5.pt`, `member-6.pt`, selection SHA `13b148af...`), mirrored to Vibe and backed up to M1 Pro.
+- **9-member ensemble (`v2a + v3.2 + v3.3`, `288` starts, `128` rural USCRN) vs `v2a_core`:**
+  - **MSLP** crushed every lead: `F06 0.804→0.785`, `F12 1.170→1.147`, `F24 1.972→1.941`, `F36 2.851→2.804`, `F48 3.629→3.551`, **`F60 4.191→4.090 hPa`!**
+  - **ASOS T** `F06 2.263→2.254`, `F12 2.681→2.665`, `F24 3.058→3.048`, `F36 3.645→3.622`, `F48 4.194→4.174`, `F60 4.867→4.846`.
+  - **ASOS W** `F06 2.758→2.751`, `F12 2.953→2.938`, `F24 3.121→3.112`, `F36 3.407→3.384`, `F48 3.565→3.542`, `F60 3.712→3.684`.
+  - **Rural USCRN T** `F06 3.011→3.000` (`[-0.0158, -0.0059]`), `F12 3.303→3.283` (`[-0.027, -0.013]`), `F24 3.610→3.582` (`[-0.0387, -0.0178]`), `F36 4.061→4.033` (`[-0.0436, -0.0136]`), `F48 4.554→4.528` (`[-0.0476, -0.005]`), `F60 5.054→5.032`.
+  - Slightly softer than 6-member `fart-core6-v1` on ASOS T/Td (`F24 T 3.048 vs 3.045`), so `fart-core6-v1` remains the live core ensemble while `v3.3` stays archived for future selective/weighted `core9` testing.
+
+#### Live Promotion: `r19` (Zero-PyTorch Super-Release)
+- `2026122520` (running under `r13` PyTorch `QPFCompanion`) rendered F54 at `15:09:11` and timed out at `3,420 s` (`15:13:08`, withdrawn cleanly).
+- Promoted immutable snapshot `data/plains/conus/promotion/r19/` (`213` SHA-256 verified entries, `r18-core6` base + zero-PyTorch companions) live on the `20Z→21Z` idle window (`15:13:32`):
+  - `WX_PLAINS_CORE6_VERSION=fart-core6-v1` (`16b7d16c...`)
+  - `WX_PLAINS_QPF_FAST_VERSION=fart-qpf-fast-v1` (`197ac931...`)
+  - `WX_PLAINS_CEILING_FAST_VERSION=fart-ceiling-fast-v1` (`ec655950...`)
+  - `WX_PLAINS_RANGES_FAST_VERSION=fart-ranges-fast-v1` (`9ee310b6...`)
+- Verified `systemctl is-active weather-plains.service`, mounted `/proc/<pid>/root/...` SHAs match `r19/snapshot.sha256`, and `/wx/api/model-status` reports `"version": "v2a · r19"`. Zero PyTorch runs on the 1.87M CONUS grid!
+
+#### Active Training
+- **M5 Pro (`caffeinate -dimsu`):** `AirNet-v2` (`pipeline/plains/train_air_v2.py`) — 4 wider 11-year (`2014–2024`) upper-air members (`width=128/144/128/144`, `dropout=0.10/0.11/0.11/0.12`, `rate=0.0018/0.0017/0.0018/0.0016`, `seed=81101/81202/81303/81404`, ALL 4 physics flags `moisture=gradients=steering=layers=True`, `steps=14000`, `size=16`, `interval=1000`). In `v2a/air.pt` only 1 of 4 members had all 4 physics upgrades; `AirNet-v2` costs `< 0.5 s/cycle` (zero grid cost). Auto-verifies against `v2a/air.pt` on untouched 2026 radiosondes with weekly block-bootstrap 95% CIs. Running at `~1,045–1,110 starts/s` (`m1` peak dev score `0.2125381@9000`).
+- **M1 Pro:** Idle after `distill_specialists_fast.py` (ready to re-score `w3_gusts_fast_v1` and distill wider residual student if pursued).
