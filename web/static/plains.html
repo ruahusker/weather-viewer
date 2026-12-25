@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d11">
+  <title>FART · Data &amp; skill · WX Viewer</title>
+  <link rel="icon" href="/static/brand/wx-mark.svg">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/css/plains.css?v=20261224-radar1">
+  <script defer src="/static/vendor/leaflet/leaflet.js"></script>
+  <script defer src="/static/js/plains-network.js?v=20261223-area1"></script>
+  <script defer src="/static/js/viewer-ui.js?v=20261224-echo3b"></script>
+  <script defer src="/static/js/plains.js?v=20261224-live84f"></script>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="/wx/"><img alt="" width="29" height="29" src="/static/brand/wx-mark.svg"> WX <span>Viewer</span></a>
+    <a class="open" id="map" href="/wx/?view=models&amp;model=plains&amp;param=temp_2m">Open forecast <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <div class="title">
+      <div>
+        <p class="eyebrow">Model guide · <span id="editionArea">84-hour national forecast</span></p>
+        <h1>FART <span id="edition">Experimental</span></h1>
+        <p><strong>Forecasts from Atmospheric Reports and Trends</strong></p>
+        <p>This run covers <span id="domainLabel">the Lower 48 and Washington, DC on a 3 km grid</span> through hour <span data-horizon>84</span>. FART learns from weather observations alone.</p>
+        <p id="extensionGuide" hidden>Three neural networks trained through hour 84 supply hours 61–84 from the same observations. Temperatures, winds, pressure, precipitation, snowfall and upper-air maps continue hourly. Specialized forecasts such as gust probabilities and snow depth end at hour 60. Check the available times for each map.</p>
+        <p id="extendedArea" class="small" hidden>Accuracy scores cover the Lower 48 and DC. Forecasts beyond this area have fewer nearby observations, especially offshore. Hour zero shows radar returns only where scans are available.</p>
+        <nav class="guide-links" aria-label="Explore FART">
+          <a class="hourly" id="pointLink" href="/static/plains-point.html">Explore a <span data-horizon>84</span>-hour point forecast ↗</a>
+          <a class="hourly" id="continentalCompare" href="/wx/static/fart-radar/continental.html">See the radar coverage update · Dec 24 replay ↗</a>
+          <a class="hourly" id="radarCompare" href="/wx/static/fart-radar/compare.html">Compare radar maps · Dec 24 ↗</a>
+          <a class="hourly" id="hourlyCompare" href="/wx/static/fart-radar/hours.html">FART vs HRRR by hour · Dec 24 ↗</a>
+        </nav>
+      </div>
+      <div class="stamp"><strong id="issue">Loading run…</strong><span id="version"></span></div>
+    </div>
+    <aside class="national" id="nationalUpdate" aria-labelledby="nationalTitle" hidden>
+      <div>
+        <h2 id="nationalTitle"><span id="nationalHorizon">84</span>-hour national forecast <span id="nationalStatus">In training</span></h2>
+        <p id="nationalDetails">The next version covers the Lower 48 and Washington, DC on a 3 km grid. The maps and scores below are for the selected 48-hour run.</p>
+      </div>
+      <a id="nationalLink" href="/wx/monitor#plains-status">View training progress ↗</a>
+    </aside>
+    <p id="notice" role="status" hidden></p>
+    <noscript>Enable JavaScript to see the observation counts and forecast scores for this run.</noscript>
+    <details id="maps" hidden>
+      <summary id="mapSummary">Browse forecast maps</summary>
+      <div id="layerFilters" hidden>
+        <input type="search" id="layerQuery" placeholder="Find a layer" aria-label="Find a forecast layer">
+        <select id="layerGroup" aria-label="Weather category"><option value="">All categories</option></select>
+        <select id="layerHour" aria-label="Forecast hour"><option value="-1">All hours</option></select>
+        <button type="button" id="layerReset" disabled>Reset</button>
+      </div>
+      <p id="mapCount" class="small" role="status"></p>
+      <div id="mapList" hidden></div>
+    </details>
+    <section class="panel" id="sources" hidden>
+      <h2>Observations for this run</h2>
+      <dl class="reading">
+        <div><dt>Surface stations</dt><dd id="surface"></dd><dd id="regional"></dd></div>
+        <div><dt>Weather balloons</dt><dd id="balloons"></dd><dd id="launch"></dd></div>
+        <div><dt>NEXRAD sites</dt><dd id="radars"></dd><dd id="area"></dd></div>
+        <div><dt>GOES East</dt><dd id="goes"></dd><dd id="bands"></dd></div>
+      </dl>
+      <div class="links"><span id="gauge"></span><a id="observations">Observation record ↗</a></div>
+      <p class="small" id="inputs"></p>
+      <p class="small" id="cwopInputs" hidden></p>
+      <p class="small" id="roadInputs" hidden></p>
+      <p class="small" id="ruralInputs" hidden></p>
+      <p class="small" id="buoyInputs" hidden></p>
+      <p class="small" id="velocityInputs" hidden></p>
+      <p class="small" id="coopInputs" hidden></p>
+      <details id="network" hidden>
+        <summary>Explore this run’s observation map</summary>
+        <div class="network-tools">
+          <label>Instruments<select id="instruments">
+            <option value="surface">Surface stations</option>
+            <option value="balloons">Weather balloons</option>
+            <option value="radar">Base reflectivity</option>
+            <option value="velocity" disabled>Doppler winds</option>
+            <option value="coop" disabled>Cooperative snow depth</option>
+            <option value="roads" disabled>Roadside air sensors</option>
+            <option value="rural" disabled>Rural air sensors</option>
+            <option value="buoys" disabled>Ocean buoys</option>
+          </select></label>
+          <label>Find a site<select id="station"><option value="">All sites</option></select></label>
+          <button type="button" class="open" id="region">Forecast area</button>
+        </div>
+        <div id="stationMap" role="region" aria-label="Observation locations and forecast area"></div>
+        <p class="small" id="stationInfo" role="status"></p>
+        <p class="small" id="stationNote">Select a site for its measured conditions. The green outline marks the forecast area.</p>
+      </details>
+    </section>
+    <section id="skill" hidden>
+      <div class="line">
+        <h2 id="evalHeading">Historical verification</h2>
+        <a id="full">All scores (JSON) ↗</a>
+      </div>
+      <p id="sample"></p>
+      <div class="panel results">
+        <div class="line">
+          <h3>Temperature error</h3>
+          <div class="key"><span>FART</span><span>Persistence</span></div>
+        </div>
+        <p class="small">Mean absolute error in °F. Shorter bars mean smaller errors. Persistence holds the initial temperature constant.</p>
+        <div class="plot" id="chart" aria-label="Temperature errors by forecast hour"></div>
+        <div class="details">
+          <label for="lead">Forecast lead</label><select id="lead" name="lead"></select>
+          <span class="small" id="pairs"></span>
+        </div>
+        <dl class="reading" id="measures" aria-live="polite">
+          <div><dt>Dew point error</dt><dd id="dew"></dd><dd>Mean absolute</dd></div>
+          <div><dt>Wind speed error</dt><dd id="wind"></dd><dd>Mean absolute</dd></div>
+          <div><dt>Temperature range</dt><dd id="range"></dd><dd>Target 80% inside</dd></div>
+          <div><dt>Precipitation skill</dt><dd id="brier"></dd><dd>1-hour Brier skill</dd></div>
+        </dl>
+        <details class="layer-results" id="generation" hidden>
+          <summary>Did the new version improve the forecast?</summary>
+          <p class="small" id="generationNote" aria-live="polite"></p>
+          <div class="scroll">
+            <table aria-label="Forecast error on the same station reports">
+              <thead>
+                <tr><th>Measure</th><th>First national version</th><th>This version</th><th>Error change</th><th>Evidence</th></tr>
+              </thead>
+              <tbody id="generationRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Smaller errors are better. These are mean absolute errors except for rain probability, which uses the Brier score. We compared the surface forecasts before radar, satellite and live corrections.</p>
+          <p class="small">We resampled whole weeks 1,200 times to estimate how much the difference varies. An improvement or decline appears only when the 95% interval stays on one side of zero. Small changes can round to zero.</p>
+        </details>
+        <details id="cwopScore" hidden>
+          <summary>How much did personal weather stations help?</summary>
+          <p class="small" id="cwopTest"></p>
+          <div class="scroll">
+            <table aria-label="Mean absolute errors at airports withheld from the analysis">
+              <thead>
+                <tr><th>Reading</th><th>ASOS</th><th>+ CWOP</th></tr>
+              </thead>
+              <tbody id="cwopRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Smaller errors are better. Hour zero describes the starting conditions. The pressure check measures the three-hour change in altimeter setting. It does not measure absolute sea-level pressure.</p>
+          <p class="small" id="cwopLimits"></p>
+        </details>
+        <details id="breakdown" hidden>
+          <summary>Local accuracy and temperature extremes</summary>
+          <p class="small" id="uncertainty"></p>
+          <dl class="reading" id="stateScores" aria-live="polite"></dl>
+          <p class="small">Mean absolute error for all available temperatures at the selected hour. These estimates reflect the station locations in each state.</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Observed temp.</th><th>Cases</th><th>Error</th><th>Bias</th><th>Event skill</th></tr></thead>
+              <tbody id="temperatures"></tbody>
+            </table>
+          </div>
+          <p class="small">The first three numbers describe cases when the extreme occurred. Positive bias means too warm. Event skill scores the chance of crossing the threshold over all temperatures, including the many hours when the event is unlikely.</p>
+        </details>
+        <details id="gaugeSkill" hidden>
+          <summary>How often did it rain or snow?</summary>
+          <p id="rainContext" class="small"></p>
+          <div class="scroll">
+            <table class="reliability" aria-label="Probability of at least 0.01 inch of precipitation in one hour">
+              <thead><tr><th>Chance</th><th>Cases</th><th>Forecast</th><th>Observed</th></tr></thead>
+              <tbody id="rainRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Each row groups forecasts with similar probabilities. Compare the average forecast with the share of hours that measured at least 0.01 inch of liquid precipitation, including melted snow. A good match means the probabilities were reliable in that range. Small samples can be misleading.</p>
+          <p class="small" id="rainTotals"></p>
+        </details>
+        <details id="events" hidden>
+          <summary>Skill compared with local weather history</summary>
+          <p id="eventLead" class="small" aria-live="polite"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Event</th><th>Reports of event</th><th>Error reduction</th><th>95% interval</th></tr></thead>
+              <tbody id="eventRows"></tbody>
+            </table>
+          </div>
+          <p class="small">This comparison uses each station’s usual event frequency in the same month and three-hour period during training. Regions with fewer observations rely more on the average across the forecast area. A positive percentage means a lower average squared probability error. A negative one means the historical frequency did better.</p>
+          <p class="small">Intervals come from resampling whole weeks. If the range includes zero, the advantage is uncertain. Nearby stations can report the same storm. Very rare events may have too few weeks for an interval.</p>
+        </details>
+        <details id="independent" hidden>
+          <summary>Independent check away from airports</summary>
+          <p class="small" id="referenceDescription"></p>
+          <dl class="reading" aria-live="polite">
+            <div><dt>FART error</dt><dd id="referenceMAE"></dd></div>
+            <div><dt>Persistence</dt><dd id="referenceBase"></dd></div>
+            <div><dt>Temp. pairs</dt><dd id="referenceN"></dd></div>
+            <div><dt>Precipitation skill</dt><dd id="referenceRain"></dd></div>
+          </dl>
+          <p class="small">Temperature errors are mean absolute differences in °F at the selected hour. The precipitation score uses one-hour Brier skill at the same network’s weighing gauges.</p>
+        </details>
+        <details id="recentSkill" class="layer-results" hidden>
+          <summary>How much did the latest station reports help?</summary>
+          <p class="small">This test compares the same forecasts with and without using errors from earlier runs. An error becomes available only when the station reports what happened.</p>
+          <label>Measure
+            <select id="recentField">
+              <option value="temperature">Temperature (°F)</option>
+              <option value="dew_point">Dew point (°F)</option>
+              <option value="speed">Wind speed (mph)</option>
+              <option value="peak">Report-time peak (mph)</option>
+              <option value="pressure">Pressure (hPa)</option>
+            </select>
+          </label>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Lead</th><th>Pairs</th><th>With update</th><th>Without update</th><th>95% interval for reduction</th></tr></thead>
+              <tbody id="recentRows"></tbody>
+            </table>
+          </div>
+          <p class="small">The two error columns show mean absolute differences. Smaller is better. The interval uses whole weeks. If it spans zero, the improvement is uncertain. The last row includes the taper to zero by hour 27.</p>
+        </details>
+        <details id="longScore" class="layer-results" hidden>
+          <summary>Hours 61–84 against station observations</summary>
+          <p class="small" id="longSample"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Mean absolute error</th><th>Pairs</th><th>FART</th><th>Repeat prior day</th></tr></thead>
+              <tbody id="longRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Lower errors are better. The comparison repeats FART’s forecast from hours 37–60 at the same time of day. Both forecasts start with the same observations.</p>
+        </details>
+        <details id="simulationScore" class="layer-results" hidden>
+          <summary>Continental reflectivity with and without local radar</summary>
+          <p class="small" id="simulationStats" hidden></p>
+          <h3>Where radar coverage is reliable</h3>
+          <p class="small" id="simulationBlend"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Product</th><th>Hours</th><th>Previous CSI</th><th>New CSI</th><th>Previous FSS</th><th>New FSS</th></tr></thead>
+              <tbody id="simulationMatched"></tbody>
+            </table>
+          </div>
+          <p class="small">CSI measures hits relative to hits, misses and false alarms together. The fractions skill score (FSS) compares the area of echoes within 33 km squares. Both scores range from 0 to 1. Higher is better.</p>
+          <h3>With radar withheld</h3>
+          <p class="small" id="simulationSample"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Hours</th><th>dBZ</th><th>CSI</th><th>Detected</th><th>False alarms</th><th>33 km FSS</th></tr></thead>
+              <tbody id="simulationRows"></tbody>
+            </table>
+          </div>
+          <p class="small" id="simulationCoast"></p>
+          <p class="small" id="simulationSkill"></p>
+          <p class="small"><a href="/wx/static/fart-radar/continental.html">Compare the previous and new forecasts along the Atlantic coast</a> · <a id="simulationFile">Download the full evaluation</a></p>
+        </details>
+        <details id="growthScore" class="layer-results" hidden>
+          <summary id="growthTitle">Simulated reflectivity through 12 hours</summary>
+          <p class="small" id="growthSample"></p>
+          <p class="small" id="growthDetail" hidden></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Hours</th><th>dBZ</th><th>FART CSI</th><th>Motion CSI</th><th>Detected</th><th>False alarms</th></tr></thead>
+              <tbody id="growthRows"></tbody>
+            </table>
+          </div>
+          <p class="small">The critical success index (CSI) is hits divided by hits, misses and false alarms together. Higher is better. Detected is the share of observed echoes found. False alarms is the share of forecast echoes that did not occur at the same place and hour.</p>
+          <p class="small" id="growthChanges"></p>
+        </details>
+        <details id="echoChanges" class="layer-results" hidden>
+          <summary>Where this run differs from moving the radar echoes forward</summary>
+          <p class="small">Each row counts 3 km cells on the composite reflectivity map. A new echo reaches 20 dBZ where both the initial scan and the motion forecast were below 5 dBZ. A fading echo falls below 20 dBZ where both were at least 20 dBZ. The counts describe the forecast. One storm can cover many cells.</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Hour</th><th>New echoes</th><th>Fading echoes</th><th>Compared cells</th></tr></thead>
+              <tbody id="echoChangeRows"></tbody>
+            </table>
+          </div>
+        </details>
+        <details id="echoWindowSkill" class="layer-results" hidden>
+          <summary>Six-hour radar probabilities</summary>
+          <p class="small">The checks use only windows with all six scans from one radar. Adjacent forecasts share five scans. Positive Brier skill means the forecast improved on past frequencies for that site, month and time of day.</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Lead</th><th>dBZ</th><th>Pairs</th><th>Forecast</th><th>Observed</th><th>Skill</th><th>95% interval</th></tr></thead>
+              <tbody id="echoWindowRows"></tbody>
+            </table>
+          </div>
+          <p class="small">The interval resamples whole weeks. The last group shows hour <span data-core-end>60</span> alone.</p>
+        </details>
+        <details id="buoySkill" class="layer-results" hidden>
+          <summary>Day-two temperatures and offshore observations</summary>
+          <p class="small" id="buoyCases"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Lead</th><th>Pairs</th><th>With buoys</th><th>Without buoys</th><th>95% interval for reduction</th></tr></thead>
+              <tbody id="buoyRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Mean absolute temperature error in °F for the same observations. Lower errors are better. The interval uses whole weeks. If it spans zero, the improvement is uncertain. The last row isolates hour <span data-core-end>60</span>.</p>
+        </details>
+        <details id="phaseSkill" class="layer-results" hidden>
+          <summary>Precipitation type and chance</summary>
+          <p class="small">How often did a station report falling precipitation where the map showed a color? A faint color can indicate as little as a 10% chance. Most of these places will stay dry.</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Lead</th><th>Colored pairs</th><th>Wet when colored</th><th>Wet reports</th><th>Correct type</th><th>Ice/mix hits</th></tr></thead>
+              <tbody id="phaseRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Correct type counts the share of all wet reports with the right map color. A blank or unclear forecast counts as a miss. Ice/mix hits show the number identified out of all reports of freezing or mixed precipitation.</p>
+          <div class="scroll">
+            <table aria-label="Probability skill by precipitation type">
+              <thead><tr><th>Lead</th><th>Any type</th><th>95% interval</th><th>Rain</th><th>Snow</th><th>Ice/mix</th></tr></thead>
+              <tbody id="phaseScores"></tbody>
+            </table>
+          </div>
+          <p class="small">Brier skill measures the reduction in squared probability error over the monthly rate at each station in earlier years. This includes dry reports and forecasts below 10%. Resampling whole weeks gives the interval for any type. An interval spanning zero means the improvement is uncertain.</p>
+          <div id="phaseEcho" hidden>
+            <p class="small">The next table isolates times and locations with a usable starting radar scan. It compares the probability of any type with and without the radar adjustment on the same reports. Lower Brier scores are better.</p>
+            <div class="scroll">
+              <table aria-label="Precipitation probability error with and without radar">
+                <thead><tr><th>Lead</th><th>Pairs</th><th>With radar</th><th>Without radar</th><th>95% interval for reduction</th></tr></thead>
+                <tbody id="phaseEchoRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+        <details id="gustSkill" class="layer-results" hidden>
+          <summary>Strongest gust in an hour</summary>
+          <p class="small" id="gustCases"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Lead</th><th>Pairs</th><th>P50 error</th><th>Below P90</th><th>≥40 mph skill</th><th>≥50 mph skill</th></tr></thead>
+              <tbody id="gustRows"></tbody>
+            </table>
+          </div>
+          <p class="small">P50 error is the average absolute error in the hourly maximum. About 90% of measured maxima should land at or below P90. Brier skill compares threshold probabilities with observed frequencies by station, calendar month and time of day in the earlier training years.</p>
+          <div id="gustRates" hidden>
+            <div class="scroll">
+              <table aria-label="Gust probabilities across all checked hours">
+                <thead><tr><th>Gust</th><th>Mean forecast</th><th>Observed</th><th>95% skill interval</th></tr></thead>
+                <tbody id="gustRateRows"></tbody>
+              </table>
+            </div>
+            <p class="small">Compare the average forecast chance against the share of hours when the wind reached that speed. The skill interval uses whole weeks so that readings from one storm stay together.</p>
+          </div>
+        </details>
+        <details id="thermalSkill" class="layer-results" hidden>
+          <summary>Wet bulb, feels-like and humidity</summary>
+          <p id="thermalCases" class="small" aria-live="polite"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Measure</th><th>Pairs</th><th>Error</th><th>Unchanged</th><th>Bias</th></tr></thead>
+              <tbody id="thermalRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Indices are calculated from the forecasts and from later station reports. Error is the mean absolute difference. Unchanged holds the first report constant. Negative bias means the forecast ran low.</p>
+        </details>
+        <details id="columnSkill" class="layer-results" hidden>
+          <summary>What the balloons measured</summary>
+          <p id="columnCases" class="small" aria-live="polite"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Measure</th><th>Pairs</th><th>Error</th><th>Last launch</th><th>Bias</th></tr></thead>
+              <tbody id="columnRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Mean absolute errors compared with reusing the latest launch. Negative bias means the forecast ran low. Shear and storm-relative helicity (SRH) use the wind profile. Strong values can be underestimated, especially on day two. The same balloon may verify several forecasts.</p>
+        </details>
+        <details id="pressureSkill" class="layer-results" hidden>
+          <summary>Accuracy by pressure level</summary>
+          <div class="line">
+            <p id="pressureCases" class="small" aria-live="polite"></p>
+            <select id="pressure" aria-label="Forecast pressure">
+              <option value="925">925 mb</option>
+              <option value="850" selected>850 mb</option>
+              <option value="700">700 mb</option>
+              <option value="500">500 mb</option>
+              <option value="400">400 mb</option>
+              <option value="300">300 mb</option>
+              <option value="250">250 mb</option>
+              <option value="200">200 mb</option>
+            </select>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Measure</th><th>Pairs</th><th>Error</th><th>Last launch</th><th>Bias</th></tr></thead>
+              <tbody id="pressureRows"></tbody>
+            </table>
+          </div>
+          <p class="small">These comparisons require both a later balloon measurement and an earlier one for the baseline. Levels below ground are excluded. Wind vector error accounts for speed and direction together and has no signed bias. Humidity errors are in percentage points.</p>
+        </details>
+        <details id="dopplerSkill" class="layer-results" hidden>
+          <summary>Wind adjustments from Doppler radar</summary>
+          <p id="dopplerCases" class="small"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Forecast</th><th>Pairs</th><th>With radar</th><th>Without</th><th>Improvement · 95% interval</th></tr></thead>
+              <tbody id="dopplerRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Values are average wind vector errors in knots, accounting for both speed and direction. We compared estimates with balloon launches near six radar sites. Launch times are nominal. A balloon may already be airborne before the hour. The interval uses whole weeks and includes weather changes within a storm. Negative improvement means larger errors.</p>
+        </details>
+        <details id="sensorSkill" class="layer-results" hidden>
+          <summary>Radar and lightning probabilities</summary>
+          <p id="sensorCases" class="small" aria-live="polite"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Measurement</th><th>Pairs</th><th>Observed</th><th>Predicted</th><th>Skill</th></tr></thead>
+              <tbody id="sensorRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Skill is the reduction in squared probability error compared with the measured frequency. The rows marked “+ scan” cover the subset with starting radar or lightning observations. Multiple locations can see the same storm.</p>
+        </details>
+        <details id="motionSkill" hidden>
+          <summary>Radar and satellite motion</summary>
+          <p class="small">Each pair shows the short-range forecast first and the result of holding the latest image still second. Scores use only locations available to both methods.</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Lead</th><th>20 dBZ</th><th>35 dBZ</th><th>IR error</th></tr></thead>
+              <tbody id="motionRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Radar uses the fractions skill score over 33 km neighborhoods, where 1 is perfect. Tests use individual radars, while live images combine stations. Infrared error measures the average absolute difference in GOES brightness temperature, where smaller is better.</p>
+          <p class="small" id="motionArea"></p>
+          <p class="small" id="motionCases"></p>
+        </details>
+        <details id="packSkill" hidden>
+          <summary>Snow already on the ground</summary>
+          <p class="small" id="packNotes"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Sources</th><th>FART</th><th>Unchanged</th></tr></thead>
+              <tbody id="packRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Mean absolute errors in inches for locations where the reported or starting depth reached one inch. The comparison holds the local starting estimate constant. The sparse test uses fewer starting observations to approximate the reporting delays seen live.</p>
+        </details>
+        <details id="intervalSkill" hidden>
+          <summary>Six-hour snowfall</summary>
+          <p id="intervalSamples" class="small"></p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Hour</th><th>Snow</th><th>Mean chance</th><th>Observed</th><th>Skill</th><th>95% interval</th></tr></thead>
+              <tbody id="intervalRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Skill measures the reduction in squared probability error compared with the historical frequency for that station, month and time of day. We resample entire weeks to estimate uncertainty. When the interval includes zero, the advantage is uncertain.</p>
+        </details>
+        <details id="rangeSkill" hidden>
+          <summary>How often the 80% ranges held</summary>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>At the selected hour</th><th>Pairs</th><th>Below</th><th>Inside</th><th>Above</th><th>Mean width</th></tr></thead>
+              <tbody id="rangeRows"></tbody>
+            </table>
+          </div>
+          <p class="small">The goal is 10% below P10, 80% inside, and 10% above P90. Wider intervals can cover more observations. The mean width helps put coverage in context.</p>
+        </details>
+        <details id="dailySkill" hidden>
+          <summary>24-hour snow and precipitation</summary>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Event</th><th>Cases</th><th>Observed</th><th>Skill</th></tr></thead>
+              <tbody id="dailyRows"></tbody>
+            </table>
+          </div>
+          <p class="small">Brier skill across the tested 24-hour windows ending at forecast hours 24–<span data-core-end>60</span>. Observed is the share of measurements reaching the threshold. A single storm may affect many measurements.</p>
+          <p class="small" id="snowDepth"></p>
+        </details>
+      </div>
+      <p class="small">Measurements come from stations inside the forecast area. The temperature comparison uses the same station and time pairs.
+        P10 to P90 marks the estimated middle 80% of possible values. Precipitation skill measures how much the forecast reduces squared
+        probability error versus always giving the period’s observed frequency. A negative score means larger errors.</p>
+      <p class="small" id="period"></p>
+      <details id="trainingGuide" hidden>
+        <summary>What do the Mac training bars and verification checks mean?</summary>
+        <p class="small">The <a href="/wx/monitor#plains-status">WX Viewer Monitor</a> counts steps for eight main networks. A step updates a network using a batch of past weather. The main network total covers those eight jobs. Some steps take longer than others.</p>
+        <p class="small"><strong>GPU</strong> means the Mac is training that network. <strong>Queued</strong> means it is waiting for a turn. <strong>Done</strong> means it finished its planned steps. The public model keeps forecasting while training runs.</p>
+        <p class="small"><strong>84-hour extension</strong> tracks three additional fits initialized from the shorter networks. Their training targets include station observations through hour 84 and later balloon launches. The percentage beside Mac training names the job it measures. Main covers the eight main networks. Planned jobs have yet to report a step. Check the latest published run for its actual forecast range.</p>
+        <p class="small"><strong>12-hour echo growth and decay</strong> tracks the radar experiments. Radar data counts dates checked. Each matched case has scans before launch and a later scan for comparison. Gaps in coverage stay unobserved. Growth and Growth 2 count training steps for the original candidates. The second trial reduces the influence of local geography.</p>
+        <p class="small"><strong>GOES scans</strong> counts dates checked for two infrared and water vapor images. <strong>Cloud trial</strong> tests a smaller training sample. <strong>Cloud echoes</strong> trains the two networks that estimate returns across gaps in radar coverage. A completed training run still needs an independent accuracy check before it can go live.</p>
+        <p class="small"><strong>Cloud motion</strong> follows clouds between two scans. <strong>Additional training scans</strong> counts attempts to obtain more radar examples through 2024. <strong>Expanded cloud fit</strong> tracks the new GPU training. <strong>Two daily test launches</strong> counts the reserved satellite and radar observations for two other times each day. <strong>Expanded cloud test</strong> reports the final accuracy check. Held back means that version did not pass every test.</p>
+        <p class="small"><strong>Extra sites</strong> counts lookups for additional radars on the same training dates, including scans that turn out to be missing. <strong>Test sites</strong> counts lookups at separate sites on 2026 dates reserved for verification. It makes no change to the training total. <strong>Growth 3</strong> counts training steps using the expanded sample. The separate radar checks measure how well forecasts match later observations. A finished training run still has to pass those checks to be published.</p>
+        <p class="small"><strong>Upstream</strong> learns which distant stations matter at each forecast hour.</p>
+        <p class="small"><strong>Adaptive</strong> adjusts where it looks as weather changes and accounts for recent trends and daylight.</p>
+        <p class="small"><strong>Evolution</strong> advances the weather pattern in 12-hour steps, with forecasts for each hour in between.</p>
+        <p class="small"><strong>Historical</strong> learned from 2014–2018 and was checked against 2019. Its job is to replay later weather. Comparing those forecasts with what happened gives us realistic errors to learn from. The live forecast uses the other networks.</p>
+        <p class="small"><strong>Air A</strong> combines weather balloon profiles with surface reports.</p>
+        <p class="small"><strong>Air B</strong> puts extra weight on humidity, wind speed and wind shear.</p>
+        <p class="small"><strong>Air C</strong> also uses contrasts between nearby stations.</p>
+        <p class="small"><strong>Air D</strong> adds winds that steer air at different heights and learns how conditions change between layers.</p>
+        <p class="small"><strong>Specialist fits</strong> train separate networks for specific tasks. Expand the list for wind gusts, precipitation, snow, radar, satellite and lightning. Each bar has its own step count. A completed fit can still be held back.</p>
+        <p class="small"><strong>Mac verification</strong> checks predictions against later observations. Scans count observation windows examined, including incomplete windows. A pair is a prediction matched to a measurement. Held back means the proposed change missed its accuracy target.</p>
+        <p class="small"><strong>First radar detail trial</strong> and <strong>Storm tracks</strong> are separate tests. The first tried adding local intensity differences to the forecast. The second follows individual bands from the starting scan while the network predicts growth and decay. The radar link on the Monitor opens hour 1 and identifies the method used for that run. It switches to the next run when its first forecast map is available.</p>
+        <p class="small"><strong>Daily Mac learning</strong> uses the live version’s own past forecast errors. It needs at least ten days of eligible hours and reserves four newer days for testing. A new version starts its own history. Only corrections that pass those checks enter the forecast.</p>
+        <p class="small"><strong>Packaged</strong> means the Mac has assembled a candidate. <strong>Live</strong> identifies the version that produced the last complete run on the site.</p>
+        <p class="small">A higher percentage means more training is complete. Forecast accuracy is measured separately on later observations. An earlier version can outperform the final step.</p>
+      </details>
+    </section>
+    <section class="panel" id="learn" hidden>
+      <div class="line"><h2>Learning from live forecasts</h2><span id="status"></span></div>
+      <p id="tracking"></p>
+      <div id="liveChecks" class="layer-results" hidden>
+        <div class="line">
+          <h3>Verified forecasts</h3>
+          <div class="live-options">
+            <select id="liveRegion" aria-label="Verification area"></select>
+            <select id="liveField" aria-label="Verified weather variable"></select>
+          </div>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr id="liveIndicators"></tr></thead>
+            <tbody id="localScores"></tbody>
+          </table>
+        </div>
+        <p class="small" id="liveMethod"></p>
+        <p class="small">Rows require two or more verified runs. Each comparison uses the same locations and times. A single weather pattern can dominate early results.</p>
+      </div>
+      <details class="layer-results" id="applied" hidden>
+        <summary>Corrections applied to this run</summary>
+        <p class="small" id="dailyLearning" hidden></p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Variable</th><th>Hours</th><th>Pairs</th><th>Before</th><th>After</th><th>Reduction</th></tr></thead>
+            <tbody id="adopted"></tbody>
+          </table>
+        </div>
+        <p class="small">These are checks on the four days reserved for deciding which corrections to use. They measure past performance on that sample. The verified forecasts above track what happened after each forecast was issued.</p>
+      </details>
+      <div id="latest" hidden>
+        <h3>Recent verified forecasts</h3>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Lead</th><th>Runs</th><th>Temp. pairs</th><th>Temp. error</th><th>Before learning</th><th>Wet / total</th><th>Precip. Brier</th></tr></thead>
+            <tbody id="history"></tbody>
+          </table>
+        </div>
+        <p class="small">Temperature errors use the same station reports before and after live corrections. Wet / total counts hours with measurable precipitation among available gauge reports. Lower is better for both mean absolute temperature error and precipitation Brier score. Early results may reflect only one weather pattern.</p>
+      </div>
+      <p class="small" id="recentHistory" hidden></p>
+      <p class="small">The longer-term adjustment looks for recurring errors. Each hour the system compares earlier forecasts with new reports. It uses up to 28 days of history and reserves the last four days to check corrections. A change needs enough observations and at least 0.5% improvement over those four days. It expires if the evidence weakens. It can adjust temperature, dew point, wind speed, peak wind and pressure. Event probabilities keep their historical calibration.</p>
+    </section>
+    <section class="guide">
+      <h2>Reading these maps</h2>
+      <h3>Observation network</h3>
+      <p>The neural network uses two days of surface reports and three balloon cycles from across North America. It learns how weather moves between locations and predicts each hour through hour <span data-horizon>84</span>. No external forecasts, analyses, reanalyses or model blends enter training or forecasting.</p>
+      <p>One part of the forecast learns how local pressure, wind and moisture differences relate to errors at the surface. For each time range, we keep adjustments that repeatedly reduced errors in earlier years and check the whole forecast on later observations.</p>
+      <h3>How much detail is real?</h3>
+      <p>Map cells are about 3 km apart. Surface detail depends on station spacing and a learned terrain adjustment. Upper-air fields rely on much more widely spaced balloon launches, with interpolation between launch times. Local extremes, storm initiation and sharp fronts can be missed.</p>
+      <p id="airTiming" hidden></p>
+      <h3>Temperature and soundings</h3>
+      <p>Select a point on the map, then choose <strong><span data-horizon>84</span>-hour forecast</strong> for a timeline, height chart and hourly CSV. The charts follow the time zone of the selected grid cell. The CSV uses UTC. Precipitation is measured in inches, temperatures in °F, surface winds in mph, winds aloft in knots and probabilities in percent.</p>
+      <p>Highs and lows are the highest and lowest hourly forecasts in the indicated period. The 32°F and 90°F probabilities refer to the selected hour. Select a location and choose Sounding, or press and hold on a phone, to see wind and temperature with height.</p>
+      <p>Upper air maps span eight pressure levels from 925 to 200 mb. The labeled lines show the height of each pressure surface in meters above sea level. Wind barbs use knots. Blank areas within the forecast area mark levels below the terrain. Humidity at very high altitudes is particularly uncertain.</p>
+      <p id="profileGuide" hidden></p>
+      <p>Wet-bulb temperature estimates how far evaporation can cool the air. The blue line on a sounding shows this temperature at each level. Feels-like temperature uses the <a href="https://www.weather.gov/ffc/wci">wind chill</a> in cold, windy conditions and the <a href="https://www.wpc.ncep.noaa.gov/html/heatindex_equation.shtml">heat index</a> in hot weather. Otherwise it shows the air temperature.</p>
+      <p>Soundings use a neural network trained on balloon profiles to fill the gaps between forecast pressure levels. Precipitable water and rising parcels stop at 200 mb. A storm can extend higher. Shallow inversions and storm environments can change between launch sites.</p>
+      <div id="comparisonGuide" hidden>
+        <h3>Comparing FART with HRRR and RRFS</h3>
+        <p id="ceilingGuide" hidden>Cloud ceiling is the estimated median height of the lowest broken or overcast layer, or vertical visibility in an obscuration. The network learned from airport reports. The top category, 12k+, includes both ceilings of at least 12,000 feet above ground and skies with no reported ceiling.</p>
+        <p id="inflowGuide" hidden>Effective helicity measures how wind turns and changes speed relative to a moving storm. FART estimates the motion of a right-moving storm and uses the first continuous <a href="https://www.atmos.albany.edu/daes/atmclasses/atm401/spring_2016/ppts_pdfs/Thompson_et_al_2007.pdf">inflow layer</a> with CAPE of at least 100 J/kg and CIN above −250 J/kg. If fewer than two adjacent sampled levels qualify, the map shows zero.</p>
+        <div id="accumulatedSnowGuide" hidden>
+          <h3>Reading the snow maps</h3>
+          <p id="winterCheck" hidden><strong>Watch for low snowfall totals.</strong> In a replay of 2026 station reports, observers recorded at least one inch of new snow in 3,206 cases. The first 24-hour Kuchera forecast reached one inch in 910 of those cases. The 10:1 forecast did so in 705. Both often missed heavier snow. This test used the initial national networks without live adjustments.</p>
+          <p>Choose a 6-, 12- or 24-hour window for new snow ending at the selected time. Choose Total for snow since the run started. At the last hour, Total covers the entire forecast. Snow on the ground can include earlier snow and reflects melting and settling.</p>
+          <p id="waterGuide" hidden>Snowpack water equivalent estimates how much liquid you would get by melting all the snow on the ground. A small network learns how density varies with depth, location, elevation and season from paired <a href="https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt">CoCoRaHS depth and water measurements</a>. Local drifting or unusual compaction can change that relationship.</p>
+          <p>Snow share estimates what fraction of an hour’s precipitation falls as snow using <a href="https://repository.library.noaa.gov/view/noaa/54993/noaa_54993_DS1.pdf#page=4">wet-bulb temperature</a>. The percentage is blank below 0.01 inch of expected precipitation. This rain-or-snow calculation can miss a warm layer aloft and cannot separate sleet or freezing rain.</p>
+          <p>Snowfall totals use the estimated snow share each hour, including small amounts. The 10:1 maps convert one inch of snow water to ten inches of snow. The <a href="https://vlab.noaa.gov/web/forecast-guide/fog?page=numerical-methods-for-determining-snow-accumulation">Kuchera method</a> changes that ratio each hour using the warmest air from the surface to 500 mb. The separate 12-hour all-snow scenario counts every drop as snow at 10:1. Each map covers a full time window ending at the selected hour. Totals describe new snowfall before it settles or melts.</p>
+        </div>
+        <p>FART uses its own forecast fields for every map. The one-hour high, low and maximum sustained wind compare the values at the start and end of the hour. A brief peak in between can be missed. Heat index and wind chill appear only where conditions qualify. Dew point depression is the difference between air temperature and dew point.</p>
+        <p>The <a href="https://www.noaa.gov/jetstream/upper-air-charts/constant-pressure-charts-500-mb/absolute-vorticity">500 mb absolute vorticity</a> map combines the rotation of the wind and Earth’s rotation. At 700 mb, FART <a href="https://rams.atmos.colostate.edu/at540/fall03/fall03Pt4.pdf#page=36">estimates vertical motion</a> from the change in pressure and the movement of air below that level. Negative values indicate rising air. The calculation smooths over small storms and can have large errors near mountains.</p>
+        <p>Boundary layer height estimates the depth of turbulent mixing. FART looks for the first height where the <a href="https://ntrs.nasa.gov/api/citations/20140013011/downloads/20140013011.pdf#page=7">bulk Richardson number</a> reaches 0.25. A missing crossing leaves a blank value. Storm indices use the same formulas as the rest of WX Viewer. They describe the environment and cannot establish whether a tornado, hail or a storm will occur.</p>
+      </div>
+      <h3>Storm energy and inhibition</h3>
+      <p>CAPE estimates the energy available to a rising parcel. Surface CAPE starts at the ground. Mixed-layer CAPE mixes air in the lowest 100 mb. Most-unstable CAPE starts at the level with the highest equivalent potential temperature in the lowest 300 mb. The 0–3 km map focuses on a surface parcel’s first three kilometers above terrain.</p>
+      <p>Negative CIN measures the energy needed to get the parcel rising freely. A zero can also mean the parcel never becomes buoyant. Downdraft CAPE estimates energy available to sinking air from the 700–500 mb layer. None of these fields alone predicts a storm or a wind gust.</p>
+      <p>Freezing height shows the first 32°F level in feet above the ground. A zero means the surface is already at or below freezing, even if there is warm air above it. Storm-relative helicity (SRH) uses the <a href="https://unidata.github.io/MetPy/latest/api/generated/metpy.calc.bunkers_storm_motion.html">Bunkers right-moving storm estimate</a> marked R on the wind plot. This is a hypothetical motion. A high value alone cannot tell you whether a storm will form.</p>
+      <h3>Rain, snow and wind</h3>
+      <p id="gustGuide" hidden>Hourly gusts estimate the strongest wind in the preceding hour. The model learns from complete sets of 60 one-minute peak readings. P50 is the median and P90 is a higher estimate exceeded about one time in ten. The report-time gust layer estimates only what a routine airport report would show.</p>
+      <p>A wet hour has at least 0.01 inch of measured precipitation. The six-hour chance covers at least one wet hour. Amounts show expected liquid totals, which smooth out heavy downpours. Snow and thunder probabilities refer to station reports. Peak wind uses reported gusts when available and sustained speed otherwise.</p>
+      <p id="depthGuide" hidden>Snow depth includes snow already on the ground. The network estimates how much will settle or melt and how much new snow will accumulate. It starts from recent cooperative reports, which can be more than a day old. Depth can vary sharply with wind, exposure and terrain. The depth layers are withheld when too few measurements arrive.</p>
+      <p id="heavyGuide" hidden>Hourly precipitation thresholds use liquid equivalent across all precipitation types. Each chance applies to the hour ending at the selected time.</p>
+      <p id="phaseGuide" hidden>Precipitation type estimates what an airport could report falling at the selected time. Brighter colors show a greater chance. Blank means below 10%. Rain includes drizzle. Ice/mix includes freezing rain, freezing drizzle, sleet and mixed rain and snow. Unclear means no one type accounts for more than half of the chance. Tap a location and open its <span data-horizon>84</span>-hour forecast to see the three probabilities, even in blank areas. These can differ from the chance of a measurable amount over a full hour.</p>
+      <p id="phaseEchoGuide" hidden></p>
+      <p id="winterGuide" hidden>The freezing precipitation layer estimates the chance of a station reporting freezing rain, freezing drizzle or sleet. It does not predict ice thickness or road conditions.</p>
+      <p id="intervalGuide" hidden>Six-hour snowfall maps give the chance of at least 0.1 or 0.5 inch of new snow in the six hours ending at the selected time. They start at hour 6. Training uses stations that routinely report both snowy and snow-free periods. The small number of reporting sites limits confidence away from those locations.</p>
+      <p id="dailyGuide" hidden>Daily products start at hour 24. A separate neural network learns from complete 24-hour windows of cooperative and volunteer precipitation observations. New snowfall uses cooperative measurements and includes snow-free outcomes in the average. These maps describe the previous 24 hours ending at the selected time. Most training reports were taken in the morning.</p>
+      <h3 id="radarTitle">Radar and satellite motion</h3>
+      <p id="radarMethod">These short loops move observed reflectivity and infrared imagery with motion estimated from recent scans. They stop at hour three. Individual storms can develop or fade much sooner. Missing sensor coverage can leave blank areas or remove a layer.</p>
+      <p id="cloudGuide" hidden></p>
+      <p id="trackingGuide" hidden></p>
+      <div id="volumeGuide" hidden>
+        <p><strong>Short-range radar maps</strong> · <span id="volumeCoverage"></span> The first frame combines raw Level II scans from the last 20 minutes. <span id="radarForecast">The next three hours move those returns using measured radar motion. New storms, growth and decay can change the picture quickly.</span></p>
+        <p id="radarEdges"><strong>Reading the edges.</strong> On the base, composite and 1 km reflectivity maps, echoes fade near the limits of radar coverage. The display can hide forecast bands that follow the outer edge of a scan. A blank area can mean clear air or missing coverage. Click a point to read the original estimate where one exists.</p>
+        <p>Composite reflectivity shows the strongest return in each sampled column. The 1 km map uses beams that bracket or intersect that height. Beams can pass above this layer, especially between sites or in mountains.</p>
+        <p>Diagonal hatching marks gaps on echo tops, integrated liquid, hail and echo type. Echo tops estimate the highest 18 dBZ return above ground. The map shades tops from 20,000 ft. Vertically integrated liquid estimates the water in a column from the strength and depth of the echoes.</p>
+        <p>The <a href="https://www.weather.gov/media/mdl/StumpfHAIL2004.pdf">MESH hail estimate</a> uses the initial radar volume and FART’s freezing and −20°C levels. Hail may melt before reaching the ground. The map shades estimates from ¼ inch.</p>
+        <p>The echo type map combines reflectivity with a <a href="https://repository.library.noaa.gov/view/noaa/60066/noaa_60066_DS1.pdf">modified Bourgouin calculation</a> on the forecast wet-bulb profile. It distinguishes rain, snow, sleet and freezing rain. Hatching also covers echoes where the air profile leaves the type uncertain. These short-range estimates are separate from the hourly snowfall calculation.</p>
+      </div>
+      <p id="echoGuide" hidden>The echo probability maps cover hours 1–<span data-core-end>60</span>. They estimate the chance of at least three 3 km pixels reaching the indicated base reflectivity within 20 km of the selected point. Ground clutter, insects and radar height affect this measurement. A strong echo alone does not establish storm severity.</p>
+      <p id="echoWindowGuide" hidden>The six-hour maps estimate the chance of reaching 35 or 45 dBZ within 20 km in any of six hourly scans ending at the selected time. For example, hour 12 covers hours 7 through 12. A storm can form and fade between scans.</p>
+      <p id="strengthGuide" hidden>Reflectivity P90 shows the high end of plausible radar returns. For each location, the model estimates the third-strongest 3 km pixel within 20 km. P90 is the level exceeded in roughly one in ten comparable situations. Blank areas fall below 5 dBZ. Use the probability layers to see how likely strong returns are.</p>
+      <p id="flashGuide" hidden>The lightning layer estimates the chance that GOES detects a flash centered within 40 km in the ten minutes ending at the selected hour. This includes lightning in clouds. The satellite can miss flashes. A low probability cannot rule out nearby lightning.</p>
+      <p id="activityGuide" hidden>Lightning activity covers forecast hours 1–3. It combines the probability of a flash with the typical intensity of activity when flashes occur. The index is the expected value of ln(1 + flash count) within 40 km over ten minutes. Larger values mean greater activity. Use the separate lightning probability layer for a percentage through hour 60.</p>
+      <p class="safety">For warnings and safety decisions, use the <a href="https://www.weather.gov/">National Weather Service</a>.</p>
+    </section>
+    <footer>
+      <h2>Data sources</h2>
+      <div>
+        <a href="https://mesonet.agron.iastate.edu/request/download.phtml">IEM surface reports</a>
+        <a href="https://www.ndbc.noaa.gov/faq/measdes.shtml">NOAA buoy reports</a>
+        <a href="https://aviationweather.gov/help/data/">METAR weather codes</a>
+        <a href="https://mesonet.agron.iastate.edu/request/dcp/fe.phtml">HADS station reports</a>
+        <a href="https://mesonet.agron.iastate.edu/request/rwis/fe.phtml">IEM roadside air sensors</a>
+        <a href="https://aviationweather.gov/data/api/">NOAA METAR</a>
+        <a href="https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc%3AC00386/html">NOAA one-minute ASOS winds</a>
+        <a href="https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive">NOAA IGRA</a>
+        <a href="https://mesonet.agron.iastate.edu/archive/raob/">IEM soundings</a>
+        <a href="https://eccc-msc.github.io/open-data/msc-data/bulletins/readme_bulletinsbufr-datamart_en/">ECCC soundings</a>
+        <a href="https://mesonet.agron.iastate.edu/request/coop/obs-fe.phtml">NWS cooperative reports</a>
+        <a href="https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt">NOAA GHCN-Daily · CoCoRaHS</a>
+        <a href="https://registry.opendata.aws/noaa-nexrad/">NEXRAD</a>
+        <a href="https://registry.opendata.aws/noaa-goes/">GOES ABI</a>
+        <a href="https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc%3AC01527/html">GOES-R GLM · Flash observations</a>
+        <a href="https://www.ncei.noaa.gov/access/crn/products.html">NOAA USCRN · Diamond et al. (2013)</a>
+        <a href="https://www.usgs.gov/3d-elevation-program-standards-and-specifications">USGS terrain</a>
+        <a id="extendedTerrain" hidden href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">NOAA ETOPO 2022 terrain</a>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

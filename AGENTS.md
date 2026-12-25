@@ -6,6 +6,8 @@ This file contains essential information for AI coding agents working on the wea
 
 WX Viewer is a real-time weather visualization platform that downloads, processes, and displays meteorological data from multiple weather models and observational sources. It renders interactive map overlays viewable through a web browser.
 
+The [FART handoff](docs/FART-HANDOFF.md) covers the observation-only national model (`plains`), Vibe and Mac paths, active release, checks, training and comparison boundaries.
+
 **Supported Data Sources:**
 - **Weather Models**: HRRR (primary), NAM 3km/12km, RAP, GFS, ECMWF IFS, GDPS (Canadian), AIFS, RTMA
 - **Satellite**: GOES-19 East (ABI bands, GLM lightning, derived products)

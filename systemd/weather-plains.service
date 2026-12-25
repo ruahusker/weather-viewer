@@ -1,0 +1,47 @@
+[Unit]
+Description=FART observation-only forecasts for the lower 48
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/home/main/weather-viewer/data/plains/active/manifest.json
+
+[Service]
+Type=simple
+User=main
+Group=main
+WorkingDirectory=/home/main/weather-viewer
+Environment=MPLBACKEND=Agg MPLCONFIGDIR=/tmp/plains-mpl OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+Environment=PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 MALLOC_ARENA_MAX=2 MALLOC_MMAP_THRESHOLD_=33554432
+Environment=WX_PLAINS_DOMAIN=conus WX_PLAINS_WORKERS=2 WX_PLAINS_TAIL_WORKERS=3
+Environment=WX_PLAINS_EXTENDED=1 WX_PLAINS_COMPARISONS=1
+Environment=WX_PLAINS_STREAM=1
+Environment=WX_PLAINS_WINTER=1 WX_PLAINS_INFLOW=1
+Environment=WX_PLAINS_VOLUMES=1 WX_PLAINS_PARALLEL_HISTORY=1
+# Large temporary arrays otherwise trigger memory compaction across workers.
+Environment=NUMPY_MADVISE_HUGEPAGE=0
+ExecStart=/home/main/weather-viewer/data/plains/env/bin/python -um pipeline.plains.service
+Restart=on-failure
+RestartSec=60s
+TimeoutStopSec=30s
+KillMode=control-group
+Nice=15
+CPUWeight=40
+CPUQuota=350%
+IOWeight=20
+# Let the concurrent national maps finish without repeated page reclaim.
+MemoryHigh=14G
+MemorySwapMax=0
+MemoryMax=15G
+UMask=0022
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+# Isolate the publisher from every other model cache, analysis and rendered run.
+# Each bind is a separate mount. The publisher stages beside each destination.
+TemporaryFileSystem=/home/main/weather-viewer/data:ro /home/main/weather-viewer/data/regrid_cache:ro
+BindReadOnlyPaths=/home/main/weather-viewer/data/radar_cache/level2 /home/main/weather-viewer/data/satellite_cache/goes19/comp_mcmip
+BindPaths=/home/main/weather-viewer/data/plains /home/main/weather-viewer/data/rendered/plains
+ReadWritePaths=/home/main/weather-viewer/data/plains /home/main/weather-viewer/data/rendered/plains
+
+[Install]
+WantedBy=multi-user.target

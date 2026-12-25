@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FART and HRRR by forecast hour · WX Viewer</title>
+  <style>
+    :root {color-scheme: dark; --ink: #edf4f3; --muted: #aec1cb; --edge: #2b414b; --a: #68dfc5; --b: #ffba7d; --base: #0c151c}
+    * {box-sizing: border-box}
+    body {font: 16px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--base); margin: 0}
+    main {width: min(1110px, 92%); margin: 0 auto; padding: 42px 0 28px}
+    button, select {font: inherit; background: #162630; color: inherit; border: 1px solid #385160; padding: 8px 12px; border-radius: 8px; cursor: pointer}
+    button:focus-visible, select:focus-visible, a:focus-visible {outline: 3px solid var(--a); outline-offset: 2px}
+    label {font-size: 14px; color: var(--muted); display: grid; gap: 5px; min-width: 0}
+    [hidden] {display: none !important}
+    select {color: var(--ink); width: 100%; min-width: 0; height: 42px}
+    header, footer, .row {display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 14px}
+    header label {min-width: 258px}
+    h1, h2, p {margin: 0}
+    h1 {font-size: clamp(1.6rem, 4vw, 2.5rem); letter-spacing: -.04em; margin-top: 3px}
+    h2 {font-size: 19px; letter-spacing: -.02em; font-weight: 600}
+    .tag {text-transform: uppercase; color: var(--a); letter-spacing: .09em; font-size: 12px; font-weight: 700}
+    .intro {margin-top: 12px; color: var(--muted); max-width: 81ch}
+    #filters {display: grid; grid-template-columns: 1fr .58fr 1.28fr; gap: 14px; margin: 24px 0}
+    #filters.noradar {grid-template-columns: 1fr 1.2fr}
+    .grid {display: grid; grid-template-columns: 1.53fr 1fr; gap: 24px; align-items: start}
+    figure, aside {margin: 0; min-width: 0; font-variant-numeric: tabular-nums}
+    figure {background: #111f28; border: 1px solid var(--edge); border-radius: 14px; padding: 19px 18px}
+    #graph {display:block; width:100%; overflow:visible; touch-action:pan-y; cursor:crosshair}
+    #chartTitle {font-size: 16px}
+    .legend {display: flex; gap: 15px; font-size: 13px; font-weight: 600}
+    .legend span:before {content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 5px}
+    .legend .b:before {border-radius: 0; transform: rotate(45deg)}
+    .a,td:nth-child(2),th:nth-child(2) {color: var(--a)}
+    .b,td:nth-child(3),th:nth-child(3) {color: var(--b)}
+    .axis {text-align:center;color:var(--muted);font-size:12px;margin:0 0 7px}
+    #leads {display: flex; gap: 5px; flex-wrap: wrap}
+    button {padding: 5px; font-size: 14px; min-width: 33px; flex: 1 0 0; font-weight: 600}
+    button[aria-pressed="true"] {background: var(--a); color: #081b20; border-color: var(--a)}
+    figcaption, .note, #sample {font-size: 14px; color: var(--muted); margin-top: 13px}
+    aside {padding: 6px 0 0}
+    #difference {min-height: 1.7em; margin-block: 12px; font-size: 17px}
+    table {width: 100%; border-collapse: collapse; font-size: 14px}
+    th, td {text-align: right; border-bottom: 1px solid var(--edge); padding: 9px 0 9px 9px}
+    th:first-child {text-align: left; color: var(--muted); font-weight: 400; padding-left: 0}
+    tr.focus {background: #162631}
+    tr.focus th {font-weight: 650; color: var(--ink)}
+    .closing {border-top:1px solid var(--edge); margin-top:28px; padding:16px 0; display:grid; gap:7px; color:var(--muted);font-size:14px}
+    footer {font-size: 14px; justify-content: flex-start; gap: 10px 24px}
+    a {color:var(--a); text-underline-offset: 4px}
+    @media(max-width:860px) {
+      main {max-width:640px;padding:23px 0}
+      .grid {grid-template-columns: 1fr;gap:14px}
+      header label {min-width:0;width:100%}
+      #filters, #filters.noradar {grid-template-columns: 1fr .65fr; gap:10px;margin:14px 0 18px}
+      #filters label:last-child, #filters.noradar label {grid-column: 1/-1}
+      #difference {min-height:0}
+      figure {padding:13px 12px}
+      .row {gap:5px}
+      #leads {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+      select {padding: 7px;font-size: 14px}
+    }
+    @media(max-width:365px) {
+      #filters {grid-template-columns: 1fr}
+      table {font-size: 13px}
+      h2 {font-size:17px}
+    }
+  </style>
+  <noscript><style>header label, #filters, .grid, #source, #checks {display:none}</style></noscript>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="tag">WX Viewer &nbsp; / &nbsp; December 24, 2026 UTC</p>
+      <h1>FART and HRRR by forecast hour</h1>
+    </div>
+    <label>Forecast start <select id="issue"></select></label>
+  </header>
+  <p class="intro">Compare each published forecast with the same later observations. These runs overlap. A higher score in one storm tells us little about performance in other weather.</p>
+  <noscript><p>The interactive charts require JavaScript. The forecast maps and observed radar are available as images below.</p></noscript>
+  <div id="filters">
+    <label>Weather field
+      <select id="field">
+        <option value="reflectivity">Composite radar</option>
+        <option value="refl_1km">Radar at 1 km</option>
+        <option value="precip_in">Hourly precipitation</option>
+        <option value="temp_F">Temperature</option>
+        <option value="dew_F">Dew point</option>
+        <option value="speed_mph">Wind speed</option>
+      </select>
+    </label>
+    <label id="levelControl">Echo threshold
+      <select id="level"><option value="20">20 dBZ</option><option value="35" selected>35 dBZ</option><option value="45">45 dBZ</option></select>
+    </label>
+    <label>Scoring method <select id="metric"></select></label>
+  </div>
+  <div class="grid">
+    <figure>
+      <div class="row">
+        <h2 id="chartTitle"></h2>
+        <div class="legend"><span class="a">FART</span><span class="b">HRRR</span></div>
+      </div>
+      <svg id="graph" role="img" aria-label="Verification scores by forecast hour"></svg>
+      <p class="axis">Forecast hour</p>
+      <div id="leads" role="group" aria-label="Forecast hour"></div>
+      <figcaption id="explain"></figcaption>
+    </figure>
+    <aside aria-live="polite" aria-atomic="true">
+      <h2 id="hour"></h2>
+      <p id="difference"></p>
+      <table aria-label="Matched forecast values">
+        <thead><tr><th scope="col">Measure</th><th scope="col">FART</th><th scope="col">HRRR</th></tr></thead>
+        <tbody id="detail"></tbody>
+      </table>
+      <p id="sample"></p>
+    </aside>
+  </div>
+  <p class="note" id="fieldNote"></p>
+  <div class="closing">
+    <p>The 05Z run introduced storm tracking. The earlier runs used the previous radar method. Compare runs cautiously because the storms changed between launches. The FART grids were saved before the hours being forecast. HRRR is matched by forecast start, so some files could have reached users later.</p>
+    <p>See the radar maps side by side for <a href="series-05z.png">05Z with storm tracking</a> or <a href="series-02z.png">02Z before the update</a>.</p>
+    <p>This is an offline comparison. HRRR fields stayed outside FART training, calibration, forecast generation and release decisions.</p>
+  </div>
+  <footer>
+    <a href="../fart-radar-detail/compare.html">Compare the radar maps</a>
+    <a id="source">Matched values (CSV)</a>
+    <a id="checks">Archive sources and checksums (CSV)</a>
+    <a href="../fart-hrrr-verification-20261223.md">Results and methods</a>
+  </footer>
+</main>
+<script src="hours-data.js"></script>
+<script src="hours.js"></script>
+</body>
+</html>

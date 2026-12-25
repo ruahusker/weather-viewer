@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 from pipeline.models.nbm import register_scales as _register_nbm_scales
+from pipeline.plains.products import register_scales as _register_plains_scales
 
 # ---------------------------------------------------------------------------
 # Custom colormaps — registered at import time so both renderer and web app
@@ -441,12 +442,13 @@ SEVERE_INDEX_COLORS = [
 
 # Normalization floors for transparent overlays. Discrete tables use their own bounds.
 RENDER_UNDER_VMIN = {
-    "precip": 0.01, "precip_12h": 0.01, "cape": 250, "mlcape": 250, "mucape": 250,
+    "precip": 0.01, "precip_6h": 0.01, "precip_12h": 0.01, "precip_24h": 0.01,
+    "cape": 250, "mlcape": 250, "mucape": 250,
     "cape_03km": 100,
     "srh_01km": 25, "srh_03km": 25,
     "shear_06km": 5, "shear_01km": 5,
     "snow_10to1_6hr": 0.1, "snow_10to1_12hr": 0.1,
-    "kuchera_6hr": 0.1, "kuchera_12hr": 0.1, "snow10_12hr": 0.1,
+    "kuchera_6hr": 0.1, "kuchera_12hr": 0.1, "kuchera_24hr": 0.1, "snow10_12hr": 0.1,
     "stp": 0.5, "scp": 0.5, "cti": 0.3, "msi": 0.3,
     "ship": 0.3, "dcp": 0.3, "citi": 0.2, "smi": 0.05,
     "vil": 1, "uh_02km": 25, "uh_03km": 25, "uh_25km": 25,
@@ -1961,6 +1963,18 @@ COLOR_SCALES.setdefault("refl_1km", {
     **COLOR_SCALES["reflectivity"],
     "label": "1km Reflectivity (dBZ)",
 })
+COLOR_SCALES.update({
+    "kuchera_24hr": {**COLOR_SCALES["kuchera_12hr"], "label": "24h Kuchera Snow (in)"},
+    "temp_change_24h": {"cmap": "RdBu_r", "vmin": -30, "vmax": 30, "unit": "°F",
+                        "label": "24h Temperature Change (°F)"},
+    "pressure_change_6h": {"cmap": "RdBu", "vmin": -12, "vmax": 12, "unit": "mb",
+                            "label": "6h Sea-Level Pressure Change (mb)"},
+    "dewpoint_depression_2m": {"cmap": "BrBG_r", "vmin": 0, "vmax": 40, "unit": "°F",
+                               "label": "Dew Point Depression (°F)"},
+    "lapse_rate_850_500": {"cmap": "turbo", "vmin": 3, "vmax": 10, "unit": "°C/km",
+                           "label": "850–500 mb Lapse Rate (°C/km)"},
+})
+COLOR_SCALES["precip_24h"] = {**COLOR_SCALES["precip_12h"], "label": "24h Precipitation (in)"}
 COLOR_SCALES.setdefault("cape_ml", {
     **COLOR_SCALES["mlcape"],
     "label": "MLCAPE (J/kg)",
@@ -2070,6 +2084,7 @@ COLOR_SCALES["snow_ratio"] = {
     "tick_labels": ["4:1", "8:1", "12:1", "18:1", "30:1"],
 }
 _register_nbm_scales(COLOR_SCALES)
+_register_plains_scales(COLOR_SCALES)
 
 def model_scale(param: str, version: int | None = None) -> dict:
     """Return the scale, including the normalization used by retained frames."""

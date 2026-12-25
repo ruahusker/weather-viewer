@@ -1,0 +1,114 @@
+/* Point forecast. Surface and vertical charts use the same time axis. */
+main,.nav {width:min(1040px,100% - 48px)}
+nav,.intro,.choices,.steppers,.measurements,.time-row,#modes,.scale {display:flex;align-items:center}
+nav {gap:22px;font-size:14px}
+.intro {justify-content:space-between;flex-wrap:wrap;gap:12px 28px;margin:32px 0 20px}
+.eyebrow {display:flex;gap:10px;align-items:center}
+.eyebrow span {background:#2e2418;border:1px solid #574126;border-radius:5px;padding:3px 7px;font:600 12px Geist,sans-serif;letter-spacing:0;text-transform:none;color:#ffc17a}
+.intro h1 {margin:9px 0 4px;display:inline-block;max-width:100%;position:relative}
+.intro h1::after {content:'';position:absolute;right:5px;top:40%;width:.24em;height:.24em;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+#place {appearance:none;width:100%;background:none;border:0;padding:0 .72em 0 0;font:inherit;letter-spacing:inherit;border-radius:3px}
+#place:hover {color:var(--blue)}
+#place option {font-size:16px;color:var(--ink);background:var(--panel)}
+.choices {gap:15px}
+.choices label {display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:13px}
+select {font-size:14px;line-height:1.4;padding:8px 10px;color:var(--ink)}
+#notice:not(:empty) {padding:0 0 18px}
+#content {padding-top:18px;border-top:1px solid var(--line)}
+.time-row {gap:18px}
+.time-row h2 {font-size:19px;min-width:260px}
+#hour {flex:1;min-width:0;order:1;height:36px;margin:0;cursor:ew-resize;accent-color:var(--mint)}
+.steppers {order:2;gap:6px}
+.steppers button,#download {border-radius:8px;border:1px solid #324252;background:#15222d;color:var(--blue)}
+.steppers button {font:24px/1.1 var(--mono);width:36px;height:36px}
+.steppers output {min-width:49px;text-align:center;font:14px var(--mono)}
+.steppers button:disabled {opacity:.35;cursor:default}
+.steppers button:hover:enabled,#download:hover {background:#203347}
+#headlines {display:grid;grid-template-columns:repeat(5,1fr);gap:12px 20px;margin:17px 0}
+#headlines div {padding-left:20px;border-left:1px solid var(--line)}
+#headlines div:first-child {padding:0;border:none}
+#headlines dd {white-space:nowrap}
+#headlines dd:first-of-type {font-size:clamp(22px,2.6vw,30px)}
+#headlines dd em {font-style:normal;font-size:.57em;letter-spacing:0;color:#bbc8d4}
+.panel {margin:20px 0;padding:22px 24px}
+.tools {align-items:center;gap:10px;flex-wrap:wrap}
+#modes {background:#0a1015;border:1px solid var(--line);border-radius:9px;padding:3px;flex-wrap:wrap}
+#modes button {padding:7px 12px;font-size:13px;background:transparent;border:0;border-radius:6px;color:#a9b9ca;white-space:nowrap}
+#modes button:hover {color:var(--ink)}
+#modes button[aria-pressed=true] {color:#aeecd6;background:#17322e;font-weight:600}
+.measurements {flex-wrap:wrap;gap:6px 24px;min-height:26px;font-size:14px;color:var(--muted);margin:13px 0 6px}
+.measurements b {font-weight:600}
+.measurements span {white-space:nowrap}
+canvas {display:block;width:100%;height:214px;touch-action:pan-y;cursor:crosshair}
+canvas:focus-visible {outline:2px solid #80c8ff;outline-offset:4px}
+#section-plot {height:262px}
+#description {margin-top:6px}
+.scale {font:12px var(--mono);justify-content:flex-end;gap:8px;margin:3px 6px 14px}
+.scale i {width:min(160px,36%);height:9px;border-radius:3px}
+.scale span {color:var(--muted)}
+.numbers .scroll {margin-top:17px;max-height:460px;scrollbar-color:#415367 #17202a}
+.numbers table {margin:0;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.numbers td,.numbers th {background:var(--panel);padding:9px 9px}
+.numbers th {position:sticky;top:0;background:#182432;color:#ccdae6;z-index:1}
+.numbers :is(td,th):first-child {left:0;position:sticky;padding-left:12px;box-shadow:1px 0 0 var(--line)}
+.numbers th:first-child {z-index:2}
+.numbers tbody tr[aria-current=true] td {background:#18332f;color:var(--mint)}
+.numbers tbody tr:hover td {background:#1b2a36}
+.numbers td button {border:0;background:none;color:var(--blue);padding:0;text-align:left}
+#download {padding:7px 12px;font-size:13px}
+@media(max-width:800px) {
+  .intro {margin-top:22px}
+  .time-row {flex-wrap:wrap;gap:6px 9px;justify-content:space-between}
+  .time-row h2 {min-width:0}
+  #hour {order:3;flex-basis:100%}
+  #headlines {grid-template-columns:repeat(3,1fr);margin:6px 0 0}
+  #headlines div {border:0;padding:0}
+  #headlines div:nth-child(n+4) {display:none}
+}
+@media(min-width:611px) and (max-width:785px) {
+  #modes {width:100%}
+  #modes button {flex:auto;font-size:12px;padding:8px 4px}
+}
+@media(max-width:610px) {
+  main,.nav {width:calc(100% - 32px)}
+  .brand {font-size:14px}
+  .brand img {width:24px;height:24px;margin-right:6px}
+  nav {gap:12px;font-size:13px}
+  .nav {gap:6px}
+  .intro {align-items:stretch;display:block}
+  .choices {gap:10px;margin-top:16px;justify-content:space-between}
+  .choices label {flex:1;min-width:0;font-size:12px}
+  select {padding:7px 6px;font-size:13px}
+  #content {padding-top:12px}
+  .steppers {gap:2px}
+  .steppers button {height:36px;width:32px}
+  .steppers output {min-width:39px;font-size:12px}
+  .time-row h2 {font-size:16px}
+  #headlines {gap:8px}
+  #headlines dd + dd {font-size:12px;white-space:normal}
+  #headlines dd:first-of-type {font-size:23px}
+  .panel {padding:17px 13px;margin:16px -4px}
+  #modes {width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+  #modes:has(> :nth-last-child(8):first-child) {grid-template-columns:repeat(4,1fr)}
+  #modes button {padding:8px 3px;font-size:13px;min-height:35px}
+  .measurements {font-size:13px;gap:3px 13px;margin:12px 0 6px}
+  #field {max-width:48%}
+  canvas {height:184px}
+  #section-plot {height:222px}
+  .scale {font-size:11px}
+  .numbers .scroll {max-height:388px;margin-right:-9px}
+  .numbers table {font-size:13px}
+}
+@media(max-width:365px) {
+  .brand span {display:none}
+  .time-row h2 {font-size:14px}
+  .tools h2 {font-size:16px}
+  .intro h1 {font-size:28px}
+  #modes button {font-size:12px}
+}
+@supports (field-sizing:content) {
+  #place {field-sizing:content;width:auto;max-width:100%}
+}
+@media(max-width:610px) {
+  #profile-key {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}

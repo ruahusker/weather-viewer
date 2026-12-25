@@ -1,0 +1,180 @@
+"""Verify optional observation-trained extensions against an exact FART release."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import logging
+import os
+import re
+import shutil
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from .coverage import EXTENDED, HORIZON, ROOT
+
+EXTRA_FILES = {
+    "long": (
+        "member-1.pt",
+        "member-2.pt",
+        "member-3.pt",
+        "calibration.npz",
+        "terrain.npy",
+    ),
+    "storm": ("network-1.pt", "network-2.pt", "cutoffs.npy"),
+    "background": ("network-1.pt", "network-2.pt", "cutoffs.npy", "response.npy"),
+}
+
+
+def digest(path: Path) -> str:
+    with path.open("rb") as src:
+        return hashlib.file_digest(src, "sha256").hexdigest()
+
+
+def check(
+    folder: Path, kind: str, parent: Path, expected: str, now: int
+) -> tuple[dict, dict]:
+    """Verify the service's pinned manifest, its base model and held-out scores."""
+    manifest = folder / "manifest.json"
+    if digest(manifest) != expected:
+        raise ValueError(f"Incorrect {kind} release digest")
+    info = json.loads(manifest.read_bytes())
+    if (
+        info["parent"] != digest(parent / "manifest.json")
+        or info["version"] != folder.name
+        or info["kind"] != kind
+        or set(info["files"]) != {"verification.json", *EXTRA_FILES[kind]}
+        or any(
+            (folder / name).is_symlink() or digest(folder / name) != checksum
+            for name, checksum in info["files"].items()
+        )
+    ):
+        raise ValueError(f"Mismatched {kind} release contents")
+    report = json.loads((folder / "verification.json").read_bytes())
+    if report["approved"] is not True or not 0 < report["last_valid"] < now:
+        raise ValueError(f"{kind} verification is ineligible at this issue time")
+    hashes = info["files"]
+    if kind == "background":
+        from .echo_verify import validate
+
+        validate(report, info["parent"], {k: hashes[k] for k in EXTRA_FILES[kind]})
+    if kind == "long":
+        files = json.loads((parent / "manifest.json").read_bytes())["files"]
+        members = [f"member-{k}.pt" for k in range(1, 4)]
+        if (
+            report["first"] != 61
+            or report["last"] != 84
+            or report["starts"] < 180
+            or report["stations"] < 900
+            or set(report["by_hour"]) != {str(h) for h in range(61, 85)}
+            or report["summary"]["temperature_F"]["interval"][0] <= 0
+            or report["summary"]["temperature_F"]["n"] <= 2_000_000
+            or report["summary"]["dewpoint_F"]["gain"] <= 0
+            or report["summary"]["mslp_hPa"]["gain"] <= 0
+            or report["summary"]["wet_brier"]["gain"] < 0
+            or report["air"]["500"]["height_m"]["gain"] <= 0
+            or report["members"] != [hashes[name] for name in members]
+            or report["reference_members"] != [files[name] for name in members]
+            or report["terrain"] != hashes["terrain.npy"]
+            or report["terrain"] != files["terrain.npy"]
+            or report["calibration"] != hashes["calibration.npz"]
+            or report["join"]["last_valid"] >= report["first_issue"]
+            or report["join"]["members"] != report["members"]
+            or report["join"]["calibration"] != report["calibration"]
+            or not isinstance(report["join"]["adjust"], bool)
+        ):
+            raise ValueError("Mismatched extended forecast and validation")
+    elif kind == "storm" and (
+        report["leads"] != list(range(1, 13))
+        or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}
+        or report["parent"] != info["parent"]
+    ):
+        raise ValueError("Mismatched radar forecast and validation")
+    if kind == "storm" and (
+        "detail" in report or "detail" in report.get("selection", {})
+    ):
+        from .storm_track import METHOD, restore
+
+        frozen = report.get("selection", {})
+        if (
+            "detail" not in report
+            or frozen.get("detail") != report["detail"]
+            or frozen.get("method") != digest(Path(__file__).with_name("storm_detail.py"))
+            or frozen.get("files") != report["files"]
+            or frozen.get("parent") != info["parent"]
+            or frozen["last_valid"] >= report["first_issue"]
+            or sum(report["dates_by_lead"]) != report["cases"]
+            or len(report["dates_by_lead"]) != 12
+            or min(report["dates_by_lead"]) < 15
+        ):
+            raise ValueError("Mismatched radar detail and validation")
+        restore(report["detail"])
+        if report["detail"]["method"] == METHOD and (
+            frozen.get("tracking") != digest(Path(__file__).with_name("storm_track.py"))
+            or any(
+                frozen.get("dependencies", {}).get(name) != digest(Path(__file__).with_name(name))
+                for name in ("storm_features.py", "storm_model.py")
+            )
+        ):
+            raise ValueError("Unverified radar tracking method")
+    return info, report
+
+
+def package(source: Path, kind: str, parent: Path, version: str, now: int) -> str:
+    """Stage only the exact validated payload, with a separate deployment pin."""
+    if kind not in EXTRA_FILES or not re.fullmatch(r"fart-[a-z0-9-]+", version):
+        raise ValueError("Invalid extension name")
+    dest = ROOT / "releases" / version
+    if dest.exists():
+        raise FileExistsError(dest)
+    with TemporaryDirectory(dir=dest.parent) as tmp:
+        staging = Path(tmp) / version
+        staging.mkdir()
+        files = {}
+        for name in (*EXTRA_FILES[kind], "verification.json"):
+            weights = source / "bundle" if kind == "long" and name != "verification.json" else source
+            shutil.copyfile(weights / name, staging / name)
+            files[name] = digest(staging / name)
+        info = {
+            "version": version,
+            "kind": kind,
+            "parent": digest(parent / "manifest.json"),
+            "files": files,
+        }
+        path = staging / "manifest.json"
+        path.write_text(json.dumps(info, sort_keys=True, indent=2))
+        key = digest(path)
+        check(staging, kind, parent, key, now)
+        staging.rename(dest)
+    return key
+
+
+def configured(kind: str, parent: Path, now: int) -> tuple[Path, dict, dict] | None:
+    prefix = f"WX_PLAINS_{kind.upper()}"
+    version = os.getenv(prefix + "_VERSION")
+    key = os.getenv(prefix + "_SHA256")
+    if not version and not key:
+        return None
+    if (
+        not EXTENDED
+        or HORIZON != 60
+        or not re.fullmatch(r"fart-[a-z0-9-]+", version or "")
+        or not re.fullmatch(r"[a-f0-9]{64}", key or "")
+    ):
+        raise ValueError(f"Invalid {kind} extension configuration")
+    folder = ROOT / "releases" / version
+    return folder, *check(folder, kind, parent, key, now)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("kind", choices=tuple(EXTRA_FILES))
+    args.add_argument("source", type=Path)
+    args.add_argument("version")
+    args.add_argument("--parent", type=Path, default=ROOT / "releases" / "fart-conus-v2a")
+    options = args.parse_args()
+    pin = package(options.source, options.kind, options.parent, options.version, int(time.time()) // 3600)
+    logging.getLogger(__name__).info("Verified %s SHA-256 %s", options.version, pin)

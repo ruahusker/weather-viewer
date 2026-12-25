@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090d11">
+  <title>Hourly point forecast · FART · WX Viewer</title>
+  <link rel="icon" href="/static/brand/wx-mark.svg">
+  <link rel="stylesheet" href="/static/css/plains.css?v=20261223-fart1">
+  <link rel="stylesheet" href="/static/css/plains-point.css?v=20261223-fart1">
+  <script defer src="/static/js/plains-point.js?v=20261224-roll2"></script>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="/wx/"><img alt="" width="29" height="29" src="/static/brand/wx-mark.svg">WX <span>Viewer</span></a>
+    <nav>
+      <a id="guide" href="/static/plains.html">Data &amp; skill</a>
+      <a id="map" class="open" href="/wx/?view=models&amp;model=plains&amp;param=temp_2m">Map <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <p class="eyebrow">FART <span>Experimental</span></p>
+        <h1><select id="place" aria-label="Forecast location"><option>Point forecast</option></select></h1>
+        <p id="coordinates" class="small">Hourly weather at your selected location</p>
+      </div>
+      <div class="choices">
+        <label>Model run<select id="run"></select></label>
+        <label>Time zone<select id="clock"><option value="auto">Grid time</option><option value="UTC">UTC</option></select></label>
+      </div>
+    </div>
+    <p id="notice" role="status">Loading the point forecast…</p>
+    <div id="content" hidden>
+      <div class="time-row">
+        <h2 id="when" aria-live="polite"></h2>
+        <div class="steppers">
+          <button id="previous" type="button" aria-label="Previous hour">‹</button>
+          <output id="frame" for="hour"></output>
+          <button id="next" type="button" aria-label="Next hour">›</button>
+        </div>
+        <input type="range" min="0" max="84" value="0" id="hour" aria-label="Forecast hour">
+      </div>
+      <dl id="headlines"></dl>
+      <section class="panel">
+        <div class="line tools">
+          <h2>At the surface</h2>
+          <div id="modes" role="group" aria-label="Choose a surface forecast"></div>
+        </div>
+        <div class="surface-summary">
+          <div id="surface-key" class="measurements"></div>
+          <label hidden id="band-label">Show range
+            <select id="band"><option value="temp_2m">Temperature</option><option value="dewpoint_2m">Dew point</option></select>
+          </label>
+        </div>
+        <canvas id="surface-plot" role="img" aria-label="Hourly surface forecast"></canvas>
+        <p class="small" id="description"></p>
+      </section>
+      <section class="panel" id="aloft">
+        <div class="line tools">
+          <h2>Above the ground</h2>
+          <select id="field" aria-label="Vertical forecast variable">
+            <option value="rh_pct">Relative humidity</option>
+            <option value="temp_c">Air temperature</option>
+            <option value="speed">Wind speed</option>
+          </select>
+        </div>
+        <div id="profile-key" class="measurements"></div>
+        <canvas id="section-plot" tabindex="0" role="slider" aria-orientation="vertical"
+          aria-label="Height above ground" aria-valuemin="0" aria-valuemax="30000"
+          aria-valuenow="5000" aria-describedby="section-help"></canvas>
+        <div class="scale" id="scale"></div>
+        <p class="small" id="section-help">Select a point or use ↑ ↓ for height and ← → for time. The dashed line shows the first freezing level above a warmer surface. The chart expands the lowest few thousand feet above local terrain. These profiles use forecasts trained on balloon observations, with a neural network filling gaps between levels.</p>
+      </section>
+      <section class="panel numbers">
+        <div class="line"><h2 id="allHours">Hourly forecast</h2><button id="download" type="button">Download CSV ↓</button></div>
+        <p class="small">Precip is the chance of at least 0.01 inch of liquid equivalent over the hour ending at the listed time. Amounts include dry outcomes in the average. Peak wind uses reported gusts or sustained wind.</p>
+        <div class="scroll" role="region" aria-label="Hourly forecast values" tabindex="0">
+          <table>
+            <thead>
+              <tr><th id="clock-label">Time</th><th>Temp</th><th>Dew</th><th>Feels</th><th>Wind</th><th>From</th><th>Peak</th><th>Precip</th><th>Amount</th><th>Clouds</th></tr>
+            </thead>
+            <tbody id="hours"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <footer>
+      <p>FART (Forecasts from Atmospheric Reports and Trends) is an experimental model trained on observations. A grid point represents a wider area and can miss local extremes. Use the <a href="https://www.weather.gov/">National Weather Service</a> for warnings.</p>
+    </footer>
+  </main>
+</body>
+</html>

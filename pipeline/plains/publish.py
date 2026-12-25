@@ -1,0 +1,888 @@
+"""Build, check and atomically publish one observation-only FART cycle."""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import json
+import logging
+import os
+import shutil
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from pipeline.config import CURRENT_PALETTE_VERSION, DATA_DIR, RENDERED_DIR
+from pipeline.raster import configure_webp_verification
+
+from . import cwop, feedback, ground, hads, immediate, lightning, ocean, pressure, rwis
+from .archive import STATES, catalog
+from .cloud import CloudState
+from .companions import configured
+from .conditions import Conditions, observing_sites
+from .coverage import BASE, EXTENDED, HORIZON, NATIONAL
+from .daily import Rolling
+from .domain import BOUNDS, HEIGHT, WIDTH, mask
+from .echo_window import Windows
+from .forecast import constrain, interpolate_profiles
+from .fusion import MAX_LEAD, Fusion
+from .grids import Writer, indices
+from .history_buffer import HistoryBuffer
+from .imaging import live as image_features
+from .interpolation import Analysis
+from .live import LIVE, collect
+from .long_range import FIRST, LAST, OVERLAP, Continuation, join_profiles, offset
+from .motion import STEP_MINUTES, Nowcast, scenes
+from .observations import hour, instant
+from .products import (
+    ALOFT,
+    COLUMN,
+    COMPARISONS,
+    DIAGNOSTICS,
+    ECHO,
+    EVOLVING_RADAR,
+    FLASH_ACTIVITY,
+    FLASH_LEADS,
+    LIGHTNING,
+    MODEL,
+    PARAMETERS,
+    SURFACE,
+    WINTER,
+    Derive,
+    first_hour,
+    last_hour,
+)
+from .profiles import Columns
+from .records import FORECAST_HOURS, LAGS, Window, target_ids
+from .release import Release, public_preview
+from .render import Maps
+from .render_hours import RenderHours
+from .retention import prune
+from .road_adjustment import Correction as RoadCorrection
+from .sensors import CORE, SENSOR_DIR, domestic_coverage
+from .service import publication_window, record
+from .streaming import Updating, assets, recover, released_observations
+from .tracking import EchoState
+from .verification import station_pixels
+
+if TYPE_CHECKING:
+    from .echo_blend import Continental
+    from .storm_live import Evolution
+
+LOG = logging.getLogger(__name__)
+PRIVATE = DATA_DIR / MODEL
+PUBLIC = RENDERED_DIR / MODEL
+GRIDS = PRIVATE / "grids"
+FEEDBACK = PRIVATE / "feedback"
+ACTIVE = PRIVATE / "active"
+IS_LIVE = PUBLIC.resolve() == (BASE.parent / "rendered" / MODEL).resolve()
+
+
+def save_json(path: Path, payload: dict) -> None:
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, separators=(",", ":"), allow_nan=False))
+    tmp.replace(path)
+
+
+def progress(stamp: str, phase: str, frames: int = 0) -> None:
+    if IS_LIVE:
+        record(PRIVATE / "progress.json", stamp=stamp, phase=phase, frames=frames)
+
+
+def validate_cycle(
+    staged: Path,
+    writer: Writer,
+    echo: bool = False,
+    profiles: bool = False,
+    optional: tuple[str, ...] = (),
+    flash: bool = False,
+    evolving: bool = False,
+    through: int | None = None,
+) -> None:
+    """Reject incomplete cycles. The optional sensor products have shorter windows."""
+    for name in (
+        *SURFACE,
+        *ALOFT,
+        *DIAGNOSTICS,
+        *optional,
+        *(ECHO if echo else ()),
+        *(COLUMN if profiles else ()),
+        *((LIGHTNING,) if flash else ()),
+        *(EVOLVING_RADAR if evolving else ()),
+    ):
+        expected = list(range(first_hour(name), last_hour(name, writer.horizon, evolving=evolving) + 1))
+        actual = writer.hours.get(name, [])
+        if name in EVOLVING_RADAR and getattr(writer, "simulated_echoes", False) and 0 not in actual:
+            expected = expected[1:]
+        if through is not None:
+            expected = [h for h in expected if h <= through]
+            actual = sorted(h for h in actual if h <= through)
+        if actual != expected:
+            raise ValueError(f"Incomplete required field {name}")
+    if through is None:
+        for name in PARAMETERS:
+            for h in writer.hours.get(name, []):
+                assets(staged, name, h)
+
+
+def local_cells() -> np.ndarray:
+    sites = catalog()["surface"]
+    stations = target_ids(sites, in_state=True)
+    pixels = station_pixels(sites, stations)
+    return indices()[pixels]
+
+
+def time_fields(
+    h: int, daily: Rolling | None, release: Release, core: np.ndarray,
+    upper: np.ndarray, elevation: np.ndarray, evolution: Evolution | Continental | None, local: np.ndarray,
+) -> tuple[dict, dict | None]:
+    """Advance ordered histories once on pristine calibrated station and grid fields."""
+    totals = daily.append(h, core, upper, elevation) if daily and h else {}
+    if release.interval and h >= 6:
+        totals.update(release.interval.fields(list(daily.past), h))
+    growth = evolution.fields(h, core[local], upper[local]) if evolution is not None else None
+    return totals, growth
+
+
+def network(window: Window, sites: dict) -> dict:
+    """Describe the latest measured inputs separately from the forecast grid."""
+    import shapely
+
+    from .domain import footprint
+    from .observations import LEVELS
+
+    def place(site: dict) -> dict:
+        return {key: site.get(key) for key in ("id", "lat", "lon", "state", "country")}
+
+    def reading(x: float) -> float | None:
+        return round(float(x), 2) if np.isfinite(x) else None
+
+    surface = []
+    for site, row in zip(sites["surface"], window.surface[0, 0], strict=True):
+        if np.isfinite(row[:2]).all():
+            surface.append(
+                dict(
+                    place(site),
+                    temp_f=reading(row[0]),
+                    dew_f=reading(row[1]),
+                    wind_mph=reading(row[4]),
+                    gauge_in=reading(row[8]),
+                )
+            )
+    balloon = []
+    for site, profile in zip(sites["balloons"], window.upper[0, 0], strict=True):
+        temp, dew, u, v, height = profile[LEVELS.index(500)]
+        if np.isfinite(temp):
+            balloon.append(
+                dict(
+                    place(site),
+                    temp_c=reading(temp),
+                    dew_c=reading(dew),
+                    wind_kt=reading(np.hypot(u, v)),
+                    height_m=reading(height),
+                )
+            )
+    outline = shapely.set_precision(footprint().simplify(0.025), 0.001)
+    return {"surface": surface, "balloons": balloon, "outline": json.loads(shapely.to_geojson(outline))}
+
+
+def thermometers(
+    window: Window, stats: dict, release: Release, analysis: Analysis, now: int
+) -> tuple[list[RoadCorrection], dict]:
+    """Use only the networks and lead times supported by independent sensor tests."""
+    support = {}
+    corrections = []
+    for key, name, obs, model in (
+        ("road", "roads", rwis, release.roads),
+        ("rural", "rural", hads, release.rural),
+    ):
+        if model is None:
+            continue
+        measurements = obs.current(now)
+        sites = []
+        if np.isfinite(measurements[:, 0]).any():
+            correction = RoadCorrection(
+                model,
+                window.surface[:, 0],
+                measurements[None],
+                window.hours,
+                analysis.layout.points,
+                previous=window.surface[:, 1] if model.rural else None,
+            )
+            corrections.append(correction)
+            for j in np.flatnonzero(correction.usable[0]):
+                site = obs.STATIONS[j]
+                sites.append(
+                    {
+                        "id": site["id"],
+                        "state": site["state"],
+                        "lon": site["lon"],
+                        "lat": site["lat"],
+                        "age": round(float(measurements[j, 2]), 1),
+                        "temp_f": round(float(measurements[j, 0]), 1),
+                    }
+                )
+        if sites:
+            support[name] = sites
+        stats[key + "_sites"] = len(sites)
+        stats[key + "_leads"] = np.flatnonzero(model.gain.any(1)).tolist()
+        LOG.info("Accepted %d thermometers (%s)", len(sites), name)
+    return corrections, support
+
+
+def stage(
+    now: int, release: Release, workspace: Path, render: Path, refresh: bool, updating: Updating | None = None
+) -> tuple[dict, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Issue from stations, balloons, radar, ABI and GLM observations."""
+    started_at = datetime.now(UTC)
+    init = instant(now)
+    stamp = init.strftime("%Y%m%d%H")
+    manifest = release.manifest
+    version = manifest["version"]
+    geometry = {}
+    if EXTENDED:
+        from . import extended_grid
+
+        geometry = {"map_domain": "continental", "geometry_sha256": extended_grid.verify()}
+        # Use the same cross-worker lossless WebP sampling as the other
+        # operational models. The isolated service owns a private counter.
+        # WX_WEBP_VERIFY_ALL=1 restores a full decode for every frame.
+        if IS_LIVE:
+            configure_webp_verification(PRIVATE)
+    if instant(release.calibration.cutoff) >= init:
+        raise ValueError("Cannot issue a forecast prior to calibration")
+    if manifest["preview"] and IS_LIVE and not public_preview(manifest):
+        raise ValueError("These trial weights are restricted to the preview server")
+    progress(stamp, "observations")
+    # Fetch each state's COOP reports in series, in parallel with the other
+    # feeds. The thread must be joined before forking any radar or map workers.
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="coop") as reports:
+        coop = (
+            reports.submit(ground.current, now, refresh=refresh)
+            if release.ground or release.snow else None
+        )
+        window, stats = collect(now, refresh=refresh)
+        LOG.info("Reports for %s: %s", stamp, stats)
+        motion = Nowcast(*scenes(init))
+        observed = motion.audit()
+        cloud_state = CloudState(motion) if release.cloud and motion.cloud is not None else None
+        echo_state = (
+            EchoState(motion.previous.dbz, motion.latest.dbz, motion.radar, STEP_MINUTES)
+            if release.tracking and motion.radar is not None
+            else None
+        )
+        tracking_hours = []
+        progress(stamp, "forecast")
+        base_series, anchors = release.forecaster.predict(window)
+        base = base_series[0]
+        profiles = interpolate_profiles(window, anchors)[0]
+        published_profiles = profiles
+        if release.air:
+            published_profiles = interpolate_profiles(window, release.air.predict(window, anchors))[0]
+        continuation = Continuation.load(release.path, workspace, now, window, base, profiles)
+        horizon = len(FORECAST_HOURS) - 1
+        profile_join = None
+        if continuation:
+            horizon = LAST
+            published_profiles, profile_join = join_profiles(published_profiles, continuation.upper, now)
+            geometry["extension"] = {
+                "version": continuation.manifest["version"],
+                "first": FIRST, "last": LAST,
+                "join_adjusted": continuation.scores["join"]["adjust"],
+                "profile_join": profile_join,
+                "verification": "extension.json",
+            }
+        images = image_features(motion) if release.sensors or (release.phase and release.phase.echo) else {}
+        glm = {}
+        if "glm" in release.sensors:
+            flash_features, glm = lightning.current(init)
+            if flash_features is not None:
+                images["glm"] = flash_features
+            del flash_features
+        stats["fusion"] = {
+            kind: round(float(np.isfinite(data).all(axis=-1).mean()), 5)
+            for kind, data in images.items()
+            if kind in release.sensors
+        }
+        fusion = Fusion(release.sensors, now, images)
+        analysis = Analysis(release.forecaster.ids, softness=manifest["softness"])
+        corrections, support = thermometers(window, stats, release, analysis, now) if refresh else ([], {})
+        community = None
+        if release.cwop and refresh:
+            community, stats["cwop"] = cwop.current(
+                release.cwop, now, window.surface[0], analysis.layout.points
+            )
+            if community is not None:
+                corrections.append(community)
+            LOG.info("CWOP reports %s", stats["cwop"])
+        offshore = None
+        if release.ocean and refresh:
+            offshore, stations = release.ocean.live(now)
+            stats["buoys"] = {"available": len(stations), "used": offshore is not None}
+            if offshore is not None:
+                support["buoys"] = stations
+                ocean_weights = ocean.spatial(analysis.layout.points, release.ocean.centers)
+            LOG.info("Buoy coverage %s", stats["buoys"])
+        ids = target_ids(catalog()["surface"], in_state=True)
+        recent = None
+        if release.immediate:
+            recent, stats["recent_errors"] = release.immediate.current(now, version, ids, FEEDBACK)
+            LOG.info("Recent error history %s", stats["recent_errors"])
+        initial = window.surface[0, 0, ids][:, feedback.LINEAR]
+        adapt = feedback.current(now, version, FEEDBACK, initial=initial)
+        adjustments = feedback.projection() if adapt.info["adopted"] else None
+        local = local_cells()
+        depths = None
+        if coop is not None:
+            depths, info = coop.result()
+            stats["coop"] = dict(info, used=depths is not None)
+            LOG.info("COOP coverage %s", stats["coop"])
+    conditions = Conditions(release, analysis.layout.points, local, analysis.elev)
+    conditions.start(now, window.surface[0], depths)
+    check, issued, unmodified = [], [], []
+    writer = Writer(updating.grid if updating else workspace / "grids", horizon=horizon)
+    velocity, wind_sites = None, []
+    volumes, radar_columns = None, None
+    storm = configured("storm", release.path, now)
+    continental = configured("background", release.path, now)
+    if continental and (
+        not storm or continental[2]["reference"] != storm[1]["files"]["verification.json"]
+    ):
+        raise ValueError("The continental echo calibration requires the verified radar companion")
+    evolution = None
+    growth = None
+    volume_sources = {}
+    if (
+        EXTENDED and release.vertical is not None
+        and os.environ.get("WX_PLAINS_COMPARISONS") == "1"
+        and os.environ.get("WX_PLAINS_VOLUMES") == "1"
+    ):
+        from .volume import Volumes
+
+        volumes = Volumes(init)
+    if release.doppler:
+        velocity, wind_sites = release.doppler.current(
+            init, published_profiles[0], analysis.layout.points, volumes=volumes
+        )
+        if velocity is not None:
+            np.save(writer.folder / "velocity.npy", velocity)
+            np.save(writer.folder / "velocity_gain.npy", release.doppler.gain)
+        stats["doppler_sites"] = len(wind_sites)
+        stats["doppler_levels"] = sum(len(s["levels"]) for s in wind_sites)
+        stats["doppler_last"] = max((v["through"] for s in wind_sites for v in s["levels"]), default=None)
+    elif volumes is not None:
+        from .doppler import observe
+
+        observe(init, volumes, velocity_data=False)
+    if volumes is not None:
+        volume_sources = {site: stack.meta for site, stack in volumes.sites.items()}
+        stats["volume_sites"] = len(volume_sources)
+        LOG.info("Usable Level II reflectivity volumes: %d", len(volume_sources))
+    full_disk = disk_scan = None
+    if continental:
+        from .echo_full_disk import collect as collect_disk
+
+        if volumes is None:
+            raise ValueError("The continental echo forecast requires profile rendering")
+        pair = collect_disk(init) if refresh else None
+        if pair is not None:
+            full_disk, disk_scan = pair
+            del pair
+        writer.simulated_echoes = True
+    columns = (
+        Columns(
+            writer.folder,
+            release.vertical,
+            analysis.aloft,
+            analysis.elev,
+            published_profiles,
+            release.layers,
+            horizon=horizon,
+            profile_join=profile_join,
+        )
+        if release.vertical is not None
+        else None
+    )
+    maps = Maps(render, writer)
+    products = Derive(analysis.elev)
+    adjacent = None
+    if EXTENDED and columns is not None and os.environ.get("WX_PLAINS_COMPARISONS") == "1":
+        from .comparison import AdjacentHours
+        from .kinematics import geometry as derivative_geometry
+
+        derivative_geometry()
+        adjacent = AdjacentHours()
+    daily = Rolling(release.daily, scratch=workspace if EXTENDED else None) if release.daily or release.interval else None
+    windows = Windows(release.echo_window) if release.echo_window else None
+    if windows and EXTENDED:
+        windows.buffer = HistoryBuffer(workspace, 7)
+    range_init = None
+    winter = adjacent is not None and os.environ.get("WX_PLAINS_WINTER") == "1"
+    inflow = adjacent is not None and os.environ.get("WX_PLAINS_INFLOW") == "1"
+    parallel = EXTENDED and os.getenv("WX_PLAINS_PARALLEL_HISTORY") == "1"
+    stations = network(window, catalog())
+    stations.update(support)
+    if depths is not None:
+        stations["coop"] = observing_sites(depths, now)
+
+    def manifest_for(through: int) -> dict:
+        """Write one self-contained description, with only the available hours visible."""
+        complete = through == horizon
+        validate_cycle(
+            render,
+            writer,
+            "echo" in release.sensors,
+            columns is not None,
+            (
+                *(COMPARISONS if adjacent is not None else ()),
+                *(WINTER if winter else ()),
+                *(("efhl",) if inflow else ()),
+                *manifest.get("ceiling", []),
+                *manifest.get("daily", []),
+                *conditions.snow,
+                *conditions.intensity,
+                *manifest.get("strength", []),
+                *manifest.get("gusts", []),
+                *manifest.get("interval", []),
+                *manifest.get("echo_window", []),
+                *manifest.get("activity", []),
+                *manifest.get("ranges", []),
+                *manifest.get("phase", []),
+            ),
+            flash="flash" in release.sensors,
+            evolving="echo_evolution" in geometry,
+            through=None if complete else through,
+        )
+        current = observed["latest"] or {}
+        stats.update(
+            radars=len(current.get("radar", {})),
+            radar_coverage=current.get("coverage"),
+            glm_end=glm.get("end"),
+            satellite_end=(current.get("goes") or {}).get("end"),
+        )
+        stats["phase_radar_cells"] = conditions.echo_counts
+        if radar_columns is not None:
+            stats["volume_coverage"] = radar_columns.coverage
+        available = {
+            key: sorted(h for h in writer.hours[key] if h <= through)
+            for key in PARAMETERS if key in writer.hours and min(writer.hours[key]) <= through
+        }
+        report = {
+            "model": MODEL,
+            "run_id": stamp,
+            "init_time": init.strftime("%Y-%m-%dT%H:00:00Z"),
+            "forecast_hours": list(range(horizon + 1)),
+            "completed_fxx": list(range(through + 1)),
+            "parameters": list(available),
+            "is_complete": complete,
+            "palette_version": CURRENT_PALETTE_VERSION,
+            "started_at": started_at.isoformat(),
+            "published_at": datetime.now(UTC).isoformat(),
+            "plains": {
+                "version": version,
+                "name": "FART",
+                "description": "Forecasts from Atmospheric Reports and Trends",
+                "states": STATES,
+                "horizon": horizon,
+                "domain": "conus" if NATIONAL else "regional",
+                **geometry,
+                "spacing_m": 3000 if NATIONAL else None,
+                "projection": "EPSG:5070" if NATIONAL else "EPSG:3857",
+                "width": WIDTH,
+                "height": HEIGHT,
+                "cells": int(mask().sum()),
+                "observations": released_observations(stats, through),
+                "experimental": True,
+                "learning": adapt.info,
+                "evaluation": manifest["evaluation"],
+                "training": manifest["training"],
+                "calibration": manifest["calibration"],
+                "preview": manifest["preview"],
+                "profiles": columns is not None,
+                "comparisons": list(COMPARISONS) if adjacent is not None else [],
+                "winter": list(WINTER) if winter else [],
+                "ceiling": manifest.get("ceiling", []),
+                "inflow": ["efhl"] if inflow else [],
+                "air_networks": len(release.air.models) if release.air else 0,
+                "pressure_calibration": release.layers.gains.astype(bool).tolist() if release.layers else None,
+                "network": True,
+                "components": list(release.sensors),
+                "strength": manifest.get("strength", []),
+                "daily": manifest.get("daily", []),
+                "snow": conditions.snow,
+                "precip": conditions.intensity,
+                "gusts": manifest.get("gusts", []),
+                "interval": manifest.get("interval", []),
+                "echo_window": manifest.get("echo_window", []),
+                "activity": manifest.get("activity", []),
+                "ranges": manifest.get("ranges", []),
+                "phase": manifest.get("phase", []),
+                "cloud_adjustments": release.cloud.weight.tolist() if release.cloud else [],
+                "tracking_hours": tracking_hours,
+            },
+        }
+        if not complete:
+            report.update(updating=True, available=available)
+        save_json(render / "bounds.json", BOUNDS)
+        save_json(render / "run_meta.json", report)
+        provenance = {
+            "cutoff": init.isoformat(),
+            "motion": observed,
+            "volumes": volume_sources,
+            "velocity": wind_sites,
+            "lightning": glm,
+            "network": stations,
+            "surface": [row["id"] for row in stations["surface"]],
+            "radiosondes": [row["id"] for row in stations["balloons"]],
+            "station_lags": LAGS.tolist(),
+            "balloon_age": int(window.age[0]),
+            "release": manifest,
+        }
+        if continuation:
+            provenance["extension"] = continuation.manifest
+            if not (render / "extension.json").exists():
+                shutil.copyfile(continuation.folder / "verification.json", render / "extension.json")
+        if "echo_evolution" in geometry:
+            provenance["echo_evolution"] = storm[1]
+            if not (render / "growth.json").exists():
+                shutil.copyfile(storm[0] / "verification.json", render / "growth.json")
+        if "echo_domain" in geometry:
+            provenance["echo_domain"] = continental[1]
+            provenance["echo_abi"] = disk_scan
+            if not (render / "simulation.json").exists():
+                shutil.copyfile(continental[0] / "verification.json", render / "simulation.json")
+        save_json(render / "observations.json", provenance)
+        if not (render / "verification.json").exists():
+            shutil.copyfile(release.path / "verification.json", render / "verification.json")
+        if updating:
+            if not publication_window(init, started_at, datetime.now(UTC), national=NATIONAL):
+                raise ValueError("Cycle missed its publication window")
+            updating.commit(render, writer, maps.cities, report, through)
+        return report
+
+    def rendered(count: int) -> None:
+        if updating:
+            end = updating.next_ready(writer)
+            if end > updating.through:
+                manifest_for(end)
+            count = updating.through + 1
+        progress(stamp, "render", count)
+
+    with RenderHours(workspace, maps, now, rendered, columns) as workers:
+        if winter:
+            from .winter import SnowWindows
+
+            workers.winter = SnowWindows(writer.cells)
+            render.mkdir(parents=True, exist_ok=True)
+            (render / ".kuchera-v1").touch()
+        for h in range(HORIZON + 1):
+            interpolated = analysis.surface(base[h : h + 1], np.array([now + h]), release.terrain)[0]
+            fields = release.calibration.apply(constrain(interpolated), h, now + h, analysis.layout)
+            del interpolated
+            if h == OVERLAP and continuation and continuation.scores["join"]["adjust"]:
+                extra = continuation.surface(analysis, release.terrain, now, h)
+                continuation.change = offset(fields, extra)
+                del extra
+            upper = (analysis.aloft @ profiles[h].reshape(len(profiles[h]), -1)).reshape(-1, 8, 5)
+            core = fields
+            if h == 0 and storm:
+                storm_initial = core[local].copy()
+            if h == 0 and release.ranges:
+                range_init = core[:, :9].copy()
+            if h in feedback.LEADS:
+                unmodified.append(core[local][:, feedback.LINEAR])
+            # Both branches read the same core. Join before changing upper
+            # fields or forking a render worker. Each history has one writer.
+            if parallel and h and (daily or evolution is not None):
+                with ThreadPoolExecutor(max_workers=1, thread_name_prefix="history") as pool:
+                    pending = pool.submit(time_fields, h, daily, release, core, upper, analysis.elev, evolution, local)
+                    background, local_products = conditions.apply(h, core, upper, radar=images.get("radar"))
+                    fields, echo, flash = fusion.apply(h, core, background=background)
+                    totals, growth = pending.result()
+                del pending
+            else:
+                totals, growth = time_fields(h, daily, release, core, upper, analysis.elev, evolution, local)
+                background, local_products = conditions.apply(h, core, upper, radar=images.get("radar"))
+                fields, echo, flash = fusion.apply(h, core, background=background)
+            del background
+            # Preserve each trained input through its final supported lead only.
+            for source in tuple(images):
+                if h >= MAX_LEAD[source]:
+                    del images[source]
+            for adjustment in corrections:
+                fields = adjustment.apply(fields, h)
+            if recent is not None and 0 < h < immediate.END:
+                fields = immediate.apply(fields, analysis.layout.weights @ recent[h])
+            if offshore is not None and h > 24:
+                fields = ocean.apply(fields, ocean_weights @ offshore[h])
+            weather = adapt.apply(fields, h, adjustments, station_rows=local)
+            if not np.isfinite(weather).all():
+                raise ValueError(f"Non-finite forecast F{h:02d}")
+            if h in feedback.LEADS:
+                check.append(fields[local])
+                issued.append(weather[local])
+            del fields
+            # Hydro and snow components were trained on core profiles. The upper-air
+            # blend is evaluated independently for maps, columns and parcel diagnostics.
+            if release.air or (profile_join and h > profile_join[0]):
+                layer = published_profiles[h]
+                del upper
+                upper = (analysis.aloft @ layer.reshape(len(layer), -1)).reshape(-1, 8, 5)
+            column_ground = None
+            if columns:
+                column_ground = columns.prepare(now + h, weather, upper)
+                if h == 0 and volumes is not None and volumes.sites:
+                    from .radar_columns import RadarColumns, mosaic
+
+                    radar_columns = RadarColumns(mosaic(volumes, column_ground, upper), {})
+                    volumes.sites.clear()
+                    if storm:
+                        from .storm_live import Evolution
+
+                        evolution = Evolution.create(
+                            storm[0], motion, radar_columns, now, analysis.layout.points,
+                            local, storm_initial,
+                        )
+                        if evolution is not None:
+                            echo_state = None
+                            geometry["echo_evolution"] = {
+                                "version": storm[1]["version"], "first": 1, "last": 12,
+                                "fields": sorted(EVOLVING_RADAR),
+                                "verification": "growth.json",
+                            }
+                            if "detail" in storm[2]:
+                                from .storm_track import restore
+
+                                evolution.detail = restore(storm[2]["detail"])
+                                geometry["echo_evolution"]["detail"] = storm[2]["detail"]["method"]
+                if h == 0 and continental:
+                    from .echo_blend import Continental
+
+                    echo_state = None
+                    geometry.setdefault("echo_evolution", {
+                        "version": storm[1]["version"], "first": 1, "last": 12,
+                        "fields": sorted(EVOLVING_RADAR), "verification": "growth.json",
+                    })
+                    evolution = Continental(
+                        continental[0], motion, full_disk, now, analysis.layout.points,
+                        local, storm_initial, evolution,
+                    )
+                    geometry["echo_domain"] = {
+                        "version": continental[1]["version"], "first": 1, "last": 12,
+                        "fields": sorted(EVOLVING_RADAR), "verification": "simulation.json",
+                        "domain": "continental", "cells": writer.cells,
+                        "uses_radar": evolution.radar is not None,
+                        "uses_satellite": evolution.open.clouds is not None,
+                        "full_disk": disk_scan is not None,
+                    }
+                    del full_disk
+                if h == 0 and storm:
+                    del storm_initial
+            if velocity is not None and h < len(release.doppler.gain):
+                upper[:, :3, 2:4] += velocity * release.doppler.gain[h, :, None]
+            frame = products.hour(h, weather, upper)
+            if h and release.ceiling:
+                frame.fields["ceil"] = release.ceiling.forecast(now + h, h, core, analysis.elev)
+            if adjacent is not None:
+                adjacent.attach(h, frame, column_ground)
+                frame.inflow = inflow
+            if h == 0 and community is not None and community.pressure is not None:
+                frame.fields[pressure.FIELD] = community.pressure
+            if h and release.ranges:
+                frame.fields.update(
+                    release.ranges.fields(now + h, h, analysis.layout.points, range_init, core, weather)
+                )
+            frame.phase = conditions.phase
+            frame.fields.update(totals)
+            frame.fields.update(local_products)
+            frame.fields.update(conditions.probabilities(weather))
+            if h:
+                risk = release.calibration.temperature_events(weather, h)
+                frame.fields.update(prob_freeze=risk[:, 0] * 100, prob_heat=risk[:, 1] * 100)
+                del risk
+            if echo is not None:
+                frame.fields.update(zip(ECHO, (echo * 100).T))
+                if release.strength:
+                    frame.fields.update(release.strength.fields(now + h, h, core, echo))
+            if windows:
+                frame.fields.update(windows.append(h, now, core, frame.fields))
+            if flash is not None:
+                frame.fields[LIGHTNING] = flash * 100
+                if release.activity is not None and h in FLASH_LEADS:
+                    frame.fields[FLASH_ACTIVITY] = release.activity.forecast(now, h, core, flash)
+            del core, echo, flash, weather, totals, local_products
+            movement = motion.fields(h) if motion is not None else {}
+            if radar_columns is not None and h <= 3:
+                movement.update(radar_columns.fields(h, motion))
+                if h == 3:
+                    radar_columns.data.clear()
+            if echo_state and "base_echo" in movement and h in release.tracking.info["selected"]:
+                refined = release.tracking.predict(echo_state, h)[CORE][mask()]
+                if domestic_coverage(refined) >= 0.60:
+                    movement["base_echo"] = refined
+                    tracking_hours.append(h)
+                del refined
+            if release.cloud and h <= 3:
+                release.cloud.apply(movement, cloud_state, h)
+            if growth is not None:
+                if continental:
+                    stats["echo_simulation"] = evolution.extent
+                else:
+                    radar_columns.coverage.setdefault(str(h), {}).update(
+                        {key: round(domestic_coverage(field), 5) for key, field in growth.items()}
+                    )
+                movement.update(growth)
+                growth = None
+                stats["echo_changes"] = evolution.stats
+                if h == 12:
+                    evolution = None
+            frame.fields.update(movement)
+            del movement
+            if h == 3:
+                motion = cloud_state = echo_state = None
+            workers.submit(h, frame, column_ground, upper)
+            # The forked renderer has its own view. Do not retain the entire
+            # previous issue's column and map arrays while preparing the next.
+            del frame, column_ground, upper
+        if continuation:
+            # Reuse ordered totals and previous-hour fields across F60/F61.
+            # The specialist networks have no training examples past F60.
+            conditions.blocks.clear()
+            conditions.initial = conditions.predicted = conditions.phase = None
+            del corrections, community, range_init, daily, windows, fusion, adjustments, velocity
+            if offshore is not None:
+                del ocean_weights
+            for h in range(FIRST, LAST + 1):
+                # Three late renderers can fill the memory budget. Avoid
+                # preparing a fourth national field set while all are busy.
+                if workers.tail_limit > 2:
+                    workers.wait_for_slot(h)
+                weather = continuation.surface(analysis, release.terrain, now, h)
+                if h == OVERLAP + 5:
+                    continuation.change = None
+                layer = published_profiles[h]
+                upper = (analysis.aloft @ layer.reshape(len(layer), -1)).reshape(-1, 8, 5)
+                column_ground = columns.prepare(now + h, weather, upper) if columns else None
+                frame = products.hour(h, weather, upper)
+                if adjacent is not None:
+                    adjacent.attach(h, frame, column_ground)
+                    frame.inflow = inflow
+                risk = continuation.calibration.temperature_events(weather, h)
+                frame.fields.update(prob_freeze=risk[:, 0] * 100, prob_heat=risk[:, 1] * 100)
+                del risk, weather
+                workers.submit(h, frame, column_ground, upper)
+                del frame, column_ground, upper
+    progress(stamp, "check", horizon + 1)
+    writer.finish(publish=updating is None)
+    if not updating:
+        maps.cities.write(render, stamp)
+    if columns:
+        columns.finish()
+    report = manifest_for(horizon)
+    return report, np.stack(check), np.stack(issued), initial, np.stack(unmodified)
+
+
+def expire(directory: Path, before: datetime, fmt: str) -> None:
+    if not directory.is_dir():
+        return
+    for path in directory.glob("*.np[yz]"):
+        try:
+            stamp = datetime.strptime(path.stem, fmt).replace(tzinfo=UTC)
+        except ValueError:
+            continue
+        if stamp < before:
+            path.unlink(missing_ok=True)
+
+
+def retain(now: int) -> None:
+    """Bound operational disk use independently of the training archive."""
+    stamp = instant(now).strftime("%Y%m%d%H")
+    record(PRIVATE / "retention.json", **prune(PUBLIC, GRIDS, stamp))
+    before = instant(now) - timedelta(days=feedback.DAYS + 3)
+    expire(FEEDBACK, before, "%Y%m%d%H")
+    if IS_LIVE:
+        expire(LIVE / "surface", before, "%Y%m%d%H")
+        expire(LIVE / "balloons", before, "%Y%m%d%H")
+        expire(LIVE / "cwop", instant(now) - timedelta(days=8), "%Y%m%d%H")
+        expire(SENSOR_DIR, instant(now) - timedelta(days=8), "%Y%m%d%H%M")
+        expire(lightning.LIVE, instant(now) - timedelta(days=8), "%Y%m%d%H")
+        expire(ground.LIVE, before, "%Y%m%d%H")
+
+
+def publish(now: int, path: Path = ACTIVE, refresh: bool = True) -> Path:
+    """Publish checked hours with the complete run committed after all consistency checks."""
+    started = time.monotonic()
+    stamp = instant(now).strftime("%Y%m%d%H")
+    dest = PUBLIC / stamp
+    PRIVATE.mkdir(parents=True, exist_ok=True)
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    GRIDS.mkdir(parents=True, exist_ok=True)
+    with (PRIVATE / ".publish.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        recover(PRIVATE, PUBLIC)
+        if dest.is_dir():
+            LOG.info("%s already published", stamp)
+            return dest
+        if IS_LIVE and (now != hour(datetime.now(UTC)) or not refresh):
+            raise ValueError("Live publication requires the current observation cycle")
+        if shutil.disk_usage(PRIVATE).free < (32 if NATIONAL else 6) * 2**30:
+            raise OSError("Insufficient disk for a new cycle")
+        release = Release.load(path)
+        # Each rename stays inside one mount in the isolated production service.
+        # The web server cannot traverse .staging or find a runnable directory
+        # there. Both trees are still disposable on interruption.
+        staging, pending = PRIVATE / "staging", PUBLIC / ".staging"
+        for parent in (staging, pending):
+            parent.mkdir(exist_ok=True, mode=0o700)
+            for prior in parent.glob("build-*"):
+                if prior.is_dir() and not prior.is_symlink():
+                    shutil.rmtree(prior)
+        with (
+            tempfile.TemporaryDirectory(dir=staging, prefix="build-") as stage_name,
+            tempfile.TemporaryDirectory(dir=pending, prefix="build-") as maps_dir,
+        ):
+            workspace = Path(stage_name)
+            maps = Path(maps_dir) / "maps"
+            grid = GRIDS / stamp
+            if grid.is_dir() and not dest.exists():
+                # An interrupted publication can leave an undiscoverable grid.
+                grid.rename(workspace / "orphan")
+            progressive = IS_LIVE and NATIONAL and os.getenv("WX_PLAINS_STREAM") == "1"
+            updating = Updating(PRIVATE, PUBLIC, stamp) if progressive else None
+            try:
+                kwargs = {"updating": updating} if updating else {}
+                report, before, after, initial, core = stage(now, release, workspace, maps, refresh, **kwargs)
+                if not updating:
+                    if IS_LIVE and not publication_window(
+                        instant(now), datetime.fromisoformat(report["started_at"]), datetime.now(UTC), national=NATIONAL
+                    ):
+                        raise ValueError("Cycle missed its publication window")
+                    (workspace / "grids").rename(grid)
+                    maps.rename(dest)
+            except BaseException:
+                if updating:
+                    recover(PRIVATE, PUBLIC)
+                raise
+        feedback.remember(
+            now, release.manifest["version"], before, after, FEEDBACK, initial=initial, core=core
+        )
+        save_json(PRIVATE / "status.json", report)
+        retain(now)
+    LOG.info("Published %s through F%02d in %.1fs", stamp, report.get("plains", {}).get("horizon", HORIZON), time.monotonic() - started)
+    return dest
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--release", type=Path, default=ACTIVE)
+    ap.add_argument("--hour", help="YYYYMMDDHH (preview only)")
+    ap.add_argument("--cached", action="store_true", help="Use local observations (preview only)")
+    args = ap.parse_args()
+    init = datetime.strptime(args.hour, "%Y%m%d%H").replace(tzinfo=UTC) if args.hour else datetime.now(UTC)
+    publish(hour(init), args.release, not args.cached)

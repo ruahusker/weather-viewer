@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FART radar comparison · WX Viewer</title>
+<meta name="description" content="Compare FART’s original and updated 3 km radar forecasts with the observed weather over Georgia and South Carolina.">
+<meta property="og:image" content="https://www.vibeprojects.us/wx/static/fart-radar/early-05z.png">
+<style>
+  @font-face {font-family: Geist; src: url(../../web/static/fonts/geist-400.woff2)}
+  @font-face {font-family: Geist; src: url(../../web/static/fonts/geist-600.woff2); font-weight: 600 800}
+  * {box-sizing: border-box}
+  body {margin: 0; background: #101519; color: #f0f4f7; font: 15px/1.5 Geist, sans-serif; color-scheme: dark}
+  main {width: min(1130px,94%); margin: 0 auto; padding: clamp(22px,5vh,60px) 0}
+  header, .row, footer {display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 9px}
+  header {padding-bottom: 22px; border-bottom: 1px solid #35414b}
+  small, footer, p {color: #b6c4cd}
+  small {font: 12px/1.4 ui-monospace, monospace; letter-spacing: .05em}
+  h1 {margin: 2px 0; font-size: clamp(25px,4vw,36px); font-weight: 600; letter-spacing: -.035em}
+  h2 {font-size: 19px; margin: 0; font-weight: 600}
+  p {margin: 9px 0; max-width: 78ch}
+  a, strong, #tracked {color: #78e2ca}
+  a {text-underline-offset: 3px}
+  select {font: inherit; background: #1e2931; border: 1px solid #485862; border-radius: 6px; padding: 7px 12px}
+  section {display: grid; grid-template-columns: minmax(0,620px) minmax(320px,1fr); gap: 4%; margin: 28px 0}
+  figure {margin: 0; min-width: 0}
+  #map {position: relative; margin: 12px 0; aspect-ratio: 620/400; background: #070a0b; --split: 50%}
+  img {display: block; width: 100%; height: 100%; position: absolute; inset: 0; user-select: none}
+  #left {clip-path: inset(0 calc(100% - var(--split)) 0 0)}
+  #rule {position: absolute; inset: 0 auto 0 var(--split); width: 2px; background: white; box-shadow: 0 0 6px #000; transform: translateX(-50%)}
+  #rule span {position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #111b22; color: white; border: 2px solid white; border-radius: 50%; width: 36px; text-align: center; line-height: 32px; font-size: 20px; box-shadow: 0 2px 10px #0008}
+  input {position: absolute; inset: 0; height: 100%; width: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y}
+  #map:focus-within {outline: 3px solid #78e2ca; outline-offset: 4px}
+  .hint, figcaption, footer, aside {font-size: 14px}
+  .maps {display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0}
+  .maps a {white-space: nowrap}
+  .credits {font-size: 12px; margin-top: 14px}
+  .credits a {color: inherit}
+  aside {padding-top: 6px}
+  table {width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: clamp(13px,1.3vw,15px); margin: 16px 0}
+  th,td {border-bottom: 1px solid #33424c; padding: 11px 2px; text-align: right}
+  th {font-weight: 600}
+  th + th, td + td {padding-left: 11px}
+  th:first-child {text-align: left; font-weight: 400; color: #d0dae0}
+  td:last-child,th:last-child {color: #78e2ca}
+  #frame {font-size: 16px; margin-top: 12px}
+  footer {border-top: 1px solid #35414b; padding-top: 18px}
+  @media(max-width:870px) {
+    main {max-width: 620px; width: calc(100% - 42px)}
+    section {grid-template-columns: 1fr; gap: 12px; margin: 20px 0}
+    select {font-size: 14px; padding: 7px}
+    #tracked {font-size: 14px}
+    small {font-size: 10px; letter-spacing: .015em}
+  }
+</style>
+<noscript>
+  <style>#split, #case, #against, aside, .interactive {display: none}</style>
+</noscript>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <small>WX VIEWER &nbsp;/&nbsp; DEC 24, 2026 UTC &nbsp;/&nbsp; 3 KM</small>
+      <h1>FART radar detail</h1>
+      <div>Composite reflectivity near Augusta, Georgia</div>
+    </div>
+    <select id="case" aria-label="Forecast run and lead time"><option value="0">05Z run / Hour 1</option></select>
+  </header>
+  <section>
+    <figure>
+      <div class="row">
+        <select id="against" aria-label="Map on the left">
+          <option value="old">Previous version</option>
+          <option value="launch">Launch radar</option>
+          <option value="observed">Later radar</option>
+        </select>
+        <strong id="tracked">Storm tracking</strong>
+      </div>
+      <div id="map">
+        <img id="right" src="05z-hour-1-tracked.png" alt="Storm tracking forecast for 06Z">
+        <img id="left" src="05z-hour-1-original.png" alt="Previous forecast for 06Z">
+        <div id="rule" aria-hidden="true"><span>↔</span></div>
+        <input type="range" id="split" aria-label="Share of the map showing the left image" min="0" max="100" value="50">
+      </div>
+      <figcaption>
+        <span class="interactive">Drag across the map or use the arrow keys to compare. </span>City labels give reflectivity in dBZ.
+        <noscript>Hour 1 of the 05Z run is shown with the previous forecast on the left and storm tracking on the right. Use the links to open each map.</noscript>
+        <nav class="maps" aria-label="Open individual maps"><a href="05z-hour-1-original.png">Previous</a><a href="05z-hour-1-tracked.png">Storm tracking</a><a href="06z-observations.png">Observed radar</a></nav>
+        <p id="frame" aria-live="polite"></p>
+      </figcaption>
+    </figure>
+    <aside>
+      <h2>How the forecasts verified</h2>
+      <p id="pairs"></p>
+      <table>
+        <thead><tr><th scope="col">Measure</th><th scope="col">Previous</th><th scope="col">Tracking</th></tr></thead>
+        <tbody id="scores"></tbody>
+      </table>
+      <p id="contrast"></p>
+      <p>Lower error is better. At 35 dBZ a higher CSI means a closer match at individual cells. A higher neighborhood score means better agreement on the area covered in 33 km squares.</p>
+      <p id="source"></p>
+      <p class="hint">The later radar map shows the scan used to start that hour’s forecast. Scores use full radar volumes with midpoints within seven minutes of the hour. The two can differ slightly.</p>
+    </aside>
+  </section>
+  <footer>
+    <a href="https://www.vibeprojects.us/wx/?view=models&amp;model=plains&amp;param=reflectivity&amp;fxx=1">Open current radar forecast ↗</a>
+    <a href="../fart-verification-20261223/early-05z.png">Hours 1–3 with HRRR (image)</a>
+    <a href="../fart-verification-20261223/hours.html">Compare by forecast hour</a>
+    <a id="csv" href="05z-radar.csv">Matched results (CSV)</a>
+  </footer>
+  <p class="credits">Basemap © <a href="https://carto.com/">CARTO</a> and © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Radar observations from NOAA NEXRAD.</p>
+</main>
+<script src="cases.js"></script>
+<script>
+'use strict';
+const find = id => document.getElementById(id);
+const run = find('case');
+const against = find('against');
+const slider = find('split');
+const clock = h => String(h).padStart(2, '0') + 'Z';
+run.replaceChildren();
+for (const [i, item] of radarCases.entries()) {
+  run.add(new Option(clock(item.start) + ' run  /  Hour ' + item.lead, String(i)));
+}
+
+/** Set the visible fraction and announce the map selected on each side. */
+function reveal() {
+  const percent = Number(slider.value);
+  find('map').style.setProperty('--split', percent + '%');
+  slider.setAttribute('aria-valuetext', percent + '% ' + find('left').alt + ', ' + (100 - percent) + '% storm tracking');
+}
+
+/** Use the same center, zoom, and color scale in both viewer screenshots. */
+function display() {
+  const item = radarCases[Number(run.value)];
+  const start = clock(item.start);
+  const valid = clock(item.start + item.lead);
+  const label = {old: 'the previous forecast for ' + valid, launch: 'the starting radar at ' + start, observed: 'the observed radar at ' + valid};
+  find('left').src = item[against.value];
+  find('left').alt = label[against.value];
+  find('right').src = item.tracked;
+  find('right').alt = 'Forecast with storm tracking for ' + valid;
+  const links = document.querySelectorAll('.maps a');
+  links[0].href = item.old;
+  links[1].href = item.tracked;
+  links[2].href = item.observed;
+  find('frame').textContent = 'Left shows ' + label[against.value] + '. Right shows storm tracking for ' + valid + '.';
+  find('pairs').textContent = 'Both forecasts cover the same ' + item.pairs.toLocaleString('en-US') + ' measured U.S. grid cells. Scores cover the full sample, including areas outside this map.';
+  find('scores').replaceChildren();
+  const names = ['Mean absolute error (dBZ)', 'Contrast (dBZ)', '35 dBZ CSI', '35 dBZ neighborhood'];
+  for (let i = 0; i < names.length; ++i) {
+    const tr = document.createElement('tr');
+    const th = document.createElement('th');
+    th.scope = 'row';
+    th.textContent = names[i];
+    tr.append(th);
+    for (const value of [item.previous[i], item.tracking[i]]) {
+      const td = document.createElement('td');
+      td.textContent = value.toFixed(i < 2 ? 2 : 3);
+      tr.append(td);
+    }
+    find('scores').append(tr);
+  }
+  find('contrast').textContent = 'Observed contrast was ' + item.contrast.toFixed(2) + ' dBZ. Contrast measures how much adjacent cells differ near echoes. A closer match indicates more realistic detail.';
+  find('source').textContent = item.trackedLive
+    ? 'The viewer published storm tracking. We also ran the previous version privately with the same starting observations before the valid hour.'
+    : 'The viewer published the previous version. Storm tracking is a later replay of the same starting observations.';
+  find('csv').href = item.csv;
+  reveal();
+}
+run.addEventListener('change', display);
+against.addEventListener('change', display);
+slider.addEventListener('input', reveal);
+display();
+</script>
+</body>
+</html>

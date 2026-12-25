@@ -1,0 +1,12 @@
+# Additions to the viewer environment for training and the stand-alone publisher.
+# scripts/setup_plains.sh installs PyTorch's CPU wheel from the CPU-only index first.
+torch==2.12.1+cpu
+opencv-python-headless==5.1.0.95
+tzfpy==2.2.0
+shapely>=2.1
+pyshp>=2.3
+pandas>=2.2
+netCDF4>=1.7
+pyproj>=3.6
+requests>=2.32
+zstandard==0.25.0
