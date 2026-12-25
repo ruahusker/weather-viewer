@@ -128,6 +128,49 @@ class GustCompanion:
         return {key: values[:, i] for i, key in enumerate(PRODUCTS) if key in base_gusts.info["products"]}
 
 
+class SurfaceResponseCompanion:
+    """Optional verified SurfaceResNet-v2 3-seed ensemble adjusting core surface fields."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import torch
+
+        from .coverage import HORIZON
+        from .surface_response import CAP
+        from .train_response_v2 import _load_member
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        gain = np.load(folder / "gain.npy", allow_pickle=False).astype(np.float32)
+        if (
+            gain.shape != (HORIZON + 1, len(CAP))
+            or gain[0].any()
+            or not np.all((gain >= 0) & (gain <= 1))
+            or not np.array_equal(gain[:, 2], gain[:, 3])
+        ):
+            raise ValueError("Invalid SurfaceResponseCompanion gain array")
+        self.gain = gain
+        self._device = torch.device("cpu")
+        self.models = [_load_member(folder / f"resp-{i}.pt", self._device)[0] for i in (1, 2, 3)]
+
+    def apply(self, h: int, base: np.ndarray, x: np.ndarray) -> np.ndarray:
+        from .forecast import constrain
+        from .surface_response import CAP
+        from .train_response_v2 import _ensemble_delta
+
+        if base.shape != (len(x), 18) or not np.array_equal(x[:, 25], np.broadcast_to(h, (len(x),))):
+            raise ValueError("Mismatched surface forecast cases")
+        gain = self.gain[h]
+        if not gain.any():
+            return base
+        output = base.copy()
+        output[:, : len(CAP)] += gain * _ensemble_delta(self.models, x, self._device)
+        return constrain(output)
+
+
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:
     """Locate reports at their registered cells and record observation age at launch."""
     reg, points, _ = ground.inventory()
@@ -160,7 +203,8 @@ class Conditions:
 
     def __init__(
         self, release: Release, points: np.ndarray, reference: np.ndarray, elevation: np.ndarray,
-        *, block_size: int = 65536, qpf: QPFCompanion | None = None, gusts: GustCompanion | None = None,
+        *, block_size: int = 65536, qpf: QPFCompanion | None = None,
+        gusts: GustCompanion | None = None, residual: SurfaceResponseCompanion | None = None,
     ) -> None:
         self.release = release
         self.elev = elevation
@@ -170,6 +214,7 @@ class Conditions:
         self.qpf = qpf
         self.qpf_rate: np.ndarray | None = None
         self.gusts = gusts
+        self.residual = residual
 
     def start(self, now: int, surface: np.ndarray, raw: np.ndarray | None) -> None:
         self.now = now
@@ -257,7 +302,11 @@ class Conditions:
                 if r.phase:
                     predicted[a] = r.phase.predict(x)
                 if r.residual:
-                    adjusted = r.residual.apply(h, adjusted, x)
+                    adjusted = (
+                        self.residual.apply(h, adjusted, x)
+                        if self.residual is not None and self.residual.FIRST <= h <= self.residual.LAST
+                        else r.residual.apply(h, adjusted, x)
+                    )
                 if r.precip:
                     prior_a = core[a, precip.PRIOR]
                     self.predicted[a] = r.precip.predict(x, prior_a)

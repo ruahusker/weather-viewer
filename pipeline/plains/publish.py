@@ -373,8 +373,26 @@ def stage(
         }
         LOG.info("Loaded Gust companion %s (weights=%s)",
                  gusts_cfg[1]["version"], gust_companion.weights_by_band)
+    residual_cfg = configured("residual", release.path, now)
+    residual_companion = None
+    if residual_cfg is not None:
+        from .conditions import SurfaceResponseCompanion
+
+        residual_companion = SurfaceResponseCompanion(*residual_cfg)
+        geometry["surface_response_v2"] = {
+            "version": residual_cfg[1]["version"],
+            "first": residual_companion.FIRST,
+            "last": residual_companion.LAST,
+        }
+        LOG.info("Loaded SurfaceResponse companion %s", residual_cfg[1]["version"])
     conditions = Conditions(
-        release, analysis.layout.points, local, analysis.elev, qpf=qpf_companion, gusts=gust_companion
+        release,
+        analysis.layout.points,
+        local,
+        analysis.elev,
+        qpf=qpf_companion,
+        gusts=gust_companion,
+        residual=residual_companion,
     )
     conditions.start(now, window.surface[0], depths)
     check, issued, unmodified = [], [], []

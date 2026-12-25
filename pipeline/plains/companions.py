@@ -27,6 +27,7 @@ EXTRA_FILES = {
     "background": ("network-1.pt", "network-2.pt", "cutoffs.npy", "response.npy"),
     "qpf": ("qpf-1.pt", "qpf-2.pt", "calibration_v13c.json"),
     "gusts": ("gust-1.pt", "gust-2.pt", "gust-3.pt", "calibration_v21.json"),
+    "residual": ("resp-1.pt", "resp-2.pt", "resp-3.pt", "gain.npy"),
 }
 
 
@@ -114,6 +115,22 @@ def check(
             or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
         ):
             raise ValueError("Mismatched gust ensemble and validation")
+    elif kind == "residual":
+        import numpy as np
+
+        gain = np.load(folder / "gain.npy", allow_pickle=False)
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or gain.shape != (HORIZON + 1, 9)
+            or bool(gain[0].any())
+            or not bool(np.all((gain >= 0) & (gain <= 1)))
+            or not bool(np.array_equal(gain[:, 2], gain[:, 3]))
+        ):
+            raise ValueError("Mismatched surface response and validation")
     elif kind == "storm" and (
         report["leads"] != list(range(1, 13))
         or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}

@@ -479,6 +479,9 @@ def verify_2026() -> Path:
     report = {
         "verified_utc": datetime.now(UTC).isoformat(),
         "approved": all(gate_checks.values()),
+        "last_valid": int(valid_te.max()),
+        "parent": _sha(RELEASE_V2A / "manifest.json"),
+        "files": receipt["files"],
         "selection_sha256": _sha(sel_path),
         "source": meta_te,
         "pairs": int(len(valid_te)),
@@ -487,8 +490,9 @@ def verify_2026() -> Path:
         "ci95_overall_v2_minus_v2a": ci_overall,
         "scores": scores,
     }
+    for out_name in ("verification_2026.json", "verification.json"):
+        (OUT_ROOT / out_name).write_text(json.dumps(report, indent=2, allow_nan=False))
     out = OUT_ROOT / "verification_2026.json"
-    out.write_text(json.dumps(report, indent=2, allow_nan=False))
     LOG.info("Wrote %s (APPROVED=%s, checks=%s)", out, report["approved"], gate_checks)
     for n in NAMES:
         LOG.info(
