@@ -342,7 +342,24 @@ def stage(
             depths, info = coop.result()
             stats["coop"] = dict(info, used=depths is not None)
             LOG.info("COOP coverage %s", stats["coop"])
-    conditions = Conditions(release, analysis.layout.points, local, analysis.elev)
+    qpf_cfg = configured("qpf", release.path, now)
+    qpf_companion = None
+    if qpf_cfg is not None:
+        from .conditions import QPFCompanion
+
+        qpf_companion = QPFCompanion(*qpf_cfg)
+        geometry["qpf_distribution"] = {
+            "version": qpf_cfg[1]["version"],
+            "first": qpf_companion.FIRST,
+            "last": qpf_companion.LAST,
+            "soft_lo": qpf_companion.soft_lo,
+            "soft_hi": qpf_companion.soft_hi,
+            "scale_factor": qpf_companion.scale_factor,
+            "p_wet_brier_delta": 0.0,
+        }
+        LOG.info("Loaded QPF companion %s (lo=%.2f hi=%.2f scale=%.2f)",
+                 qpf_cfg[1]["version"], qpf_companion.soft_lo, qpf_companion.soft_hi, qpf_companion.scale_factor)
+    conditions = Conditions(release, analysis.layout.points, local, analysis.elev, qpf=qpf_companion)
     conditions.start(now, window.surface[0], depths)
     check, issued, unmodified = [], [], []
     writer = Writer(updating.grid if updating else workspace / "grids", horizon=horizon)
@@ -685,7 +702,7 @@ def stage(
                     del storm_initial
             if velocity is not None and h < len(release.doppler.gain):
                 upper[:, :3, 2:4] += velocity * release.doppler.gain[h, :, None]
-            frame = products.hour(h, weather, upper)
+            frame = products.hour(h, weather, upper, precip_rate=conditions.qpf_rate)
             if h and release.ceiling:
                 frame.fields["ceil"] = release.ceiling.forecast(now + h, h, core, analysis.elev)
             if adjacent is not None:
@@ -753,7 +770,7 @@ def stage(
             # Reuse ordered totals and previous-hour fields across F60/F61.
             # The specialist networks have no training examples past F60.
             conditions.blocks.clear()
-            conditions.initial = conditions.predicted = conditions.phase = None
+            conditions.initial = conditions.predicted = conditions.qpf_rate = conditions.phase = None
             del corrections, community, range_init, daily, windows, fusion, adjustments, velocity
             if offshore is not None:
                 del ocean_weights
@@ -768,7 +785,7 @@ def stage(
                 layer = published_profiles[h]
                 upper = (analysis.aloft @ layer.reshape(len(layer), -1)).reshape(-1, 8, 5)
                 column_ground = columns.prepare(now + h, weather, upper) if columns else None
-                frame = products.hour(h, weather, upper)
+                frame = products.hour(h, weather, upper, precip_rate=conditions.qpf_rate)
                 if adjacent is not None:
                     adjacent.attach(h, frame, column_ground)
                     frame.inflow = inflow

@@ -151,6 +151,73 @@ class SpatialAndQPFTests(unittest.TestCase):
         self.assertLess(float(gated[1]), float(pure[1]))
         self.assertAlmostEqual(float(gated[2]), float(pure[2]), places=5)
 
+    def test_derive_surface_uses_optional_precip_rate_without_touching_pop(self) -> None:
+        from pipeline.plains.products import Derive
+
+        elev = np.zeros(2, dtype=np.float32)
+        d_base = Derive(elev)
+        d_qpf = Derive(elev)
+        s0 = np.zeros((2, 18), dtype=np.float32)
+        s0[:, 0] = 50.0
+        s0[:, 1] = 40.0
+        s0[:, 6] = 13.0
+        d_base.surface(0, s0)
+        d_qpf.surface(0, s0)
+
+        s1 = s0.copy()
+        s1[:, 10] = 0.40  # P(wet)
+        s1[:, 11] = 0.10  # conditional rate -> base = 0.04 in
+        override = np.array([0.12, 0.00], dtype=np.float32)
+        h_base = d_base.surface(1, s1)
+        h_qpf = d_qpf.surface(1, s1, precip_rate=override)
+
+        np.testing.assert_allclose(h_base.fields["precip"], [0.04, 0.04], atol=1e-6)
+        np.testing.assert_allclose(h_qpf.fields["precip"], [0.12, 0.00], atol=1e-6)
+        np.testing.assert_allclose(h_qpf.fields["pop_1h"], h_base.fields["pop_1h"], atol=1e-6)
+        np.testing.assert_allclose(h_qpf.fields["precip_total"], [0.12, 0.00], atol=1e-6)
+
+    def test_qpf_companion_check_and_predict(self) -> None:
+        import json
+        from pipeline.plains import companions
+        from pipeline.plains.conditions import QPFCompanion
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            parent = root / "parent"
+            parent.mkdir()
+            (parent / "manifest.json").write_text('{"version":"base"}')
+            parent_sha = companions.digest(parent / "manifest.json")
+
+            rel = root / "fart-qpf-test"
+            rel.mkdir()
+            m = QPFDistNet(width=32, dropout=0.0).eval()
+            save_qpf(m, rel / "qpf-1.pt", {"step": 1})
+            save_qpf(m, rel / "qpf-2.pt", {"step": 2})
+            cal = {"soft_lo": 0.06, "soft_hi": 0.12, "scale_factor": 1.6}
+            (rel / "calibration_v13c.json").write_text(json.dumps(cal))
+            extra_hashes = {fn: companions.digest(rel / fn) for fn in companions.EXTRA_FILES["qpf"]}
+            ver = {
+                "approved": True,
+                "last_valid": 499000,
+                "p_wet_brier_delta": 0.0,
+                "parent": parent_sha,
+                "files": extra_hashes,
+                "calibration": cal,
+                "gate_checks": {"g1": True, "g2": True},
+            }
+            (rel / "verification.json").write_text(json.dumps(ver))
+            all_hashes = {**extra_hashes, "verification.json": companions.digest(rel / "verification.json")}
+            manifest = {"version": rel.name, "kind": "qpf", "parent": parent_sha, "files": all_hashes}
+            (rel / "manifest.json").write_text(json.dumps(manifest))
+            pin = companions.digest(rel / "manifest.json")
+
+            info, report = companions.check(rel, "qpf", parent, pin, now=499500)
+            comp = QPFCompanion(rel, info, report)
+            pred = comp.predict(np.random.randn(16, 87).astype(np.float32), np.random.rand(16, 5).astype(np.float32) * 0.2)
+            self.assertEqual(pred.shape, (16,))
+            self.assertTrue(np.isfinite(pred).all())
+            self.assertTrue((pred >= 0.0).all() and (pred <= 8.0).all())
+
 
 if __name__ == "__main__":
     unittest.main()

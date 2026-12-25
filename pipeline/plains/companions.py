@@ -25,6 +25,7 @@ EXTRA_FILES = {
     ),
     "storm": ("network-1.pt", "network-2.pt", "cutoffs.npy"),
     "background": ("network-1.pt", "network-2.pt", "cutoffs.npy", "response.npy"),
+    "qpf": ("qpf-1.pt", "qpf-2.pt", "calibration_v13c.json"),
 }
 
 
@@ -86,6 +87,20 @@ def check(
             or not isinstance(report["join"]["adjust"], bool)
         ):
             raise ValueError("Mismatched extended forecast and validation")
+    elif kind == "qpf":
+        cal = json.loads((folder / "calibration_v13c.json").read_bytes())
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("p_wet_brier_delta") != 0.0
+            or report.get("calibration", {}).get("scale_factor") != cal.get("scale_factor")
+            or report.get("calibration", {}).get("soft_lo") != cal.get("soft_lo")
+            or report.get("calibration", {}).get("soft_hi") != cal.get("soft_hi")
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+        ):
+            raise ValueError("Mismatched QPF distribution and validation")
     elif kind == "storm" and (
         report["leads"] != list(range(1, 13))
         or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}

@@ -499,7 +499,7 @@ class Derive:
         self.prob: list[np.ndarray] = []
         self.total = [np.zeros_like(elevation, dtype=np.float32)]
 
-    def surface(self, h: int, s: np.ndarray) -> Hour:
+    def surface(self, h: int, s: np.ndarray, *, precip_rate: np.ndarray | None = None) -> Hour:
         if h != self.next_hour:
             raise ValueError("Product hours must be contiguous and start with analysis")
         (
@@ -535,7 +535,8 @@ class Derive:
         dirs = direction(u, v)
         if h:
             self.prob.append(pop.copy())
-            self.total.append(self.total[-1] + pop * intensity)
+            rate = pop * intensity if precip_rate is None else np.clip(precip_rate, 0.0, 8.0)
+            self.total.append(self.total[-1] + rate)
             f.update(
                 pop_1h=100 * pop,
                 prob_snow=100 * snow,
@@ -571,8 +572,10 @@ class Derive:
         del self.total[: -max(ACCUMULATIONS.values())]
         return Hour(f, {"wind_speed": dirs, "wind_gusts": dirs})
 
-    def hour(self, h: int, surface: np.ndarray, upper: np.ndarray) -> Hour:
-        out = self.surface(h, surface)
+    def hour(
+        self, h: int, surface: np.ndarray, upper: np.ndarray, *, precip_rate: np.ndarray | None = None
+    ) -> Hour:
+        out = self.surface(h, surface, precip_rate=precip_rate)
         aloft = dict(zip(LEVELS, upper.transpose(1, 2, 0)))
         for p in LEVELS:
             t, td, u, v, height = aloft[p]

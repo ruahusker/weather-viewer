@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -12,6 +13,56 @@ from .observations import instant
 
 if TYPE_CHECKING:
     from .release import Release
+
+
+class QPFCompanion:
+    """Optional verified QPFDistNet-v1.3c ensemble predicting calibrated hourly precip."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import json
+        import torch
+
+        from .qpf_dist import load_checkpoint
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        cal = json.loads((folder / "calibration_v13c.json").read_text())
+        self.soft_lo = float(cal["soft_lo"])
+        self.soft_hi = float(cal["soft_hi"])
+        self.scale_factor = float(cal["scale_factor"])
+        self._torch = torch
+        self.models = [load_checkpoint(folder / f"qpf-{i}.pt", "cpu")[0] for i in (1, 2)]
+
+    def predict(self, x: np.ndarray, prior: np.ndarray) -> np.ndarray:
+        from .qpf_dist import reconstruct_amount_v2
+
+        torch = self._torch
+        out = np.empty(len(x), dtype=np.float32)
+        with torch.inference_mode():
+            for i in range(0, len(x), 32768):
+                sl = slice(i, min(i + 32768, len(x)))
+                xb = torch.from_numpy(np.ascontiguousarray(x[sl], dtype=np.float32))
+                pb = torch.from_numpy(np.ascontiguousarray(prior[sl], dtype=np.float32))
+                pa = ra = None
+                for m in self.models:
+                    lg, rt = m(xb, pb)
+                    pe = lg.softmax(dim=-1)[:, 1:].flip(-1).cumsum(-1).flip(-1)
+                    pa = pe if pa is None else pa + pe
+                    ra = rt if ra is None else ra + rt
+                p_exc = (pa / len(self.models)).numpy()
+                c_rate = (ra / len(self.models)).numpy()
+                out[sl] = reconstruct_amount_v2(
+                    p_exc,
+                    c_rate,
+                    soft_lo=self.soft_lo,
+                    soft_hi=self.soft_hi,
+                    scale_factor=self.scale_factor,
+                )
+        return np.where(np.isfinite(out), np.clip(out, 0.0, 8.0), 0.0).astype(np.float32)
 
 
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:
@@ -46,18 +97,20 @@ class Conditions:
 
     def __init__(
         self, release: Release, points: np.ndarray, reference: np.ndarray, elevation: np.ndarray,
-        *, block_size: int = 65536,
+        *, block_size: int = 65536, qpf: QPFCompanion | None = None,
     ) -> None:
         self.release = release
         self.elev = elevation
         self.points = points
         self.reference = reference
         self.block_size = block_size
+        self.qpf = qpf
+        self.qpf_rate: np.ndarray | None = None
 
     def start(self, now: int, surface: np.ndarray, raw: np.ndarray | None) -> None:
         self.now = now
         self.echo_counts: dict[str, int] = {}
-        self.predicted = self.initial = None
+        self.predicted = self.initial = self.qpf_rate = None
         self.snow = []
         r = self.release
         self.intensity = r.precip.info["products"] if r.precip else []
@@ -92,6 +145,7 @@ class Conditions:
         """Form a background forecast and snow layers before radar and satellite updates."""
         r = self.release
         self.predicted = None
+        self.qpf_rate = None
         self.phase = None
         if h == 0:
             self.initial = core
@@ -102,8 +156,11 @@ class Conditions:
         result = core.copy() if h and (r.precip or r.residual or r.ground) else core
         layers = {}
         n = len(core)
+        use_qpf = bool(h and self.qpf is not None and r.precip and self.qpf.FIRST <= h <= self.qpf.LAST)
         if h and r.precip:
             self.predicted = np.empty((n, 8), np.float32)
+        if use_qpf:
+            self.qpf_rate = np.empty(n, np.float32)
         if h and r.phase:
             predicted = np.empty((n, 3), np.float32)
         if self.snow:
@@ -133,7 +190,10 @@ class Conditions:
                 if r.residual:
                     adjusted = r.residual.apply(h, adjusted, x)
                 if r.precip:
-                    self.predicted[a] = r.precip.predict(x, core[a, precip.PRIOR])
+                    prior_a = core[a, precip.PRIOR]
+                    self.predicted[a] = r.precip.predict(x, prior_a)
+                    if use_qpf and self.qpf_rate is not None and self.qpf is not None:
+                        self.qpf_rate[a] = self.qpf.predict(x, prior_a)
                     adjusted, _ = r.precip.update(h, adjusted, self.predicted[a])
                 del x
             if result is not core:
