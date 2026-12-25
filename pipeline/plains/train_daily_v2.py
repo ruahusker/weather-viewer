@@ -100,10 +100,10 @@ def _logits_to_probs(logits: np.ndarray, snow_mean: np.ndarray, temp: float = 1.
     snow = probs[:, 0, :]
     water = probs[:, 1, :]
     expected = (snow * snow_mean[None, :]).sum(axis=-1)
-    # Matches Daily.probabilities ordering: [expected_snow, snow>=0.1, snow>=1, snow>=3, water>=0.5, water>=1.0]
+    # Matches Daily.probabilities ordering: [new_snow_24h, new_snow_ge1, new_snow_ge3, liquid_ge05, liquid_ge1]
     s_ge = snow[:, ::-1].cumsum(axis=-1)[:, ::-1]
     w_ge = water[:, ::-1].cumsum(axis=-1)[:, ::-1]
-    return np.column_stack((expected, s_ge[:, 1], s_ge[:, 2], s_ge[:, 3], w_ge[:, 3], w_ge[:, 4])).astype(np.float32)
+    return np.column_stack((expected, s_ge[:, 2], s_ge[:, 3], w_ge[:, 3], w_ge[:, 4])).astype(np.float32)
 
 
 def _load_all_cases(cases: Cases) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -184,6 +184,10 @@ def _train_seed(
     steps: int,
     out_dir: Path,
     device: torch.device,
+    width: int = 96,
+    dropout: float = 0.18,
+    wd: float = 0.05,
+    check_every: int = 250,
 ) -> Path:
     ckpt = out_dir / f"daily-{idx}.pt"
     if ckpt.is_file():
@@ -192,7 +196,7 @@ def _train_seed(
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     x_init, _ = prepare(training.sample(rng, 256, 384))
-    model = DailyResNet(x_init.shape[-1], width=192, blocks=2, dropout=0.10)
+    model = DailyResNet(x_init.shape[-1], width=width, blocks=2, dropout=dropout)
     model.center.copy_(x_init.mean(0))
     model.scale.copy_(x_init.std(0).clamp_min(0.005))
     model.snow_mean.copy_(torch.tensor(training.bin_means(), dtype=torch.float32))
@@ -201,12 +205,12 @@ def _train_seed(
     x_val, y_val = prepare(development.sample(rng, 576, 256))
     x_val, y_val = x_val.to(device), y_val.to(device)
 
-    lr = 1.8e-3
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.02)
+    lr = 1.5e-3
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd)
     best_loss, best_step, best_tag = float("inf"), 0, "raw"
     t0 = time.time()
     for step in range(1, steps + 1):
-        warm = min(1.0, step / 400.0)
+        warm = min(1.0, step / max(1, min(300, steps // 10)))
         cos = 0.05 + 0.475 * (1.0 + math.cos(math.pi * step / steps))
         opt.param_groups[0]["lr"] = float(lr * warm * cos)
         xb, yb = prepare(training.sample(rng, 24, 96))
@@ -217,8 +221,8 @@ def _train_seed(
         err.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0, error_if_nonfinite=True)
         opt.step()
-        _update_ema(ema, model, 0.996 if step > 400 else 0.95)
-        if step % 1000 == 0 or step == steps:
+        _update_ema(ema, model, 0.994 if step > 250 else 0.95)
+        if step % check_every == 0 or step == steps:
             with torch.inference_mode():
                 model.eval()
                 vr = float(daily_loss(model(x_val), y_val))
@@ -260,7 +264,11 @@ def _load_member(path: Path, device: torch.device) -> DailyResNet:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--steps", type=int, default=12000)
+    ap.add_argument("--steps", type=int, default=4000)
+    ap.add_argument("--width", type=int, default=96)
+    ap.add_argument("--dropout", type=float, default=0.18)
+    ap.add_argument("--wd", type=float, default=0.05)
+    ap.add_argument("--check-every", type=int, default=250)
     ap.add_argument("--out", type=Path, default=OUT_ROOT)
     args = ap.parse_args()
     out_dir: Path = args.out
@@ -274,40 +282,67 @@ def main() -> None:
     if dev.meta["start"] < parse_date("2025-01-01") or dev.meta["end"] > parse_date("2026-01-01"):
         raise ValueError("Dev daily archive outside 2025")
 
-    ckpts = [_train_seed(training, dev, seed, i, args.steps, out_dir, device) for i, seed in enumerate(SEEDS, 1)]
+    ckpts = [
+        _train_seed(
+            training, dev, seed, i, args.steps, out_dir, device,
+            width=args.width, dropout=args.dropout, wd=args.wd, check_every=args.check_every,
+        )
+        for i, seed in enumerate(SEEDS, 1)
+    ]
     models = [_load_member(p, device) for p in ckpts]
     snow_mean = models[0].snow_mean.cpu().numpy().astype(np.float32)
 
-    # 2025 dev: select blend weight w in [0..1] vs v2a/daily.pt and temperature T in [0.9..1.15]
+    # 2025 dev: select SEPARATE (w_snow, t_snow) for snow cols 0..2 and (w_water, t_water) for liquid cols 3..4
     v2a = Daily.load(RELEASE_V2A / "daily.pt")
     x_dv, y_dv, _, _ = _load_all_cases(dev)
     lg_dv = _predict_logits(models, x_dv, device)
     p_v2a_dv = v2a.predict(x_dv)
 
-    best_obj, best_w, best_t = float("inf"), 1.0, 1.0
-    for temp in (0.90, 0.95, 1.00, 1.05, 1.10, 1.15):
-        p_m = _logits_to_probs(lg_dv, snow_mean, temp=temp)
-        for w in (0.0, 0.25, 0.4, 0.5, 0.6, 0.75, 0.85, 1.0):
-            pb = (1.0 - w) * p_v2a_dv + w * p_m
-            sc = _score_probs(pb, y_dv)
-            # Normalized composite: mean binary Brier across 5 events + 0.1 * snow MAE
-            b_mean = float(np.mean([sc[k]["brier"] for k in KEYS[1:]]))
-            obj = b_mean + 0.01 * sc[KEYS[0]]["mae"]
-            if obj < best_obj:
-                best_obj, best_w, best_t = obj, float(w), float(temp)
+    temps = (0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15)
+    ws = (0.0, 0.15, 0.25, 0.4, 0.5, 0.6, 0.75, 0.85, 1.0)
+    by_temp = {t: _logits_to_probs(lg_dv, snow_mean, temp=t) for t in temps}
+
+    best_s_obj, w_snow, t_snow = float("inf"), 0.0, 1.0
+    for temp, p_m in by_temp.items():
+        for w in ws:
+            pb = (1.0 - w) * p_v2a_dv[:, :3] + w * p_m[:, :3]
+            full = np.column_stack((pb, p_v2a_dv[:, 3:]))
+            sc = _score_probs(full, y_dv)
+            obj = 0.5 * (sc[KEYS[1]]["brier"] + sc[KEYS[2]]["brier"]) + 0.01 * sc[KEYS[0]]["mae"]
+            if obj < best_s_obj:
+                best_s_obj, w_snow, t_snow = obj, float(w), float(temp)
+
+    best_w_obj, w_water, t_water = float("inf"), 0.0, 1.0
+    for temp, p_m in by_temp.items():
+        for w in ws:
+            pb = (1.0 - w) * p_v2a_dv[:, 3:] + w * p_m[:, 3:]
+            full = np.column_stack((p_v2a_dv[:, :3], pb))
+            sc = _score_probs(full, y_dv)
+            obj = 0.5 * (sc[KEYS[3]]["brier"] + sc[KEYS[4]]["brier"])
+            if obj < best_w_obj:
+                best_w_obj, w_water, t_water = obj, float(w), float(temp)
 
     sel = {
         "created_utc": datetime.now(UTC).isoformat(),
-        "model": "DailyResNet-v2",
+        "model": f"DailyResNet-v2-w{args.width}",
         "files": {p.name: _sha(p) for p in ckpts},
-        "blend_weight": best_w,
-        "temperature": best_t,
-        "dev_obj_2025": round(best_obj, 7),
+        "width": args.width,
+        "dropout": args.dropout,
+        "wd": args.wd,
+        "w_snow": w_snow,
+        "t_snow": t_snow,
+        "w_water": w_water,
+        "t_water": t_water,
+        "dev_snow_obj_2025": round(best_s_obj, 7),
+        "dev_water_obj_2025": round(best_w_obj, 7),
         "chronology": "train=2020-2024 strict18/daily, dev=2025 blend/daily, test=2026 blend/test_daily",
     }
     sel_path = out_dir / "selection.json"
     sel_path.write_text(json.dumps(sel, indent=2, allow_nan=False))
-    LOG.info("Frozen 2025 selection: w=%.2f temp=%.2f obj=%.7f (SHA %s)", best_w, best_t, best_obj, _sha(sel_path)[:12])
+    LOG.info(
+        "Frozen 2025 selection: snow(w=%.2f,T=%.2f) water(w=%.2f,T=%.2f) (SHA %s)",
+        w_snow, t_snow, w_water, t_water, _sha(sel_path)[:12],
+    )
 
     # Untouched 2026 verification
     test = Cases(TEST_DIR)
@@ -316,8 +351,9 @@ def main() -> None:
     x_te, y_te, dates_te, _ = _load_all_cases(test)
     lg_te = _predict_logits(models, x_te, device)
     p_v2a_te = v2a.predict(x_te)
-    p_m_te = _logits_to_probs(lg_te, snow_mean, temp=best_t)
-    p_cand_te = (1.0 - best_w) * p_v2a_te + best_w * p_m_te
+    ps_te = _logits_to_probs(lg_te, snow_mean, temp=t_snow)[:, :3]
+    pw_te = _logits_to_probs(lg_te, snow_mean, temp=t_water)[:, 3:]
+    p_cand_te = np.column_stack(((1.0 - w_snow) * p_v2a_te[:, :3] + w_snow * ps_te, (1.0 - w_water) * p_v2a_te[:, 3:] + w_water * pw_te)).astype(np.float32)
 
     sc_v2a = _score_probs(p_v2a_te, y_te)
     sc_v2 = _score_probs(p_cand_te, y_te)
@@ -348,8 +384,10 @@ def main() -> None:
         "parent": _sha(RELEASE_V2A / "manifest.json"),
         "files": sel["files"],
         "selection_sha256": _sha(sel_path),
-        "blend_weight": best_w,
-        "temperature": best_t,
+        "w_snow": w_snow,
+        "t_snow": t_snow,
+        "w_water": w_water,
+        "t_water": t_water,
         "checks": checks,
         "ci95_v2_minus_v2a": ci95,
         "v2": sc_v2,

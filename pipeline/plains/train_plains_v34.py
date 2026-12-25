@@ -192,7 +192,7 @@ def train_member_v34(spec: dict, steps: int = 20000, batch_size: int = 12, queri
                     "elapsed_s": round(time.time() - t0, 1),
                 }) + "\n")
             LOG.info(
-                "V34 m%d %d/%d raw=%.4f ema=%.4f best=%.4f@%d(%s) T=%.3f P=%.3f (%.0fs)",
+                "V34 m%d %d/%d raw=%.4f ema=%.4f best=%.4f@%d(%s) T=%s P=%s (%.0fs)",
                 member, step, steps, v_raw["loss"], v_ema["loss"], best_loss if cand_v["loss"] >= best_loss else cand_v["loss"],
                 best_step if cand_v["loss"] >= best_loss else step, tag,
                 cand_v["temp_mae"], cand_v["pressure_mae"], time.time() - t0,
@@ -270,6 +270,7 @@ def verify_2026() -> Path:
     t_start, t_end = int(issues.min()), int(issues.max()) + int(EVAL_LEADS.max()) + 1
     uscrn_sites, uscrn_obs = reference(t_start, t_end)
     uscrn_grid = Analysis(v2a.ids, station_pixels(uscrn_sites, np.arange(len(uscrn_sites))), upper=False)
+    terrain = np.load(RELEASE_V2A / "terrain.npy", allow_pickle=False)
     truth_asos, _ = hist.labels(issues, leads_2d, q_all)
     weeks = issues // 168
 
@@ -288,16 +289,17 @@ def verify_2026() -> Path:
             obs_col = idx if idx < 6 else 8
             y = truth_asos[:, li, :, obs_col]
             ok = np.isfinite(y)
-            e_base = np.abs(p_v2a[:, li, :, idx] - y)
-            e_34 = np.abs(p_v34[:, li, :, idx] - y)
-            e_9 = np.abs(ens_v2a_32_34[:, li, :, idx] - y)
-            e_12 = np.abs(ens_all[:, li, :, idx] - y)
-            _, lo, hi = _bootstrap_mae_diff(np.where(ok, e_12 - e_base, np.nan), weeks)
+            e_base = np.abs(p_v2a[:, li, :, idx] - np.nan_to_num(y)) * ok
+            e_34 = np.abs(p_v34[:, li, :, idx] - np.nan_to_num(y)) * ok
+            e_9 = np.abs(ens_v2a_32_34[:, li, :, idx] - np.nan_to_num(y)) * ok
+            e_12 = np.abs(ens_all[:, li, :, idx] - np.nan_to_num(y)) * ok
+            cnt_i = ok.sum(axis=1)
+            lo, hi = _bootstrap_mae_diff((e_12 - e_base).sum(axis=1), cnt_i, weeks)
             a_row[name] = {
-                "v2a": round(float(np.nanmean(e_base[ok])), 5),
-                "v34": round(float(np.nanmean(e_34[ok])), 5),
-                "ens_v2a_32_34": round(float(np.nanmean(e_9[ok])), 5),
-                "ens_12": round(float(np.nanmean(e_12[ok])), 5),
+                "v2a": round(float(e_base.sum() / max(1, ok.sum())), 5),
+                "v34": round(float(e_34.sum() / max(1, ok.sum())), 5),
+                "ens_v2a_32_34": round(float(e_9.sum() / max(1, ok.sum())), 5),
+                "ens_12": round(float(e_12.sum() / max(1, ok.sum())), 5),
                 "ci95_ens12_minus_v2a": [round(lo, 4), round(hi, 4)],
             }
         results["asos"][str(h)] = a_row
@@ -305,22 +307,18 @@ def verify_2026() -> Path:
         # Rural USCRN T (channel 0)
         ti = issues + h - t_start
         uy = uscrn_obs[ti, :, 0]
-        def _interp(arr):
-            full = np.full((len(issues), len(v2a.ids)), np.nan, dtype=np.float32)
-            full[:, :] = arr[:, li, :, 0]
-            return uscrn_grid.surface(full) if hasattr(uscrn_grid, "surface") else (full @ uscrn_grid.weights.T)
-        try:
-            u_base = np.abs(_interp(p_v2a) - uy)
-            u_12 = np.abs(_interp(ens_all) - uy)
-            ok_u = np.isfinite(uy) & np.isfinite(u_base) & np.isfinite(u_12)
-            _, ulo, uhi = _bootstrap_mae_diff(np.where(ok_u, u_12 - u_base, np.nan), weeks)
-            results["uscrn"][str(h)] = {
-                "v2a": round(float(np.nanmean(u_base[ok_u])), 5),
-                "ens_12": round(float(np.nanmean(u_12[ok_u])), 5),
-                "ci95_ens12_minus_v2a": [round(ulo, 4), round(uhi, 4)],
-            }
-        except Exception as exc:
-            results["uscrn"][str(h)] = {"error": str(exc)}
+        valid_t = issues + int(h)
+        pu_base = constrain(uscrn_grid.surface(p_v2a[:, li], valid_t, terrain))[:, :, 0]
+        pu_12 = constrain(uscrn_grid.surface(ens_all[:, li], valid_t, terrain))[:, :, 0]
+        ok_u = np.isfinite(uy) & np.isfinite(pu_base) & np.isfinite(pu_12)
+        u_base = np.abs(pu_base - np.nan_to_num(uy)) * ok_u
+        u_12 = np.abs(pu_12 - np.nan_to_num(uy)) * ok_u
+        ulo, uhi = _bootstrap_mae_diff((u_12 - u_base).sum(axis=1), ok_u.sum(axis=1), weeks)
+        results["uscrn"][str(h)] = {
+            "v2a": round(float(u_base.sum() / max(1, ok_u.sum())), 5),
+            "ens_12": round(float(u_12.sum() / max(1, ok_u.sum())), 5),
+            "ci95_ens12_minus_v2a": [round(ulo, 4), round(uhi, 4)],
+        }
 
     out_path = OUT_ROOT / "verification_2026.json"
     out_path.write_text(json.dumps(results, indent=2, allow_nan=False))
