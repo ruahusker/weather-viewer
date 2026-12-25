@@ -30,6 +30,11 @@ EXTRA_FILES = {
     "residual": ("resp-1.pt", "resp-2.pt", "resp-3.pt", "gain.npy"),
     "ceiling": ("ceil-1.pt", "ceil-2.pt", "ceil-3.pt"),
     "ranges": ("ranges-1.pt", "ranges-2.pt", "ranges-3.pt", "gain.npy"),
+    "qpf_fast": ("qpf_student.npz", "calibration_fast_v1.json"),
+    "gusts_fast": ("gust_student.npz", "calibration_fast_v1.json"),
+    "residual_fast": ("resp_student.npz", "gain.npy"),
+    "ceiling_fast": ("ceil_student.npz",),
+    "ranges_fast": ("ranges_student.npz", "gain.npy"),
 }
 
 
@@ -157,6 +162,71 @@ def check(
             or not bool(np.all((gain >= 0.5) & (gain <= 1.5)))
         ):
             raise ValueError("Mismatched ranges ensemble and validation")
+    elif kind == "qpf_fast":
+        cal = json.loads((folder / "calibration_fast_v1.json").read_bytes())
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("p_wet_brier_delta") != 0.0
+            or report.get("calibration", {}).get("scale_factor") != cal.get("scale_factor")
+            or report.get("calibration", {}).get("soft_lo") != cal.get("soft_lo")
+            or report.get("calibration", {}).get("soft_hi") != cal.get("soft_hi")
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+        ):
+            raise ValueError("Mismatched fast QPF student and validation")
+    elif kind == "gusts_fast":
+        cal = json.loads((folder / "calibration_fast_v1.json").read_bytes())
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("calibration", {}).get("tails_by_band") != cal.get("tails_by_band")
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+        ):
+            raise ValueError("Mismatched fast gust student and validation")
+    elif kind == "residual_fast":
+        import numpy as np
+
+        gain = np.load(folder / "gain.npy", allow_pickle=False)
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or gain.shape != (HORIZON + 1, 9)
+            or bool(gain[0].any())
+            or not bool(np.all((gain >= 0) & (gain <= 1)))
+            or not bool(np.array_equal(gain[:, 2], gain[:, 3]))
+        ):
+            raise ValueError("Mismatched fast surface response student and validation")
+    elif kind == "ceiling_fast":
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+        ):
+            raise ValueError("Mismatched fast ceiling student and validation")
+    elif kind == "ranges_fast":
+        import numpy as np
+
+        gain = np.load(folder / "gain.npy", allow_pickle=False)
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or gain.shape != (3,)
+            or not bool(np.isfinite(gain).all())
+            or not bool(np.all((gain >= 0.5) & (gain <= 1.5)))
+        ):
+            raise ValueError("Mismatched fast ranges student and validation")
     elif kind == "storm" and (
         report["leads"] != list(range(1, 13))
         or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}

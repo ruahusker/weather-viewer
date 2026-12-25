@@ -342,14 +342,32 @@ def stage(
             depths, info = coop.result()
             stats["coop"] = dict(info, used=depths is not None)
             LOG.info("COOP coverage %s", stats["coop"])
-    qpf_cfg = configured("qpf", release.path, now)
+    qpf_fast_cfg = configured("qpf_fast", release.path, now)
+    qpf_cfg = None if qpf_fast_cfg is not None else configured("qpf", release.path, now)
     qpf_companion = None
-    if qpf_cfg is not None:
+    if qpf_fast_cfg is not None:
+        from .conditions import QPFFastCompanion
+
+        qpf_companion = QPFFastCompanion(*qpf_fast_cfg)
+        geometry["qpf_distribution"] = {
+            "version": qpf_fast_cfg[1]["version"],
+            "engine": "numpy",
+            "first": qpf_companion.FIRST,
+            "last": qpf_companion.LAST,
+            "soft_lo": qpf_companion.soft_lo,
+            "soft_hi": qpf_companion.soft_hi,
+            "scale_factor": qpf_companion.scale_factor,
+            "p_wet_brier_delta": 0.0,
+        }
+        LOG.info("Loaded QPF companion %s [numpy] (lo=%.2f hi=%.2f scale=%.2f)",
+                 qpf_fast_cfg[1]["version"], qpf_companion.soft_lo, qpf_companion.soft_hi, qpf_companion.scale_factor)
+    elif qpf_cfg is not None:
         from .conditions import QPFCompanion
 
         qpf_companion = QPFCompanion(*qpf_cfg)
         geometry["qpf_distribution"] = {
             "version": qpf_cfg[1]["version"],
+            "engine": "torch",
             "first": qpf_companion.FIRST,
             "last": qpf_companion.LAST,
             "soft_lo": qpf_companion.soft_lo,
@@ -359,52 +377,104 @@ def stage(
         }
         LOG.info("Loaded QPF companion %s (lo=%.2f hi=%.2f scale=%.2f)",
                  qpf_cfg[1]["version"], qpf_companion.soft_lo, qpf_companion.soft_hi, qpf_companion.scale_factor)
-    gusts_cfg = configured("gusts", release.path, now)
+    gusts_fast_cfg = configured("gusts_fast", release.path, now)
+    gusts_cfg = None if gusts_fast_cfg is not None else configured("gusts", release.path, now)
     gust_companion = None
-    if gusts_cfg is not None:
+    if gusts_fast_cfg is not None:
+        from .conditions import GustFastCompanion
+
+        gust_companion = GustFastCompanion(*gusts_fast_cfg)
+        geometry["gust_distribution"] = {
+            "version": gusts_fast_cfg[1]["version"],
+            "engine": "numpy",
+            "first": gust_companion.FIRST,
+            "last": gust_companion.LAST,
+        }
+        LOG.info("Loaded Gust companion %s [numpy]", gusts_fast_cfg[1]["version"])
+    elif gusts_cfg is not None:
         from .conditions import GustCompanion
 
         gust_companion = GustCompanion(*gusts_cfg)
         geometry["gust_distribution"] = {
             "version": gusts_cfg[1]["version"],
+            "engine": "torch",
             "first": gust_companion.FIRST,
             "last": gust_companion.LAST,
             "weights_by_band": gust_companion.weights_by_band,
         }
         LOG.info("Loaded Gust companion %s (weights=%s)",
                  gusts_cfg[1]["version"], gust_companion.weights_by_band)
-    residual_cfg = configured("residual", release.path, now)
+    residual_fast_cfg = configured("residual_fast", release.path, now)
+    residual_cfg = None if residual_fast_cfg is not None else configured("residual", release.path, now)
     residual_companion = None
-    if residual_cfg is not None:
+    if residual_fast_cfg is not None:
+        from .conditions import SurfaceResponseFastCompanion
+
+        residual_companion = SurfaceResponseFastCompanion(*residual_fast_cfg)
+        geometry["surface_response_v2"] = {
+            "version": residual_fast_cfg[1]["version"],
+            "engine": "numpy",
+            "first": residual_companion.FIRST,
+            "last": residual_companion.LAST,
+        }
+        LOG.info("Loaded SurfaceResponse companion %s [numpy]", residual_fast_cfg[1]["version"])
+    elif residual_cfg is not None:
         from .conditions import SurfaceResponseCompanion
 
         residual_companion = SurfaceResponseCompanion(*residual_cfg)
         geometry["surface_response_v2"] = {
             "version": residual_cfg[1]["version"],
+            "engine": "torch",
             "first": residual_companion.FIRST,
             "last": residual_companion.LAST,
         }
         LOG.info("Loaded SurfaceResponse companion %s", residual_cfg[1]["version"])
-    ceiling_cfg = configured("ceiling", release.path, now)
+    ceiling_fast_cfg = configured("ceiling_fast", release.path, now)
+    ceiling_cfg = None if ceiling_fast_cfg is not None else configured("ceiling", release.path, now)
     ceiling_companion = None
-    if ceiling_cfg is not None:
+    if ceiling_fast_cfg is not None:
+        from .conditions import CeilingFastCompanion
+
+        ceiling_companion = CeilingFastCompanion(*ceiling_fast_cfg)
+        geometry["ceiling_v2"] = {
+            "version": ceiling_fast_cfg[1]["version"],
+            "engine": "numpy",
+            "first": ceiling_companion.FIRST,
+            "last": ceiling_companion.LAST,
+        }
+        LOG.info("Loaded Ceiling companion %s [numpy]", ceiling_fast_cfg[1]["version"])
+    elif ceiling_cfg is not None:
         from .conditions import CeilingCompanion
 
         ceiling_companion = CeilingCompanion(*ceiling_cfg)
         geometry["ceiling_v2"] = {
             "version": ceiling_cfg[1]["version"],
+            "engine": "torch",
             "first": ceiling_companion.FIRST,
             "last": ceiling_companion.LAST,
         }
         LOG.info("Loaded Ceiling companion %s", ceiling_cfg[1]["version"])
-    ranges_cfg = configured("ranges", release.path, now)
+    ranges_fast_cfg = configured("ranges_fast", release.path, now)
+    ranges_cfg = None if ranges_fast_cfg is not None else configured("ranges", release.path, now)
     ranges_companion = None
-    if ranges_cfg is not None:
+    if ranges_fast_cfg is not None:
+        from .conditions import RangesFastCompanion
+
+        ranges_companion = RangesFastCompanion(*ranges_fast_cfg)
+        geometry["ranges_v2"] = {
+            "version": ranges_fast_cfg[1]["version"],
+            "engine": "numpy",
+            "first": ranges_companion.FIRST,
+            "last": ranges_companion.LAST,
+        }
+        LOG.info("Loaded Ranges companion %s [numpy]", ranges_fast_cfg[1]["version"])
+    elif ranges_cfg is not None:
         from .conditions import RangesCompanion
 
         ranges_companion = RangesCompanion(*ranges_cfg)
         geometry["ranges_v2"] = {
             "version": ranges_cfg[1]["version"],
+            "engine": "torch",
             "first": ranges_companion.FIRST,
             "last": ranges_companion.LAST,
         }

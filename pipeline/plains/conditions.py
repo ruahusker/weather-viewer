@@ -272,6 +272,217 @@ class RangesCompanion:
         }
 
 
+class QPFFastCompanion:
+    """Zero-PyTorch pure-NumPy distilled QPFDistNet-v1.3c (~42x faster than PyTorch fp32)."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import json
+
+        from .distill_qpf_fast import QPFStudentNumPy
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        cal = json.loads((folder / "calibration_fast_v1.json").read_text())
+        self.soft_lo = float(cal["soft_lo"])
+        self.soft_hi = float(cal["soft_hi"])
+        self.scale_factor = float(cal["scale_factor"])
+        self.student = QPFStudentNumPy.load(folder / "qpf_student.npz")
+
+    def predict(self, x: np.ndarray, prior: np.ndarray) -> np.ndarray:
+        return self.student.predict(
+            x, prior, soft_lo=self.soft_lo, soft_hi=self.soft_hi, scale_factor=self.scale_factor
+        )
+
+
+class GustFastCompanion:
+    """Zero-PyTorch pure-NumPy distilled GustNet-v2.1 across all leads F1-F60."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import json
+
+        from .distill_specialists_fast import FastMLPNumPy
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        cal = json.loads((folder / "calibration_fast_v1.json").read_text())
+        self.tails_by_band: dict[str, list] = cal["tails_by_band"]
+        self.student = FastMLPNumPy.load(folder / "gust_student.npz")
+
+    def predict(self, x: np.ndarray, base_gusts=None) -> np.ndarray:
+        from .calibrate_gusts_v21 import LEAD_BANDS
+        from .distill_specialists_fast import _gust_prior_np, _softmax_np
+        from .gusts import IDENTITY, PRODUCTS, fields, redistribute
+        from .train_gusts_v2 import augment_features
+
+        leads = np.rint(x[:, 25]).astype(np.int64)
+        out = np.empty((len(x), len(PRODUCTS)), dtype=np.float32)
+        covered = np.zeros(len(x), dtype=bool)
+        for name, lo, hi in LEAD_BANDS:
+            m = (leads >= lo) & (leads <= hi)
+            if not m.any():
+                continue
+            covered |= m
+            rx = np.ascontiguousarray(x[m], dtype=np.float32)
+            pdf = _softmax_np(self.student.forward_raw(augment_features(rx)) + _gust_prior_np(rx))
+            co = np.asarray(self.tails_by_band[name], dtype=np.float32)
+            if not np.array_equal(co, IDENTITY):
+                pdf = redistribute(pdf, co)
+            out[m] = fields(pdf)
+        if not covered.all():
+            if base_gusts is None:
+                raise ValueError("Uncovered leads in GustFastCompanion without base_gusts")
+            out[~covered] = base_gusts.predict(x[~covered])
+        if not np.isfinite(out).all():
+            raise ValueError("Invalid forecast from GustFastCompanion")
+        return out
+
+    def maps(self, x: np.ndarray, base_gusts=None) -> dict[str, np.ndarray]:
+        from .gusts import PRODUCTS
+
+        values = self.predict(x, base_gusts)
+        values[:, 2:] *= 100
+        wanted = base_gusts.info["products"] if base_gusts is not None else PRODUCTS
+        return {key: values[:, i] for i, key in enumerate(PRODUCTS) if key in wanted}
+
+
+class SurfaceResponseFastCompanion:
+    """Zero-PyTorch pure-NumPy distilled SurfaceResponse-v2."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        from .coverage import HORIZON
+        from .distill_specialists_fast import FastMLPNumPy
+        from .surface_response import CAP
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        gain = np.load(folder / "gain.npy", allow_pickle=False).astype(np.float32)
+        if (
+            gain.shape != (HORIZON + 1, len(CAP))
+            or gain[0].any()
+            or not np.all((gain >= 0) & (gain <= 1))
+            or not np.array_equal(gain[:, 2], gain[:, 3])
+        ):
+            raise ValueError("Invalid SurfaceResponseFastCompanion gain array")
+        self.gain = gain
+        self.student = FastMLPNumPy.load(folder / "resp_student.npz")
+
+    def apply(self, h: int, base: np.ndarray, x: np.ndarray) -> np.ndarray:
+        from .forecast import constrain
+        from .surface_response import CAP
+        from .train_response_v2 import aug_features
+
+        if base.shape != (len(x), 18) or not np.array_equal(x[:, 25], np.broadcast_to(h, (len(x),))):
+            raise ValueError("Mismatched surface forecast cases")
+        gain = self.gain[h]
+        if not gain.any():
+            return base
+        cap = CAP.astype(np.float32)
+        delta = np.tanh(self.student.forward_raw(aug_features(x)) / cap) * cap
+        output = base.copy()
+        output[:, : len(CAP)] += gain * delta
+        return constrain(output)
+
+
+class CeilingFastCompanion:
+    """Zero-PyTorch pure-NumPy distilled CeilingNet-v2."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        from .distill_specialists_fast import FastMLPNumPy
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        self.student = FastMLPNumPy.load(folder / "ceil_student.npz")
+
+    def forecast(
+        self, valid: int, h: int, weather: np.ndarray, elevation: np.ndarray
+    ) -> np.ndarray:
+        from .ceiling import CAP, features, median
+        from .distill_specialists_fast import _softmax_np
+
+        result = np.empty(len(weather), np.float32)
+        for j in range(0, len(weather), 32768):
+            sl = slice(j, j + 32768)
+            x = features(valid, h, weather[sl], elevation[sl])
+            result[sl] = median(_softmax_np(self.student.forward_raw(x)))
+        if not np.isfinite(result).all() or np.any((result < 0) | (result > CAP)):
+            raise ValueError("Invalid forecast from CeilingFastCompanion")
+        return result
+
+
+class RangesFastCompanion:
+    """Zero-PyTorch pure-NumPy distilled RangesNet-v2."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        from .distill_specialists_fast import FastMLPNumPy
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        gain = np.load(folder / "gain.npy", allow_pickle=False).astype(np.float32)
+        if gain.shape != (3,) or not np.isfinite(gain).all() or np.any((gain < 0.5) | (gain > 1.5)):
+            raise ValueError("Invalid RangesFastCompanion gain array")
+        self.gain = gain
+        self.student = FastMLPNumPy.load(folder / "ranges_student.npz")
+
+    def predict(
+        self, valid: np.ndarray, lead: np.ndarray, points: np.ndarray, early: np.ndarray, base: np.ndarray
+    ) -> np.ndarray:
+        from .ranges import features, scale
+
+        result = np.empty((len(base), 2, 3), dtype=np.float32)
+        for i in range(0, len(base), 16384):
+            s = slice(i, min(i + 16384, len(base)))
+            x = features(valid[s], lead[s], points[s], early[s], base[s])
+            mult = np.exp(1.1 * np.tanh(self.student.forward_raw(x))).reshape(-1, 2, 3)
+            result[s] = scale(base[s], lead[s])[:, None, :] * mult * self.gain[None, None, :]
+        return result
+
+    def fields(
+        self,
+        valid: int,
+        lead: int,
+        points: np.ndarray,
+        early: np.ndarray,
+        base: np.ndarray,
+        weather: np.ndarray,
+        products: list[str] | None = None,
+    ) -> dict[str, np.ndarray]:
+        from .coverage import HORIZON
+        from .ranges import FIELDS, limits
+
+        if not 1 <= lead <= HORIZON:
+            raise ValueError("Ranges require a forecast lead")
+        d = self.predict(np.full(len(base), valid), np.full(len(base), lead), points, early, base)
+        bounds = limits(weather, d)
+        if not np.isfinite(bounds).all() or np.any(bounds[:, 0] > bounds[:, 1]):
+            raise ValueError("Invalid forecast from RangesFastCompanion")
+        return {
+            f"{name}_p{quantile}": bounds[:, qi, j]
+            for j, name in enumerate(FIELDS)
+            for qi, quantile in enumerate((10, 90))
+            if products is None or f"{name}_p{quantile}" in products
+        }
+
+
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:
     """Locate reports at their registered cells and record observation age at launch."""
     reg, points, _ = ground.inventory()
