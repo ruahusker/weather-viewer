@@ -385,6 +385,18 @@ def stage(
             "last": residual_companion.LAST,
         }
         LOG.info("Loaded SurfaceResponse companion %s", residual_cfg[1]["version"])
+    ceiling_cfg = configured("ceiling", release.path, now)
+    ceiling_companion = None
+    if ceiling_cfg is not None:
+        from .conditions import CeilingCompanion
+
+        ceiling_companion = CeilingCompanion(*ceiling_cfg)
+        geometry["ceiling_v2"] = {
+            "version": ceiling_cfg[1]["version"],
+            "first": ceiling_companion.FIRST,
+            "last": ceiling_companion.LAST,
+        }
+        LOG.info("Loaded Ceiling companion %s", ceiling_cfg[1]["version"])
     conditions = Conditions(
         release,
         analysis.layout.points,
@@ -738,7 +750,11 @@ def stage(
                 upper[:, :3, 2:4] += velocity * release.doppler.gain[h, :, None]
             frame = products.hour(h, weather, upper, precip_rate=conditions.qpf_rate)
             if h and release.ceiling:
-                frame.fields["ceil"] = release.ceiling.forecast(now + h, h, core, analysis.elev)
+                frame.fields["ceil"] = (
+                    ceiling_companion.forecast(now + h, h, core, analysis.elev)
+                    if ceiling_companion is not None and ceiling_companion.FIRST <= h <= ceiling_companion.LAST
+                    else release.ceiling.forecast(now + h, h, core, analysis.elev)
+                )
             if adjacent is not None:
                 adjacent.attach(h, frame, column_ground)
                 frame.inflow = inflow

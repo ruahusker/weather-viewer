@@ -171,6 +171,39 @@ class SurfaceResponseCompanion:
         return constrain(output)
 
 
+class CeilingCompanion:
+    """Optional verified CeilingResNet-v2 3-seed ensemble predicting median ceiling."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import torch
+
+        from .train_ceiling_v2 import _load_member
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        self._device = torch.device("cpu")
+        self.models = [_load_member(folder / f"ceil-{i}.pt", self._device)[0] for i in (1, 2, 3)]
+
+    def forecast(
+        self, valid: int, h: int, weather: np.ndarray, elevation: np.ndarray
+    ) -> np.ndarray:
+        from .ceiling import CAP, features, median
+        from .train_ceiling_v2 import _ensemble_probs
+
+        result = np.empty(len(weather), np.float32)
+        for j in range(0, len(weather), 32768):
+            sl = slice(j, j + 32768)
+            x = features(valid, h, weather[sl], elevation[sl])
+            result[sl] = median(_ensemble_probs(self.models, x, self._device))
+        if not np.isfinite(result).all() or np.any((result < 0) | (result > CAP)):
+            raise ValueError("Invalid forecast from CeilingCompanion")
+        return result
+
+
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:
     """Locate reports at their registered cells and record observation age at launch."""
     reg, points, _ = ground.inventory()
