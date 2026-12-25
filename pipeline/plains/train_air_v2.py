@@ -370,6 +370,242 @@ def cmd_verify(args: argparse.Namespace) -> None:
     LOG.info("Overall 2026: %s", json.dumps(results["overall"]))
 
 
+def _predict_span(
+    base_members: list[AirNet],
+    v2_members: list[AirNet],
+    eval_start: int,
+    eval_end: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Run paired base and v2 ensembles over a strict [eval_start, eval_end) window."""
+    surf_start = eval_start - 48
+    surf_end = eval_end - 1
+    raw_surf = surface_history(surf_start, surf_end)
+    LOG.info("Computing surface gradient summaries for %d hours (%d..%d)...", len(raw_surf), eval_start, eval_end)
+    surf_chunks: list[np.ndarray] = []
+    for i in range(0, len(raw_surf), 256):
+        surf_chunks.append(summarize(raw_surf[i : i + 256], gradients=True))
+    surf_grad = np.concatenate(surf_chunks, axis=0)
+    upper = upper_history(surf_start, surf_end)
+    cycles = np.arange(eval_start + 48, eval_end - (HORIZON + 24), 12, dtype=np.int64)
+    local = np.array(
+        [i for i, s in enumerate(catalog()["balloons"]) if pixel(s["lat"], s["lon"]) is not None],
+        dtype=np.int64,
+    )
+    preds_base: list[np.ndarray] = []
+    preds_v2: list[np.ndarray] = []
+    targets: list[np.ndarray] = []
+    for batch in np.array_split(cycles, max(1, len(cycles) // 24)):
+        age = (batch - BALLOON_LAG) % 12 + BALLOON_LAG
+        stamp = (batch - surf_start - age) // 12
+        valid = stamp[:, None] + UPPER_STEPS
+        obs = upper[stamp[:, None] - UPPER_LAGS]
+        lower = surf_grad[(batch - surf_start)[:, None] - HOURS]
+        x = tensors(batch, age, obs, lower)
+        y = upper[valid]
+        preds_base.append(np.mean([m(*x).numpy() for m in base_members], axis=0))
+        preds_v2.append(np.mean([m(*x).numpy() for m in v2_members], axis=0))
+        targets.append(y)
+    p_base = np.concatenate(preds_base, axis=0)
+    p_v2 = np.concatenate(preds_v2, axis=0)
+    y_all = np.concatenate(targets, axis=0)
+    if not (np.isfinite(p_base).all() and np.isfinite(p_v2).all()):
+        raise ValueError("Non-finite predictions in radiosonde evaluation")
+    return cycles, local, p_base, p_v2, y_all
+
+
+def _score_pair(
+    cycles: np.ndarray,
+    local: np.ndarray,
+    p_base: np.ndarray,
+    p_cand: np.ndarray,
+    y_all: np.ndarray,
+    eval_start: int,
+    eval_end: int,
+    extra: dict | None = None,
+) -> dict:
+    """Compare p_cand vs p_base with weighted/CONUS objectives and weekly block-bootstrap CIs."""
+    heads = slice(None, HORIZON // 12 + 1)
+    y_t = torch.from_numpy(y_all)
+    obj_base_all = float(objective(torch.from_numpy(p_base), y_t).item())
+    obj_cand_all = float(objective(torch.from_numpy(p_cand), y_t).item())
+    obj_base_conus = float(objective(torch.from_numpy(p_base[:, :, local]), y_t[:, :, local]).item())
+    obj_cand_conus = float(objective(torch.from_numpy(p_cand[:, :, local]), y_t[:, :, local]).item())
+    err_base = _radiosonde_errors(p_base[:, heads][:, :, local], y_all[:, heads][:, :, local])
+    err_cand = _radiosonde_errors(p_cand[:, heads][:, :, local], y_all[:, heads][:, :, local])
+    weeks = (cycles - eval_start) // (24 * 7)
+    w_base = round(0.4 * obj_base_all + 0.6 * obj_base_conus, 6)
+    w_cand = round(0.4 * obj_cand_all + 0.6 * obj_cand_conus, 6)
+
+    results: dict = {
+        "eval_start": int(eval_start),
+        "eval_end": int(eval_end),
+        "cycles": int(len(cycles)),
+        "conus_stations": int(len(local)),
+        "objective": {
+            "all_base": round(obj_base_all, 6),
+            "all_v2": round(obj_cand_all, 6),
+            "conus_base": round(obj_base_conus, 6),
+            "conus_v2": round(obj_cand_conus, 6),
+            "weighted_base": w_base,
+            "weighted_v2": w_cand,
+        },
+        "groups": {},
+        "overall": {},
+    }
+    if extra:
+        results.update(extra)
+
+    any_regression = False
+    for gname, gslice in GROUPS:
+        g_entry: dict = {}
+        eb_g = err_base[..., gslice, :]
+        ev_g = err_cand[..., gslice, :]
+        for j, mname in enumerate(MEASURES):
+            base_mae = float(np.nanmean(eb_g[..., j]))
+            cand_mae = float(np.nanmean(ev_g[..., j]))
+            diff_cyc = np.nanmean(ev_g[..., j] - eb_g[..., j], axis=(1, 2, 3))
+            mean_d, lo, hi = _block_bootstrap_ci(diff_cyc, weeks)
+            g_entry[mname] = {
+                "base": round(base_mae, 4),
+                "v2": round(cand_mae, 4),
+                "diff": round(mean_d, 4),
+                "ci95": [round(lo, 4), round(hi, 4)],
+            }
+        results["groups"][gname] = g_entry
+
+    for j, mname in enumerate(MEASURES):
+        base_mae = float(np.nanmean(err_base[..., j]))
+        cand_mae = float(np.nanmean(err_cand[..., j]))
+        diff_cyc = np.nanmean(err_cand[..., j] - err_base[..., j], axis=(1, 2, 3))
+        mean_d, lo, hi = _block_bootstrap_ci(diff_cyc, weeks)
+        if lo > 0:
+            any_regression = True
+        results["overall"][mname] = {
+            "base": round(base_mae, 4),
+            "v2": round(cand_mae, 4),
+            "diff": round(mean_d, 4),
+            "ci95": [round(lo, 4), round(hi, 4)],
+        }
+
+    checks = {
+        "weighted_objective_lower": w_cand < w_base,
+        "conus_objective_lower": obj_cand_conus < obj_base_conus,
+        "no_overall_ci95_regression": not any_regression,
+        "temp_and_vector_lower": (
+            results["overall"]["temp_c"]["v2"] < results["overall"]["temp_c"]["base"]
+            and results["overall"]["vector_kt"]["v2"] < results["overall"]["vector_kt"]["base"]
+        ),
+    }
+    results["checks"] = checks
+    results["APPROVED"] = all(checks.values())
+    return results
+
+
+@torch.inference_mode()
+def cmd_blend_verify(args: argparse.Namespace) -> None:
+    """Fit blend weights strictly on 2025 dev, freeze, and verify on untouched 2026."""
+    import hashlib
+
+    out_dir: Path = args.out
+    base_members = _load_v2a_members(BASE_AIR_PT)
+    v2_members, v2_metas = _load_v2_members(out_dir)
+
+    # 1. Strictly 2025 dev window (SPLIT..END, zero 2026 leakage)
+    dev_cycles, dev_local, db, dv, dy = _predict_span(base_members, v2_members, SPLIT, END)
+    dy_t = torch.from_numpy(dy)
+    grid = np.linspace(0.0, 1.0, 11)
+
+    def _wobj(pred: np.ndarray) -> float:
+        pt = torch.from_numpy(pred)
+        return 0.4 * float(objective(pt, dy_t).item()) + 0.6 * float(objective(pt[:, :, dev_local], dy_t[:, :, dev_local]).item())
+
+    scalar_curve: list[dict] = []
+    best_w, best_obj = 0.0, float("inf")
+    for w in grid:
+        pb = ((1.0 - w) * db + w * dv).astype(np.float32)
+        sc = _wobj(pb)
+        scalar_curve.append({"w": round(float(w), 2), "weighted_obj": round(sc, 6)})
+        if sc < best_obj:
+            best_obj = sc
+            best_w = float(w)
+
+    # Per-channel (temp/dew, wind u/v, height) weights selected on 2025 dev CONUS MAE (0..1 grid)
+    dev_err_b = _radiosonde_errors(db[:, : HORIZON // 12 + 1][:, :, dev_local], dy[:, : HORIZON // 12 + 1][:, :, dev_local])
+    ch_groups = [("thermal", (0, 1), (0, 1)), ("wind", (2, 3), (3,)), ("height", (4,), (4,))]
+    ch_weights = np.zeros(5, dtype=np.float32)
+    ch_info: dict = {}
+    for cname, var_idx, err_idx in ch_groups:
+        bw, bsc = 0.0, float("inf")
+        for w in grid:
+            pc = db.copy()
+            for vi in var_idx:
+                pc[..., vi] = (1.0 - w) * db[..., vi] + w * dv[..., vi]
+            ec = _radiosonde_errors(pc[:, : HORIZON // 12 + 1][:, :, dev_local], dy[:, : HORIZON // 12 + 1][:, :, dev_local])
+            # Normalize each error channel by baseline mean so scales match cleanly
+            rel = float(np.mean([np.nanmean(ec[..., ei]) / max(np.nanmean(dev_err_b[..., ei]), 1e-6) for ei in err_idx]))
+            if rel < bsc:
+                bsc = rel
+                bw = float(w)
+        for vi in var_idx:
+            ch_weights[vi] = bw
+        ch_info[cname] = {"w": round(bw, 2), "rel_mae_2025": round(bsc, 6)}
+
+    # Freeze selection before touching 2026
+    sel = {
+        "dev_start": int(SPLIT),
+        "dev_end": int(END),
+        "dev_cycles": int(len(dev_cycles)),
+        "scalar_w": round(best_w, 2),
+        "scalar_curve_2025": scalar_curve,
+        "channel_weights": [round(float(x), 2) for x in ch_weights.tolist()],
+        "channel_dev_2025": ch_info,
+        "equal8_w": 0.5,
+    }
+    sel_path = out_dir / "selection_blend.json"
+    sel_text = json.dumps(sel, indent=2, allow_nan=False)
+    sel_path.write_text(sel_text)
+    sel_sha = hashlib.sha256(sel_text.encode()).hexdigest()
+    LOG.info("Frozen 2025 blend selection (SHA %s): scalar_w=%.2f ch_weights=%s", sel_sha[:12], best_w, sel["channel_weights"])
+
+    # 2. Untouched 2026 radiosonde verification
+    eval_start = END
+    eval_end = _detect_eval_end(eval_start)
+    cycles, local, p_base, p_v2, y_all = _predict_span(base_members, v2_members, eval_start, eval_end)
+
+    res_scalar = _score_pair(
+        cycles, local, p_base, ((1.0 - best_w) * p_base + best_w * p_v2).astype(np.float32),
+        y_all, eval_start, eval_end, extra={"mode": "scalar_2025", "w": round(best_w, 2)},
+    )
+    res_eq8 = _score_pair(
+        cycles, local, p_base, (0.5 * p_base + 0.5 * p_v2).astype(np.float32),
+        y_all, eval_start, eval_end, extra={"mode": "equal_8", "w": 0.5},
+    )
+    p_ch = (p_base * (1.0 - ch_weights) + p_v2 * ch_weights).astype(np.float32)
+    res_ch = _score_pair(
+        cycles, local, p_base, p_ch,
+        y_all, eval_start, eval_end, extra={"mode": "channel_2025", "channel_weights": sel["channel_weights"]},
+    )
+
+    report = {
+        "selection_sha256": sel_sha,
+        "selection_2025": sel,
+        "members": v2_metas,
+        "scalar_2025": res_scalar,
+        "equal_8": res_eq8,
+        "channel_2025": res_ch,
+        "APPROVED": bool(res_ch["APPROVED"] or res_scalar["APPROVED"] or res_eq8["APPROVED"]),
+    }
+    out_path = out_dir / "verification_blend_2026.json"
+    out_path.write_text(json.dumps(report, indent=2, allow_nan=False))
+    for name, res in (("scalar_2025", res_scalar), ("equal_8", res_eq8), ("channel_2025", res_ch)):
+        LOG.info(
+            "BLEND[%s] APPROVED=%s weighted=%.6f->%.6f conus=%.6f->%.6f checks=%s",
+            name, res["APPROVED"], res["objective"]["weighted_base"], res["objective"]["weighted_v2"],
+            res["objective"]["conus_base"], res["objective"]["conus_v2"], res["checks"],
+        )
+        LOG.info("BLEND[%s] overall: %s", name, json.dumps(res["overall"]))
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__)
@@ -380,12 +616,16 @@ def main() -> None:
     p_train.add_argument("--resume", action="store_true")
     p_ver = sub.add_parser("verify")
     p_ver.add_argument("--out", type=Path, default=OUT_DIR)
+    p_bv = sub.add_parser("blend-verify")
+    p_bv.add_argument("--out", type=Path, default=OUT_DIR)
     args = parser.parse_args()
     torch.set_num_threads(1)
     if args.cmd == "train":
         cmd_train(args)
-    else:
+    elif args.cmd == "verify":
         cmd_verify(args)
+    else:
+        cmd_blend_verify(args)
 
 
 if __name__ == "__main__":

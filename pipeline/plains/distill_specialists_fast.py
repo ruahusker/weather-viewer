@@ -266,11 +266,13 @@ def _fit_fast_mlp(
     prior_tr: np.ndarray | None = None,
     prior_dv: np.ndarray | None = None,
     ema_decay: float = 0.998,
+    h1: int = FAST_H1,
+    h2: int = FAST_H2,
 ) -> Path:
     device = training_device()
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    model = FastMLPNet(in_dim, out_dim, FAST_H1, FAST_H2, clamp_lo, clamp_hi)
+    model = FastMLPNet(in_dim, out_dim, h1, h2, clamp_lo, clamp_hi)
     center = x_tr.mean(axis=0, dtype=np.float64).astype(np.float32)
     scale = x_tr.std(axis=0, dtype=np.float64).clip(min=1e-4).astype(np.float32)
     model.center.copy_(torch.from_numpy(center))
@@ -579,8 +581,8 @@ def distill_ranges() -> Path:
 # ---------------------------------------------------------------------------
 # 3. Surface Response (w4_response_fast_v1)
 # ---------------------------------------------------------------------------
-def distill_residual() -> Path:
-    out_root = ROOT / "training" / "priority_20261225" / "w4_response_fast_v1"
+def distill_residual(h1: int = 128, h2: int = 96, steps: int = 30000, beta: float = 0.02, tag: str = "w4_response_fast_v2") -> Path:
+    out_root = ROOT / "training" / "priority_20261225" / tag
     out_root.mkdir(parents=True, exist_ok=True)
     teacher_root = trv2.OUT_ROOT
     _, dev_path, test_path = trv2._data_paths()
@@ -612,7 +614,7 @@ def distill_residual() -> Path:
 
     def _loss(raw: Tensor, yt: Tensor, _p) -> Tensor:
         pred = torch.tanh(raw / cap_t) * cap_t
-        return F.smooth_l1_loss(pred / cap_t, yt / cap_t, beta=0.05)
+        return F.smooth_l1_loss(pred / cap_t, yt / cap_t, beta=beta)
 
     @torch.inference_mode()
     def _dev(m: FastMLPNet, xd: np.ndarray, yd: np.ndarray, _p, dev: torch.device) -> float:
@@ -630,7 +632,8 @@ def distill_residual() -> Path:
         z_tr, y_tr, z_dv_sub, y_dv_sub,
         in_dim=trv2.IN_DIM, out_dim=len(sr_mod.CAP), clamp_lo=-5.0, clamp_hi=5.0,
         loss_fn=_loss, dev_fn=_dev, out_npz=out_root / "resp_student.npz",
-        steps=20000, batch_size=4096, lr=3.0e-3, seed=10303, tag_name="RESP-KD",
+        steps=steps, batch_size=4096, lr=3.0e-3, seed=10303, tag_name="RESP-KD",
+        h1=h1, h2=h2,
     )
     del z_tr, y_tr
 
@@ -723,86 +726,95 @@ def distill_residual() -> Path:
 # ---------------------------------------------------------------------------
 # 4. Gusts (w3_gusts_fast_v1) — distills the FULL v2.1 lead-blended raw PDF!
 # ---------------------------------------------------------------------------
-def distill_gusts() -> Path:
-    out_root = ROOT / "training" / "priority_20261225" / "w3_gusts_fast_v1"
+def distill_gusts(reuse: bool = False, h1: int = 128, h2: int = 96, steps: int = 30000, tag: str = "w3_gusts_fast_v2") -> Path:
+    out_root = ROOT / "training" / "priority_20261225" / tag
     out_root.mkdir(parents=True, exist_ok=True)
     teacher_root = cg21.OUT_ROOT
     t_cal = json.loads((teacher_root / "calibration_v21.json").read_text())
     t_weights = {k: float(v) for k, v in t_cal["weights_by_band"].items()}
 
-    _, dev_path, test_path = tg2._data_paths()
-    x_tr_raw = _load_strict_hydro_sample(2_400_000, seed=10401)
-    aug_tr = tg2.augment_features(x_tr_raw)
-    dev_data, history = tg1.examples(dev_path, selection=True)
-    rng = np.random.default_rng(10402)
-    dv_sub_idx = np.sort(rng.choice(len(dev_data.x), size=min(len(dev_data.x), 80000), replace=False))
-    x_dv_sub = dev_data.x[dv_sub_idx].astype(np.float32)
-    aug_dv_sub = tg2.augment_features(x_dv_sub)
-
-    device = training_device()
-    teachers = [tg2._load_member(teacher_root / f"gust-{i}.pt", device)[0] for i in (1, 2, 3)]
+    train_path, dev_path, test_path = tg2._data_paths()
+    train_data, train_labels = tg1.examples(train_path)
+    history = tg1.reference(train_labels, train_data.source["start"])
+    del train_data, train_labels
+    dev_data, _ = tg1.examples(dev_path, selection=True)
     v2a = gusts_mod.GustModel.load(RELEASE_V2A / "gusts.pt")
+    npz_path = out_root / "gust_student.npz"
 
-    def _blended_teacher_pdf(raw_x: np.ndarray, aug_x: np.ndarray) -> np.ndarray:
-        leads = np.rint(raw_x[:, 25]).astype(np.int64)
-        out = np.empty((len(raw_x), gusts_mod.BINS), dtype=np.float32)
-        for bname, lo, hi in cg21.LEAD_BANDS:
-            m = (leads >= lo) & (leads <= hi)
-            if not m.any():
-                continue
-            w = t_weights[bname]
-            if w <= 0.0:
-                pdf = cg21.predict_v2a_pdf(v2a, raw_x[m])
-            elif w >= 1.0:
-                pdf = tg2._ensemble_pdf(teachers, raw_x[m], device)
-            else:
-                p2 = tg2._ensemble_pdf(teachers, raw_x[m], device)
-                pa = cg21.predict_v2a_pdf(v2a, raw_x[m])
-                pdf = w * p2 + (1.0 - w) * pa
-            pdf /= np.maximum(pdf.sum(axis=1, keepdims=True), 1e-20)
-            out[m] = pdf.astype(np.float32)
-        # Fallback for any lead outside [1..60]
-        outside = (leads < 1) | (leads > 60)
-        if outside.any():
-            out[outside] = cg21.predict_v2a_pdf(v2a, raw_x[outside])
-        return out
+    if reuse and npz_path.is_file():
+        LOG.info("Reusing existing GUST-KD student %s (SHA %s)", npz_path, _sha(npz_path))
+    else:
+        x_tr_raw = _load_strict_hydro_sample(2_400_000, seed=10401)
+        aug_tr = tg2.augment_features(x_tr_raw)
+        rng = np.random.default_rng(10402)
+        dv_sub_idx = np.sort(rng.choice(len(dev_data.x), size=min(len(dev_data.x), 80000), replace=False))
+        x_dv_sub = dev_data.x[dv_sub_idx].astype(np.float32)
+        aug_dv_sub = tg2.augment_features(x_dv_sub)
 
-    tp_tr = _blended_teacher_pdf(x_tr_raw, aug_tr)
-    tp_dv_sub = _blended_teacher_pdf(x_dv_sub, aug_dv_sub)
-    p_tr = _gust_prior_np(x_tr_raw)
-    p_dv_sub = _gust_prior_np(x_dv_sub)
-    del teachers, x_tr_raw
+        device = training_device()
+        teachers = [tg2._load_member(teacher_root / f"gust-{i}.pt", device)[0] for i in (1, 2, 3)]
 
-    def _loss(delta_logits: Tensor, tp: Tensor, prior: Tensor) -> Tensor:
-        logits = delta_logits + prior
-        log_sp = F.log_softmax(logits, dim=-1)
-        sp = log_sp.exp()
-        kl = (tp * (tp.clamp_min(1e-7).log() - log_sp)).sum(dim=-1).mean()
-        crps = (sp.cumsum(dim=-1) - tp.cumsum(dim=-1)).square().sum(dim=-1).mean()
-        return kl + 0.25 * crps
+        def _blended_teacher_pdf(raw_x: np.ndarray, aug_x: np.ndarray) -> np.ndarray:
+            leads = np.rint(raw_x[:, 25]).astype(np.int64)
+            out = np.empty((len(raw_x), gusts_mod.BINS), dtype=np.float32)
+            for bname, lo, hi in cg21.LEAD_BANDS:
+                m = (leads >= lo) & (leads <= hi)
+                if not m.any():
+                    continue
+                w = t_weights[bname]
+                if w <= 0.0:
+                    pdf = cg21.predict_v2a_pdf(v2a, raw_x[m])
+                elif w >= 1.0:
+                    pdf = tg2._ensemble_pdf(teachers, raw_x[m], device)
+                else:
+                    p2 = tg2._ensemble_pdf(teachers, raw_x[m], device)
+                    pa = cg21.predict_v2a_pdf(v2a, raw_x[m])
+                    pdf = w * p2 + (1.0 - w) * pa
+                pdf /= np.maximum(pdf.sum(axis=1, keepdims=True), 1e-20)
+                out[m] = pdf.astype(np.float32)
+            # Fallback for any lead outside [1..60]
+            outside = (leads < 1) | (leads > 60)
+            if outside.any():
+                out[outside] = cg21.predict_v2a_pdf(v2a, raw_x[outside])
+            return out
 
-    @torch.inference_mode()
-    def _dev(m: FastMLPNet, xd: np.ndarray, td: np.ndarray, pd: np.ndarray, dev: torch.device) -> float:
-        m.eval()
-        kl_s = 0.0
-        n = len(xd)
-        for i in range(0, n, 32768):
-            xb = torch.from_numpy(xd[i : i + 32768]).to(dev)
-            pb = torch.from_numpy(pd[i : i + 32768]).to(dev)
-            lsm = F.log_softmax(m(xb) + pb, dim=-1).cpu().numpy().astype(np.float64)
-            tpb = td[i : i + 32768].astype(np.float64)
-            kl_s += float((tpb * (np.log(np.clip(tpb, 1e-7, 1.0)) - lsm)).sum())
-        return kl_s / max(n, 1)
+        tp_tr = _blended_teacher_pdf(x_tr_raw, aug_tr)
+        tp_dv_sub = _blended_teacher_pdf(x_dv_sub, aug_dv_sub)
+        p_tr = _gust_prior_np(x_tr_raw)
+        p_dv_sub = _gust_prior_np(x_dv_sub)
+        del teachers, x_tr_raw
 
-    in_dim = WIDTH + tg2.EXTRA_FEATURES
-    npz_path = _fit_fast_mlp(
-        aug_tr, tp_tr, aug_dv_sub, tp_dv_sub,
-        in_dim=in_dim, out_dim=gusts_mod.BINS, clamp_lo=-6.0, clamp_hi=6.0,
-        loss_fn=_loss, dev_fn=_dev, out_npz=out_root / "gust_student.npz",
-        steps=20000, batch_size=4096, lr=3.0e-3, seed=10403, tag_name="GUST-KD",
-        prior_tr=p_tr, prior_dv=p_dv_sub,
-    )
-    del aug_tr, tp_tr, p_tr
+        def _loss(delta_logits: Tensor, tp: Tensor, prior: Tensor) -> Tensor:
+            logits = delta_logits + prior
+            log_sp = F.log_softmax(logits, dim=-1)
+            sp = log_sp.exp()
+            kl = (tp * (tp.clamp_min(1e-7).log() - log_sp)).sum(dim=-1).mean()
+            crps = (sp.cumsum(dim=-1) - tp.cumsum(dim=-1)).square().sum(dim=-1).mean()
+            return kl + 0.25 * crps
+
+        @torch.inference_mode()
+        def _dev(m: FastMLPNet, xd: np.ndarray, td: np.ndarray, pd: np.ndarray, dev: torch.device) -> float:
+            m.eval()
+            kl_s = 0.0
+            n = len(xd)
+            for i in range(0, n, 32768):
+                xb = torch.from_numpy(xd[i : i + 32768]).to(dev)
+                pb = torch.from_numpy(pd[i : i + 32768]).to(dev)
+                lsm = F.log_softmax(m(xb) + pb, dim=-1).cpu().numpy().astype(np.float64)
+                tpb = td[i : i + 32768].astype(np.float64)
+                kl_s += float((tpb * (np.log(np.clip(tpb, 1e-7, 1.0)) - lsm)).sum())
+            return kl_s / max(n, 1)
+
+        in_dim = WIDTH + tg2.EXTRA_FEATURES
+        npz_path = _fit_fast_mlp(
+            aug_tr, tp_tr, aug_dv_sub, tp_dv_sub,
+            in_dim=in_dim, out_dim=gusts_mod.BINS, clamp_lo=-6.0, clamp_hi=6.0,
+            loss_fn=_loss, dev_fn=_dev, out_npz=npz_path,
+            steps=steps, batch_size=4096, lr=3.0e-3, seed=10403, tag_name="GUST-KD",
+            prior_tr=p_tr, prior_dv=p_dv_sub,
+            h1=h1, h2=h2,
+        )
+        del aug_tr, tp_tr, p_tr
 
     student = FastMLPNumPy.load(npz_path)
 
@@ -908,13 +920,14 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("target", choices=("ceiling", "ranges", "residual", "gusts", "all"))
+    ap.add_argument("--reuse", action="store_true", help="Reuse saved student .npz for gusts")
     args = ap.parse_args()
     targets = ("ceiling", "ranges", "residual", "gusts") if args.target == "all" else (args.target,)
     fn_map = {
         "ceiling": distill_ceiling,
         "ranges": distill_ranges,
         "residual": distill_residual,
-        "gusts": distill_gusts,
+        "gusts": lambda: distill_gusts(reuse=args.reuse),
     }
     for t in targets:
         LOG.info("=== DISTILLING %s ===", t.upper())
