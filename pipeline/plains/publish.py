@@ -397,6 +397,18 @@ def stage(
             "last": ceiling_companion.LAST,
         }
         LOG.info("Loaded Ceiling companion %s", ceiling_cfg[1]["version"])
+    ranges_cfg = configured("ranges", release.path, now)
+    ranges_companion = None
+    if ranges_cfg is not None:
+        from .conditions import RangesCompanion
+
+        ranges_companion = RangesCompanion(*ranges_cfg)
+        geometry["ranges_v2"] = {
+            "version": ranges_cfg[1]["version"],
+            "first": ranges_companion.FIRST,
+            "last": ranges_companion.LAST,
+        }
+        LOG.info("Loaded Ranges companion %s", ranges_cfg[1]["version"])
     conditions = Conditions(
         release,
         analysis.layout.points,
@@ -762,7 +774,12 @@ def stage(
                 frame.fields[pressure.FIELD] = community.pressure
             if h and release.ranges:
                 frame.fields.update(
-                    release.ranges.fields(now + h, h, analysis.layout.points, range_init, core, weather)
+                    ranges_companion.fields(
+                        now + h, h, analysis.layout.points, range_init, core, weather,
+                        products=release.ranges.info.get("products"),
+                    )
+                    if ranges_companion is not None and ranges_companion.FIRST <= h <= ranges_companion.LAST
+                    else release.ranges.fields(now + h, h, analysis.layout.points, range_init, core, weather)
                 )
             frame.phase = conditions.phase
             frame.fields.update(totals)

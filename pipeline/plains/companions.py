@@ -29,6 +29,7 @@ EXTRA_FILES = {
     "gusts": ("gust-1.pt", "gust-2.pt", "gust-3.pt", "calibration_v21.json"),
     "residual": ("resp-1.pt", "resp-2.pt", "resp-3.pt", "gain.npy"),
     "ceiling": ("ceil-1.pt", "ceil-2.pt", "ceil-3.pt"),
+    "ranges": ("ranges-1.pt", "ranges-2.pt", "ranges-3.pt", "gain.npy"),
 }
 
 
@@ -141,6 +142,21 @@ def check(
             or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
         ):
             raise ValueError("Mismatched ceiling ensemble and validation")
+    elif kind == "ranges":
+        import numpy as np
+
+        gain = np.load(folder / "gain.npy", allow_pickle=False)
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or gain.shape != (3,)
+            or not bool(np.isfinite(gain).all())
+            or not bool(np.all((gain >= 0.5) & (gain <= 1.5)))
+        ):
+            raise ValueError("Mismatched ranges ensemble and validation")
     elif kind == "storm" and (
         report["leads"] != list(range(1, 13))
         or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}

@@ -204,6 +204,74 @@ class CeilingCompanion:
         return result
 
 
+class RangesCompanion:
+    """Optional verified RangesResNet-v2 3-seed ensemble predicting central 80% intervals."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import torch
+
+        from .train_ranges_v2 import _load_member
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        gain = np.load(folder / "gain.npy", allow_pickle=False).astype(np.float32)
+        if gain.shape != (3,) or not np.isfinite(gain).all() or np.any((gain < 0.5) | (gain > 1.5)):
+            raise ValueError("Invalid RangesCompanion gain array")
+        self.gain = gain
+        self._torch = torch
+        self._device = torch.device("cpu")
+        self.models = [_load_member(folder / f"ranges-{i}.pt", self._device)[0] for i in (1, 2, 3)]
+
+    def predict(
+        self, valid: np.ndarray, lead: np.ndarray, points: np.ndarray, early: np.ndarray, base: np.ndarray
+    ) -> np.ndarray:
+        from .ranges import features, scale
+
+        torch = self._torch
+        result = np.empty((len(base), 2, 3), dtype=np.float32)
+        with torch.inference_mode():
+            for i in range(0, len(base), 16384):
+                s = slice(i, min(i + 16384, len(base)))
+                x = features(valid[s], lead[s], points[s], early[s], base[s])
+                xt = torch.from_numpy(np.ascontiguousarray(x, dtype=np.float32))
+                acc = np.zeros((len(x), 6), dtype=np.float64)
+                for m in self.models:
+                    acc += m(xt).numpy()
+                mult = (acc / len(self.models)).astype(np.float32).reshape(-1, 2, 3)
+                result[s] = scale(base[s], lead[s])[:, None, :] * mult * self.gain[None, None, :]
+        return result
+
+    def fields(
+        self,
+        valid: int,
+        lead: int,
+        points: np.ndarray,
+        early: np.ndarray,
+        base: np.ndarray,
+        weather: np.ndarray,
+        products: list[str] | None = None,
+    ) -> dict[str, np.ndarray]:
+        from .coverage import HORIZON
+        from .ranges import FIELDS, limits
+
+        if not 1 <= lead <= HORIZON:
+            raise ValueError("Ranges require a forecast lead")
+        d = self.predict(np.full(len(base), valid), np.full(len(base), lead), points, early, base)
+        bounds = limits(weather, d)
+        if not np.isfinite(bounds).all() or np.any(bounds[:, 0] > bounds[:, 1]):
+            raise ValueError("Invalid forecast from RangesCompanion")
+        return {
+            f"{name}_p{quantile}": bounds[:, qi, j]
+            for j, name in enumerate(FIELDS)
+            for qi, quantile in enumerate((10, 90))
+            if products is None or f"{name}_p{quantile}" in products
+        }
+
+
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:
     """Locate reports at their registered cells and record observation age at launch."""
     reg, points, _ = ground.inventory()
