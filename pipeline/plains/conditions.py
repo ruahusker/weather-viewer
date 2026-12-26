@@ -13,6 +13,7 @@ from .observations import instant
 
 if TYPE_CHECKING:
     from .release import Release
+    from .snow_fast import SnowFast
 
 
 class QPFCompanion:
@@ -802,6 +803,7 @@ class Conditions:
         self, release: Release, points: np.ndarray, reference: np.ndarray, elevation: np.ndarray,
         *, block_size: int = 65536, qpf: QPFCompanion | None = None,
         gusts: GustCompanion | None = None, residual: SurfaceResponseCompanion | None = None,
+        snow_fast: SnowFast | None = None,
     ) -> None:
         self.release = release
         self.elev = elevation
@@ -812,6 +814,7 @@ class Conditions:
         self.qpf_rate: np.ndarray | None = None
         self.gusts = gusts
         self.residual = residual
+        self.snow_fast = snow_fast
 
     def start(self, now: int, surface: np.ndarray, raw: np.ndarray | None) -> None:
         self.now = now
@@ -875,7 +878,7 @@ class Conditions:
             a = b.cells
             if b.path is not None:
                 features = b.path.append(h, snowpack.weather(core[a], upper[a], self.elev[a]))
-                snow[a] = r.snow.predict(features)
+                snow[a] = (self.snow_fast or r.snow).predict(features)
                 del features
             if not h:
                 continue

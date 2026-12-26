@@ -32,6 +32,7 @@ from torch.nn import functional as F
 
 from .accelerator import training_device
 from .archive import ROOT
+from .snow_fast import predict_numpy
 from .snowpack import Snow
 from .train_snow import BANDS, Cases, loss as snow_loss, prepare
 from .train_snow_v2 import _bootstrap_ci, _load_all, _load_member, _predict_ens, _score
@@ -93,43 +94,6 @@ def _export_npz(model: SnowStudentMLP, out_path: Path) -> dict[str, np.ndarray]:
     np.savez(tmp, **arrays)
     tmp.replace(out_path)
     return arrays
-
-
-def _sigmoid_np(x: np.ndarray) -> np.ndarray:
-    x_c = np.clip(x, -40.0, 40.0)
-    return np.float32(1.0) / (np.float32(1.0) + np.exp(-x_c))
-
-
-def _silu_np(x: np.ndarray) -> np.ndarray:
-    return x * _sigmoid_np(x)
-
-
-def _softplus_np(x: np.ndarray) -> np.ndarray:
-    # Numerically stable float32 softplus
-    return np.log1p(np.exp(-np.abs(x))) + np.maximum(x, np.float32(0.0))
-
-
-def predict_numpy(arrays: dict[str, np.ndarray], x: np.ndarray, chunk: int = 32768) -> np.ndarray:
-    """Exact pure-NumPy float32 forward pass matching SnowStudentMLP."""
-    center = arrays["center"]
-    scale = arrays["scale"]
-    w1, b1 = arrays["w1"], arrays["b1"]
-    w2, b2 = arrays["w2"], arrays["b2"]
-    w3, b3 = arrays["w3"], arrays["b3"]
-    out = np.empty((len(x), 2), dtype=np.float32)
-    for i in range(0, len(x), chunk):
-        xb = x[i : i + chunk].astype(np.float32, copy=False)
-        xn = np.clip((xb - center) / scale, np.float32(-8.0), np.float32(8.0))
-        h = _silu_np(xn @ w1 + b1)
-        h = _silu_np(h @ w2 + b2)
-        z = h @ w3 + b3
-        remaining = xb[:, 0] * _sigmoid_np(z[:, 0] + np.float32(1.6))
-        new = _softplus_np(z[:, 1] - np.float32(3.0))
-        mean = np.clip(remaining + new, np.float32(0.0), np.float32(60.0))
-        chance = np.minimum(_sigmoid_np(z[:, 2] - np.float32(2.2)), mean)
-        out[i : i + chunk, 0] = mean
-        out[i : i + chunk, 1] = chance
-    return out
 
 
 def _blend_pred(p_v2: np.ndarray, p_v2a: np.ndarray, w_depth: float, w_prob: float) -> np.ndarray:

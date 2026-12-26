@@ -35,6 +35,7 @@ EXTRA_FILES = {
     "residual_fast": ("resp_student.npz", "gain.npy"),
     "ceiling_fast": ("ceil_student.npz",),
     "ranges_fast": ("ranges_student.npz", "gain.npy"),
+    "snow_fast": ("snow_student.npz", "metadata.json"),
     "core6": ("member-1.pt", "member-2.pt", "member-3.pt", "normals.npy", "blend.json"),
     "core9": (
         "member-1.pt", "member-2.pt", "member-3.pt",
@@ -236,6 +237,30 @@ def check(
             or not bool(np.all((gain >= 0.5) & (gain <= 1.5)))
         ):
             raise ValueError("Mismatched fast ranges student and validation")
+    elif kind == "snow_fast":
+        meta = json.loads((folder / "metadata.json").read_bytes())
+        base_files = json.loads((parent / "manifest.json").read_bytes())["files"]
+        scores = report["by_band"]
+        if (
+            report["checks"] != dict(lower_errors=True, paired_weeks=True, parity=True, all_bands=True)
+            or report["parent"] != info["parent"]
+            or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or meta["parent"] != base_files["snow.pt"]
+            or meta["student_sha256"] != hashes["snow_student.npz"]
+            or meta["teacher_selection_sha256"] != report["teacher_selection_sha256"]
+            or not 0 <= meta["torch_numpy_max_abs_diff"] < 1e-4
+            or report["weeks"] < 40
+            or report["fast"]["n"] != report["v2a"]["n"]
+            or report["fast"]["n"] < 1_000_000
+            or not all(report["fast"][k] < report["v2a"][k] for k in ("depth_mae", "depth_rmse", "brier"))
+            or not all(report["ci95_fast_minus_v2a"][k][2] < 0 for k in ("depth_mae", "brier"))
+            or set(scores) != {"0-3", "4-12", "13-24", "25-36", "37-48", "49-60"}
+            or not all(
+                row["fast"][k] <= row["v2a"][k] * 1.005
+                for row in scores.values() for k in ("depth_mae", "brier")
+            )
+        ):
+            raise ValueError("Mismatched fast snow network and validation")
     elif kind in ("core6", "core9"):
         import math
 
@@ -244,7 +269,9 @@ def check(
         expected_bands = {"1-3", "4-12", "13-24", "25-36", "37-48", "49-60"}
         checks = report.get("gate_checks") or {}
         if (
-            not checks
+            (kind == "core9" and report.get("beats_core6") is not True)
+            or not checks
+            or not 0.0 <= blend.get("anchor_weight", 0.5) <= 1.0
             or not all(v is True for v in checks.values())
             or report.get("parent") != info["parent"]
             or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}

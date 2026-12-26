@@ -235,6 +235,31 @@ def thermometers(
     return corrections, support
 
 
+def air_profiles(
+    release: Release, window: Window, anchors: np.ndarray, now: int, geometry: dict
+) -> np.ndarray:
+    """Apply the optional upper-air blend only to the published profiles."""
+    if not release.air:
+        raise ValueError("An upper-air network is required")
+    air_cfg = configured("air_v2", release.path, now)
+    if air_cfg is None:
+        return interpolate_profiles(window, release.air.predict(window, anchors))[0]
+    from .conditions import AirEnsembleCompanion
+
+    companion = AirEnsembleCompanion(*air_cfg)
+    profiles = companion.predict(window, anchors, release.air)
+    geometry["air_v2"] = {
+        "version": air_cfg[1]["version"],
+        "members": len(companion.models),
+        "channel_weights": [round(float(x), 3) for x in companion.channel_weights.tolist()],
+    }
+    LOG.info(
+        "Loaded AirEnsemble companion %s (members=%d, weights=%s)",
+        air_cfg[1]["version"], len(companion.models), geometry["air_v2"]["channel_weights"],
+    )
+    return interpolate_profiles(window, profiles)[0]
+
+
 def stage(
     now: int, release: Release, workspace: Path, render: Path, refresh: bool, updating: Updating | None = None
 ) -> tuple[dict, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -287,6 +312,7 @@ def stage(
             base_series, anchors, core_info = core_companion.blend(
                 window, base_series, anchors, now, refresh=refresh
             )
+            core_info["total_members"] = len(release.forecaster.models) + core_info["members"]
             geometry["core_ensemble"] = core_info
             stats["core_ensemble"] = core_info
             LOG.info(
@@ -298,26 +324,7 @@ def stage(
         profiles = interpolate_profiles(window, anchors)[0]
         published_profiles = profiles
         if release.air:
-            air_cfg = companions.configured("air_v2", release.path, now)
-            if air_cfg is not None:
-                from .conditions import AirEnsembleCompanion
-
-                air_companion = AirEnsembleCompanion(*air_cfg)
-                published_profiles = interpolate_profiles(
-                    window, air_companion.predict(window, anchors, release.air)
-                )[0]
-                geometry["air_v2"] = {
-                    "version": air_cfg[1]["version"],
-                    "members": len(air_companion.models),
-                    "channel_weights": [round(float(x), 3) for x in air_companion.channel_weights.tolist()],
-                }
-                LOG.info(
-                    "Loaded AirEnsemble companion %s (members=%d, weights=%s)",
-                    air_cfg[1]["version"], len(air_companion.models), geometry["air_v2"]["channel_weights"],
-                )
-                del air_companion
-            else:
-                published_profiles = interpolate_profiles(window, release.air.predict(window, anchors))[0]
+            published_profiles = air_profiles(release, window, anchors, now, geometry)
         continuation = Continuation.load(release.path, workspace, now, window, base, profiles)
         horizon = len(FORECAST_HOURS) - 1
         profile_join = None
@@ -513,6 +520,20 @@ def stage(
             "last": ranges_companion.LAST,
         }
         LOG.info("Loaded Ranges companion %s", ranges_cfg[1]["version"])
+    snow_cfg = configured("snow_fast", release.path, now)
+    snow_companion = None
+    if snow_cfg is not None:
+        from .snow_fast import SnowFast
+
+        if release.snow is None:
+            raise ValueError("Snow companion requires an existing snow release")
+        snow_companion = SnowFast(snow_cfg[0])
+        geometry["snow_depth_model"] = {
+            "version": snow_cfg[1]["version"], "first": 0, "last": HORIZON,
+            "active": depths is not None,
+        }
+        LOG.info("Loaded snow depth companion %s (COOP available=%s)",
+                 snow_cfg[1]["version"], depths is not None)
     conditions = Conditions(
         release,
         analysis.layout.points,
@@ -521,6 +542,7 @@ def stage(
         qpf=qpf_companion,
         gusts=gust_companion,
         residual=residual_companion,
+        snow_fast=snow_companion,
     )
     conditions.start(now, window.surface[0], depths)
     check, issued, unmodified = [], [], []
@@ -687,7 +709,10 @@ def stage(
                 "winter": list(WINTER) if winter else [],
                 "ceiling": manifest.get("ceiling", []),
                 "inflow": ["efhl"] if inflow else [],
-                "air_networks": len(release.air.models) if release.air else 0,
+                "air_networks": (
+                    len(release.air.models) + geometry.get("air_v2", {}).get("members", 0)
+                    if release.air else 0
+                ),
                 "pressure_calibration": release.layers.gains.astype(bool).tolist() if release.layers else None,
                 "network": True,
                 "components": list(release.sensors),
