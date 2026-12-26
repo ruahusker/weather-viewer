@@ -134,7 +134,9 @@ def verify_baseline(field: dict, reference: dict) -> None:
             raise ValueError(f"Baseline mismatch for {name} at {n} cells")
 
 
-def simulate(study: Path, stamp: str, model_path: Path, device: str) -> None:
+def simulate(
+    study: Path, stamp: str, model_path: Path, device: str, *, save_tracked: bool = False
+) -> None:
     hour = int(datetime.strptime(stamp, "%Y%m%d%H").replace(tzinfo=UTC).timestamp()) // 3600
     launch_dir = study / "launches" / stamp
     ref = study / "forecasts" / stamp / "r22"
@@ -204,6 +206,10 @@ def simulate(study: Path, stamp: str, model_path: Path, device: str) -> None:
         verify_baseline(original, arrays(ref / name, release["fields"][name]))
         checked = time.monotonic()
         record = {}
+        if save_tracked:
+            # Preserve the exact radar contribution before the satellite blend.
+            # Separate tests can change upstream coverage with all else fixed.
+            record["tracked"] = tracked.copy()
         tiles = 0
         if h > 3:
             neural, tiles = spatial.infer(h, env, moved)
@@ -225,7 +231,8 @@ def simulate(study: Path, stamp: str, model_path: Path, device: str) -> None:
         LOG.info("%s F%02d baseline reproduced, %d tiles, %.2f s for both candidates", stamp, h, tiles, done-checked)
     result.write_text(json.dumps(dict(
         stamp=stamp, release=digest(ref / "receipt.json"), inputs=digest(launch_dir / "receipt.json"),
-        files=tab, device=device, completed=datetime.now(UTC).isoformat(), source=digest(Path(__file__)),
+        files=tab, device=device, saved_tracked=save_tracked,
+        completed=datetime.now(UTC).isoformat(), source=digest(Path(__file__)),
         selections={k: digest(p) for k, p in selections.items()}, production_approved=False,
         support={k: digest(here.with_name(k)) for k in (
             "storm_unet_live.py", "storm_features.py", "echo_blend.py", "echo_anchor.py",
@@ -241,6 +248,7 @@ if __name__ == "__main__":
     parser.add_argument("model_path", type=Path)
     parser.add_argument("stamp")
     parser.add_argument("--device", choices=("cpu", "mps"), default="cpu")
+    parser.add_argument("--save-tracked", action="store_true", help="Save pre-blend radar values for offline checks.")
     args = parser.parse_args()
     torch.set_num_threads(1)
-    simulate(args.study, args.stamp, args.model_path, args.device)
+    simulate(args.study, args.stamp, args.model_path, args.device, save_tracked=args.save_tracked)
