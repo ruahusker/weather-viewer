@@ -322,6 +322,7 @@ def stage(
         tracking_hours = []
         progress(stamp, "forecast")
         base_series, anchors = release.forecaster.predict(window)
+        raw_buoys = None
         core_cfg = configured("core9", release.path, now) or configured("core6", release.path, now)
         if core_cfg is not None:
             from .conditions import CoreEnsembleCompanion
@@ -330,6 +331,7 @@ def stage(
             base_series, anchors, core_info = core_companion.blend(
                 window, base_series, anchors, now, refresh=refresh
             )
+            raw_buoys = getattr(core_companion, "last_raw_buoys", None)
             core_info["total_members"] = len(release.forecaster.models) + core_info["members"]
             geometry["core_ensemble"] = core_info
             stats["core_ensemble"] = core_info
@@ -380,9 +382,10 @@ def stage(
                 corrections.append(community)
             LOG.info("CWOP reports %s", stats["cwop"])
         offshore = None
-        raw_buoys = None
         if release.ocean and refresh:
-            offshore, stations, raw_buoys = release.ocean.live(now, return_raw=True)
+            offshore, stations, ocean_raw = release.ocean.live(now, return_raw=True)
+            if ocean_raw is not None:
+                raw_buoys = ocean_raw
             stats["buoys"] = {"available": len(stations), "used": offshore is not None}
             if offshore is not None:
                 support["buoys"] = stations
@@ -575,24 +578,32 @@ def stage(
         )
     marine_cfg = configured("marine_v1", release.path, now)
     marine_companion = None
-    if marine_cfg is not None and refresh and raw_buoys is not None:
-        from .conditions import MarineV1Companion
+    if marine_cfg is not None and refresh:
+        if raw_buoys is None:
+            try:
+                from . import buoys
 
-        marine_companion = MarineV1Companion(*marine_cfg, analysis.index)
-        n_pac = marine_companion.prepare(raw_buoys, now)
-        geometry["marine_v1"] = {
-            "version": marine_cfg[1]["version"],
-            "pressure_radius_km": marine_companion.pressure_radius_km,
-            "pacific_buoys": n_pac,
-            "offshore_cells": int(len(marine_companion.off_idx)),
-            "first": 0,
-            "last": 18,
-        }
-        LOG.info(
-            "Loaded MarineV1 companion %s (buoys=%d offshore_cells=%d radius=%.0fkm)",
-            marine_cfg[1]["version"], n_pac, len(marine_companion.off_idx),
-            marine_companion.pressure_radius_km,
-        )
+                raw_buoys, _ = buoys.recent(now)
+            except Exception as exc:
+                LOG.warning("MarineV1 buoy fallback fetch failed: %s", exc)
+        if raw_buoys is not None:
+            from .conditions import MarineV1Companion
+
+            marine_companion = MarineV1Companion(*marine_cfg, analysis.index)
+            n_pac = marine_companion.prepare(raw_buoys, now)
+            geometry["marine_v1"] = {
+                "version": marine_cfg[1]["version"],
+                "pressure_radius_km": marine_companion.pressure_radius_km,
+                "pacific_buoys": n_pac,
+                "offshore_cells": int(len(marine_companion.off_idx)),
+                "first": 0,
+                "last": 18,
+            }
+            LOG.info(
+                "Loaded MarineV1 companion %s (buoys=%d offshore_cells=%d radius=%.0fkm)",
+                marine_cfg[1]["version"], n_pac, len(marine_companion.off_idx),
+                marine_companion.pressure_radius_km,
+            )
     conditions = Conditions(
         release,
         analysis.layout.points,

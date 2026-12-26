@@ -193,6 +193,7 @@ class MarineVerificationTests(unittest.TestCase):
         n_pac = comp.prepare(raw, 500000)
         self.assertGreaterEqual(n_pac, 10)
         fields = np.zeros((len(idx[0]), 18), dtype=np.float32)
+        fields[:, 6] = 13.25  # exact 1013.25 hPa baseline (channel 6 = hPa - 1000)
         orig = fields.copy()
         out = comp.apply(fields.copy(), 6)
         self.assertTrue(np.isfinite(out).all())
@@ -200,4 +201,4 @@ class MarineVerificationTests(unittest.TestCase):
         off_mask = np.zeros(len(idx[0]), dtype=bool)
         off_mask[comp.off_idx] = True
         np.testing.assert_array_equal(out[~off_mask], orig[~off_mask])
-        self.assertGreater(float(np.max(np.abs(out[off_mask, 6]))), 5.0)
+        self.assertLess(float(np.min(out[off_mask, 6])), 0.0)  # deep 982 hPa low pulls below 1000 hPa!

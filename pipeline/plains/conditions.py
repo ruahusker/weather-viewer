@@ -361,9 +361,11 @@ class CoreEnsembleCompanion:
 
         torch = self._torch
         n_live_buoys = 0
+        self.last_raw_buoys: np.ndarray | None = None
         if refresh:
             try:
                 raw_b, live_meta = buoys.recent(now)
+                self.last_raw_buoys = raw_b
                 b_win = extract_buoy_windows(raw_b, now - buoys.SPAN, np.array([now]))
                 n_live_buoys = len(live_meta)
             except Exception:
@@ -695,9 +697,11 @@ class CoreEnsembleCompanion:
 
         torch = self._torch
         n_live_buoys = 0
+        self.last_raw_buoys: np.ndarray | None = None
         if refresh:
             try:
                 raw_b, live_meta = buoys.recent(now)
+                self.last_raw_buoys = raw_b
                 b_win = extract_buoy_windows(raw_b, now - buoys.SPAN, np.array([now]))
                 n_live_buoys = len(live_meta)
             except Exception:
@@ -975,9 +979,9 @@ class MarineV1Companion:
         if self.forecast is None or not (0 <= h < len(self.forecast)) or len(self.off_idx) == 0:
             return fields
         sub = fields[self.off_idx]
-        # Background: [mslp_hpa, u_ms, v_ms]
+        # Background: FART surface channel 6 is (mslp_hpa - 1000.0)
         bg = np.column_stack(
-            (1013.25 + sub[:, 6], sub[:, 2] / self.MS_TO_MPH, sub[:, 3] / self.MS_TO_MPH)
+            (1000.0 + sub[:, 6], sub[:, 2] / self.MS_TO_MPH, sub[:, 3] / self.MS_TO_MPH)
         ).astype(np.float64)
         out = offshore(
             self.sites_km,
@@ -989,7 +993,7 @@ class MarineV1Companion:
         )
         if not np.isfinite(out).all():
             return fields
-        fields[self.off_idx, 6] = np.clip(out[:, 0] - 1013.25, -70.0, 75.0).astype(np.float32)
+        fields[self.off_idx, 6] = np.clip(out[:, 0] - 1000.0, -70.0, 75.0).astype(np.float32)
         u_mph = (out[:, 1] * self.MS_TO_MPH).astype(np.float32)
         v_mph = (out[:, 2] * self.MS_TO_MPH).astype(np.float32)
         fields[self.off_idx, 2] = u_mph
