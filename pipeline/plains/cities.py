@@ -21,12 +21,23 @@ class CityValues:
             [index for _, index in points if index is not None], np.int64
         )
         self.frames: dict[str, dict] = {}
+        self.terrain: dict[str, dict] = {}
 
     def record(self, parameter: str, h: int, values: np.ndarray) -> None:
         self.frames.setdefault(parameter, {})[h] = [
             round(float(value), 3) if np.isfinite(value) else None
             for value in values[self.cells]
         ]
+
+    def estimates(self, parameter: str, h: int, display: np.ndarray) -> None:
+        """Keep map-only values separate from the original physical city rows."""
+        extras = {
+            str(i): round(float(v), 3)
+            for i, v in enumerate(display[self.cells])
+            if self.frames[parameter][h][i] is None and np.isfinite(v)
+        }
+        if extras:
+            self.terrain.setdefault(parameter, {})[h] = extras
 
     def write(self, folder: Path, run: str, *, through: int | None = None) -> None:
         from pipeline.config import COLOR_SCALES
@@ -44,6 +55,10 @@ class CityValues:
                 "frames": frames,
                 "unit": COLOR_SCALES[name]["unit"],
             }
+            if name in self.terrain:
+                values["terrain_estimates"] = {
+                    h: row for h, row in self.terrain[name].items() if h in frames
+                }
             path = folder / name / "cities.json"
             tmp = path.with_suffix(".tmp")
             tmp.write_text(json.dumps(values, separators=(",", ":"), allow_nan=False))

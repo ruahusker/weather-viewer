@@ -146,8 +146,10 @@ def _calibration(folder: Path, horizon: int) -> LayerCalibration:
     return LayerCalibration.load(folder / "layers.npz", horizon=min(60, horizon))
 
 
-def column_range(reader: Reader, idx: int, start: int, stop: int) -> tuple[np.ndarray, np.ndarray]:
-    """Rebuild a single location's columns in one vectorized call."""
+def pressure_anchors(
+    reader: Reader, idx: int, start: int, stop: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Rebuild the saved surface and pressure anchors before the sounding mask."""
     if not 0 <= start < stop <= getattr(reader, "ready", reader.horizon) + 1:
         raise ValueError("Profile hour has not been released")
     folder = reader.folder
@@ -197,8 +199,13 @@ def column_range(reader: Reader, idx: int, start: int, stop: int) -> tuple[np.nd
             shift = np.load(wind_file, allow_pickle=False, mmap_mode="r")[idx]
             upper[: len(gains), :3, 2:4] += shift * gains[..., None]
     wanted = slice(requested - start, None)
-    layers = _model(folder).profile(ground[wanted], upper[wanted], valid[wanted])
-    return ground[wanted], layers
+    return ground[wanted], upper[wanted], valid[wanted]
+
+
+def column_range(reader: Reader, idx: int, start: int, stop: int) -> tuple[np.ndarray, np.ndarray]:
+    """Rebuild a physical column, retaining the terrain boundary for soundings."""
+    ground, upper, valid = pressure_anchors(reader, idx, start, stop)
+    return ground, _model(reader.folder).profile(ground, upper, valid)
 
 
 def section(reader: Reader, idx: int) -> dict:

@@ -78,12 +78,14 @@ class RenderHours:
                 if status:
                     raise RuntimeError(f"F{h:02d} render failed ({os.waitstatus_to_exitcode(status)})")
                 receipt = self._receipt(h)
-                keys, cities = json.loads(receipt.read_text())
+                keys, cities, estimates = json.loads(receipt.read_text())
                 receipt.unlink()
                 for key in keys:
                     self.maps.writer.hours.setdefault(key, []).append(h)
                 for key, values in cities.items():
                     self.maps.cities.frames.setdefault(key, {})[h] = values
+                for key, values in estimates.items():
+                    self.maps.cities.terrain.setdefault(key, {})[h] = values
                 self.complete.add(h)
                 self.ready(len(self.complete))
                 return
@@ -116,7 +118,12 @@ class RenderHours:
                 calculate(h, frame, ground, upper)
             elif self.columns is not None:
                 frame.fields.update(self.columns.compute(self.now + h, ground, upper))
-            self.maps.render(h, frame)
+            if NATIONAL and ground is not None and "gh_850mb" in frame.fields:
+                from .pressure_display import PressureDisplay
+
+                self.maps.render(h, frame, PressureDisplay.from_forecast(ground, upper))
+            else:
+                self.maps.render(h, frame)
             if not h % 6:
                 LOG.info("Rendered F%02d with %d layers", h, len(frame.fields))
 
@@ -132,10 +139,12 @@ class RenderHours:
         try:
             self.maps.writer.hours = {}
             self.maps.cities.frames = {}
+            self.maps.cities.terrain = {}
             compute()
             keys = list(self.maps.writer.hours)
             values = {k: frames[h] for k, frames in self.maps.cities.frames.items()}
-            self._receipt(h).write_text(json.dumps([keys, values], allow_nan=False))
+            estimates = {k: frames[h] for k, frames in self.maps.cities.terrain.items()}
+            self._receipt(h).write_text(json.dumps([keys, values, estimates], allow_nan=False))
         except BaseException:
             LOG.exception("Failed to render F%02d", h)
             os._exit(1)

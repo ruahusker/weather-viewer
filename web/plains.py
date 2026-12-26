@@ -135,12 +135,25 @@ def terrain_gap(source: Reader, h: int, parameter: str, lat: float, lon: float) 
     return detail
 
 
-def point(run: str, h: int, parameter: str, lat: float, lon: float) -> dict:
+def point(
+    run: str, h: int, parameter: str, lat: float, lon: float, *, terrain: bool = False
+) -> dict:
     source = reader(run, parameter, h)
     try:
         value = source.point(parameter, h, lat, lon)
         if value is None and (reason := terrain_gap(source, h, parameter, lat, lon)):
-            raise HTTPException(404, reason)
+            if terrain:
+                from pipeline.plains.pressure_display import estimate
+
+                idx = source.cell_index(lat, lon)
+                if idx is not None:
+                    try:
+                        value = estimate(source, h, parameter, idx)
+                    except (OSError, ValueError, IndexError):
+                        value = None
+            if value is None:
+                raise HTTPException(404, reason)
+            value["above_mb"] = reason.get("above_mb")
     except (ValueError, KeyError, OSError) as exc:
         raise HTTPException(404, "FART grid unavailable") from exc
     if value is None:

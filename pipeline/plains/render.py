@@ -20,6 +20,7 @@ from .cities import CityValues
 from .coverage import NATIONAL
 from .domain import BOUNDS, HEIGHT, PROJECTED, WIDTH, footprint, mask, mercator
 from .grids import Writer
+from .pressure_display import FIELDS, PressureDisplay, marker
 from .products import (
     COMPARISONS,
     RADAR_PRODUCTS,
@@ -294,7 +295,7 @@ class Maps:
         rgba[mask()] = colors
         return Image.fromarray(rgba)
 
-    def render(self, h: int, hour: Hour) -> None:
+    def render(self, h: int, hour: Hour, display: PressureDisplay | None = None) -> None:
         paths, contours = {}, {}
         for key, values in hour.fields.items():
             path = self.folder / key / f"f{h:02d}.webp"
@@ -304,6 +305,9 @@ class Maps:
             if not np.isfinite(v).any() and key not in ("heat_index", "wind_chill", "frozen_pct", "precip_type"):
                 raise ValueError(f"Empty frame {key} F{h:02d}")
             self.cities.record(key, h, v)
+            if display is not None and key in FIELDS:
+                v = display.fill(key, v)
+                self.cities.estimates(key, h, v)
             if key in INTERVALS:
                 full = array(v)
                 contours[key] = isolines(key, full)
@@ -330,4 +334,10 @@ class Maps:
         for key, angles in hour.directions.items():
             d = self.writer.add(key + "_dir", h, angles)
             levels = contours.get(key.replace("wind_", "gh_"))
-            wind_svg(paths[key], hour.fields[key], d, key in SURFACE_WINDS, levels)
+            speed = hour.fields[key]
+            if display is not None and key in FIELDS:
+                d = display.fill(key + "_dir", d)
+                speed = display.fill(key, speed)
+            wind_svg(paths[key], speed, d, key in SURFACE_WINDS, levels)
+        if display is not None:
+            marker(self.writer.folder, h).touch()
