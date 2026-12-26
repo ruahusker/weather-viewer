@@ -12,6 +12,17 @@ from pipeline.plains.products import EVOLVING_RADAR
 
 
 class EchoPublishingTests(unittest.TestCase):
+    def test_extended_composite_fades_weak_colors_only(self) -> None:
+        values = np.array([-32, 5, 7, 10, 14, 35], dtype=np.float32)
+        with patch.object(render, "mask", return_value=np.ones((2, 3), bool)):
+            for lead in (13, 17, 60):
+                opacity = render.echo_opacity("reflectivity", values, lead, None)
+                self.assertEqual(opacity[0], 0)
+                self.assertTrue((np.diff(opacity[:5]) > 0).all())
+                np.testing.assert_array_equal(opacity[4:], [1, 1])
+            for name, lead in (("reflectivity", 12), ("base_echo", 1), ("refl_1km", 2)):
+                np.testing.assert_array_equal(render.echo_opacity(name, values, lead, None), values >= 5)
+
     def test_no_coverage_mask_for_forecasts(self) -> None:
         mask = np.ones((40, 40), bool)
         values = np.full(mask.sum(), -32, "f")

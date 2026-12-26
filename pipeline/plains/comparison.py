@@ -75,7 +75,8 @@ def calculate(h: int, hour: Hour, ground: np.ndarray, upper: np.ndarray) -> None
     if h:
         if hour.previous_pressure is None:
             raise ValueError("Missing preceding forecast surface pressure")
-        f["omega_700mb"] = geom.pressure_motion(ground, upper, hour.previous_pressure)
+        if "omega_700mb" not in f:
+            f["omega_700mb"] = geom.pressure_motion(ground, upper, hour.previous_pressure)
     eligible = {key for key in COMPARISONS if h >= first_hour(key)}
     f.update(indices(f, eligible.intersection(COMPOSITES)))
     if eligible != f.keys() & set(COMPARISONS):

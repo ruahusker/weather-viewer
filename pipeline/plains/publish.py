@@ -616,6 +616,7 @@ def stage(
             "first": refl_gen_companion.FIRST,
             "last": refl_gen_companion.LAST,
             "fields": ["reflectivity", "precip_type"],
+            "edge_taper": "environment-v1",
         }
         LOG.info(
             "Loaded ReflGen companion %s (F%02d-F%02d)",
@@ -1057,8 +1058,15 @@ def stage(
                     frame.fields[FLASH_ACTIVITY] = release.activity.forecast(now, h, core, flash)
             if refl_gen_companion is not None and refl_gen_companion.FIRST <= h <= refl_gen_companion.LAST:
                 smooth_in = growth.get("reflectivity") if (growth is not None and h <= 12) else None
+                # Compute the same continuity estimate used on the 700 mb map
+                # before echo generation. The render worker reuses this array.
+                if h > 12 and adjacent is not None:
+                    frame.fields["omega_700mb"] = derivative_geometry().pressure_motion(
+                        column_ground, upper, frame.previous_pressure
+                    )
                 sharp_refl = refl_gen_companion.apply(
-                    h, now, weather, upper, smooth_refl=smooth_in, precip_rate=conditions.qpf_rate
+                    h, now, weather, upper, smooth_refl=smooth_in, precip_rate=conditions.qpf_rate,
+                    rh700=frame.fields.get("rh_700mb"), omega700=frame.fields.get("omega_700mb"),
                 )
                 if growth is not None and h <= 12:
                     growth["reflectivity"] = sharp_refl

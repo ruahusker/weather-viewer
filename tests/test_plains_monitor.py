@@ -171,10 +171,11 @@ class MonitorTests(unittest.TestCase):
         self.assertFalse(publication_window(at, start, end + timedelta(seconds=1), national=True))
         self.assertFalse(publication_window(at, start, at, national=True))
         with patch.object(service, "NATIONAL", True):
-            self.assertEqual(service.budget(start), 3420)
+            self.assertEqual(service.budget(start), 3460)
             for minute in (16, 29, 43, 51):
                 attempt = at.replace(minute=minute, second=59)
                 finish = attempt + timedelta(seconds=service.budget(attempt))
+                self.assertEqual(finish, at + timedelta(minutes=73, seconds=40))
                 self.assertLess(finish, end)
                 self.assertTrue(publication_window(at, attempt, finish, national=True))
         with patch.object(service, "NATIONAL", False):

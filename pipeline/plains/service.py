@@ -48,7 +48,9 @@ def budget(now: datetime) -> int:
     """Bound each attempt by the next collection, including late retries."""
     elapsed = now.minute * 60 + now.second
     if NATIONAL:
-        return min(57 * 60, int(NATIONAL_WINDOW.total_seconds()) - HEARTBEAT - elapsed)
+        # Let the final grid checks use the entire publication window.
+        # Still reserve one heartbeat and two minutes before the next issue.
+        return int(NATIONAL_WINDOW.total_seconds()) - HEARTBEAT - elapsed
     return min(600, 3580 - elapsed)
 
 

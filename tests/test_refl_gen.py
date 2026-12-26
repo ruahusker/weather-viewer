@@ -12,12 +12,12 @@ from pipeline.plains.refl_gen import (
     CLEAR_DBZ,
     CLEAR_VAL,
     COND_CH,
-    SCALAR_DIM,
     TILE,
     AdvectedNoise,
     ReflFlowNet,
     ReflSharpNet,
     aggregate_tile_stats,
+    apply_dry_guardrail,
     correlated_noise_torch,
     coverage_calibration_loss,
     despeckle_input_dbz,
@@ -31,6 +31,79 @@ from pipeline.plains.refl_gen import (
 
 
 class ReflGenTests(unittest.TestCase):
+    def test_extended_fade_across_all_three_former_cutoffs(self) -> None:
+        """Weak rain can cross 18% without making a second wall at the other cutoffs."""
+        for channel, center in ((4, 0.18), (5, 0.040), (0, 10 / 65)):
+            with self.subTest(channel=channel):
+                cond = torch.zeros(1, COND_CH, 1, 5)
+                cond[:, 4] = 0.14
+                cond[0, channel, 0] = torch.tensor([0, center - 0.0001, center, center + 0.0001, 1])
+                weights = dry_envelope_mask(cond).flatten()
+                self.assertEqual(float(weights[0]), 0)
+                self.assertAlmostEqual(float(weights[2]), 0.5, places=5)
+                self.assertEqual(float(weights[4]), 1)
+                self.assertTrue(torch.all(weights.diff() > 0))
+                self.assertLess(float(weights[3] - weights[1]), 0.02)
+
+    def test_dry_air_blocks_marginal_rate_even_with_lift(self) -> None:
+        cond = torch.zeros(1, COND_CH, 1, 4)
+        cond[:, 4] = 0.089
+        cond[0, 5, 0] = torch.tensor([0.0399, 0.0401, 0.046, 0.052])
+        weights = dry_envelope_mask(cond, rh700=torch.tensor(99.), omega700=torch.tensor(-1.)).flatten()
+        self.assertEqual(weights[0], 0)
+        self.assertLess(weights[1], 0.01)
+        self.assertEqual(weights[-1], 1)
+        self.assertTrue(torch.all(weights.diff() > 0))
+
+    def test_moisture_and_lift_affect_only_marginal_echoes(self) -> None:
+        cond = torch.zeros(1, COND_CH, 1, 5)
+        cond[0, 4, 0] = torch.tensor([0, 0.18, 0.18, 0.18, 0.5])
+        rh = torch.tensor([[100, 30, float("nan"), 90, 0]])
+        omega = torch.tensor([[-1, 0.4, float("nan"), -0.4, 1]])
+        baseline = dry_envelope_mask(cond)
+        for options in ({"rh700": rh}, {"omega700": omega}, {"rh700": rh, "omega700": omega}):
+            weights = dry_envelope_mask(cond, **options)
+            self.assertTrue(torch.all(weights.diff() > 0))
+            self.assertEqual(weights.flatten()[0], 0)
+            self.assertEqual(weights.flatten()[-1], 1)
+            self.assertEqual(weights.flatten()[2], baseline.flatten()[2])
+            x = torch.full_like(weights, 30 / 65)
+            out = apply_dry_guardrail(x, cond, weights)
+            self.assertEqual(out.flatten()[0], CLEAR_VAL)
+            self.assertEqual(out.flatten()[-1], x.flatten()[-1])
+            self.assertTrue(torch.all(out <= x))
+
+    def test_overlap_does_not_clip_or_double_fade_extended_echoes(self) -> None:
+        # This entire scene would have been skipped under the old 18% test.
+        # The two tiles overlap at the same weight as the interior.
+        cond = np.zeros((COND_CH, 64, 112), np.float32)
+        cond[4] = np.linspace(0.170, 0.179, 112)
+        model = ReflSharpNet()
+        with torch.no_grad():
+            model.unet.head.bias.fill_(16 / 65)
+        mask = np.full((64, 112), np.nan, np.float32)
+        out, stats = run_conus_tiles(
+            model, cond, make_scalar_cond(17, 0, 14, 361), np.zeros_like(mask),
+            tile=64, stride=48, rh700=mask, omega700=mask,
+        )
+        expected = 16 * dry_envelope_mask(torch.from_numpy(cond)[None])[0, 0].numpy()
+        self.assertEqual(stats.active_tiles, 2)
+        np.testing.assert_allclose(out[32], expected[32], atol=1e-5)
+        self.assertTrue((out[32] >= 5).all())
+
+    def test_radar_clutter_rule_is_unchanged(self) -> None:
+        cond = torch.zeros(1, COND_CH, 1, 5)
+        cond[:, 13] = 1
+        cond[:, 4] = 0.19
+        cond[0, 0, 0, 1] = 10 / 65
+        cond[0, 1, 0, 2] = 0.045
+        cond[0, 4, 0, 3] = 0.22
+        cond[0, 5, 0, 4] = 0.048
+        x = torch.full((1, 1, 1, 5), 0.35)
+        weights = dry_envelope_mask(cond, rh700=torch.tensor(0.), omega700=torch.tensor(1.))
+        self.assertEqual(weights.flatten().tolist(), [0, 1, 1, 1, 1])
+        self.assertTrue(torch.equal(apply_dry_guardrail(x, cond)[..., 1:], x[..., 1:]))
+
     def test_models_shapes_params_and_dry_guardrail(self) -> None:
         torch.manual_seed(0)
         flow = ReflFlowNet()

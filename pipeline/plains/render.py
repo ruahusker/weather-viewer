@@ -54,6 +54,11 @@ def echo_opacity(
     if lead and measured.all():
         # A full-domain simulation already accounts for observation support
         # in the forecast itself. No gate-based opacity belongs on that field.
+        if name == "reflectivity" and 13 <= lead <= 60:
+            # Keep 5 dBZ visible without replacing a gradual forecast edge
+            # with a solid cyan outline at the viewer's lowest colour bin.
+            opacity[echoes] = 0.18 + 0.82 * _smoothstep((values[echoes] - 5) / 9)
+            return opacity
         return echoes.astype(np.float32)
 
     # Include clear-air samples so isolated storms within a well-sampled

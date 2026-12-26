@@ -217,26 +217,47 @@ def despeckle_output_dbz(
     return out
 
 
-def dry_envelope_mask(cond: Tensor) -> Tensor:
-    """Tight dry-air guardrail preventing clutter dilation and dry-air hallucinations.
+def dry_envelope_mask(
+    cond: Tensor, *, rh700: Tensor | None = None, omega700: Tensor | None = None,
+) -> Tensor:
+    """Return echo support in [0, 1]. Keep the existing radar clutter test.
 
-    Uses r_prior (0), r_mean_33km (1), pop_1h (4), precip_rate_log (5), has_radar_prior (13).
-    Returns float mask in [0, 1] of shape (B, 1, H, W).
+    Beyond F12, fade through the former PoP, log rain rate and prior cutoffs.
+    RH (%) and omega (Pa/s, negative for lift) only influence the transition.
+    Missing or underground levels are neutral. Neither can seed a dry cell.
     """
-    r_prior = cond[:, 0:1]
-    r_mean = cond[:, 1:2]
-    pop = cond[:, 4:5]
-    pr = cond[:, 5:6]
-    has_rad = cond[:, 13:14] > 0.5
-    rad_wet = (r_prior >= 10.0 / DBZ_SCALE) | (r_mean >= 0.045) | (pop >= 0.22) | (pr >= 0.048)
-    ext_wet = (r_prior >= 10.0 / DBZ_SCALE) | (pop >= 0.18) | (pr >= 0.040)
-    return torch.where(has_rad, rad_wet, ext_wet).float()
+    prior, mean, pop, rate = (cond[:, i:i + 1] for i in (0, 1, 4, 5))
+    radar = (prior >= 10.0 / DBZ_SCALE) | (mean >= 0.045) | (pop >= 0.22) | (rate >= 0.048)
+    # Centre each ramp on the former boundary. In low-PoP air, taper
+    # rain-only support more conservatively so the verification dry set
+    # (PoP below 9%, log rate below .040, negligible prior) stays clear.
+    rate_floor = 0.028 + 0.012 * ((0.14 - pop) / 0.05).clamp(0, 1)
+    rain = (rate - rate_floor) / (0.052 - rate_floor)
+    fraction = torch.maximum(
+        (pop - 0.14) / 0.08,
+        torch.maximum(rain, (prior * DBZ_SCALE - 6.0) / 8.0),
+    ).clamp_(0, 1)
+    if rh700 is not None or omega700 is not None:
+        adjustment = torch.zeros_like(fraction)
+        if rh700 is not None:
+            adjustment += 0.10 * ((torch.nan_to_num(rh700, nan=60.0) - 60.0) / 30.0).clamp(-1, 1)
+        if omega700 is not None:
+            adjustment -= 0.10 * (torch.nan_to_num(omega700) / 0.4).clamp(-1, 1)
+        fraction += adjustment * (4 * fraction * (1 - fraction))
+    smooth = fraction.square() * (3 - 2 * fraction)
+    return torch.where(cond[:, 13:14] > 0.5, radar.float(), smooth)
 
 
-def apply_dry_guardrail(x_norm: Tensor, cond: Tensor) -> Tensor:
-    """Clamp clearly dry air to CLEAR_VAL while leaving wet/active regions untouched."""
-    wet = dry_envelope_mask(cond)
-    return torch.where(wet > 0.5, x_norm.clamp(CLEAR_VAL, MAX_DBZ / DBZ_SCALE), torch.full_like(x_norm, CLEAR_VAL))
+def apply_dry_guardrail(x_norm: Tensor, cond: Tensor, support: Tensor | None = None) -> Tensor:
+    """Taper predicted echo intensity once, retaining the exact clear sentinel."""
+    if support is None:
+        support = dry_envelope_mask(cond)
+    x = x_norm.clamp(CLEAR_VAL, MAX_DBZ / DBZ_SCALE)
+    # Within the transition, let the net's stronger cells outlast weak
+    # background echoes. The weight stays in [0, 1] and fixes both endpoints.
+    contrast = ((x * DBZ_SCALE - 16.0) / 14.0).clamp(-1, 1)
+    weight = support + 0.8 * contrast * support * (1 - support)
+    return torch.where(support > 0, x * weight, CLEAR_VAL)
 
 
 def _gn(ch: int) -> nn.GroupNorm:
@@ -372,6 +393,7 @@ class ReflFlowNet(nn.Module):
         steps: int = 4,
         noise_scale: float = 0.65,
         use_heun: bool = True,
+        support: Tensor | None = None,
     ) -> Tensor:
         """Integrate dx/dt = v_theta(x, t) from t=0 to t=1 in `steps` evaluations."""
         if z0 is None:
@@ -391,7 +413,7 @@ class ReflFlowNet(nn.Module):
                 x = x + 0.5 * dt * (v0 + v1)
             else:
                 x = x_e
-        return apply_dry_guardrail(x, cond)
+        return apply_dry_guardrail(x, cond, support)
 
 
 class ReflSharpNet(nn.Module):
@@ -408,10 +430,13 @@ class ReflSharpNet(nn.Module):
         return cond[:, 0:1] + delta
 
     @torch.inference_mode()
-    def sample(self, cond: Tensor, scalar: Tensor, z0: Tensor | None = None, noise_scale: float = 0.65) -> Tensor:
+    def sample(
+        self, cond: Tensor, scalar: Tensor, z0: Tensor | None = None,
+        noise_scale: float = 0.65, *, support: Tensor | None = None,
+    ) -> Tensor:
         if z0 is None:
             z0 = torch.randn((cond.size(0), 1, cond.size(2), cond.size(3)), device=cond.device, dtype=cond.dtype)
-        return apply_dry_guardrail(self.forward(z0, cond, scalar, noise_scale=noise_scale), cond)
+        return apply_dry_guardrail(self.forward(z0, cond, scalar, noise_scale=noise_scale), cond, support)
 
 
 def correlated_noise_2d(rng: np.random.Generator, height: int, width: int) -> np.ndarray:
@@ -463,7 +488,7 @@ def radial_psd_loss(pred: Tensor, target: Tensor, valid: Tensor, eps: float = 1.
     yf = torch.fft.rfft2(y.float(), norm="ortho")
     pp = pf.real.square() + pf.imag.square()
     yp = yf.real.square() + yf.imag.square()
-    h, w2 = pp.shape[-2], pp.shape[-1]
+    h = pp.shape[-2]
     ky = torch.fft.fftfreq(h, device=pred.device, dtype=torch.float32)[:, None] * h
     kx = torch.fft.rfftfreq(pred.shape[-1], device=pred.device, dtype=torch.float32)[None, :] * pred.shape[-1]
     kr = torch.hypot(ky, kx)
@@ -672,6 +697,8 @@ def run_conus_tiles(
     *,
     tile: int = TILE,
     stride: int = 96,
+    rh700: np.ndarray | None = None,
+    omega700: np.ndarray | None = None,
     steps: int = 4,
     batch_size: int = 16,
     device: str | torch.device = "cpu",
@@ -681,6 +708,14 @@ def run_conus_tiles(
     pad_h = max(0, (math.ceil(max(0, h - tile) / stride) * stride + tile) - h)
     pad_w = max(0, (math.ceil(max(0, w - tile) / stride) * stride + tile) - w)
     hp, wp = h + pad_h, w + pad_w
+    # Use the same continuous support for tile selection and inference.
+    # A second binary mask after blending would restore the artificial edge.
+    support = dry_envelope_mask(
+        torch.from_numpy(cond_full)[None],
+        rh700=None if rh700 is None else torch.from_numpy(rh700),
+        omega700=None if omega700 is None else torch.from_numpy(omega700),
+    )[0, 0].numpy()
+    support_p = np.pad(support, ((0, pad_h), (0, pad_w)), mode="edge")
     cond_p = np.pad(cond_full, ((0, 0), (0, pad_h), (0, pad_w)), mode="edge")
     z0_p = np.pad(z0_full, ((0, pad_h), (0, pad_w)), mode="wrap")
 
@@ -693,13 +728,7 @@ def run_conus_tiles(
     for y in range(0, hp - tile + 1, stride):
         for x in range(0, wp - tile + 1, stride):
             stats.total_tiles += 1
-            c_sub = cond_p[:, y : y + tile, x : x + tile]
-            if (
-                float(c_sub[0].max()) < 10.0 / DBZ_SCALE
-                and float(c_sub[1].max()) < 0.045
-                and float(c_sub[4].max()) < 0.18
-                and float(c_sub[5].max()) < 0.040
-            ):
+            if not support_p[y : y + tile, x : x + tile].any():
                 continue
             coords.append((y, x))
     stats.active_tiles = len(coords)
@@ -711,31 +740,20 @@ def run_conus_tiles(
             batch_xy = coords[i : i + batch_size]
             cb = torch.from_numpy(np.stack([cond_p[:, y : y + tile, x : x + tile] for y, x in batch_xy])).to(device)
             zb = torch.from_numpy(np.stack([z0_p[y : y + tile, x : x + tile][None] for y, x in batch_xy])).to(device)
+            weights = torch.from_numpy(np.stack([
+                support_p[y : y + tile, x : x + tile] for y, x in batch_xy
+            ]))[:, None].to(device)
             sb = sc_t.unsqueeze(0).expand(len(batch_xy), -1)
             if isinstance(model, ReflFlowNet):
-                out_t = model.sample_flow(cb, sb, z0=zb, steps=steps)
+                out_t = model.sample_flow(cb, sb, z0=zb, steps=steps, support=weights)
             else:
-                out_t = model.sample(cb, sb, z0=zb)
+                out_t = model.sample(cb, sb, z0=zb, support=weights)
             out_np = out_t.squeeze(1).cpu().numpy()
             for (y, x), patch in zip(batch_xy, out_np, strict=True):
                 acc[y : y + tile, x : x + tile] += patch * win
                 wacc[y : y + tile, x : x + tile] += win
 
     out_norm = np.where(wacc > 1.0e-5, acc / np.maximum(wacc, 1.0e-5), CLEAR_VAL)[:h, :w]
-    has_rad_2d = cond_full[13] > 0.5
-    rad_wet = (
-        (cond_full[0] >= 10.0 / DBZ_SCALE)
-        | (cond_full[1] >= 0.045)
-        | (cond_full[4] >= 0.22)
-        | (cond_full[5] >= 0.048)
-    )
-    ext_wet = (
-        (cond_full[0] >= 10.0 / DBZ_SCALE)
-        | (cond_full[4] >= 0.18)
-        | (cond_full[5] >= 0.040)
-    )
-    wet = np.where(has_rad_2d, rad_wet, ext_wet)
-    out_norm = np.where(wet, out_norm, CLEAR_VAL)
     return norm_to_dbz(out_norm), stats
 
 
@@ -786,6 +804,8 @@ class ReflGenCompanion:
         *,
         smooth_refl: np.ndarray | None = None,
         precip_rate: np.ndarray | None = None,
+        rh700: np.ndarray | None = None,
+        omega700: np.ndarray | None = None,
     ) -> np.ndarray:
         """Return sharp composite reflectivity (dBZ) on active CONUS cells."""
         from .observations import instant
@@ -829,6 +849,10 @@ class ReflGenCompanion:
             r_prior = despeckle_input_dbz(_scatter(smooth_refl, fill=CLEAR_DBZ))
         else:
             has_radar = 0.0
+            # CPU depthwise convolutions use less time on the wider, softly
+            # gated area with channels-last storage. Keep tracked hours as-is.
+            if h == 13:
+                self.model.to(memory_format=torch.channels_last)
             r_prior = smooth_prior_from_env(pop, rate, th)
 
         dt = instant(int(now) + int(h))
@@ -840,6 +864,8 @@ class ReflGenCompanion:
         out_2d, run_stats = run_conus_tiles(
             self.model, cond_full, sc, z_field,
             stride=self.stride, batch_size=self.batch_size, device="cpu",
+            rh700=_scatter(rh700, 60.0) if h > 12 and rh700 is not None else None,
+            omega700=_scatter(omega700) if h > 12 and omega700 is not None else None,
         )
         out_2d = despeckle_output_dbz(out_2d, min_area=12, keep_peak_dbz=22.0)
         if h <= 12 and smooth_refl is not None and h < 6:

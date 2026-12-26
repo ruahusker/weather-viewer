@@ -8,7 +8,7 @@ from unittest.mock import patch
 import numpy as np
 
 from pipeline.plains.columns import PRESSURES
-from pipeline.plains.comparison import AdjacentHours, indices
+from pipeline.plains.comparison import AdjacentHours, calculate, indices
 from pipeline.plains.grids import pack, unpack
 from pipeline.plains.kinematics import (
     EARTH_ROTATION,
@@ -31,6 +31,29 @@ from pipeline.weather_indices import heat_index, wind_chill
 
 
 class HourTests(unittest.TestCase):
+    def test_omega_is_shared_with_extended_echo_generation(self) -> None:
+        base = {
+            name: np.ones(2, np.float32)
+            for name in ("temp_2m", "dewpoint_2m", "wind_speed", "rh_2m",
+                         "max_temp_1h", "min_temp_1h", "max_wind", "pbl_height")
+        }
+        ground = np.zeros((2, 6), np.float32)
+        upper = np.ones((2, 8, 5), np.float32)
+        omega = np.array([-0.12, np.nan], np.float32)
+        with patch("pipeline.plains.comparison.geometry") as geometry, patch(
+            "pipeline.plains.comparison.indices", side_effect=lambda fields, keys: dict.fromkeys(keys)
+        ):
+            motion = geometry.return_value.pressure_motion
+            motion.return_value = omega.copy()
+            frame = Hour(dict(base, omega_700mb=omega), {}, previous_pressure=ground[:, 0])
+            calculate(17, frame, ground, upper)
+            motion.assert_not_called()
+            self.assertIs(frame.fields["omega_700mb"], omega)
+            earlier = Hour(base.copy(), {}, previous_pressure=ground[:, 0])
+            calculate(12, earlier, ground, upper)
+            motion.assert_called_once()
+            np.testing.assert_array_equal(earlier.fields["omega_700mb"], omega)
+
     def test_products(self) -> None:
         self.assertEqual(len(set(PARAMETERS)), len(PARAMETERS))
         self.assertTrue({"omega_700mb", "dewpoint_850mb", "vort_500mb"} <= SHADED)
