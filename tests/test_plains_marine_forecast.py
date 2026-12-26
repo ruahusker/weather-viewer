@@ -104,6 +104,23 @@ class MarineForecastTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             offshore(sites[[1, 1, 2, 3]], raw, points, coast, background)
 
+    def test_pressure_scale_cannot_move_coast_or_wind(self) -> None:
+        sites = np.array([[-200, 0], [0, 150], [150, 10], [100, 280]], float)
+        reports = np.array([[978, 8, -2], [991, 2, 6], [1009, 4, 4], [1021, -3, 2]], float)
+        locations = np.array([[0, 0], [40, 99], [670, 30]], float)
+        distances = np.array([0, 105, 65], float)
+        prior = np.tile([1012.0, 0.0, 0.0], (3, 1))
+        args = (sites, reports, locations, distances, prior)
+        original = offshore(*args)
+        longer = offshore(*args, pressure_radius_km=620)
+        np.testing.assert_array_equal(longer[[0, 2]], prior[[0, 2]])
+        np.testing.assert_array_equal(original[:, 1:], longer[:, 1:])
+        self.assertNotAlmostEqual(original[1, 0], longer[1, 0])
+        self.assertTrue(978 <= longer[1, 0] <= 1021)
+        for value in (0, -1, np.inf, np.nan):
+            with self.assertRaises(ValueError):
+                offshore(*args, pressure_radius_km=value)
+
 
 class MarineVerificationTests(unittest.TestCase):
     def test_prediction_ends_at_prior_hour(self) -> None:

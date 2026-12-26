@@ -65,11 +65,15 @@ def offshore(
     cells_km: np.ndarray,
     distance_to_land_km: np.ndarray,
     background: np.ndarray,
+    *,
+    pressure_radius_km: float = 270.0,
 ) -> np.ndarray:
     """Interpolate pressure (hPa) and wind components (m/s) at one forecast hour.
 
     A station with no pressure can still supply a wind vector and vice versa.
     The background remains unchanged if fewer than three sites report a field.
+    A longer pressure correlation length changes the spatial weights only.
+    Wind weights, the 500 km limit and the coast transition remain fixed.
     """
     if (
         stations_km.shape != (len(forecast), 2)
@@ -78,6 +82,8 @@ def offshore(
         or background.shape != (len(cells_km), 3)
         or distance_to_land_km.shape != (len(cells_km),)
         or np.any(distance_to_land_km < 0)
+        or not np.isfinite(pressure_radius_km)
+        or pressure_radius_km <= 0
         or not all(np.isfinite(x).all() for x in (stations_km, cells_km, distance_to_land_km))
         or not np.issubdtype(background.dtype, np.floating)
         or np.isinf(background).any()
@@ -89,7 +95,10 @@ def offshore(
     wind = forecast[:, 1:]
     good_p = np.isfinite(p) & (p >= 900) & (p <= 1060)
     good_wind = np.isfinite(wind).all(axis=1) & (np.hypot(*wind.T) <= 65.001)
-    for keep, cols, radius in ((good_p, slice(0, 1), 270), (good_wind, slice(1, 3), 160)):
+    for keep, cols, radius in (
+        (good_p, slice(0, 1), pressure_radius_km),
+        (good_wind, slice(1, 3), 160),
+    ):
         _estimate(
             stations_km[keep], forecast[keep, cols], cells_km,
             distance_to_land_km, radius, result[:, cols],
