@@ -211,7 +211,7 @@ def rollout_nqg_knots(
     device: torch.device,
 ) -> tuple[Tensor, Tensor]:
     """Compute frozen 3-hourly NeuralQGCore knots (B, 21, N_q, 8) and (B, 21, N_raob, 8)."""
-    idx0 = issues - hist.first
+    idx0 = issues - hist.start
     s0_h = hist.surface[idx0][:, q_all]
     sm3 = hist.surface[np.maximum(0, idx0 - 3)][:, q_all]
     sm6 = hist.surface[np.maximum(0, idx0 - 6)][:, q_all]
