@@ -45,6 +45,12 @@ EXTRA_FILES = {
     "air_v2": (
         "member-1.pt", "member-2.pt", "member-3.pt", "member-4.pt", "blend.json",
     ),
+    "air_v3": (
+        "member-1.pt", "member-2.pt", "member-3.pt", "member-4.pt",
+        "member-5.pt", "member-6.pt", "member-7.pt", "member-8.pt",
+        "blend.json",
+    ),
+    "terrain_v2b": ("terrain_physics_v2b.npz",),
 }
 
 
@@ -286,14 +292,15 @@ def check(
             )
         ):
             raise ValueError(f"Mismatched {kind} core ensemble and validation")
-    elif kind == "air_v2":
+    elif kind in ("air_v2", "air_v3"):
         import math
 
         b_cfg = json.loads((folder / "blend.json").read_bytes())
         cw = b_cfg.get("channel_weights")
         checks = report.get("checks") or {}
         if (
-            not checks
+            (kind == "air_v3" and report.get("beats_air_v2") is not True)
+            or not checks
             or not all(v is True for v in checks.values())
             or report.get("parent") != info["parent"]
             or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
@@ -308,7 +315,28 @@ def check(
             )
             or report.get("channel_weights") != cw
         ):
-            raise ValueError("Mismatched air_v2 ensemble and validation")
+            raise ValueError(f"Mismatched {kind} ensemble and validation")
+    elif kind == "terrain_v2b":
+        import numpy as np
+
+        with np.load(folder / "terrain_physics_v2b.npz", allow_pickle=False) as z:
+            coef_t = z["coef_t"]
+            clamp_f = float(z["clamp_f"])
+            d0_km = float(z["d0_km"])
+            s_km = float(z["s_km"])
+        checks = report.get("checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or coef_t.shape != (14,)
+            or not bool(np.isfinite(coef_t).all())
+            or not (0.0 < clamp_f <= 3.0)
+            or not (0.0 <= d0_km <= 80.0)
+            or not (1.0 <= s_km <= 60.0)
+        ):
+            raise ValueError("Mismatched terrain_v2b physics companion and validation")
     elif kind == "storm" and (
         report["leads"] != list(range(1, 13))
         or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}

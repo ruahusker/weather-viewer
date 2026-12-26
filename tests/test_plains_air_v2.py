@@ -117,6 +117,35 @@ class TestAirEnsembleCompanion(unittest.TestCase):
                     ref = base_air.predict(win, anchors)
                     np.testing.assert_allclose(out, ref, atol=1e-5)
 
+    def test_real_fart_air_v3_package(self) -> None:
+        from pipeline.plains.archive import catalog
+
+        base_dir = Path("data/plains/conus/releases/fart-conus-v2a")
+        pkg_dir = Path("data/plains/conus/releases/fart-air-v3")
+        if not pkg_dir.is_dir():
+            self.skipTest("fart-air-v3 not packaged")
+        self.assertEqual(len(companions.EXTRA_FILES["air_v3"]), 9)
+        pin = companions.digest(pkg_dir / "manifest.json")
+        info, report = companions.check(pkg_dir, "air_v3", base_dir, pin, 500000)
+        self.assertTrue(report["beats_air_v2"])
+        self.assertEqual(info["kind"], "air_v3")
+        comp = conditions.AirEnsembleCompanion(pkg_dir, info, report)
+        self.assertEqual(len(comp.models), 8)
+        base_net = _make_dummy_air_model(width=16, gradients=False, steering=False)
+        info_base = {
+            "weights": [[0.5, 0.5, 0.5, 0.5, 0.5]] * air.LEVELS,
+            "wind": [0.1] * air.LEVELS,
+            "thermal": [[0.0, 0.0]] * air.LEVELS,
+        }
+        base_air = air.AirBlend([base_net], info_base)
+        win = _make_dummy_window()
+        anchors = _make_dummy_anchors(len(catalog()["balloons"]))
+        out = comp.predict(win, anchors, base_air)
+        self.assertEqual(out.shape, anchors.shape)
+        self.assertTrue(np.isfinite(out).all())
+        self.assertTrue(np.all(out[..., 1] <= out[..., 0]))
+        self.assertTrue(np.all(np.diff(out[..., 4], axis=-1) >= 120.0))
+
 
 if __name__ == "__main__":
     unittest.main()

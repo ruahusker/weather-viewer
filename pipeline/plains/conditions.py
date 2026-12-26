@@ -311,8 +311,15 @@ class CoreEnsembleCompanion:
         import torch
 
         from .archive import catalog
+        from .physics_priors import V35_VERSION, load_v35_checkpoint
         from .records import FORECAST_HOURS, coordinates, target_ids
         from .train_plains_v32 import load_v32_checkpoint
+
+        def _load_core_member(path: Path):
+            ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+            if ver == V35_VERSION:
+                return load_v35_checkpoint(path, normals, coords, radios, "cpu")[0]
+            return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0]
 
         self.folder = folder
         self.info = info
@@ -335,10 +342,7 @@ class CoreEnsembleCompanion:
         n_extra = 6 if info["kind"] == "core9" else 3
         self.q = torch.from_numpy(target_ids(sites["surface"]))
         self._torch = torch
-        self.models = [
-            load_v32_checkpoint(folder / f"member-{k}.pt", normals, coords, radios, "cpu")[0]
-            for k in range(1, n_extra + 1)
-        ]
+        self.models = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
 
     def blend(
         self,
@@ -641,8 +645,15 @@ class CoreEnsembleCompanion:
         import torch
 
         from .archive import catalog
+        from .physics_priors import V35_VERSION, load_v35_checkpoint
         from .records import FORECAST_HOURS, coordinates, target_ids
         from .train_plains_v32 import load_v32_checkpoint
+
+        def _load_core_member(path: Path):
+            ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+            if ver == V35_VERSION:
+                return load_v35_checkpoint(path, normals, coords, radios, "cpu")[0]
+            return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0]
 
         self.folder = folder
         self.info = info
@@ -665,10 +676,7 @@ class CoreEnsembleCompanion:
         n_extra = 6 if info["kind"] == "core9" else 3
         self.q = torch.from_numpy(target_ids(sites["surface"]))
         self._torch = torch
-        self.models = [
-            load_v32_checkpoint(folder / f"member-{k}.pt", normals, coords, radios, "cpu")[0]
-            for k in range(1, n_extra + 1)
-        ]
+        self.models = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
 
     def blend(
         self,
@@ -723,7 +731,7 @@ class CoreEnsembleCompanion:
 
 
 class AirEnsembleCompanion:
-    """Optional verified 4-member physics-complete AirNet-v2 blended with v2a/air.pt."""
+    """Optional verified AirNet ensemble (4-member air_v2 or 8-member air_v3 pool12) blended with v2a/air.pt."""
 
     def __init__(self, folder: Path, info: dict, report: dict) -> None:
         import json
@@ -735,19 +743,23 @@ class AirEnsembleCompanion:
         self.folder = folder
         self.info = info
         self.report = report
+        kind = str(info.get("kind", "air_v2"))
+        if kind not in ("air_v2", "air_v3"):
+            raise ValueError(f"Unexpected air companion kind: {kind}")
+        n_members = 8 if kind == "air_v3" else 4
         b_cfg = json.loads((folder / "blend.json").read_text())
         cw = np.asarray(b_cfg["channel_weights"], dtype=np.float32)
         if cw.shape != (5,) or not np.isfinite(cw).all() or np.any((cw < 0.0) | (cw > 1.0)):
-            raise ValueError("Invalid air_v2 channel_weights")
+            raise ValueError(f"Invalid {kind} channel_weights")
         self.channel_weights = cw
         self._torch = torch
         sig = site_signature()
         self.models: list[AirNet] = []
-        for k in range(1, 5):
+        for k in range(1, n_members + 1):
             saved = torch.load(folder / f"member-{k}.pt", map_location="cpu", weights_only=True)
             meta = saved["info"]
             if meta.get("inventory") != sig or meta.get("version") != VERSION:
-                raise ValueError(f"Incompatible air_v2 member-{k}.pt")
+                raise ValueError(f"Incompatible {kind} member-{k}.pt")
             model = AirNet(
                 int(meta["width"]),
                 float(meta["dropout"]),
@@ -767,6 +779,112 @@ class AirEnsembleCompanion:
             p_v2 = np.mean([m(*values).numpy() for m in self.models], axis=0).astype(np.float32)
         alternate = (p_base * (1.0 - self.channel_weights) + p_v2 * self.channel_weights).astype(np.float32)
         return combine(original, alternate, window.age, base_air.coef, base_air.gains, base_air.thermal)
+
+
+class TerrainPhysicsV2bCompanion:
+    """Bounded, distance-tapered physical terrain/coastal temperature correction (verified on 2026 USCRN)."""
+
+    def __init__(self, folder: Path, info: dict, report: dict, points: np.ndarray, ids: np.ndarray) -> None:
+        from scipy.ndimage import distance_transform_edt, gaussian_filter, uniform_filter
+        from scipy.spatial import cKDTree
+
+        from .archive import catalog
+        from .domain import mask, terrain
+        from .interpolation import xy
+        from .national_grid import LEFT, SPACING, TOP, transform
+        from .records import coordinates
+
+        self.info = info
+        self.report = report
+        with np.load(folder / "terrain_physics_v2b.npz", allow_pickle=False) as z:
+            self.coef_t = z["coef_t"].astype(np.float32)
+            self.clamp_f = float(z["clamp_f"])
+            self.d0_km = float(z["d0_km"])
+            self.s_km = float(z["s_km"])
+
+        # Precompute distance-to-ASOS taper on active grid points (lon, lat, elev)
+        lons = points[:, 0].astype(np.float32)
+        lats = points[:, 1].astype(np.float32)
+        asos_xy = xy(coordinates(catalog()["surface"])[ids])
+        pts_xy = xy(points[:, :3])
+        d_asos = cKDTree(asos_xy).query(pts_xy, k=1)[0].astype(np.float32)
+        excess = np.maximum(0.0, d_asos - self.d0_km)
+        taper = np.exp(-((excess / self.s_km) ** 2)).astype(np.float32)
+        keep = np.flatnonzero(taper > 1.0e-4)
+        self.keep = keep
+        self.taper = taper[keep]
+        self.lons = lons[keep]
+
+        # Precompute static terrain & coastal rasters (inlined, exact match to spatial_downscale)
+        elev = terrain()
+        z32 = np.nan_to_num(elev.astype(np.float32), nan=0.0)
+        spacing_m = 3000.0
+        tpi_6 = (z32 - gaussian_filter(z32, sigma=max(1.0, 6000.0 / spacing_m), mode="nearest")).astype(np.float32)
+        tpi_24 = (z32 - gaussian_filter(z32, sigma=max(2.0, 24000.0 / spacing_m), mode="nearest")).astype(np.float32)
+        k9 = max(3, int(round(9000.0 / spacing_m)))
+        mu9 = uniform_filter(z32, size=k9, mode="nearest")
+        mu9_2 = uniform_filter(z32 * z32, size=k9, mode="nearest")
+        rough_9 = np.sqrt(np.maximum(0.0, mu9_2 - mu9 * mu9)).astype(np.float32)
+        dy_g, dx_g = np.gradient(z32, spacing_m)
+        land = mask().astype(bool)
+        coast_km = (distance_transform_edt(land) * 3.0).astype(np.float32)
+        h, w = elev.shape
+        tr = transform()
+        xs, ys = tr.transform(self.lons.astype(np.float64), lats[keep].astype(np.float64))
+        cols = np.clip(((xs - LEFT) / SPACING).astype(np.int32), 0, w - 1)
+        rows = np.clip(((TOP - ys) / SPACING).astype(np.int32), 0, h - 1)
+        self.tpi6 = np.clip(tpi_6[rows, cols], -150.0, 150.0).astype(np.float32) / 100.0
+        self.tpi24 = np.clip(tpi_24[rows, cols], -200.0, 200.0).astype(np.float32) / 100.0
+        self.rough = np.clip(rough_9[rows, cols], 0.0, 300.0).astype(np.float32) / 150.0
+        self.sx = np.clip(dx_g[rows, cols].astype(np.float32), -0.15, 0.15) / 0.10
+        self.sy = np.clip(dy_g[rows, cols].astype(np.float32), -0.15, 0.15) / 0.10
+        self.coast = np.exp(-np.clip(coast_km[rows, cols], 0.0, 400.0) / 40.0).astype(np.float32)
+
+    def apply(self, fields: np.ndarray, valid_hour: int) -> np.ndarray:
+        """Apply bounded temperature-only physical correction in place, preserving Td <= T."""
+        import math
+
+        if len(self.keep) == 0:
+            return fields
+        utc_h = float(valid_hour % 24)
+        local_h = np.mod(utc_h + self.lons / 15.0, 24.0).astype(np.float32)
+        ang = (2.0 * math.pi / 24.0) * (local_h - 12.0)
+        sin_h = np.sin(ang)
+        cos_h = np.cos(ang)
+        night = np.clip(-cos_h, 0.0, 1.0)
+        day = np.clip(cos_h, 0.0, 1.0)
+
+        doy = float((valid_hour / 24.0) % 365.2425)
+        cos_d = math.cos(2.0 * math.pi * doy / 365.2425)
+
+        wind = fields[self.keep, 4]
+        sky = fields[self.keep, 7]
+        clear = np.clip(1.0 - np.nan_to_num(sky, nan=50.0) / 100.0, 0.0, 1.0)
+        calm = np.exp(-np.clip(np.nan_to_num(wind, nan=8.0), 0.0, 40.0) / 6.0).astype(np.float32)
+        wind_norm = np.clip(np.nan_to_num(wind, nan=8.0) / 12.0, 0.0, 2.0).astype(np.float32)
+        rad_calm = clear * calm
+
+        c = self.coef_t
+        raw = (
+            c[0] * (self.tpi6 * night * rad_calm)
+            + c[1] * (self.tpi24 * night * rad_calm)
+            + c[2] * (self.tpi6 * night)
+            + c[3] * (self.tpi6 * day)
+            + c[4] * (self.rough * night * calm)
+            + c[5] * (self.rough * day * clear)
+            + c[6] * (self.sx * (-sin_h) * clear * day)
+            + c[7] * (self.sy * clear * day)
+            + c[8] * (self.sy * clear * day * (-cos_d))
+            + c[9] * (self.coast * night)
+            + c[10] * (self.coast * day)
+            + c[11] * (self.coast * day * clear)
+            + c[12] * (self.coast * night * cos_d)
+            + c[13] * (self.coast * wind_norm * cos_h)
+        )
+        dt = np.clip(raw * self.taper, -self.clamp_f, self.clamp_f).astype(np.float32)
+        fields[self.keep, 0] = np.clip(fields[self.keep, 0] + dt, -85.0, 132.0)
+        fields[self.keep, 1] = np.minimum(fields[self.keep, 1], np.minimum(fields[self.keep, 0], 93.0))
+        return fields
 
 
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:

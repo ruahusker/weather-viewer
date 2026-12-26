@@ -258,7 +258,7 @@ def air_profiles(
     """Apply the optional upper-air blend only to the published profiles."""
     if not release.air:
         raise ValueError("An upper-air network is required")
-    air_cfg = configured("air_v2", release.path, now)
+    air_cfg = configured("air_v3", release.path, now) or configured("air_v2", release.path, now)
     if air_cfg is None:
         return interpolate_profiles(window, release.air.predict(window, anchors))[0]
     from .conditions import AirEnsembleCompanion
@@ -267,12 +267,13 @@ def air_profiles(
     profiles = companion.predict(window, anchors, release.air)
     geometry["air_v2"] = {
         "version": air_cfg[1]["version"],
+        "kind": air_cfg[1]["kind"],
         "members": len(companion.models),
         "channel_weights": [round(float(x), 3) for x in companion.channel_weights.tolist()],
     }
     LOG.info(
-        "Loaded AirEnsemble companion %s (members=%d, weights=%s)",
-        air_cfg[1]["version"], len(companion.models), geometry["air_v2"]["channel_weights"],
+        "Loaded AirEnsemble companion %s (kind=%s, members=%d, weights=%s)",
+        air_cfg[1]["version"], air_cfg[1]["kind"], len(companion.models), geometry["air_v2"]["channel_weights"],
     )
     return interpolate_profiles(window, profiles)[0]
 
@@ -551,6 +552,26 @@ def stage(
         }
         LOG.info("Loaded snow depth companion %s (COOP available=%s)",
                  snow_cfg[1]["version"], depths is not None)
+    terrain_cfg = configured("terrain_v2b", release.path, now)
+    terrain_companion = None
+    if terrain_cfg is not None:
+        from .conditions import TerrainPhysicsV2bCompanion
+
+        terrain_companion = TerrainPhysicsV2bCompanion(
+            *terrain_cfg, analysis.layout.points, release.forecaster.ids
+        )
+        geometry["terrain_physics"] = {
+            "version": terrain_cfg[1]["version"],
+            "d0_km": terrain_companion.d0_km,
+            "s_km": terrain_companion.s_km,
+            "clamp_f": terrain_companion.clamp_f,
+            "active_cells": int(len(terrain_companion.keep)),
+        }
+        LOG.info(
+            "Loaded TerrainPhysicsV2b companion %s (d0=%.0fkm s=%.0fkm cells=%d)",
+            terrain_cfg[1]["version"], terrain_companion.d0_km, terrain_companion.s_km,
+            len(terrain_companion.keep),
+        )
     conditions = Conditions(
         release,
         analysis.layout.points,
@@ -808,6 +829,8 @@ def stage(
         for h in range(HORIZON + 1):
             interpolated = analysis.surface(base[h : h + 1], np.array([now + h]), release.terrain)[0]
             fields = release.calibration.apply(constrain(interpolated), h, now + h, analysis.layout)
+            if terrain_companion is not None and h >= 1:
+                fields = terrain_companion.apply(fields, now + h)
             del interpolated
             if h == OVERLAP and continuation and continuation.scores["join"]["adjust"]:
                 extra = continuation.surface(analysis, release.terrain, now, h)

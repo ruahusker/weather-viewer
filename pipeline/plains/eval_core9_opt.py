@@ -35,6 +35,7 @@ from .observations import LEVELS
 from .records import History, UPPER_STEPS, coordinates, target_ids
 from .synoptic_net import extract_buoy_windows
 from .train_buoy_graft import _combine_ensemble, _to_device
+from .physics_priors import V35_VERSION, load_v35_checkpoint
 from .train_plains_v32 import load_v32_checkpoint
 from .train_synoptic import (
     BLEND_DIR,
@@ -50,7 +51,9 @@ from .verification import station_pixels
 LOG = logging.getLogger(__name__)
 V32_ROOT = ROOT / "training" / "priority_20261225" / "v32_plains_11yr_bf"
 V33_ROOT = ROOT / "training" / "priority_20261225" / "v33_plains_11yr_bf"
+V34_ROOT = ROOT / "training" / "priority_20261225" / "v34_plains_short_bf"
 ENS6_SEL = ROOT / "training" / "priority_20261225" / "v32_v2a_ens6" / "selection.json"
+CORE9_V2_WEIGHTS = {"1-3": 0.25, "4-12": 0.60, "13-24": 0.75, "25-36": 0.75, "37-48": 0.75, "49-60": 0.75}
 OUT_ROOT = ROOT / "training" / "priority_20261225" / "v33_v32_v2a_core9"
 WEIGHT_GRID = (0.0, 0.25, 0.4, 0.5, 0.6, 0.67, 0.75, 0.85, 1.0)
 
@@ -60,20 +63,33 @@ def _sha(path: Path) -> str:
         return hashlib.file_digest(fh, "sha256").hexdigest()
 
 
-def _load_all(device: torch.device, second_dir: Path = V33_ROOT, second_members: tuple[int, ...] = (4, 5, 6)):
+def _load_member_any(path: Path, normals: np.ndarray, coords: np.ndarray, radios: np.ndarray, device: torch.device):
+    ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+    if ver == V35_VERSION:
+        return load_v35_checkpoint(path, normals, coords, radios, device)[0]
+    return load_v32_checkpoint(path, normals, coords, radios, device)[0]
+
+
+def _load_all(
+    device: torch.device,
+    first_dir: Path = V32_ROOT,
+    first_members: tuple[int, ...] = (1, 2, 3),
+    second_dir: Path = V33_ROOT,
+    second_members: tuple[int, ...] = (4, 5, 6),
+):
     sites = catalog()
     coords = coordinates(sites["surface"])
     radios = coordinates(sites["balloons"])
     q_all = target_ids(sites["surface"])
-    n32 = np.load(V32_ROOT / "normals.npy", allow_pickle=False)
+    n1 = np.load(first_dir / "normals.npy", allow_pickle=False)
     n2 = np.load(second_dir / "normals.npy", allow_pickle=False)
-    if _sha(V32_ROOT / "normals.npy") != _sha(second_dir / "normals.npy"):
-        raise ValueError(f"normals.npy mismatch between {V32_ROOT} and {second_dir}")
-    m32 = [load_v32_checkpoint(V32_ROOT / f"member-{k}.pt", n32, coords, radios, device)[0] for k in (1, 2, 3)]
-    m2 = [load_v32_checkpoint(second_dir / f"member-{k}.pt", n2, coords, radios, device)[0] for k in second_members]
+    if _sha(first_dir / "normals.npy") != _sha(second_dir / "normals.npy"):
+        raise ValueError(f"normals.npy mismatch between {first_dir} and {second_dir}")
+    m1 = [_load_member_any(first_dir / f"member-{k}.pt", n1, coords, radios, device) for k in first_members]
+    m2 = [_load_member_any(second_dir / f"member-{k}.pt", n2, coords, radios, device) for k in second_members]
     v2a = Forecaster([RELEASE_V2A / f"member-{k}.pt" for k in (1, 2, 3)])
     terrain = np.load(RELEASE_V2A / "terrain.npy", allow_pickle=False)
-    return v2a, m32, m2, terrain, q_all
+    return v2a, m1, m2, terrain, q_all
 
 
 def _lw_from_map(w_map: dict[str, float]) -> np.ndarray:
@@ -86,13 +102,15 @@ def _lw_from_map(w_map: dict[str, float]) -> np.ndarray:
 
 def freeze_dev(
     out_root: Path = OUT_ROOT,
+    first_dir: Path = V32_ROOT,
+    first_members: tuple[int, ...] = (1, 2, 3),
     second_dir: Path = V33_ROOT,
     second_members: tuple[int, ...] = (4, 5, 6),
     model_name: str = "core9_v2a_v32_v33",
 ) -> Path:
     out_root.mkdir(parents=True, exist_ok=True)
     device = training_device()
-    v2a, m32, m33, _, q_all = _load_all(device, second_dir, second_members)
+    v2a, m32, m33, _, q_all = _load_all(device, first_dir, first_members, second_dir, second_members)
     qt = torch.from_numpy(q_all).to(device)
     m_all = [*m32, *m33]
 
@@ -151,6 +169,8 @@ def freeze_dev(
     sel = {
         "created_utc": datetime.now(UTC).isoformat(),
         "model": model_name,
+        "first_dir": str(first_dir.name),
+        "first_members": list(first_members),
         "second_dir": str(second_dir.name),
         "second_members": list(second_members),
         "dev_starts": int(len(dev_issues)),
@@ -166,6 +186,8 @@ def freeze_dev(
 
 def verify_2026(
     out_root: Path = OUT_ROOT,
+    first_dir: Path = V32_ROOT,
+    first_members: tuple[int, ...] = (1, 2, 3),
     second_dir: Path = V33_ROOT,
     second_members: tuple[int, ...] = (4, 5, 6),
 ) -> Path:
@@ -183,22 +205,31 @@ def verify_2026(
 
     # Copy exact member-1..6.pt + normals.npy + blend.json into out_root for packaging if approved
     files = {}
-    src_paths = [*(V32_ROOT / f"member-{k}.pt" for k in (1, 2, 3)), *(second_dir / f"member-{k}.pt" for k in second_members)]
+    src_paths = [*(first_dir / f"member-{k}.pt" for k in first_members), *(second_dir / f"member-{k}.pt" for k in second_members)]
     for k, src in enumerate(src_paths, 1):
         dst = out_root / f"member-{k}.pt"
         if not dst.exists() or _sha(dst) != _sha(src):
             shutil.copyfile(src, dst)
         files[dst.name] = _sha(dst)
     dst_norm = out_root / "normals.npy"
-    if not dst_norm.exists() or _sha(dst_norm) != _sha(V32_ROOT / "normals.npy"):
-        shutil.copyfile(V32_ROOT / "normals.npy", dst_norm)
+    if not dst_norm.exists() or _sha(dst_norm) != _sha(first_dir / "normals.npy"):
+        shutil.copyfile(first_dir / "normals.npy", dst_norm)
     files["normals.npy"] = _sha(dst_norm)
     blend = {"weights_by_band": w9_map, "anchor_weight": round(aw9, 6)}
     (out_root / "blend.json").write_text(json.dumps(blend, indent=2))
     files["blend.json"] = _sha(out_root / "blend.json")
 
     device = training_device()
-    v2a, m32, m33, terrain, q_all = _load_all(device, second_dir, second_members)
+    v2a, m32, m33, terrain, q_all = _load_all(device, first_dir, first_members, second_dir, second_members)
+    # Also load live fart-core9-v2 baseline (v2a + v3.2 + v3.4) for direct head-to-head check
+    sites = catalog()
+    coords = coordinates(sites["surface"])
+    radios = coordinates(sites["balloons"])
+    n32_live = np.load(V32_ROOT / "normals.npy", allow_pickle=False)
+    m_live32 = [load_v32_checkpoint(V32_ROOT / f"member-{k}.pt", n32_live, coords, radios, device)[0] for k in (1, 2, 3)]
+    m_live34 = [load_v32_checkpoint(V34_ROOT / f"member-{k}.pt", n32_live, coords, radios, device)[0] for k in (1, 2, 3)]
+    lw_c9v2 = _lw_from_map(CORE9_V2_WEIGHTS)
+    aw_c9v2 = float(np.mean(list(CORE9_V2_WEIGHTS.values())))
     qt = torch.from_numpy(q_all).to(device)
     cl = np.load(BLEND_DIR / "core_loss.npz", allow_pickle=False)
     issues = cl["issues"].astype(np.int64)
@@ -215,10 +246,10 @@ def verify_2026(
     def _blank(keys: list[str]):
         return {k: (np.zeros((n_i, n_l), np.float64), np.zeros((n_i, n_l), np.int64)) for k in keys}
 
-    a_ref, a_c6, a_c9 = _blank(names), _blank(names), _blank(names)
-    u_ref, u_c6, u_c9 = _blank(["temp_f"]), _blank(["temp_f"]), _blank(["temp_f"])
+    a_ref, a_c6, a_c9v2, a_c9 = _blank(names), _blank(names), _blank(names), _blank(names)
+    u_ref, u_c6, u_c9v2, u_c9 = _blank(["temp_f"]), _blank(["temp_f"]), _blank(["temp_f"]), _blank(["temp_f"])
     lvl_idx = [LEVELS.index(lvl) for lvl in (850, 700, 500)]
-    ua_ref, ua_c6, ua_c9 = [0.0, 0], [0.0, 0], [0.0, 0]
+    ua_ref, ua_c6, ua_c9v2, ua_c9 = [0.0, 0], [0.0, 0], [0.0, 0], [0.0, 0]
 
     def _proj_uscrn(arr: np.ndarray, h: np.ndarray, lead: int | None = None) -> np.ndarray:
         valid = (h[:, None] + (np.array([lead]) if lead is not None else EVAL_LEADS)).ravel()
@@ -244,13 +275,27 @@ def verify_2026(
                 sf, af = m(bat, b_on, qt)
                 f33.append(sf.cpu().numpy())
                 a33.append(af.cpu().numpy())
-            p_v32 = _combine_ensemble(f32)
+            fl32, al32 = [], []
+            for m in m_live32:
+                sf, af = m(bat, b_on, qt)
+                fl32.append(sf.cpu().numpy())
+                al32.append(af.cpu().numpy())
+            fl34, al34 = [], []
+            for m in m_live34:
+                sf, af = m(bat, b_on, qt)
+                fl34.append(sf.cpu().numpy())
+                al34.append(af.cpu().numpy())
+            p_v32 = _combine_ensemble(fl32)
+            p_c9v2_pool = _combine_ensemble([*fl32, *fl34])
             p_v3_all = _combine_ensemble([*f32, *f33])
             p_c6 = blend_core_series(p_v2a, p_v32, lw6)
+            p_c9v2 = blend_core_series(p_v2a, p_c9v2_pool, lw_c9v2)
             p_c9 = blend_core_series(p_v2a, p_v3_all, lw9)
-            a_v32 = np.mean(a32, axis=0).astype(np.float32)
+            a_v32 = np.mean(al32, axis=0).astype(np.float32)
+            a_c9v2_pool = np.mean([*al32, *al34], axis=0).astype(np.float32)
             a_v3_all = np.mean([*a32, *a33], axis=0).astype(np.float32)
             anc6 = (1.0 - aw6) * a_v2a + aw6 * a_v32
+            anc9v2 = (1.0 - aw_c9v2) * a_v2a + aw_c9v2 * a_c9v2_pool
             anc9 = (1.0 - aw9) * a_v2a + aw9 * a_v3_all
 
             truth, _ = hist.labels(h, EVAL_LEADS, q_all)
@@ -259,7 +304,7 @@ def verify_2026(
                     ok = np.isfinite(truth[:, li, :, col])
                     if ok.any():
                         cnt = ok.sum(axis=1)
-                        for dst, arr in ((a_ref, p_v2a), (a_c6, p_c6), (a_c9, p_c9)):
+                        for dst, arr in ((a_ref, p_v2a), (a_c6, p_c6), (a_c9v2, p_c9v2), (a_c9, p_c9)):
                             dst[k][0][sl, li] = (np.abs(arr[:, li, :, col] - np.nan_to_num(truth[:, li, :, col])) * ok).sum(axis=1, dtype=np.float64)
                             dst[k][1][sl, li] = cnt
                 # USCRN T
@@ -268,7 +313,7 @@ def verify_2026(
                 ok_u = np.isfinite(uy)
                 if ok_u.any():
                     cnt_u = ok_u.sum(axis=1)
-                    for dst, arr in ((u_ref, p_v2a), (u_c6, p_c6), (u_c9, p_c9)):
+                    for dst, arr in ((u_ref, p_v2a), (u_c6, p_c6), (u_c9v2, p_c9v2), (u_c9, p_c9)):
                         pu = _proj_uscrn(arr[:, li : li + 1], h, int(EVAL_LEADS[li]))[:, 0, :, 0]
                         dst["temp_f"][0][sl, li] = (np.abs(pu - np.nan_to_num(uy)) * ok_u).sum(axis=1, dtype=np.float64)
                         dst["temp_f"][1][sl, li] = cnt_u
@@ -279,7 +324,7 @@ def verify_2026(
             ok_ua = np.isfinite(u_obs)
             if ok_ua.any():
                 c_ua = int(ok_ua.sum())
-                for dst, anc in ((ua_ref, a_v2a), (ua_c6, anc6), (ua_c9, anc9)):
+                for dst, anc in ((ua_ref, a_v2a), (ua_c6, anc6), (ua_c9v2, anc9v2), (ua_c9, anc9)):
                     dst[0] += float((np.abs(anc[..., lvl_idx, 0] - np.nan_to_num(u_obs)) * ok_ua).sum(dtype=np.float64))
                     dst[1] += c_ua
             if (i // 8) % 8 == 0:
@@ -301,26 +346,33 @@ def verify_2026(
     summary = {"asos": {}, "uscrn_temp_f": {}, "ua_T": {
         "v2a": round(ua_ref[0] / max(1, ua_ref[1]), 4),
         "core6": round(ua_c6[0] / max(1, ua_c6[1]), 4),
+        "core9_v2": round(ua_c9v2[0] / max(1, ua_c9v2[1]), 4),
         "core9": round(ua_c9[0] / max(1, ua_c9[1]), 4),
     }}
     for k, _ in FIELDS_MAP:
         lo_v, hi_v = _ci_pair(a_c9, a_ref, k)
         lo_6, hi_6 = _ci_pair(a_c9, a_c6, k)
+        lo_92, hi_92 = _ci_pair(a_c9, a_c9v2, k)
         summary["asos"][k] = {
             "v2a": round(_agg(a_ref, k), 5),
             "core6": round(_agg(a_c6, k), 5),
+            "core9_v2": round(_agg(a_c9v2, k), 5),
             "core9": round(_agg(a_c9, k), 5),
             "ci95_c9_minus_v2a": [round(lo_v, 5), round(hi_v, 5)],
             "ci95_c9_minus_c6": [round(lo_6, 5), round(hi_6, 5)],
+            "ci95_c9_minus_c9v2": [round(lo_92, 5), round(hi_92, 5)],
         }
     ulo_v, uhi_v = _ci_pair(u_c9, u_ref, "temp_f")
     ulo_6, uhi_6 = _ci_pair(u_c9, u_c6, "temp_f")
+    ulo_92, uhi_92 = _ci_pair(u_c9, u_c9v2, "temp_f")
     summary["uscrn_temp_f"] = {
         "v2a": round(_agg(u_ref, "temp_f"), 5),
         "core6": round(_agg(u_c6, "temp_f"), 5),
+        "core9_v2": round(_agg(u_c9v2, "temp_f"), 5),
         "core9": round(_agg(u_c9, "temp_f"), 5),
         "ci95_c9_minus_v2a": [round(ulo_v, 5), round(uhi_v, 5)],
         "ci95_c9_minus_c6": [round(ulo_6, 5), round(uhi_6, 5)],
+        "ci95_c9_minus_c9v2": [round(ulo_92, 5), round(uhi_92, 5)],
     }
 
     checks_vs_v2a = {
@@ -333,10 +385,17 @@ def verify_2026(
         sum(1 for k, _ in FIELDS_MAP if summary["asos"][k]["core9"] < summary["asos"][k]["core6"]) >= 3
         and summary["uscrn_temp_f"]["core9"] <= summary["uscrn_temp_f"]["core6"] + 0.002
     )
+    beats_core9_v2 = (
+        all(summary["asos"][k]["core9"] < summary["asos"][k]["core9_v2"] for k, _ in FIELDS_MAP)
+        and summary["uscrn_temp_f"]["core9"] < summary["uscrn_temp_f"]["core9_v2"]
+        and summary["ua_T"]["core9"] <= summary["ua_T"]["core9_v2"]
+        and summary["uscrn_temp_f"]["ci95_c9_minus_c9v2"][1] <= 0.0
+    )
     report = {
         "verified_utc": datetime.now(UTC).isoformat(),
         "approved": all(checks_vs_v2a.values()),
         "beats_core6": bool(beats_core6),
+        "beats_core9_v2": bool(beats_core9_v2),
         "last_valid": int(issues.max() + EVAL_LEADS.max()),
         "parent": _sha(RELEASE_V2A / "manifest.json"),
         "files": files,
@@ -347,7 +406,7 @@ def verify_2026(
     }
     for fn in ("verification_2026.json", "verification.json"):
         (out_root / fn).write_text(json.dumps(report, indent=2, allow_nan=False))
-    LOG.info("CORE9 APPROVED=%s BEATS_CORE6=%s ua_T=%s", report["approved"], beats_core6, summary["ua_T"])
+    LOG.info("CORE9 APPROVED=%s BEATS_CORE6=%s BEATS_CORE9_V2=%s ua_T=%s", report["approved"], beats_core6, beats_core9_v2, summary["ua_T"])
     LOG.info("CORE9 summary: %s", json.dumps(summary))
     return out_root / "verification_2026.json"
 
@@ -356,16 +415,19 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("cmd", choices=("dev", "verify", "all"))
+    ap.add_argument("--first-dir", type=Path, default=V32_ROOT)
+    ap.add_argument("--first-members", type=str, default="1,2,3")
     ap.add_argument("--second-dir", type=Path, default=V33_ROOT)
     ap.add_argument("--second-members", type=str, default="4,5,6")
     ap.add_argument("--out", type=Path, default=OUT_ROOT)
     ap.add_argument("--model-name", type=str, default="core9_v2a_v32_v33")
     args = ap.parse_args()
+    first_members = tuple(int(x) for x in args.first_members.split(","))
     second_members = tuple(int(x) for x in args.second_members.split(","))
     if args.cmd in ("dev", "all"):
-        freeze_dev(args.out, args.second_dir, second_members, args.model_name)
+        freeze_dev(args.out, args.first_dir, first_members, args.second_dir, second_members, args.model_name)
     if args.cmd in ("verify", "all"):
-        verify_2026(args.out, args.second_dir, second_members)
+        verify_2026(args.out, args.first_dir, first_members, args.second_dir, second_members)
 
 
 if __name__ == "__main__":
