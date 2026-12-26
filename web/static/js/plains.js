@@ -901,6 +901,17 @@
     put('editionArea', national ? horizon + '-hour national forecast' : '48-hour regional preview');
     for (const span of document.querySelectorAll('[data-core-end]')) span.textContent = Math.min(horizon, 60);
     element('extensionGuide').hidden = horizon !== 84;
+    const coreCount = p.core_ensemble?.total_members ?? (p.core_ensemble?.kind === 'core6' ? 6 : null);
+    if (coreCount) {
+      let summary = 'This run combines ' + count(coreCount) + ' surface networks through hour ' +
+        Math.min(horizon, 60) + '.';
+      if (p.snow_depth_model?.active) {
+        summary += ' A separate network uses measured snow depths and FART’s forecast to estimate snow on the ground through hour ' +
+          p.snow_depth_model.last + '. The 10:1 and Kuchera maps track new snowfall separately.';
+      }
+      put('coreGuide', summary);
+      element('coreGuide').hidden = false;
+    }
     const [firstProfile, nextLaunch] = p.extension?.profile_join || [];
     if (horizon === 84 && firstProfile <= 60 && nextLaunch > 60) {
       put('airTiming', 'For this run, upper-air maps and soundings transition from the corrected forecast at hour ' +
@@ -998,7 +1009,9 @@
           adjustments.push('Adjusted ' + label + ' at ' + where + '.');
         }
       }
-      let text = count(p.air_networks) + (p.air_networks === 1 ? ' network estimates' : ' networks estimate') +
+      // The old four-member metadata counted the second set separately.
+      const airCount = p.air_networks === 4 && p.air_v2?.members === 4 ? 8 : p.air_networks;
+      let text = count(airCount) + (airCount === 1 ? ' network estimates' : ' networks estimate') +
         ' how the balloon profiles evolve every 12 hours.';
       if (adjustments.length) text += ' We checked each adjustment on weeks of balloon measurements kept out of its fit. ' +
         adjustments.join(' ');

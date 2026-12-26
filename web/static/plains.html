@@ -11,7 +11,7 @@
   <script defer src="/static/vendor/leaflet/leaflet.js"></script>
   <script defer src="/static/js/plains-network.js?v=20261223-area1"></script>
   <script defer src="/static/js/viewer-ui.js?v=20261224-echo3b"></script>
-  <script defer src="/static/js/plains.js?v=20261224-live84f"></script>
+  <script defer src="/static/js/plains.js?v=20261226-profile1"></script>
 </head>
 <body>
   <header class="nav">
@@ -539,7 +539,8 @@
     <section class="guide">
       <h2>Reading these maps</h2>
       <h3>Observation network</h3>
-      <p>The neural network uses two days of surface reports and three balloon cycles from across North America. It learns how weather moves between locations and predicts each hour through hour <span data-horizon>84</span>. No external forecasts, analyses, reanalyses or model blends enter training or forecasting.</p>
+      <p>FART uses two days of surface reports and three balloon cycles from across North America. Its networks learn how weather moves between locations and predict each hour through hour <span data-horizon>84</span>. No external forecasts, analyses, reanalyses or model blends enter training or forecasting.</p>
+      <p id="coreGuide" hidden></p>
       <p>One part of the forecast learns how local pressure, wind and moisture differences relate to errors at the surface. For each time range, we keep adjustments that repeatedly reduced errors in earlier years and check the whole forecast on later observations.</p>
       <h3>How much detail is real?</h3>
       <p>Map cells are about 3 km apart. Surface detail depends on station spacing and a learned terrain adjustment. Upper-air fields rely on much more widely spaced balloon launches, with interpolation between launch times. Local extremes, storm initiation and sharp fronts can be missed.</p>
@@ -547,7 +548,9 @@
       <h3>Temperature and soundings</h3>
       <p>Select a point on the map, then choose <strong><span data-horizon>84</span>-hour forecast</strong> for a timeline, height chart and hourly CSV. The charts follow the time zone of the selected grid cell. The CSV uses UTC. Precipitation is measured in inches, temperatures in °F, surface winds in mph, winds aloft in knots and probabilities in percent.</p>
       <p>Highs and lows are the highest and lowest hourly forecasts in the indicated period. The 32°F and 90°F probabilities refer to the selected hour. Select a location and choose Sounding, or press and hold on a phone, to see wind and temperature with height.</p>
-      <p>Upper air maps span eight pressure levels from 925 to 200 mb. The labeled lines show the height of each pressure surface in meters above sea level. Wind barbs use knots. Blank areas within the forecast area mark levels below the terrain. Humidity at very high altitudes is particularly uncertain.</p>
+      <p>At regional zoom, city readings appear on the 2 m temperature and 2 m dew point maps. Use the City values control to hide them. On other maps, hover or tap for a local reading.</p>
+      <p>Upper-air maps span eight pressure levels from 925 to 200 mb. The labeled lines show the height of each pressure surface in meters above sea level. Wind barbs use knots. Humidity at very high altitudes is particularly uncertain.</p>
+      <p><strong>Over mountains</strong>, the 850 or 925 mb pressure surface can fall below ground. FART fills these maps using its own forecast profile. Hover or tap to see the ≈ symbol and how far below the terrain that level lies. These values help trace patterns across the map. They stay out of soundings, instability calculations, training and accuracy scores. Other pressure levels and products that require an above-ground layer can still have gaps.</p>
       <p id="profileGuide" hidden></p>
       <p>Wet-bulb temperature estimates how far evaporation can cool the air. The blue line on a sounding shows this temperature at each level. Feels-like temperature uses the <a href="https://www.weather.gov/ffc/wci">wind chill</a> in cold, windy conditions and the <a href="https://www.wpc.ncep.noaa.gov/html/heatindex_equation.shtml">heat index</a> in hot weather. Otherwise it shows the air temperature.</p>
       <p>Soundings use a neural network trained on balloon profiles to fill the gaps between forecast pressure levels. Precipitable water and rising parcels stop at 200 mb. A storm can extend higher. Shallow inversions and storm environments can change between launch sites.</p>
