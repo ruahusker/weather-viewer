@@ -12,12 +12,13 @@ from unittest.mock import Mock, patch
 import numpy as np
 import torch
 
-from pipeline.plains import companions, conditions, publish, storm_calibration_v4
+from pipeline.plains import companions, conditions, publish, storm_calibration_v4, storm_shadow
 from pipeline.plains.distill_snow_fast import SnowStudentMLP, _export_npz
 from pipeline.plains.snow_fast import SnowFast, predict_numpy
 from pipeline.plains.storm_ensemble_v3 import combine, nested_cuts, select
 from pipeline.plains.train_storm_unet_v3 import spatial_loss
-from pipeline.plains.storm_unet import HEADS, BINS
+from pipeline.plains.storm_features import WEATHER_CHANNELS
+from pipeline.plains.storm_unet import BINS, HEADS, TILE, StormUNet, save_checkpoint
 
 
 class TestUpperAir(unittest.TestCase):
@@ -194,6 +195,70 @@ class TestStormCalibration(unittest.TestCase):
         pred, probs = storm_calibration_v4.predict(early, {}, Mock())
         self.assertIs(pred, field)
         self.assertIs(probs, field)
+
+
+class TestOfflineStorm(unittest.TestCase):
+    def test_audit_is_bound_to_the_selected_candidate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "selection.json"
+            path.write_text('{"frozen":1}')
+            path.with_name("verification.json").write_text(json.dumps({
+                "selection_sha256": storm_shadow.digest(path), "passes_tile_checks": False,
+            }))
+            self.assertEqual(storm_shadow.selection(path), {"frozen": 1})
+            path.write_text('{"frozen":2}')
+            with self.assertRaisesRegex(ValueError, "changed after audit"):
+                storm_shadow.selection(path)
+
+    def test_published_precision_and_exact_baseline(self) -> None:
+        launch = dict(use=np.array([0, 2]), confidence=np.ones((2, 3), np.float32),
+                      selected=np.array([2, 1, 0]))
+        sky = np.array([[-32, -32, -32], [20.126, 17.6159, 15], [18, 10, 7]], np.float32)
+        radar = np.array([[38, 26, 25], [np.nan, np.nan, np.nan]], np.float32)
+        field = storm_shadow.continental(launch, dict(sky=sky, contrast=np.zeros(3)), radar, 5)
+        self.assertAlmostEqual(field["reflectivity"][1], 20.13, places=4)
+        self.assertAlmostEqual(field["refl_1km"][1], 17.62, places=4)
+        self.assertEqual(field["reflectivity"][0], 18)
+        self.assertTrue((field["reflectivity"] >= field["refl_1km"]).all())
+        copy = {k: v.copy() for k, v in field.items()}
+        storm_shadow.verify_baseline(field, copy)
+        copy["refl_1km"][2] += 0.01
+        with self.assertRaisesRegex(ValueError, "refl_1km at 1 cells"):
+            storm_shadow.verify_baseline(field, copy)
+        copy["refl_1km"] = copy["refl_1km"][:1]
+        with self.assertRaisesRegex(ValueError, "shape mismatch"):
+            storm_shadow.verify_baseline(field, copy)
+
+    def test_two_real_networks_cover_overlapping_tiles(self) -> None:
+        # Exercise both ends of the grid, missing imagery and a tile boundary.
+        shape = (TILE, TILE + 7)
+        y, x = np.indices(shape, dtype=np.float32)
+        sites = np.column_stack((np.linspace(-100, -96, 8), np.full(8, 38), np.zeros(8)))
+        a = dict(
+            hour=499100, lon=-100 + x / 40, lat=38 + y / 40, sites=sites,
+            rows=np.array([0, 69, TILE - 1]), cols=np.array([0, 67, TILE + 6]),
+            prev=np.full(shape, -32, np.float32), initial=np.full((*shape, 3), -32, np.float32),
+            flow=np.zeros((*shape, 2), np.float32), abi=np.full((4, *shape), np.nan, np.float32),
+        )
+        env = np.zeros((len(sites), WEATHER_CHANNELS), np.float32)
+        with tempfile.TemporaryDirectory() as tmp, torch.random.fork_rng(devices=[]):
+            torch.manual_seed(402)
+            pins = []
+            for i in (1, 2):
+                path = Path(tmp) / f"network-{i}.pt"
+                save_checkpoint(StormUNet(base_width=4), path, {})
+                pins.append(storm_shadow.digest(path))
+            spatial = storm_shadow.Spatial(a, "cpu", Path(tmp), pins)
+            p, count = spatial.infer(7, env, a["initial"])
+            self.assertEqual(count, 2)
+            self.assertEqual(p.shape, (3, HEADS, BINS - 1))
+            self.assertTrue(np.all((p >= 0) & (p <= 1)))
+            self.assertTrue(np.all(np.diff(p, axis=-1) <= 0))
+            spatial.valid.fill(False)
+            with self.assertRaisesRegex(ValueError, "Uncovered"):
+                spatial.infer(7, env, a["initial"])
+            with self.assertRaisesRegex(ValueError, "Unexpected research network"):
+                storm_shadow.Spatial(a, "cpu", Path(tmp), pins[::-1])
 
 
 if __name__ == "__main__":
