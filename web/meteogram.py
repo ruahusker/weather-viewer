@@ -24,6 +24,7 @@ import numpy as np
 
 from pipeline.config import COLOR_SCALES, DATA_DIR, RENDERED_DIR
 from pipeline.model_webp import frame_files
+from . import plume_amounts
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,7 @@ CACHE_RUNS_PER_MODEL = 2
 # Plume order: convection-allowing first, then regional, then global.
 MODELS: dict[str, str] = {
     "hrrr": "HRRR",
+    "plains": "FART",
     "rrfs": "RRFS",
     "rap": "RAP",
     "refs": "REFS Mean",
@@ -188,13 +190,15 @@ def run_params(model: str, run_id: str, hourly: bool = False) -> list[str]:
 
 
 def needs_build(model: str, run_id: str, *, hourly: bool = False) -> bool:
-    return bool(_missing_frames(model, run_id, run_params(model, run_id, hourly)))
+    return model != "plains" and bool(_missing_frames(model, run_id, run_params(model, run_id, hourly)))
 
 
 def build_run(
     model: str, run_id: str, palette_version: int, rgb_to_value: RgbResolver, *, hourly: bool = False,
 ) -> int:
     """Build every missing grid for a run; returns the number built."""
+    if model == "plains":
+        return 0
     built_count = 0
     memos: dict[str, dict[int, float]] = {}
     for param, fxx, png in _missing_frames(model, run_id, run_params(model, run_id, hourly)):
@@ -234,12 +238,63 @@ def _bounds(model: str, run_id: str) -> dict | None:
 
 
 def in_domain(model: str, run_id: str, lat: float, lon: float) -> bool:
+    if model == "plains":
+        from pipeline.plains.grids import Reader
+        try:
+            return Reader(DATA_DIR / model / "grids", run_id).cell_index(lat, lon) is not None
+        except (KeyError, OSError, ValueError):
+            return False
     bounds = _bounds(model, run_id)
     return bool(bounds) and bounds["south"] <= lat <= bounds["north"] and bounds["west"] <= lon <= bounds["east"]
 
 
 def sample_run(model: str, run_id: str, lat: float, lon: float, init_time: str | None, *, hourly: bool = False) -> dict:
     """Read the cached grids for one run at a point (caller checks the domain)."""
+    if model == "plains":
+        from pipeline.plains.grids import Reader
+        params = ("temp_2m", "precip") if hourly else (
+            *PARAMS, "wind_speed", "rh_2m", "mslp", "pop_1h", "pop_6h", "precip_total",
+            "kuchera_total", "snow_10to1_total",
+            "temp_2m_p10", "temp_2m_p90", "thunder_1h", "prob_snow", "visibility",
+        )
+        try:
+            series = Reader(DATA_DIR / model / "grids", run_id).series(params, lat, lon)
+        except (ValueError, OSError, KeyError):
+            series = {}
+        if not hourly:
+            kuchera_total = series.pop("kuchera_total", ())
+            snow_10to1_total = series.pop("snow_10to1_total", ())
+            if kuchera_total:
+                snow_series = [[0, 0.0]]
+                running_snow = 0.0
+                for h, v in kuchera_total:
+                    if v is not None and math.isfinite(float(v)):
+                        running_snow = max(running_snow, max(0.0, float(v)))
+                        snow_series.append([h, round(running_snow, 3)])
+                if len(snow_series) > 1:
+                    series["snow_total"] = snow_series
+            precip_total = series.get("precip_total", ())
+            if precip_total and snow_10to1_total:
+                snow_water = dict(snow_10to1_total)
+                rain_series = [[0, 0.0]]
+                running_rain = 0.0
+                for h, p in precip_total:
+                    sw = snow_water.get(h)
+                    if (
+                        p is not None
+                        and sw is not None
+                        and math.isfinite(float(p))
+                        and math.isfinite(float(sw))
+                    ):
+                        rain_val = max(0.0, float(p) - max(0.0, float(sw)) / 10.0)
+                        running_rain = max(running_rain, rain_val)
+                        rain_series.append([h, round(running_rain, 3)])
+                if len(rain_series) > 1:
+                    series["rain_total"] = rain_series
+        return dict(model=model, label=MODELS[model], run_id=run_id,
+                    init_time=init_time or _init_from_run_id(run_id), lat=round(lat, 4),
+                    lon=round(lon, 4), series=series, precip_hourly=True,
+                    units={name: COLOR_SCALES[name]["unit"] if name in COLOR_SCALES else "in" for name in series})
     bounds = _bounds(model, run_id)
     x_frac = (lon - bounds["west"]) / (bounds["east"] - bounds["west"])
     merc_north, merc_south = _mercator(bounds["north"]), _mercator(bounds["south"])
@@ -268,6 +323,11 @@ def sample_run(model: str, run_id: str, lat: float, lon: float, init_time: str |
         if any(v is not None for _, v in points):
             series[param] = points
             units[param] = COLOR_SCALES.get(param, {}).get("unit", "")
+
+    if not hourly:
+        amounts = plume_amounts.sample(CACHE_DIR / model / run_id, model, run_id, lat, lon)
+        series.update(amounts)
+        units.update(dict.fromkeys(amounts, "in"))
 
     return {
         "model": model,
@@ -317,7 +377,8 @@ class GridWarmer:
 
     def __init__(self, scan_runs: Callable[[str], list[dict]],
                  palette_version: Callable[[str, str], int], rgb_to_value: RgbResolver,
-                 interval: float = 90.0) -> None:
+                 find_grib: Callable, interval: float = 90.0) -> None:
+        self._find_grib = find_grib
         self._scan_runs = scan_runs
         self._palette_version = palette_version
         self._rgb_to_value = rgb_to_value
@@ -350,11 +411,15 @@ class GridWarmer:
             time.sleep(self._interval * 4)
         while True:
             for model in MODELS:
+                if model == "plains":  # Published with its own native numeric grids.
+                    continue
                 try:
                     run = select_run(self._scan_runs(model))
                     if run is not None:
                         run_id = run["run_id"]
                         build_run(model, run_id, self._palette_version(model, run_id), self._rgb_to_value)
+                        plume_amounts.warm(CACHE_DIR / model / run_id, model, run_id,
+                                           run["completed_fxx"], self._find_grib, _bounds(model, run_id))
                 except Exception:
                     logger.exception("meteogram warm failed for %s", model)
             time.sleep(self._interval)

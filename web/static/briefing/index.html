@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>WX Viewer · Nebraska forecast</title>
+
+    <link rel="stylesheet" href="style.css?v=astra1" />
+    <script defer src="hourly.js?v=astra1"></script>
+    <script defer src="briefing.js?v=fart1"></script>
+  </head>
+  <body>
+    <div id="loading" role="status">Loading Nebraska forecast…</div>
+    <div hidden id="edition">
+      <div class="warning" id="warning" hidden></div>
+      <div class="night">
+        <div class="shell">
+          <nav>
+            <div class="brand">
+              <svg
+                width="36"
+                height="36"
+                viewBox="0 0 36 36"
+                fill="none"
+                stroke="#70ebd4"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              >
+                <path
+                  d="M3 17A15 15 0 0 1 33 17M3 21h17c8 0 7-9 2-7-1 .3-1.5 1-1.8 1.6M6 26h21c4 0 5-3 5-4M11 31h10"
+                /></svg
+              ><span>WX <em>Viewer</em></span>
+            </div>
+            <div class="jump">
+              <a href="#timing">Timing</a><a href="#local">Local outlook</a
+              ><a href="#discussion">Discussion</a><a href="#week">7 days</a>
+            </div>
+            <div class="tabs location" aria-label="Location"></div>
+          </nav>
+          <div id="alerts"></div>
+          <div class="hero">
+            <div class="lead">
+              <div class="tag k"><span id="editionTitle"></span></div>
+              <div class="meta" id="issued"></div>
+              <h1 id="headline"></h1>
+              <p id="deck"></p>
+              <div class="flex listen">
+                <button class="sound" id="listen" aria-label="Play audio briefing">
+                  <svg
+                    width="25"
+                    height="22"
+                    viewBox="0 0 25 22"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                  >
+                    <path d="M2 9v4m5-8v12m5-15v18m5-13v8m5-6v4" /></svg
+                  ><span id="listenLabel">Listen to the brief</span
+                  ><span id="duration">Play</span></button
+                ><button class="small muted" aria-expanded="false" aria-controls="transcript" id="read">
+                  Transcript +
+                </button>
+              </div>
+              <p id="transcript" class="small" hidden></p>
+              <audio id="audio" preload="metadata"></audio>
+              <div class="stats" id="stats"></div>
+            </div>
+            <div>
+              <div class="map" id="map">
+                <div class="between maphead">
+                  <strong id="valid"></strong>
+                  <div class="tabs" id="layers">
+                    <button data-layer="temp_2m" aria-pressed="false">Temperature</button
+                    ><button data-layer="reflectivity" aria-pressed="true">Sim radar</button>
+                  </div>
+                </div>
+                <div class="geo">
+                  <img id="frame" alt="" /><svg viewBox="0 0 1140 770" aria-hidden="true">
+                    <path
+                      id="counties"
+                      fill="none"
+                      stroke="#e8f6ff"
+                      stroke-opacity=".13"
+                      stroke-width=".95"
+                    />
+                    <path
+                      id="states"
+                      fill="none"
+                      stroke="#f4fcff"
+                      stroke-width="2.2"
+                      stroke-opacity=".73"
+                    />
+                    <path
+                      id="freeze"
+                      stroke="#fff"
+                      stroke-width="3.5"
+                      stroke-dasharray="10 7"
+                      fill="none"
+                    />
+                    <g id="labels" />
+                  </svg>
+                  <div class="legend" id="legend"></div>
+                </div>
+                <div class="mapfoot">
+                  <div class="flex controls">
+                    <button id="play" class="circle" aria-label="Play forecast"></button
+                    ><span class="mono"></span
+                    ><input
+                      type="range"
+                      min="0"
+                      max="16"
+                      step="1"
+                      value="5"
+                      aria-label="Forecast time"
+                      id="slider"
+                    /><span class="mono"></span>
+                  </div>
+                  <div class="between source" style="margin-top: 10px">
+                    <span><span id="run"></span> <span class="optional">· 3-hour steps</span></span
+                    ><span id="mapkey"></span>
+                  </div>
+                </div>
+              </div>
+              <p class="caption">
+                <button id="focus">Show key frame ↗</button> &nbsp;<span id="mapNote"></span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <main class="shell">
+        <section id="timing" class="section">
+          <div class="tag k">01 &nbsp; The next 48 hours</div>
+          <h2 id="timingTitle"></h2>
+          <div class="timegrid" id="timeline"></div>
+          <div id="fcHourly"></div>
+        </section>
+        <section id="local" class="section split">
+          <div>
+            <div class="between local">
+              <div class="k">02 &nbsp; Local outlook</div>
+              <div class="tabs location" aria-label="Location"></div>
+            </div>
+            <h2 style="margin-top: 14px" id="snowTitle"></h2>
+            <p id="lead"></p>
+            <p id="rationale"></p>
+            <div class="prob" id="odds"></div>
+            <div class="small muted" id="oddsLabel"></div>
+          </div>
+          <div class="card" id="compare"></div>
+        </section>
+        <section id="discussion" class="section">
+          <div class="tag k">03 &nbsp; Forecast discussion</div>
+          <h2 id="discussionTitle"></h2>
+          <div class="stories">
+            <div id="analysis"></div>
+            <div class="card">
+              <div id="graphTabs" class="switchers">
+                <button data-chart="temp" aria-pressed="true">Temperature</button
+                ><button data-chart="trend" aria-pressed="false">Run changes</button>
+              </div>
+              <h3 id="chartTitle" style="margin: 21px 0 8px"></h3>
+              <div class="small muted" id="subtitle"></div>
+              <div id="chart"></div>
+              <div class="small muted" id="chartNote"></div>
+            </div>
+          </div>
+          <h3>Three ways this could unfold</h3>
+          <div class="cases" id="cases"></div>
+        </section>
+        <section class="section" id="week">
+          <div class="between local">
+            <div class="k">04 &nbsp; Seven days</div>
+            <div class="tabs location" aria-label="Location"></div>
+          </div>
+          <h2 id="weekTitle" style="margin-top: 10px"></h2>
+          <p class="muted small">
+            Daytime highs and precipitation chances · Select a day to see the forecast range.
+          </p>
+          <div id="days" class="week"></div>
+          <div class="card detail" aria-live="polite" id="detail"></div>
+          <p id="outlook" style="max-width: 78ch; margin-top: 24px"></p>
+        </section>
+      </main>
+      <footer class="foot">
+        <div class="shell">
+          <div class="k" style="color: var(--ice)">Experimental forecast</div>
+          <p>
+            Use current National Weather Service guidance for travel decisions. Forecasts run daily at 6
+            am, 9 am, noon, 3 pm, 6 pm and 9 pm Central.
+          </p>
+          <div class="flex" style="flex-wrap: wrap">
+            <a target="_blank" rel="noopener" href="https://www.weather.gov/oax/">NWS Omaha ↗</a
+            ><a
+              target="_blank"
+              rel="noopener"
+              href="https://forecast.weather.gov/MapClick.php?lat=41.26&lon=-95.94"
+              >Omaha forecast ↗</a
+            ><a
+              target="_blank"
+              rel="noopener"
+              href="https://forecast.weather.gov/MapClick.php?lat=40.81&lon=-96.68"
+              >Lincoln forecast ↗</a
+            >
+          </div>
+          <details>
+            <summary>Data, run times and methodology</summary>
+            <p id="runs"></p>
+            <p>
+              All local times are Central. Forecast temperatures come from gridded guidance and are
+              rounded. Omaha and Lincoln labels use model point forecasts. The dashed contour
+              approximates 32°F in the air at two meters. Pavement temperatures can differ. Simulated
+              radar shows forecast reflectivity, which cannot distinguish rain from snow on its own.
+            </p>
+            <p id="members"></p>
+            <p>
+              AI discussion by GPT-6.3 Astra Medium using WX Viewer guidance and National Weather
+              Service alerts at issue. Synthetic narration by Kokoro. Map layers use local RRFS fields.
+            </p>
+          </details>
+          <a id="desktop" href="?view=desktop" target="_top" hidden>Switch to desktop view</a>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
