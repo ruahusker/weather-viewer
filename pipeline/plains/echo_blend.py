@@ -135,7 +135,11 @@ class Continental:
     ) -> None:
         self.now, self.first, self.sites = now, initial, points[local]
         self.radar = radar
-        self.open = OpenForecast(folder, self.sites, points, motion, wide)
+        observed = None
+        if radar is not None and wide is not None:
+            observed = np.zeros(mask().shape, dtype=bool)
+            observed[radar.y, radar.x] = np.isfinite(radar.launch).any(axis=1)
+        self.open = OpenForecast(folder, self.sites, points, motion, wide, observed=observed)
         self.confidence = None if radar is None else trust(mask(), radar.y, radar.x, radar.launch)
         self.stats: dict[str, dict] = {}
         self.extent: dict[str, dict] = {}

@@ -590,7 +590,7 @@ def stage(
 
         if volumes is None:
             raise ValueError("The continental echo forecast requires profile rendering")
-        pair = collect_disk(init) if refresh else None
+        pair = collect_disk(init, include_pacific=EXTENDED) if refresh else None
         if pair is not None:
             full_disk, disk_scan = pair
             del pair
@@ -883,6 +883,7 @@ def stage(
                         "uses_radar": evolution.radar is not None,
                         "uses_satellite": evolution.open.clouds is not None,
                         "full_disk": disk_scan is not None,
+                        "pacific_samples": evolution.open.recovered,
                     }
                     del full_disk
                 if h == 0 and storm:

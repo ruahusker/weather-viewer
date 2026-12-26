@@ -1,13 +1,27 @@
-"""The offline Pacific extension cannot change upstream samples in the interior."""
+"""The Pacific extension cannot change measured echoes or inland points."""
 
 import unittest
 
 import numpy as np
 
 from pipeline.plains import echo_pacific as pacific
+from pipeline.plains.echo_domain import offshore_weight
 
 
 class PacificEchoTests(unittest.TestCase):
+    def test_water_tapers_away_from_coast_and_clear_radar_gates(self) -> None:
+        land = np.zeros((24, 160), bool)
+        land[:, :8] = True
+        observed = np.zeros_like(land)
+        observed[:, 78:82] = True
+        weight = offshore_weight(land, observed)
+        np.testing.assert_array_equal(weight[land | observed], 0)
+        np.testing.assert_array_equal(weight[:, 120:], 1)
+        self.assertTrue(0 < weight[1, 8] < weight[1, 20] < 1)
+        self.assertTrue(1 > weight[1, 67] > weight[1, 77] > 0)
+        with self.assertRaises(ValueError):
+            offshore_weight(land[:-1], observed)
+
     def test_strip_matches_native_grid(self) -> None:
         self.assertEqual(pacific.EXTRA % 4, 0)
         x, y = pacific.strip_coordinates()
