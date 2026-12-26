@@ -45,3 +45,22 @@ class EchoPublishingTests(unittest.TestCase):
             {"echo_simulation": {"1": 1}, "echo_abi": {"coverage": 1}},
         )
         self.assertIn("2", stats["echo_simulation"])
+
+    def test_refl_gen_extends_reflectivity_and_precip_type_to_60(self) -> None:
+        hours = {
+            "base_echo": list(range(13)),
+            "refl_1km": list(range(13)),
+            "reflectivity": list(range(61)),
+            "precip_type": list(range(61)),
+        }
+        writer = SimpleNamespace(horizon=84, simulated_echoes=True, hours=hours)
+        with patch.multiple(publish, SURFACE=(), ALOFT=(), DIAGNOSTICS=(), PARAMETERS=(), assets=lambda *a, **k: None):
+            publish.validate_cycle(Path("."), writer, evolving=True, refl_gen=True, through=13)
+            publish.validate_cycle(Path("."), writer, evolving=True, refl_gen=True, through=60)
+            publish.validate_cycle(Path("."), writer, evolving=True, refl_gen=True, through=None)
+            with self.assertRaises(ValueError):
+                publish.validate_cycle(Path("."), writer, evolving=True, refl_gen=False, through=13)
+            bad = dict(hours, precip_type=[h for h in hours["precip_type"] if h != 13])
+            writer_bad = SimpleNamespace(horizon=84, simulated_echoes=True, hours=bad)
+            with self.assertRaises(ValueError):
+                publish.validate_cycle(Path("."), writer_bad, evolving=True, refl_gen=True, through=13)

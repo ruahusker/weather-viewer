@@ -102,6 +102,7 @@ def validate_cycle(
     optional: tuple[str, ...] = (),
     flash: bool = False,
     evolving: bool = False,
+    refl_gen: bool = False,
     through: int | None = None,
 ) -> None:
     """Reject incomplete cycles. The optional sensor products have shorter windows."""
@@ -115,7 +116,10 @@ def validate_cycle(
         *((LIGHTNING,) if flash else ()),
         *(EVOLVING_RADAR if evolving else ()),
     ):
-        expected = list(range(first_hour(name), last_hour(name, writer.horizon, evolving=evolving) + 1))
+        end_hour = last_hour(name, writer.horizon, evolving=evolving)
+        if refl_gen and name in ("reflectivity", "precip_type"):
+            end_hour = min(writer.horizon, 60)
+        expected = list(range(first_hour(name), end_hour + 1))
         actual = writer.hours.get(name, [])
         if name in EVOLVING_RADAR and getattr(writer, "simulated_echoes", False) and 0 not in actual:
             expected = expected[1:]
@@ -772,6 +776,7 @@ def stage(
             ),
             flash="flash" in release.sensors,
             evolving="echo_evolution" in geometry,
+            refl_gen="refl_gen" in geometry,
             through=None if complete else through,
         )
         current = observed["latest"] or {}
