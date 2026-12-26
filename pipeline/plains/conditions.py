@@ -312,14 +312,9 @@ class CoreEnsembleCompanion:
 
         from .archive import catalog
         from .physics_priors import V35_VERSION, load_v35_checkpoint
+        from .plains_v5 import V5_VERSION, load_v5_checkpoint
         from .records import FORECAST_HOURS, coordinates, target_ids
         from .train_plains_v32 import load_v32_checkpoint
-
-        def _load_core_member(path: Path):
-            ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
-            if ver == V35_VERSION:
-                return load_v35_checkpoint(path, normals, coords, radios, "cpu")[0]
-            return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0]
 
         self.folder = folder
         self.info = info
@@ -338,11 +333,61 @@ class CoreEnsembleCompanion:
         sites = catalog()
         coords = coordinates(sites["surface"])
         radios = coordinates(sites["balloons"])
+        q_ids = target_ids(sites["surface"])
         normals = np.load(folder / "normals.npy", allow_pickle=False)
-        n_extra = 6 if info["kind"] == "core9" else 3
-        self.q = torch.from_numpy(target_ids(sites["surface"]))
+        self.coords = coords
+        self.radios = radios
+        self.q = torch.from_numpy(q_ids)
         self._torch = torch
-        self.models = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
+        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5")
+        self.as_coords = None
+        self.ar_coords = None
+        self.nqg = None
+        self.analyzer_v2 = None
+        self.s_cfg_q = None
+        self.r_cfg = None
+        mslp_normals = alt_a = alt_b = None
+        if self.has_v5:
+            from . import arctic, buoys
+            from .mslp_specialist import load_nqg_core
+            from .neural_qg import NeuralQGAnalyzer
+
+            mslp_normals = np.load(folder / "mslp_normals.npy", allow_pickle=False).astype(np.float32)
+            with np.load(folder / "alt_cal.npz", allow_pickle=False) as z:
+                alt_a, alt_b = z["alt_a"].astype(np.float32), z["alt_b"].astype(np.float32)
+            a_meta = arctic.load_stations()
+            self.as_coords = np.array(
+                [[s["lon"], s["lat"], s["elev_m"]] for s in a_meta["surface"]], dtype=np.float32
+            )
+            self.ar_coords = np.array(
+                [[r["lon"], r["lat"], r["elev_m"]] for r in a_meta["raob"]], dtype=np.float32
+            )
+            b_ll = np.array([[lon, lat] for lat, lon in buoys.STATIONS.values()], dtype=np.float32)
+            self.nqg, _ = load_nqg_core(folder / "nqg_v2.pt", device="cpu")
+            self.analyzer_v2 = NeuralQGAnalyzer(
+                np.concatenate((coords[:, :2], self.as_coords[:, :2]), axis=0),
+                np.concatenate((radios[:, :2], self.ar_coords[:, :2]), axis=0),
+                buoy_lonlat=b_ll,
+                grid=self.nqg.grid,
+            )
+            self.s_cfg_q = {k: torch.from_numpy(v) for k, v in self.analyzer_v2.make_extra_sample(coords[q_ids, :2]).items()}
+            self.r_cfg = {k: torch.from_numpy(v) for k, v in self.analyzer_v2.make_extra_sample(radios[:, :2]).items()}
+
+        def _load_core_member(path: Path):
+            ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+            if ver == V5_VERSION:
+                return load_v5_checkpoint(
+                    path, normals, coords, radios, mslp_normals, alt_a, alt_b,
+                    self.as_coords, self.ar_coords, "cpu",
+                )[0], True
+            if ver == V35_VERSION:
+                return load_v35_checkpoint(path, normals, coords, radios, "cpu")[0], False
+            return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0], False
+
+        n_extra = 9 if info["kind"] == "core12_v5" else (6 if info["kind"] in ("core9", "core9_v5") else 3)
+        loaded = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
+        self.models = [m for m, _ in loaded]
+        self.is_v5 = [flag for _, flag in loaded]
 
     def blend(
         self,
@@ -373,12 +418,77 @@ class CoreEnsembleCompanion:
         else:
             b_win = np.full((len(window.hours), len(buoys.LAGS), buoys.SITES, buoys.CHANNELS), np.nan, np.float32)
 
+        sk_t = rk_t = as_t = ar_t = None
+        arctic_info = {}
+        if self.has_v5:
+            from . import arctic
+            from .mslp_specialist import build_arctic_features
+            from .neural_qg import sample_sites
+            from .observations import LEVELS
+            from .plains_v5 import KNOT_LEADS_V5
+
+            if refresh:
+                try:
+                    a_surf, a_raob, arctic_info = arctic.recent(now)
+                except Exception as exc:
+                    import logging
+
+                    logging.getLogger(__name__).warning("CoreEnsemble Arctic live fetch failed: %s", exc)
+                    a_surf = np.full((arctic.SPAN, len(self.as_coords), len(arctic.SURF_CHANNELS)), np.nan, np.float32)
+                    a_raob = np.full((3, len(self.ar_coords), len(arctic.RAOB_LEVELS), len(arctic.RAOB_CHANNELS)), np.nan, np.float32)
+                    arctic_info = {"surface_sites": len(self.as_coords), "surface_live": 0, "raob_sites": len(self.ar_coords), "raob_live": 0}
+            else:
+                a_surf = np.full((arctic.SPAN, len(self.as_coords), len(arctic.SURF_CHANNELS)), np.nan, np.float32)
+                a_raob = np.full((3, len(self.ar_coords), len(arctic.RAOB_LEVELS), len(arctic.RAOB_CHANNELS)), np.nan, np.float32)
+                arctic_info = {"surface_sites": len(self.as_coords), "surface_live": 0, "raob_sites": len(self.ar_coords), "raob_live": 0}
+            issues = np.asarray(window.hours, dtype=np.int64)
+            _m = lambda m, a: np.where(np.isfinite(m), m, a).astype(np.float32)
+            _cat = lambda c, a: np.concatenate((c.astype(np.float32), a.astype(np.float32)), axis=1)
+            def _as_lag(lag_h: int) -> np.ndarray:
+                row = a_surf[-1 - lag_h]
+                return np.broadcast_to(row[None], (len(issues), *row.shape)).copy()
+            a0, a3, a6, a12, a24 = _as_lag(0), _as_lag(3), _as_lag(6), _as_lag(12), _as_lag(24)
+            ar0 = np.broadcast_to(a_raob[0][None], (len(issues), *a_raob[0].shape)).copy()
+            ar1 = np.broadcast_to(a_raob[1][None], (len(issues), *a_raob[1].shape)).copy()
+            as_np, ar_np = build_arctic_features(np.stack((a0, a6, a12, a24), axis=1), np.stack((ar0, ar1), axis=1))
+            as_t, ar_t = torch.from_numpy(as_np), torch.from_numpy(ar_np)
+
+            s0_h = window.surface[:, 0].astype(np.float32)
+            sm3 = window.surface[:, 2].astype(np.float32)
+            sm6 = window.surface[:, 3].astype(np.float32)
+            i500, i850 = LEVELS.index(500), LEVELS.index(850)
+            u0, um1 = window.upper[:, 0].astype(np.float32), window.upper[:, 1].astype(np.float32)
+            def _raw_b_lag(lag_h: int) -> np.ndarray:
+                if self.last_raw_buoys is not None and len(self.last_raw_buoys) > lag_h:
+                    row = self.last_raw_buoys[-1 - lag_h].astype(np.float32)
+                    return np.broadcast_to(row[None], (len(issues), *row.shape)).copy()
+                return np.full((len(issues), buoys.SITES, buoys.CHANNELS), np.nan, dtype=np.float32)
+            b0, bm3, bm6 = _raw_b_lag(0), _raw_b_lag(3), _raw_b_lag(6)
+            s0_g, ctx_g = self.analyzer_v2.build_inputs(
+                _cat(_m(s0_h[:, :, 6] + 1000.0, s0_h[:, :, 7] + 1000.0), _m(a0[:, :, 0], a0[:, :, 1])),
+                _cat(_m(sm3[:, :, 6] + 1000.0, sm3[:, :, 7] + 1000.0), _m(a3[:, :, 0], a3[:, :, 1])),
+                _cat(_m(sm6[:, :, 6] + 1000.0, sm6[:, :, 7] + 1000.0), _m(a6[:, :, 0], a6[:, :, 1])),
+                _cat(s0_h[:, :, 0], a0[:, :, 2]), _cat(sm3[:, :, 0], a3[:, :, 2]), _cat(s0_h[:, :, 1], a0[:, :, 3]),
+                _cat(u0[:, :, i500, 4], ar0[:, :, 0, 0]), _cat(um1[:, :, i500, 4], ar1[:, :, 0, 0]),
+                _cat(u0[:, :, i850, 4], ar0[:, :, 1, 0]), _cat(um1[:, :, i850, 4], ar1[:, :, 1, 0]),
+                _cat(u0[:, :, i500, 2], ar0[:, :, 0, 1]), _cat(u0[:, :, i500, 3], ar0[:, :, 0, 2]),
+                buoy_mslp=b0[:, :, 0], buoy_mslp_m3=bm3[:, :, 0], buoy_mslp_m6=bm6[:, :, 0],
+                buoy_t_c=b0[:, :, 1], buoy_td_c=b0[:, :, 2],
+            )
+            with torch.inference_mode():
+                traj = self.nqg(torch.from_numpy(s0_g), torch.from_numpy(ctx_g), torch.from_numpy(issues), KNOT_LEADS_V5)
+                sk_t = sample_sites(traj, self.s_cfg_q).permute(0, 1, 3, 2).contiguous()
+                rk_t = sample_sites(traj, self.r_cfg).permute(0, 1, 3, 2).contiguous()
+
         bat = batch(window, FORECAST_HOURS)
         b_t = torch.from_numpy(b_win.astype(np.float32))
         with torch.inference_mode():
             f_preds, a_preds = [], []
-            for m in self.models:
-                sf, af = m(bat, b_t, self.q)
+            for m, flag in zip(self.models, self.is_v5):
+                if flag:
+                    sf, af = m(bat, b_t, self.q, sk_t, rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
+                else:
+                    sf, af = m(bat, b_t, self.q)
                 f_preds.append(sf.numpy())
                 a_preds.append(af.numpy())
         v3_surface = _combine_ensemble(f_preds)
@@ -393,6 +503,7 @@ class CoreEnsembleCompanion:
             "kind": self.info["kind"],
             "members": len(self.models),
             "buoys_live": n_live_buoys,
+            "arctic": arctic_info,
             "weights_by_band": self.weights_by_band,
         }
         return blended_base, blended_anchors, meta
@@ -648,14 +759,9 @@ class CoreEnsembleCompanion:
 
         from .archive import catalog
         from .physics_priors import V35_VERSION, load_v35_checkpoint
+        from .plains_v5 import V5_VERSION, load_v5_checkpoint
         from .records import FORECAST_HOURS, coordinates, target_ids
         from .train_plains_v32 import load_v32_checkpoint
-
-        def _load_core_member(path: Path):
-            ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
-            if ver == V35_VERSION:
-                return load_v35_checkpoint(path, normals, coords, radios, "cpu")[0]
-            return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0]
 
         self.folder = folder
         self.info = info
@@ -674,11 +780,61 @@ class CoreEnsembleCompanion:
         sites = catalog()
         coords = coordinates(sites["surface"])
         radios = coordinates(sites["balloons"])
+        q_ids = target_ids(sites["surface"])
         normals = np.load(folder / "normals.npy", allow_pickle=False)
-        n_extra = 6 if info["kind"] == "core9" else 3
-        self.q = torch.from_numpy(target_ids(sites["surface"]))
+        self.coords = coords
+        self.radios = radios
+        self.q = torch.from_numpy(q_ids)
         self._torch = torch
-        self.models = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
+        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5")
+        self.as_coords = None
+        self.ar_coords = None
+        self.nqg = None
+        self.analyzer_v2 = None
+        self.s_cfg_q = None
+        self.r_cfg = None
+        mslp_normals = alt_a = alt_b = None
+        if self.has_v5:
+            from . import arctic, buoys
+            from .mslp_specialist import load_nqg_core
+            from .neural_qg import NeuralQGAnalyzer
+
+            mslp_normals = np.load(folder / "mslp_normals.npy", allow_pickle=False).astype(np.float32)
+            with np.load(folder / "alt_cal.npz", allow_pickle=False) as z:
+                alt_a, alt_b = z["alt_a"].astype(np.float32), z["alt_b"].astype(np.float32)
+            a_meta = arctic.load_stations()
+            self.as_coords = np.array(
+                [[s["lon"], s["lat"], s["elev_m"]] for s in a_meta["surface"]], dtype=np.float32
+            )
+            self.ar_coords = np.array(
+                [[r["lon"], r["lat"], r["elev_m"]] for r in a_meta["raob"]], dtype=np.float32
+            )
+            b_ll = np.array([[lon, lat] for lat, lon in buoys.STATIONS.values()], dtype=np.float32)
+            self.nqg, _ = load_nqg_core(folder / "nqg_v2.pt", device="cpu")
+            self.analyzer_v2 = NeuralQGAnalyzer(
+                np.concatenate((coords[:, :2], self.as_coords[:, :2]), axis=0),
+                np.concatenate((radios[:, :2], self.ar_coords[:, :2]), axis=0),
+                buoy_lonlat=b_ll,
+                grid=self.nqg.grid,
+            )
+            self.s_cfg_q = {k: torch.from_numpy(v) for k, v in self.analyzer_v2.make_extra_sample(coords[q_ids, :2]).items()}
+            self.r_cfg = {k: torch.from_numpy(v) for k, v in self.analyzer_v2.make_extra_sample(radios[:, :2]).items()}
+
+        def _load_core_member(path: Path):
+            ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+            if ver == V5_VERSION:
+                return load_v5_checkpoint(
+                    path, normals, coords, radios, mslp_normals, alt_a, alt_b,
+                    self.as_coords, self.ar_coords, "cpu",
+                )[0], True
+            if ver == V35_VERSION:
+                return load_v35_checkpoint(path, normals, coords, radios, "cpu")[0], False
+            return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0], False
+
+        n_extra = 9 if info["kind"] == "core12_v5" else (6 if info["kind"] in ("core9", "core9_v5") else 3)
+        loaded = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
+        self.models = [m for m, _ in loaded]
+        self.is_v5 = [flag for _, flag in loaded]
 
     def blend(
         self,
@@ -709,12 +865,77 @@ class CoreEnsembleCompanion:
         else:
             b_win = np.full((len(window.hours), len(buoys.LAGS), buoys.SITES, buoys.CHANNELS), np.nan, np.float32)
 
+        sk_t = rk_t = as_t = ar_t = None
+        arctic_info = {}
+        if self.has_v5:
+            from . import arctic
+            from .mslp_specialist import build_arctic_features
+            from .neural_qg import sample_sites
+            from .observations import LEVELS
+            from .plains_v5 import KNOT_LEADS_V5
+
+            if refresh:
+                try:
+                    a_surf, a_raob, arctic_info = arctic.recent(now)
+                except Exception as exc:
+                    import logging
+
+                    logging.getLogger(__name__).warning("CoreEnsemble Arctic live fetch failed: %s", exc)
+                    a_surf = np.full((arctic.SPAN, len(self.as_coords), len(arctic.SURF_CHANNELS)), np.nan, np.float32)
+                    a_raob = np.full((3, len(self.ar_coords), len(arctic.RAOB_LEVELS), len(arctic.RAOB_CHANNELS)), np.nan, np.float32)
+                    arctic_info = {"surface_sites": len(self.as_coords), "surface_live": 0, "raob_sites": len(self.ar_coords), "raob_live": 0}
+            else:
+                a_surf = np.full((arctic.SPAN, len(self.as_coords), len(arctic.SURF_CHANNELS)), np.nan, np.float32)
+                a_raob = np.full((3, len(self.ar_coords), len(arctic.RAOB_LEVELS), len(arctic.RAOB_CHANNELS)), np.nan, np.float32)
+                arctic_info = {"surface_sites": len(self.as_coords), "surface_live": 0, "raob_sites": len(self.ar_coords), "raob_live": 0}
+            issues = np.asarray(window.hours, dtype=np.int64)
+            _m = lambda m, a: np.where(np.isfinite(m), m, a).astype(np.float32)
+            _cat = lambda c, a: np.concatenate((c.astype(np.float32), a.astype(np.float32)), axis=1)
+            def _as_lag(lag_h: int) -> np.ndarray:
+                row = a_surf[-1 - lag_h]
+                return np.broadcast_to(row[None], (len(issues), *row.shape)).copy()
+            a0, a3, a6, a12, a24 = _as_lag(0), _as_lag(3), _as_lag(6), _as_lag(12), _as_lag(24)
+            ar0 = np.broadcast_to(a_raob[0][None], (len(issues), *a_raob[0].shape)).copy()
+            ar1 = np.broadcast_to(a_raob[1][None], (len(issues), *a_raob[1].shape)).copy()
+            as_np, ar_np = build_arctic_features(np.stack((a0, a6, a12, a24), axis=1), np.stack((ar0, ar1), axis=1))
+            as_t, ar_t = torch.from_numpy(as_np), torch.from_numpy(ar_np)
+
+            s0_h = window.surface[:, 0].astype(np.float32)
+            sm3 = window.surface[:, 2].astype(np.float32)
+            sm6 = window.surface[:, 3].astype(np.float32)
+            i500, i850 = LEVELS.index(500), LEVELS.index(850)
+            u0, um1 = window.upper[:, 0].astype(np.float32), window.upper[:, 1].astype(np.float32)
+            def _raw_b_lag(lag_h: int) -> np.ndarray:
+                if self.last_raw_buoys is not None and len(self.last_raw_buoys) > lag_h:
+                    row = self.last_raw_buoys[-1 - lag_h].astype(np.float32)
+                    return np.broadcast_to(row[None], (len(issues), *row.shape)).copy()
+                return np.full((len(issues), buoys.SITES, buoys.CHANNELS), np.nan, dtype=np.float32)
+            b0, bm3, bm6 = _raw_b_lag(0), _raw_b_lag(3), _raw_b_lag(6)
+            s0_g, ctx_g = self.analyzer_v2.build_inputs(
+                _cat(_m(s0_h[:, :, 6] + 1000.0, s0_h[:, :, 7] + 1000.0), _m(a0[:, :, 0], a0[:, :, 1])),
+                _cat(_m(sm3[:, :, 6] + 1000.0, sm3[:, :, 7] + 1000.0), _m(a3[:, :, 0], a3[:, :, 1])),
+                _cat(_m(sm6[:, :, 6] + 1000.0, sm6[:, :, 7] + 1000.0), _m(a6[:, :, 0], a6[:, :, 1])),
+                _cat(s0_h[:, :, 0], a0[:, :, 2]), _cat(sm3[:, :, 0], a3[:, :, 2]), _cat(s0_h[:, :, 1], a0[:, :, 3]),
+                _cat(u0[:, :, i500, 4], ar0[:, :, 0, 0]), _cat(um1[:, :, i500, 4], ar1[:, :, 0, 0]),
+                _cat(u0[:, :, i850, 4], ar0[:, :, 1, 0]), _cat(um1[:, :, i850, 4], ar1[:, :, 1, 0]),
+                _cat(u0[:, :, i500, 2], ar0[:, :, 0, 1]), _cat(u0[:, :, i500, 3], ar0[:, :, 0, 2]),
+                buoy_mslp=b0[:, :, 0], buoy_mslp_m3=bm3[:, :, 0], buoy_mslp_m6=bm6[:, :, 0],
+                buoy_t_c=b0[:, :, 1], buoy_td_c=b0[:, :, 2],
+            )
+            with torch.inference_mode():
+                traj = self.nqg(torch.from_numpy(s0_g), torch.from_numpy(ctx_g), torch.from_numpy(issues), KNOT_LEADS_V5)
+                sk_t = sample_sites(traj, self.s_cfg_q).permute(0, 1, 3, 2).contiguous()
+                rk_t = sample_sites(traj, self.r_cfg).permute(0, 1, 3, 2).contiguous()
+
         bat = batch(window, FORECAST_HOURS)
         b_t = torch.from_numpy(b_win.astype(np.float32))
         with torch.inference_mode():
             f_preds, a_preds = [], []
-            for m in self.models:
-                sf, af = m(bat, b_t, self.q)
+            for m, flag in zip(self.models, self.is_v5):
+                if flag:
+                    sf, af = m(bat, b_t, self.q, sk_t, rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
+                else:
+                    sf, af = m(bat, b_t, self.q)
                 f_preds.append(sf.numpy())
                 a_preds.append(af.numpy())
         v3_surface = _combine_ensemble(f_preds)
@@ -729,6 +950,7 @@ class CoreEnsembleCompanion:
             "kind": self.info["kind"],
             "members": len(self.models),
             "buoys_live": n_live_buoys,
+            "arctic": arctic_info,
             "weights_by_band": self.weights_by_band,
         }
         return blended_base, blended_anchors, meta

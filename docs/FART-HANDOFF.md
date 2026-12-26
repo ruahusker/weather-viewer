@@ -157,8 +157,10 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | Component | Deployment | SHA-256 of the named manifest |
 |---|---|---|
 | Base through F60 | `fart-conus-v2a/manifest.json` | `3337194ed3b0501c5163734d33525f615b1de90c05abffa7cbc0e190d6b1fc71` |
-| Nine-member core through F60 | `fart-core9-v2/manifest.json` | `0d51a8398d15c90d79d294fab78714e5c6de3dffaa2c39cdad6485767cbb9110` |
-| Additional four upper-air networks | `fart-air-v2/manifest.json` | `f0e77463c1bef17285a2c270d8a7766ee9978e1853ff2659691e4940884aa41c` |
+| Twelve-member core through F60 | `fart-core12-v1/manifest.json` | `08b0b9116155e4ccd74cc857b981e3e8fda42dd66f0702ce4c97fb11125ef68d` |
+| Additional eight upper-air networks | `fart-air-v3/manifest.json` | `377a3977bbcedfe1df10c893ab73f2a20823e85893c35c3fe66cfb4535ce3f59` |
+| Rural terrain physics downscaler | `fart-terrain-v2b/manifest.json` | `e795051edd3eb3deb7772c3bb6fb111c0b958ae78cdf0e2a9dfce25122622a7c` |
+| Offshore marine forecast | `fart-marine-v1/manifest.json` | `5e4696de2eb2de4ee95475a14afdfff621bd56e349320d80e369fa9b861f5bfc` |
 | Liquid precipitation | `fart-qpf-fast-v1/manifest.json` | `197ac931901809ac8b82d8cf0696bf6813059c711f07d4c0be7e74e718575118` |
 | Surface response | `fart-response-fast-v1/manifest.json` | `c270e078d5c9efe264dd1aa83807e37e0f05866e5f79d20b9f93418d6b77dcab` |
 | Ceiling | `fart-ceiling-fast-v1/manifest.json` | `ec65595045e684d0e71b1b596a228c8e63a195a5c049d83a6693f801772aa270` |
@@ -170,7 +172,7 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | F61–84 continuation | `fart-long-84-v1/manifest.json` | `ef4bd918b3c3983e0b6af90efbb402b1300816d398468c98aece066997bffabe` |
 | Wider geography | `extended/geometry.json` | `9ee7f678d95c1f53e6407c341e0d7de2c52f62d8970377a9a3bda94fd37cec9d` |
 
-**Live snapshot (updated 2026-12-26 08:07 UTC):** `data/plains/conus/promotion/r25a/` (`228` files, `13` companions, `snapshot.sha256` = `bd3a6c0dc118bf649dec184a4b09595c6e43b55ae49d9067a715fa926f9f5691`, `MainPID=4004597`) fixes `MarineV1`'s live raw-buoy pass-through (reusing `CoreEnsembleCompanion.last_raw_buoys` + `buoys.recent` fallback) and the `+1000.0 hPa` channel-6 offset so **`fart-marine-v1` activates on `08Z` and every subsequent cycle**. Rollback snapshots `r25`, `r24`, `r23`, `r22d`, and `r22a` stay immutable on disk.
+**Live snapshot (updated 2026-12-26 19:07 UTC):** `data/plains/conus/promotion/r26/` (`232` files, `13` companions, `snapshot.sha256` = `3c5cd3f02c6a9693381dc92c38ecaa85741e99856d40a3f80fe2922cf7ebaef0`, `MainPID=109238`, API reports **`v2a · r26`**) promotes **`fart-core12-v1`** (`v2a + v3.4 + v3.5 + PlainsNet-v5`, `08b0b9116155e4ccd74cc857b981e3e8fda42dd66f0702ce4c97fb11125ef68d`), baking in altimeter-enriched pressure, seasonal+diurnal MSLP normals, the decoupled `arctic/v1` upstream network (`105` surface + `25` RAOBs with live WMO BUFR + IEM feeds), and `NeuralQGCore-v2` (`112×72` Arctic+Pacific knots). Previous snapshot `r25a` (`bd3a6c0dc118bf649dec184a4b09595c6e43b55ae49d9067a715fa926f9f5691`) plus `r25`, `r24`, `r23`, `r22d`, and `r22a` stay immutable on disk for instant rollback.
 
 - **`r25` live `07Z` completion:** `Published 2026122607 through F84 in 2903.6s` (`48m 23.6s` — `24.4s` faster than `r22d` `06Z`, `37.2s` faster than `r22d` `05Z`!), zero errors. Confirmed `fart-core9-v3 (members=6, buoys=16)`, `fart-air-v3 (kind=air_v3, members=8)`, and `fart-terrain-v2b (d0=45km s=10km cells=1019114)` all loaded and rendered cleanly.
 
@@ -672,3 +674,40 @@ All experiments used strictly 100% observation-only inputs (zero HRRR, GFS, ERA5
     - **Regimes (`core9 → v1 → v2`):** `>=1024 hPa` strong highs `3.1831 → 3.1717 → 3.1367` (`-0.0464 hPa`); `DJF` winter `2.8180 → 2.8145 → 2.8031` (`-0.0149 hPa`, bias `-0.2208 → -0.1483`); `lat>=45°N` `2.8758 → 2.8739 → 2.8586` (`-0.0172 hPa`); `<=1004 hPa` deep lows `4.8362 → 4.8395 → 4.8481`.
 - **Unit tests & wiring:** All optional `"mslp_v1"` / `"mslp_v2"` hooks are wired cleanly (inactive on `r25a`) across `companions.py`, `conditions.py`, and `publish.py`; `tests/test_plains_arctic.py`, `tests/test_plains_mslp_v1.py`, and `tests/test_plains_neural_qg.py` pass (`9/9`, `2.293s`).
 - **Next unlocked high-impact move:** Train a **fresh end-to-end `PlainsNet-v5` backbone** (not frozen `v3.5`!) with `arctic/v1` + altimeter-enriched pressure + seasonal MSLP normals + `NeuralQGCore-v2` baked directly into the baroclinic hub evolution and replace the flat `1015 hPa` anchor inside the backbone itself. All data, live fetchers, normals, and `NeuralQGCore-v2` are already built and mirrored.
+
+## End-to-End `PlainsNet-v5` & `fart-core12-v1` Rollout (2026-12-26, `r26` — LIVE)
+
+All inputs remain strictly **100% observation-only** (zero HRRR, GFS, ERA5, NWP, reanalysis, or USCRN in training, calibration, or selection). Live production is now **`r26`** (`3c5cd3f02c6a9693381dc92c38ecaa85741e99856d40a3f80fe2922cf7ebaef0`, `MainPID=109238`, API `"version": "v2a · r26"`), replacing `fart-core9-v3` with **`fart-core12-v1`** (`08b0b9116155e4ccd74cc857b981e3e8fda42dd66f0702ce4c97fb11125ef68d`).
+
+### 1. Architecture & Training (`pipeline/plains/plains_v5.py`, `train_plains_v5.py`)
+- Fresh 11-year (`2014–2024`) `PlainsNetV5` backbone baking in all four verified obs-only upgrades from step 0:
+  1. **Altimeter-enriched input pressure** (`64.1% → 95.1%` live US pressure coverage via `alt_cal.npz`).
+  2. **Float64 seasonal+diurnal station MSLP normal anchor** (`mslp_normals.npy`, `DJF=1018.66` vs `JJA=1013.13 hPa`) replacing the hardcoded flat `1015 hPa` anchor inside the backbone itself.
+  3. **`ArcticUpstreamV5Adapter`** over decoupled `arctic/v1` (`105` AK/YT/NT/NU/QC surface stations + `25` Arctic RAOBs, trained with `raob_drop=0.45` / `full_drop=0.10` calibrated for real-time WMO BUFR + IEM feeds).
+  4. **Frozen `NeuralQGCore-v2` (`112×72` Arctic+Pacific)** `K=23` (`0..66h`) station knots baked into both surface and upper-air decoders (precomputed once to temporary float16 memmaps for `0.066–0.074s/step`, then deleted after verification to keep SSD tidy).
+- **3 diverse members (`20k` steps each, M5 Pro MPS):**
+  - `m1`: **`best val_ema = 3.9022 @ 12000`** (`-0.0298` vs `v3.5 m1 = 3.9320`; `F01` pressure `-10.8%`)
+  - `m2`: **`best val_ema = 3.9067 @ 12000`** (beat `v3.5` across all 7 leads including `F36/F48/F60`)
+  - `m3`: **`best val_ema = 3.9096 @ 12000`**
+
+### 2. Untouched 2026 Verification (`288` starts, `F01–F60`, mirrored to `mac-approved/v5-campaign-20261226/verification_2026.json`)
+`APPROVED=True` — **all 6 gate checks passed**, and **`core12_34_35_5` (`fart-core12-v1`: `v2a(3) + v3.4(3) + v3.5(3) + v5(3)`)** achieved **strictly negative 95% CIs across all 5 bootstrapped variables even under the realistic end-to-end `live8` RAOB ablation** (masking all 17 non-live Arctic RAOBs inside both `NeuralQGCore-v2` and `ArcticUpstreamV5Adapter`):
+
+| Candidate | `temp_f` | `dew_f` | `wind_mph` | `pressure_hpa` | `uscrn_temp_f` (128 rural) | `ua_temp_c` (850/700/500) |
+|---|---|---|---|---|---|---|
+| `core9_v3_live` | `3.09036` | `3.29407` | `3.06897` | `2.07470` | `3.69367` | `2.01620` |
+| `core9_v4_35_5` | `3.07924` | `3.28674` | `3.06744` | `2.04855` | `3.68184` | `1.99700` |
+| `core9_v4_34_5` | `3.07772` | `3.28106` | `3.06744` | `2.04606` | `3.68700` | `1.99261` |
+| **`core12_34_35_5` (full)** | **`3.07909`** (`-0.01127`) | **`3.28362`** (`-0.01044`) | **`3.06631`** (`-0.00266`) | **`2.05098`** (`-0.02372`) | **`3.68493`** (`-0.00874`) | **`1.99922`** (`-0.01698`) |
+| **`core12_34_35_5_live8`** | **`3.08055`** (`[-0.0137, -0.0061]`) | **`3.28457`** (`[-0.0138, -0.0055]`) | **`3.06645`** (`[-0.0037, -0.0013]`) | **`2.05230`** (`[-0.0286, -0.0165]`) | **`3.68675`** (`[-0.0100, -0.0038]`) | **`2.00149`** (`-0.01471`) |
+
+- **MSLP by lead (`core9_v3_live → core12_34_35_5`):** `F01` `0.3034→0.3034` (`w=0`), `F06` `0.7452→0.7327`, `F12` `1.0538→1.0454`, `F24` `1.7710→1.7519`, `F36` `2.6040→2.5757`, `F48` `3.3522→3.3244`, `F60` `3.8778→3.8512 hPa`.
+- **MSLP regimes (`core9_v3_live → core12_34_35_5`):** `>=1024 hPa` strong highs `2.8389→2.8182`, `<=1004 hPa` deep lows `4.3294→4.3286` (zero regression), `DJF` winter `2.4824→2.4619`, `lat>=45°N` `2.5181→2.4954 hPa`.
+- **Live-8 Arctic RAOBs (`live8_arctic_raobs`):** `CYBK, CYCB, CYEV, CYRB, CYVQ, CYXY, PADQ, PANC`.
+- **Equal `normals.npy` hash across `v3.4`/`v3.5`/`v5`:** `4351f8f1836117c1029d3531391d509666f148053233c7c81240b0f286b9d30d`.
+
+### 3. Live-Parity Fixes, CPU Smoke Test & Promotion (`r26`)
+- **Live-inference fixes (`conditions.py` in both shadowed `CoreEnsembleCompanion.blend` definitions):** wrapped `arctic.recent(now)` in `try/except` fallback (matching `buoys.recent(now)` resilience), and replaced `b_win[:, 0/1/2]` (`LAGS=(0,6,12,24)`) with exact hourly `-0/-3/-6h` slices from `self.last_raw_buoys` for `NeuralQGAnalyzer`. Added `arctic=%s` logging in `publish.py`.
+- **Unit tests:** `11/11` pass (`test_plains_v5`, `test_plains_arctic`, `test_plains_mslp_v1`, `test_plains_neural_qg`, `2.160s`).
+- **Live CPU smoke test (during active `18Z` publish cycle):** loaded `fart-core12-v1` in `10.36s`, full live fetch + `NeuralQGCore-v2` + 9-member blend in `31.13s` (`16` buoys, `82/105` Arctic surface, `7/25` Arctic RAOBs, `F00 max abs diff = 0.0`, all finite).
+- **Snapshot & promotion:** staged `r26` (`232` files, `13` companions, AST relative-import audit `OK` across `220` modules), waited for `18Z` `PUBLISH_IDLE` (`Published 2026122618 through F84 in 2968.1s`), promoted `r26`, and verified mounted integrity via `scripts/check_fart_release.py --pin 3c5cd3f02c6a9693381dc92c38ecaa85741e99856d40a3f80fe2922cf7ebaef0`. Rollback snapshots `r25a`, `r25`, `r24`, `r23`, `r22d`, and `r22a` remain immutable on disk.

@@ -323,7 +323,12 @@ def stage(
         progress(stamp, "forecast")
         base_series, anchors = release.forecaster.predict(window)
         raw_buoys = None
-        core_cfg = configured("core9", release.path, now) or configured("core6", release.path, now)
+        core_cfg = (
+            configured("core12_v5", release.path, now)
+            or configured("core9_v5", release.path, now)
+            or configured("core9", release.path, now)
+            or configured("core6", release.path, now)
+        )
         if core_cfg is not None:
             from .conditions import CoreEnsembleCompanion
 
@@ -336,8 +341,8 @@ def stage(
             geometry["core_ensemble"] = core_info
             stats["core_ensemble"] = core_info
             LOG.info(
-                "Loaded CoreEnsemble companion %s (members=%d, buoys=%d)",
-                core_info["version"], core_info["members"], core_info["buoys_live"],
+                "Loaded CoreEnsemble companion %s (members=%d, buoys=%d, arctic=%s)",
+                core_info["version"], core_info["members"], core_info["buoys_live"], core_info.get("arctic"),
             )
             del core_companion
         mslp_cfg = configured("mslp_v2", release.path, now) or configured("mslp_v1", release.path, now)
