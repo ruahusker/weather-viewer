@@ -161,6 +161,7 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | Additional eight upper-air networks | `fart-air-v3/manifest.json` | `377a3977bbcedfe1df10c893ab73f2a20823e85893c35c3fe66cfb4535ce3f59` |
 | Rural terrain physics downscaler | `fart-terrain-v2b/manifest.json` | `e795051edd3eb3deb7772c3bb6fb111c0b958ae78cdf0e2a9dfce25122622a7c` |
 | Offshore marine forecast | `fart-marine-v1/manifest.json` | `5e4696de2eb2de4ee95475a14afdfff621bd56e349320d80e369fa9b861f5bfc` |
+| Sharp reflectivity F01–F60 | `fart-refl-gen-v1/manifest.json` | `d3ad24690ac30c43cf2027ea09fc125f20fd6c86149476b87e832bd80ee934cf` |
 | Liquid precipitation | `fart-qpf-fast-v1/manifest.json` | `197ac931901809ac8b82d8cf0696bf6813059c711f07d4c0be7e74e718575118` |
 | Surface response | `fart-response-fast-v1/manifest.json` | `c270e078d5c9efe264dd1aa83807e37e0f05866e5f79d20b9f93418d6b77dcab` |
 | Ceiling | `fart-ceiling-fast-v1/manifest.json` | `ec65595045e684d0e71b1b596a228c8e63a195a5c049d83a6693f801772aa270` |
@@ -172,7 +173,7 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | F61–84 continuation | `fart-long-84-v1/manifest.json` | `ef4bd918b3c3983e0b6af90efbb402b1300816d398468c98aece066997bffabe` |
 | Wider geography | `extended/geometry.json` | `9ee7f678d95c1f53e6407c341e0d7de2c52f62d8970377a9a3bda94fd37cec9d` |
 
-**Live snapshot (updated 2026-12-26 19:07 UTC):** `data/plains/conus/promotion/r26/` (`232` files, `13` companions, `snapshot.sha256` = `3c5cd3f02c6a9693381dc92c38ecaa85741e99856d40a3f80fe2922cf7ebaef0`, `MainPID=109238`, API reports **`v2a · r26`**) promotes **`fart-core12-v1`** (`v2a + v3.4 + v3.5 + PlainsNet-v5`, `08b0b9116155e4ccd74cc857b981e3e8fda42dd66f0702ce4c97fb11125ef68d`), baking in altimeter-enriched pressure, seasonal+diurnal MSLP normals, the decoupled `arctic/v1` upstream network (`105` surface + `25` RAOBs with live WMO BUFR + IEM feeds), and `NeuralQGCore-v2` (`112×72` Arctic+Pacific knots). Previous snapshot `r25a` (`bd3a6c0dc118bf649dec184a4b09595c6e43b55ae49d9067a715fa926f9f5691`) plus `r25`, `r24`, `r23`, `r22d`, and `r22a` stay immutable on disk for instant rollback.
+**Live snapshot (updated 2026-12-26 20:11 UTC):** `data/plains/conus/promotion/r27/` (`233` files, `14` companions, `snapshot.sha256` = `1db6219ed8cadb417568bd842193ee0e3aa7f136e8df84bf7876bf7e3e7158c1`, `MainPID=140136`, API reports **`v2a · r27`**) adds **`fart-refl-gen-v1`** (`ReflSharpNet` 1-step spatial reflectivity realization across **`F01–F60`** + automatic `precip_type`, `d3ad24690ac30c43cf2027ea09fc125f20fd6c86149476b87e832bd80ee934cf`) on top of `r26`'s **`fart-core12-v1`** (`v2a + v3.4 + v3.5 + PlainsNet-v5`, `08b0b9116155e4ccd74cc857b981e3e8fda42dd66f0702ce4c97fb11125ef68d`). First live `r26` `19Z` cycle completed cleanly (`Published 2026122619 through F84 in 3079.1s`, zero errors). Rollback snapshots `r26`, `r25a`, `r25`, `r24`, `r23`, `r22d`, and `r22a` stay immutable on disk.
 
 - **`r25` live `07Z` completion:** `Published 2026122607 through F84 in 2903.6s` (`48m 23.6s` — `24.4s` faster than `r22d` `06Z`, `37.2s` faster than `r22d` `05Z`!), zero errors. Confirmed `fart-core9-v3 (members=6, buoys=16)`, `fart-air-v3 (kind=air_v3, members=8)`, and `fart-terrain-v2b (d0=45km s=10km cells=1019114)` all loaded and rendered cleanly.
 
@@ -711,3 +712,50 @@ All inputs remain strictly **100% observation-only** (zero HRRR, GFS, ERA5, NWP,
 - **Unit tests:** `11/11` pass (`test_plains_v5`, `test_plains_arctic`, `test_plains_mslp_v1`, `test_plains_neural_qg`, `2.160s`).
 - **Live CPU smoke test (during active `18Z` publish cycle):** loaded `fart-core12-v1` in `10.36s`, full live fetch + `NeuralQGCore-v2` + 9-member blend in `31.13s` (`16` buoys, `82/105` Arctic surface, `7/25` Arctic RAOBs, `F00 max abs diff = 0.0`, all finite).
 - **Snapshot & promotion:** staged `r26` (`232` files, `13` companions, AST relative-import audit `OK` across `220` modules), waited for `18Z` `PUBLISH_IDLE` (`Published 2026122618 through F84 in 2968.1s`), promoted `r26`, and verified mounted integrity via `scripts/check_fart_release.py --pin 3c5cd3f02c6a9693381dc92c38ecaa85741e99856d40a3f80fe2922cf7ebaef0`. Rollback snapshots `r25a`, `r25`, `r24`, `r23`, `r22d`, and `r22a` remain immutable on disk.
+
+## Generative Reflectivity Realization (`ReflFlowNet` / `ReflSharpNet`, In Progress — Milestone 1 Complete)
+
+**Goal:** Eliminate composite reflectivity blurring across `F01–F12` and extend crisp, storm-scale simulated composite reflectivity through `F13–F60` (`fart-refl-gen-v1` → `r27`) using **100% observation-only** inputs (NEXRAD archive + FART forecasts/environment; zero HRRR/GFS/ERA5/NWP/USCRN). **Do NOT modify any file in `echo_scores.DEPENDENCIES`!** Live production **`r26`** remains untouched during training.
+
+### Milestone 1 Complete (`2026-12-26 19:21 UTC`)
+- **Files created (not yet committed):** `pipeline/plains/refl_gen.py` (`ReflFlowNet` 4-step Rectified Flow + `ReflSharpNet` 1-step distilled student + `AdvectedNoise` + `radial_psd_loss` + `regional_conservation_loss` + `run_conus_tiles` + `eval_tile_stats`), `pipeline/plains/train_refl_gen.py` (`--stage build|train|verify|all`), `tests/test_refl_gen.py` (`5/5` pass in `1.142s`).
+- **Dataset built on M5 Pro in `59s`** at `~/plains-m5/data/plains/conus/training/refl_gen_20261226/dataset/` (`train.npz`, `dev.npz`, `test.npz`; strict split `2020–2024` train / `2025` dev / untouched `2026` test):
+  - `train`: **`1,789`** tiles (`1,017` `F01–F12`, `772` `F13–F60`)
+  - `dev`: **`659`** tiles (`339` `F01–F12`, `320` `F13–F60`)
+  - `test` (untouched 2026): **`659`** tiles (`339` `F01–F12` / `2.43M` pairs, `320` `F13–F60` / `5.24M` pairs)
+- **Untouched 2026 Baseline Blur Audit** (`mac-approved/refl-gen-20261226/baseline_audit_2026.json`):
+  - **`F01–F12`:** `>=20 dBZ` bias `0.3869`, **`edge_ratio=0.0661`**, `fss_33km=0.2669`; `>=35 dBZ` bias `0.1113`, `edge_ratio=0.0444`, `fss_33km=0.1795`; `>=45 dBZ` bias `0.0688`, `fss_33km=0.0656`; **`psd_mae=5.3017`**, `psd_highfreq=-5.0004`, `dry_fpr20=0.0`.
+  - **`F13–F60`:** `>=20 dBZ` bias `0.4144`, **`edge_ratio=0.0153`**, `fss_33km=0.1090`; **`>=35 dBZ`: `0` predicted / `12,294` obs (`bias=0.0`)**; **`>=45 dBZ`: `0` predicted / `1,376` obs (`bias=0.0`)**; **`psd_mae=6.3658`**, `psd_highfreq=-5.5730`, `dry_fpr20=0.0`.
+- **Next step (Milestone 2):** Expand/train `ReflFlowNet` + `ReflSharpNet` on M5 Pro (`WX_PLAINS_DOMAIN=conus caffeinate -dimsu .venv/bin/python -m pipeline.plains.train_refl_gen --stage train` then `--stage verify`), inspect `verification_2026.json` + `visual_compare_2026.png`, and benchmark CPU inference speed on Vibe before staging `r27`.
+
+### Milestone 2 Complete (`2026-12-26 19:52 UTC` — `ReflSharpNet 1-step` Clear Winner!)
+- **Live `r26` `19Z` first-run check:** Confirmed healthy startup — `Loaded CoreEnsemble companion fart-core12-v1 (members=9, buoys=16, arctic={'surface_sites': 105, 'surface_live': 81, 'raob_sites': 25, 'raob_live': 7, 'signature': '41f231d61830'})`, plus `fart-air-v3`, `fart-terrain-v2b`, `fart-marine-v1 (buoys=12)`, and `Rendered F00 with 89 layers` cleanly.
+- **Training upgrades applied:** Spatially correlated Gaussian noise (`correlated_noise_torch`, exact match to `AdvectedNoise` `sigma~2.5`), storm-weighted MSE (`1+3*(>=5)+6*(>=35)`), radial PSD loss (`0.08` flow / `0.10` sharp), `33 km` conservation loss (`0.25`), and `20/35/45 dBZ` coverage calibration loss (`0.35`). Unit tests: `6/6` pass (`1.223s`).
+- **M5 Pro MPS Training (`255,817` params, `28m 11s` total):**
+  - `ReflFlowNet` (4-step teacher): `12,000` steps (`620s`), `best dev = 0.9224 @ 1000`.
+  - `ReflSharpNet` (1-step student): `8,000` steps (`1067s`), **`best dev = 0.8688 @ 7000`**.
+  - Pure OpenCV PNG export (`cmd_verify`, no matplotlib dependency on M5 Pro) completed cleanly; artifacts mirrored to `data/plains/conus/training/mac-approved/refl-gen-20261226/` (`flow_best.pt`, `sharp_best.pt`, `verification_2026.json`, `visual_compare_2026.png`, `verify.log`).
+- **Untouched 2026 Scorecard (`659` tiles, `7.67M` pixel pairs):**
+
+| Cohort | Model | `>=20` FSS33 / CSI / bias / edges | `>=35` FSS33 / bias / edges | `>=45` bias | `psd_mae` | `dry_fpr20` |
+|---|---|---|---|---|---|---|
+| `F01–F12` (`339`) | Baseline (smooth) | `0.2669 / 0.1025 / 0.3869 / 0.0661` | `0.1795 / 0.1113 / 0.0444` | `0.0688` | `5.3017` | `0.0` |
+| `F01–F12` (`339`) | `ReflFlowNet` (4-step) | `0.3969 / 0.1367 / 1.2984 / 1.4058` | `0.2751 / 1.1172 / 1.3049` | `1.4142` | `3.7630` | `0.0` |
+| **`F01–F12` (`339`)** | **`ReflSharpNet` (1-step)** | **`0.4093 / 0.1407 / 0.9082 / 1.1807`** | **`0.2290 / 0.4263 / 0.5928`** | **`0.3061`** | **`3.9394`** | **`0.0`** |
+| `F13–F60` (`320`) | Baseline (smooth) | `0.1090 / 0.0403 / 0.4144 / 0.0153` | `0.0000 / 0.0000 / 0.0000` | `0.0000` | `6.3658` | `0.0` |
+| `F13–F60` (`320`) | `ReflFlowNet` (4-step) | `0.1967 / 0.0596 / 1.1821 / 1.2693` | `0.0481 / 1.8971 / 1.5290` | `4.6715` | `4.7931` | `0.0` |
+| **`F13–F60` (`320`)** | **`ReflSharpNet` (1-step)** | **`0.1701 / 0.0511 / 0.7545 / 0.9945`** | **`0.0202 / 0.3140 / 0.3549`** | **`0.1512`** | **`5.0208`** | **`0.0`** |
+
+- **Visual audit (`visual_compare_2026.png`, 3 stormiest `F01–F12` + 3 stormiest `F13–F60`):** `ReflSharpNet` produces authentic multi-scale convective cells, stratiform texture, and realistic peaks (`F02: [51]` vs OBS `[54]`, `F10: [50]` vs OBS `[50]`, `F24: [39]` vs OBS `[42]`, `F18: [47]` vs OBS `[54]`, zero dry-air hallucinations on `F48`), whereas `ReflFlowNet` overshoots peaks (`[74]/[75]/[66]`). Note `singleton_ratio`: `ReflSharpNet` `0.9234` (`F01–F12`) / `1.1479` (`F13–F60`) — clean real radar texture with no salt-and-pepper noise.
+- **Vibe CPU benchmark (`OMP_NUM_THREADS=1`, `(1077, 1805)` grid, `48/209` active storm tiles):**
+  - `ReflFlowNet` (4-step Heun): `14.229s/hr` (~`853.8s` / `14.2 min` for 60h) — too heavy.
+  - **`ReflSharpNet` (1-step): `1.894s/hr` (~`113.6s` / `1.9 min` for 60h) — `7.5×` faster and ideal for production!**
+- **Next step (Milestone 3):** Package `ReflSharpNet` (`sharp_best.pt`) as **`fart-refl-gen-v1`**, wire as an optional `refl_gen` companion in `companions.py` / `publish.py` (**keeping `echo_scores.DEPENDENCIES` 100% untouched!**), verify compatibility with `audit.py` and web viewer (`reflectivity` across `F01–F60`), stage `r27`, promote on `PUBLISH_IDLE`, verify live, and push to GitHub.
+
+### Milestone 3 Complete — `r27` LIVE (`2026-12-26 20:11 UTC`)
+- **Promoted cleanly after `r26` `19Z` `PUBLISH_IDLE`** (`Published 2026122619 through F84 in 3079.1s`, zero errors).
+- **Live service:** `weather-plains.service` `active/running` (`MainPID=140136`), mounted check passed (`Verified mounted r27 (233 files, 14 companions) SHA256 1db6219ed8cadb417568bd842193ee0e3aa7f136e8df84bf7876bf7e3e7158c1`), API `/api/model-status` reports `"version": "v2a · r27"`.
+- **Packaged companion:** **`fart-refl-gen-v1`** (`PIN = d3ad24690ac30c43cf2027ea09fc125f20fd6c86149476b87e832bd80ee934cf`, `sharp_best.pt` + `config.json` `noise_scale=0.65, rho=0.88, stride=96, batch_size=8`).
+- **Wired files (verified `0/22 echo_scores.DEPENDENCIES` modified!):** `pipeline/plains/refl_gen.py` (`ReflGenCompanion`), `companions.py`, `publish.py` (invokes `ReflGenCompanion.apply` before `del weather/upper`, clamps `growth["refl_1km"] <= sharp_refl` on `F01–F12`, sets `frame.fields["reflectivity"] = sharp_refl` on `F13–F60` so `render_hours.py` / `profiles.py` automatically compute `precip_type`), `audit.py` (accepts `F01–F60` `reflectivity`/`precip_type` when `"refl_gen" in info`, passes `refl_gen` to `numerical`/`_numerical_part`).
+- **Tests & CPU smoke test:** **`18/18` unit tests pass** (`5.972s`); real packaged `fart-refl-gen-v1` smoke test: `F06=2.51s`, `F24=2.33s` (`38` active tiles, all finite in `{-32} ∪ [5, 75]`); AST audit `OK` across `221` modules.
+- **Rollback safety:** `r26`, `r25a`, `r25`, `r24`, `r23`, `r22d`, and `r22a` remain immutable on disk. `20Z` will be the first live hourly cycle rendering sharp `F01–F60` composite reflectivity and `precip_type` via `fart-refl-gen-v1`.

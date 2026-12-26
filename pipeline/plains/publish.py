@@ -601,6 +601,19 @@ def stage(
             terrain_cfg[1]["version"], terrain_companion.d0_km, terrain_companion.s_km,
             len(terrain_companion.keep),
         )
+    refl_gen_cfg = configured("refl_gen", release.path, now)
+    refl_gen_companion = None
+    if refl_gen_cfg is not None:
+        from .refl_gen import ReflGenCompanion
+
+        refl_gen_companion = ReflGenCompanion(*refl_gen_cfg, seed=now)
+        geometry["refl_gen"] = {
+            "version": refl_gen_cfg[1]["version"],
+            "first": refl_gen_companion.FIRST,
+            "last": refl_gen_companion.LAST,
+            "fields": ["reflectivity", "precip_type"],
+        }
+        LOG.info("Loaded ReflGen companion %s (F01-F60)", refl_gen_cfg[1]["version"])
     marine_cfg = configured("marine_v1", release.path, now)
     marine_companion = None
     if marine_cfg is not None and refresh:
@@ -1034,6 +1047,23 @@ def stage(
                 frame.fields[LIGHTNING] = flash * 100
                 if release.activity is not None and h in FLASH_LEADS:
                     frame.fields[FLASH_ACTIVITY] = release.activity.forecast(now, h, core, flash)
+            if refl_gen_companion is not None and 1 <= h <= 60:
+                smooth_in = growth.get("reflectivity") if (growth is not None and h <= 12) else None
+                sharp_refl = refl_gen_companion.apply(
+                    h, now, weather, upper, smooth_refl=smooth_in, precip_rate=conditions.qpf_rate
+                )
+                if growth is not None and h <= 12:
+                    growth["reflectivity"] = sharp_refl
+                    if "refl_1km" in growth:
+                        r1 = growth["refl_1km"]
+                        m1 = np.isfinite(r1)
+                        clamped = np.minimum(r1, sharp_refl)
+                        growth["refl_1km"] = np.where(m1, np.where(clamped >= 5.0, clamped, -32.0), r1).astype(np.float32)
+                else:
+                    frame.fields["reflectivity"] = sharp_refl
+                if h == 60:
+                    stats["refl_gen"] = refl_gen_companion.summary()
+                    refl_gen_companion = None
             del core, echo, flash, weather, totals, local_products
             movement = motion.fields(h) if motion is not None else {}
             if radar_columns is not None and h <= 3:

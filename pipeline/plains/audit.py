@@ -90,6 +90,7 @@ def provenance(directory: Path, meta: dict, preview: bool, grid: Reader) -> None
     require(run["horizon"] == grid.horizon, "Grid and published forecast length disagree")
     require(("extension" in run) == (grid.horizon == 84), "Wrong forecast extension")
     simulation = "echo_domain" in run
+    refl_ext = "refl_gen" in run
     if simulation:
         config = run["echo_domain"]
         require(
@@ -144,12 +145,19 @@ def provenance(directory: Path, meta: dict, preview: bool, grid: Reader) -> None
             f"Unverified {key}",
         )
         if key == "echo_evolution":
+            allowed_ext = refl_ext
             require(
                 set(info["fields"]) == EVOLVING_RADAR
                 and set(details["echo_changes"]) == set(map(str, range(1, 13)))
                 and all(
-                    grid.hours.get(k) == list(range(13))
-                    or (simulation and grid.hours.get(k) == list(range(1, 13)))
+                    (
+                        grid.hours.get(k) in (list(range(13)), list(range(1, 13)), list(range(61)), list(range(1, 61)))
+                        if (allowed_ext and k in ("reflectivity", "precip_type"))
+                        else (
+                            grid.hours.get(k) == list(range(13))
+                            or (simulation and grid.hours.get(k) == list(range(1, 13)))
+                        )
+                    )
                     for k in EVOLVING_RADAR
                 ),
                 "Missing growth and decay output",
@@ -257,10 +265,11 @@ def provenance(directory: Path, meta: dict, preview: bool, grid: Reader) -> None
             "Incomplete radar volume",
         )
     coverage = details.get("volume_coverage", {})
+    refl_ext = "refl_gen" in run
     for key in RADAR_PRODUCTS:
         reference = "reflectivity" if key == "precip_type" else key
         for h in grid.hours.get(key, []):
-            if simulation and h and key in EVOLVING_RADAR:
+            if (simulation or (refl_ext and key in ("reflectivity", "precip_type"))) and h and key in EVOLVING_RADAR:
                 continue
             require(
                 bool(volumes) and 0.20 <= coverage.get(str(h), {}).get(reference, 0) <= 1,
@@ -370,7 +379,7 @@ def maps(directory: Path, grid: Reader, full: bool) -> int:
         elif name in SENSORS:
             evolving = name in EVOLVING_RADAR and max(hours, default=0) > 3
             require(
-                hours in (list(range(13)), list(range(1, 13))) if evolving else bool(hours) and set(hours) <= {0, 1, 2, 3},
+                hours in (list(range(13)), list(range(1, 13)), list(range(61)), list(range(1, 61))) if evolving else bool(hours) and set(hours) <= {0, 1, 2, 3},
                 f"Invalid sensor horizon {name}",
             )
         else:
@@ -442,7 +451,7 @@ def profiles(grid: Reader, h: int) -> None:
             )
 
 
-def _numerical_part(grid: Reader, first: int, stop: int, simulation: bool = False) -> None:
+def _numerical_part(grid: Reader, first: int, stop: int, simulation: bool = False, refl_gen: bool = False) -> None:
     frames = {}
     start, end = 0, grid.cells
     if grid.storage:
@@ -522,6 +531,9 @@ def _numerical_part(grid: Reader, first: int, stop: int, simulation: bool = Fals
             for key in ("reflectivity", "refl_1km", "base_echo"):
                 dbz = values[key]
                 check((dbz == -32) | ((dbz >= 5) & (dbz <= 75)), key + " simulation")
+        if refl_gen and 13 <= h <= 60 and "reflectivity" in values:
+            dbz = values["reflectivity"]
+            check((dbz == -32) | ((dbz >= 5) & (dbz <= 75)), "reflectivity realization")
         if "precip_type" in values:
             from ..config import (
                 PTYPE_BINS,
@@ -690,13 +702,13 @@ def _numerical_part(grid: Reader, first: int, stop: int, simulation: bool = Fals
                     )
 
 
-def numerical(grid: Reader, *, simulation: bool = False) -> None:
+def numerical(grid: Reader, *, simulation: bool = False, refl_gen: bool = False) -> None:
     """Check all cells and leads, scanning national grids in time-series order."""
     if grid.storage:
         for first in range(0, grid.storage.blocks, 4):
-            _numerical_part(grid, first, min(first + 4, grid.storage.blocks), simulation)
+            _numerical_part(grid, first, min(first + 4, grid.storage.blocks), simulation, refl_gen)
     else:
-        _numerical_part(grid, 0, 1, simulation)
+        _numerical_part(grid, 0, 1, simulation, refl_gen)
     for lat, lon in CITIES:
         require(
             grid.point("temp_2m", grid.horizon, lat, lon) is not None,
@@ -808,7 +820,7 @@ def audit_pair(
     require(required <= layers, f"Missing products {required - layers}")
     provenance(directory, meta, preview, grid)
     count = maps(directory, grid, full)
-    numerical(grid, simulation="echo_domain" in info)
+    numerical(grid, simulation="echo_domain" in info, refl_gen="refl_gen" in info)
     return {
         "run": run,
         "layers": len(layers),
