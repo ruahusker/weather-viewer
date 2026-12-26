@@ -21,6 +21,32 @@ from pipeline.plains.records import basis
 
 
 class PeriodTests(unittest.TestCase):
+    def test_tail_reserves_writable_memory_and_ignores_cache(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertTrue(render_hours.tail_memory_available(root))
+            (root / "memory.high").write_text(str(14 << 30))
+            for gib, available in [(10, True), (11, False)]:
+                (root / "memory.stat").write_text(
+                    f"anon {gib << 30}\nfile {6 << 30}\nshmem {300 << 20}\nkernel {95 << 20}\n"
+                )
+                self.assertEqual(render_hours.tail_memory_available(root), available)
+            (root / "memory.high").write_text("max")
+            self.assertTrue(render_hours.tail_memory_available(root))
+
+    def test_tail_waits_under_memory_pressure(self) -> None:
+        pool = render_hours.RenderHours(Path("."), None, 0, lambda _: None, None)
+        pool.limit, pool.tail_limit = 2, 3
+        pool.active = {1: 61, 2: 62}
+        with (
+            patch.object(render_hours, "HORIZON", 60),
+            patch.object(render_hours, "tail_memory_available", return_value=False),
+            patch.object(pool, "_collect", side_effect=lambda: pool.active.pop(1)) as collect,
+        ):
+            pool.wait_for_slot(63)
+            collect.assert_called_once()
+            self.assertEqual(pool.active, {2: 62})
+
     def test_profile_time_scale_follows_the_run(self) -> None:
         weights = np.zeros((8, WIDTH, TARGETS), np.float32)
         with TemporaryDirectory() as d:
@@ -35,6 +61,7 @@ class PeriodTests(unittest.TestCase):
 
     def test_render_capacity_after_specialists(self) -> None:
         with (
+            patch.object(render_hours, "tail_memory_available", return_value=True),
             patch.object(render_hours, "NATIONAL", True),
             patch.object(render_hours, "HORIZON", 60),
             patch.dict("os.environ", WX_PLAINS_WORKERS="2", WX_PLAINS_TAIL_WORKERS="3"),

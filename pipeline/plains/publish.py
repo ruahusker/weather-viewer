@@ -1117,11 +1117,15 @@ def stage(
         if continuation:
             # Reuse ordered totals and previous-hour fields across F60/F61.
             # The specialist networks have no training examples past F60.
+            from .render_hours import release_specialist_memory
+
             conditions.blocks.clear()
             conditions.initial = conditions.predicted = conditions.qpf_rate = conditions.phase = None
             del corrections, community, range_init, daily, windows, fusion, adjustments, velocity
+            del terrain_companion, marine_companion
             if offshore is not None:
                 del ocean_weights
+            release_specialist_memory()
             for h in range(FIRST, LAST + 1):
                 # Three late renderers can fill the memory budget. Avoid
                 # preparing a fourth national field set while all are busy.

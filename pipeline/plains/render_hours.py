@@ -8,6 +8,8 @@ the publisher updates the index, and only after checking every child.
 
 from __future__ import annotations
 
+import ctypes
+import gc
 import json
 import logging
 import os
@@ -28,6 +30,28 @@ if TYPE_CHECKING:
     from .winter import SnowWindows
 
 LOG = logging.getLogger(__name__)
+
+
+def release_specialist_memory() -> None:
+    """Return freed F00–60 work buffers before the larger render pool forks."""
+    gc.collect()
+    trim = getattr(ctypes.CDLL(None), "malloc_trim", None)
+    if trim is not None:
+        trim(0)
+        LOG.info("Returned unused forecast heap pages before F61")
+
+
+def tail_memory_available(root: Path = Path("/sys/fs/cgroup/system.slice/weather-plains.service")) -> bool:
+    """Reserve a late worker's writable pages, excluding reclaimable file cache."""
+    try:
+        high = int((root / "memory.high").read_text())
+        stats = dict(line.split() for line in (root / "memory.stat").read_text().splitlines())
+        used = sum(int(stats[k]) for k in ("anon", "shmem", "kernel"))
+    except (OSError, ValueError, KeyError):
+        # Private previews and non-systemd hosts retain their configured limit.
+        return True
+    # A late worker reached 3.3 GiB private dirty on the 22Z continental grid.
+    return high - used >= 3584 * 1024**2
 
 
 class RenderHours:
@@ -98,7 +122,9 @@ class RenderHours:
             # Wait for them to finish before using an extra late-hour slot.
             tail = h > HORIZON and all(k > HORIZON for k in self.active.values())
             if len(self.active) < (self.tail_limit if tail else self.limit):
-                return
+                if not tail or len(self.active) < self.limit or tail_memory_available():
+                    return
+                LOG.info("Waiting for a late render to release memory before F%02d", h)
             self._collect()
 
     def submit(self, h: int, frame: Hour, ground: np.ndarray | None, upper: np.ndarray) -> None:
