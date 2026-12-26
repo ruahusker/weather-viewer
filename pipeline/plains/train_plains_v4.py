@@ -339,6 +339,7 @@ def _train_member(
     batch_size: int = 12,
     queries: int = 80,
     init_v35: bool = True,
+    freeze_phys: bool = False,
 ) -> Path:
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
     member = int(spec["member"])
@@ -392,12 +393,20 @@ def _train_member(
     ema.load_state_dict(model.state_dict())
 
     if init_v35:
-        param_groups = [
-            {"params": list(model.phys_net.parameters()), "lr": 1.5e-4},
-            {"params": list(model.nqg_surf.parameters()) + list(model.nqg_air.parameters()), "lr": 8.0e-4},
-        ]
-        opt = torch.optim.AdamW(param_groups, weight_decay=2.0e-4)
-        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=1.5e-5)
+        if freeze_phys:
+            model.phys_net.eval().requires_grad_(False)
+            param_groups = [
+                {"params": list(model.nqg_surf.parameters()) + list(model.nqg_air.parameters()), "lr": 1.0e-3},
+            ]
+            opt = torch.optim.AdamW(param_groups, weight_decay=5.0e-4)
+            sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=5.0e-5)
+        else:
+            param_groups = [
+                {"params": list(model.phys_net.parameters()), "lr": 1.5e-4},
+                {"params": list(model.nqg_surf.parameters()) + list(model.nqg_air.parameters()), "lr": 8.0e-4},
+            ]
+            opt = torch.optim.AdamW(param_groups, weight_decay=2.0e-4)
+            sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=1.5e-5)
     else:
         opt = torch.optim.AdamW(model.parameters(), lr=float(spec["lr"]), weight_decay=2.0e-4)
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=float(spec["lr"]) * 0.05)
@@ -413,7 +422,12 @@ def _train_member(
 
     t0 = time.monotonic()
     for step in range(1, steps + 1):
-        model.train()
+        if freeze_phys:
+            model.phys_net.eval()
+            model.nqg_surf.train()
+            model.nqg_air.train()
+        else:
+            model.train()
         h = rng.choice(tr_hours, size=batch_size, replace=False)
         leads_2d = _short_lead_sample(rng, batch_size, 6)
         q_sub = rng.choice(q_all, size=queries, replace=False)
@@ -445,14 +459,14 @@ def _train_member(
 
         if step in (1, 100) or step % 500 == 0 or step == steps:
             LOG.info("v4 m%d step %d/%d loss=%.4f elapsed=%.1fs", member, step, steps, loss.item(), time.monotonic() - t0)
-        if step % 1000 == 0 or step == steps:
+        if step % 500 == 0 or step == steps:
             vmean = _eval_v4(ema, nqg, an, hist_all, buoy_obs, buoy_first, dv_hours, q_all, s_cfg, r_cfg, device)
             LOG.info("v4 m%d VAL step=%d val_ema=%.5f (best=%.5f)", member, step, vmean, best_val)
             if vmean < best_val:
                 best_val = vmean
                 save_v4_checkpoint(ema, ckpt, {**spec, "step": step, "val_ema": round(vmean, 5), "nqg_sha": _sha(nqg_dir / "best.pt"), "init_v35": init_v35})
         if step % 500 == 0:
-            thermal_backoff()
+            thermal_backoff(time.monotonic() - t0)
     return ckpt
 
 
@@ -569,11 +583,13 @@ def main() -> None:
     ap.add_argument("--nqg-dir", type=Path, default=NQG_DIR)
     ap.add_argument("--members", type=int, nargs="+", default=[1, 2, 3])
     ap.add_argument("--no-init-v35", action="store_true")
+    ap.add_argument("--freeze-phys", action="store_true")
     ap.add_argument("--verify", action="store_true")
     args = ap.parse_args()
     for spec in MEMBER_SPECS_V4:
         if spec["member"] in args.members:
-            _train_member(spec, args.nqg_dir, steps=args.steps, batch_size=args.batch_size, init_v35=not args.no_init_v35)
+            _train_member(spec, args.nqg_dir, steps=args.steps, batch_size=args.batch_size,
+                          init_v35=not args.no_init_v35, freeze_phys=args.freeze_phys)
     if args.verify:
         cmd_verify(args.nqg_dir)
     LOG.info("DONE_PLAINS_V4")
