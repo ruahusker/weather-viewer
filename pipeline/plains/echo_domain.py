@@ -11,7 +11,7 @@ from scipy.spatial import cKDTree
 
 from . import echo_background as model
 from . import echo_environment as env
-from . import echo_full_disk, echo_pacific, extended_grid
+from . import echo_full_disk
 from .domain import mask
 from .echo_texture import cloud_rank, intensity
 from .interpolation import xy
@@ -41,18 +41,6 @@ def observe(motion: Nowcast, wide: np.ndarray | None) -> env.Clouds | None:
 def smoothstep(value: np.ndarray) -> np.ndarray:
     t = np.clip(value, 0, 1)
     return t * t * (3 - 2 * t)
-
-
-def offshore_weight(land: np.ndarray, observed: np.ndarray) -> np.ndarray:
-    """Protect land and every measured gate, including observed clear air."""
-    import cv2
-
-    if land.shape != observed.shape or land.ndim != 2:
-        raise ValueError("Inconsistent Pacific coverage masks")
-    water = ~(land | observed)
-    distance = cv2.distanceTransform(water.astype("u1"), cv2.DIST_L2, 5)
-    # Reach full influence after 90 km without creating a radar-range ring.
-    return smoothstep(distance / 30)
 
 
 def interpolate(a: np.ndarray, b: np.ndarray, weight: np.ndarray) -> np.ndarray:
@@ -107,25 +95,10 @@ class OpenForecast:
         wide: np.ndarray | None = None,
         *,
         pilot: bool = False,
-        observed: np.ndarray | None = None,
     ) -> None:
         self.models = model.read_models(folder, pilot=pilot)
         self.cuts = model.read_cuts(folder)
         self.response = model.read_response(folder)
-        self.pacific: echo_pacific.Pacific | None = None
-        self.recovered: dict[str, int] = {}
-        if wide is not None and wide.shape[-1] == echo_pacific.EXTRA + extended_grid.WIDTH + 2 * PAD:
-            west, wide = np.split(wide, [echo_pacific.EXTRA], axis=-1)
-            if observed is not None and np.isfinite(west).any():
-                domain = extended_grid.mask()
-                land = (extended_grid.terrain() != 0) & domain
-                # Keep the original verification footprint even for sites
-                # on flat coasts and lakes, where elevation alone is ambiguous.
-                protected = land[domain]
-                protected[extended_grid.domestic_cells()] = True
-                land[domain] = protected
-                self.water = offshore_weight(land, observed)[domain]
-                self.pacific = echo_pacific.Pacific(west, wide)
         self.clouds = observe(motion, wide)
         self.lead = 0
         self.cells = len(points)
@@ -150,20 +123,15 @@ class OpenForecast:
         im = self.clouds
         upstream = im.source(self.locations, h) if im is not None else None
         result = np.empty((self.cells, 3), np.float32)
-        recovered = 0
         for a, weights, distant in self.parts:
             sky = None
             if im is not None:
-                past = env.sample(im.fields, upstream[a])
-                if self.pacific is not None:
-                    weight = self.water[a] * distant
-                    take = (weight > 0) & (upstream[a, 0] < 36) & (past[:, -1] < 1)
-                    if np.any(take):
-                        old = past[take]
-                        new = self.pacific.upstream(old, upstream[a][take])
-                        recovered += int(np.count_nonzero(new[:, -1] > old[:, -1]))
-                        past[take] = old + weight[take, None] * (new - old)
-                sky = np.column_stack((env.sample(im.fields, self.locations[a]), past))
+                sky = np.column_stack(
+                    (
+                        env.sample(im.fields, self.locations[a]),
+                        env.sample(im.fields, upstream[a]),
+                    )
+                )
             x = env.features(weights @ weather, h, sky).astype("f2")
             result[a] = forecast(
                 self.models,
@@ -175,6 +143,4 @@ class OpenForecast:
             )
         if not np.isfinite(result).all():
             raise ValueError("Incomplete cloud forecast")
-        if self.pacific is not None:
-            self.recovered[str(h)] = recovered
         return result

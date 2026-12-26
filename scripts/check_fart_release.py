@@ -39,7 +39,23 @@ def settings(path: Path) -> dict[str, str]:
     return env
 
 
-def verify_bundle(name: str, checksum: str, parent: str | None, kind: str | None) -> None:
+def verify_echo_sources(snapshot: Path, files: set[Path], report: dict) -> None:
+    """Check the cloud model's training-time source pins before switching the publisher."""
+    dependencies = report["selection"]["dependencies"]
+    if not isinstance(dependencies, dict) or not dependencies:
+        raise ValueError("Missing continental echo source pins")
+    for module, checksum in dependencies.items():
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", module):
+            raise ValueError("Invalid continental echo module")
+        path = Path("plains") / f"{module}.py"
+        if path not in files:
+            raise ValueError(f"Continental echo dependency omitted from inventory {path}")
+        verify(snapshot / path, checksum)
+
+
+def verify_bundle(
+    name: str, checksum: str, parent: str | None, kind: str | None, snapshot: Path, files: set[Path]
+) -> None:
     if not re.fullmatch(r"fart-[a-z0-9-]+", name):
         raise ValueError("Invalid package name")
     folder = HOME / "releases" / name
@@ -61,6 +77,8 @@ def verify_bundle(name: str, checksum: str, parent: str | None, kind: str | None
             or not 0 < report["last_valid"] < int(time.time() // 3600)
         ):
             raise ValueError(f"Invalid parent or verification for {name}")
+        if kind == "background":
+            verify_echo_sources(snapshot, files, report)
     else:
         if info["preview"] or info["horizon"] != 60 or info["projection"] is None:
             raise ValueError("Unexpected base configuration")
@@ -131,14 +149,14 @@ def check(snapshot: str | None, pin: str | None) -> None:
             raise ValueError("Unexpected geometry filename")
         verify(geometry.parent / filename, checksum)
     parent = digest(base / "manifest.json")
-    verify_bundle(base.name, parent, None, None)
+    verify_bundle(base.name, parent, None, None, snap, files)
     versions = {k.removesuffix("_VERSION") for k in env if k.endswith("_VERSION") and k != "WX_PLAINS_DAILY_VERSION"}
     pins = {k.removesuffix("_SHA256") for k in env if k.endswith("_SHA256") and k != "WX_PLAINS_GEOMETRY_SHA256"}
     if not versions or versions != pins:
         raise ValueError("Package names and checksums are inconsistent")
     for prefix in sorted(versions):
         verify_bundle(env[prefix + "_VERSION"], env[prefix + "_SHA256"], parent,
-                      prefix.removeprefix("WX_PLAINS_").lower())
+                      prefix.removeprefix("WX_PLAINS_").lower(), snap, files)
     LOG.info("Verified %s %s (%d files, %d companions) SHA256 %s",
              "mounted" if mounted else "staged", snapshot, len(files), len(versions), sha)
 

@@ -75,9 +75,7 @@ def fetch(session: requests.Session, deadline: float, key: str = "", **params: o
     return bytes(data)
 
 
-def collect(
-    now: datetime, budget: float = 24.0, *, include_pacific: bool = False
-) -> tuple[np.ndarray, dict] | None:
+def collect(now: datetime, budget: float = 24.0) -> tuple[np.ndarray, dict] | None:
     """Retrieve four quality-checked channels from NOAA or leave the sector unchanged."""
     from netCDF4 import Dataset
 
@@ -100,16 +98,6 @@ def collect(
                 LOG.warning("No eligible full disk scan pair at %s", now)
                 return None
             coords = grid(PAD)
-            west = 0
-            if include_pacific:
-                from .echo_pacific import strip_coordinates
-
-                strip = strip_coordinates()
-                west = strip[0].shape[1]
-                # Project the existing four files once. Preserve the original
-                # coordinates and use the same scan, time checks and ABI QC.
-                coords = tuple(np.hstack(pair) for pair in zip(strip, coords, strict=True))
-                del strip
             frames, ends = [], []
             for pair, cutoff in zip(keys, (now - timedelta(minutes=20), now), strict=True):
                 for key, band in zip(pair, BANDS, strict=True):
@@ -126,21 +114,14 @@ def collect(
                         frames.append(brightness(ds, *coords, (band,))[0])
                         ends.append(end)
                     del body
-            scans = np.stack(frames).reshape(2, 2, *coords[0].shape)
-            del frames
-            measured = np.isfinite(scans).all(axis=(0, 1))
-            cover = measured[:, west:][np.pad(mask(), PAD)].mean()
+            cover = np.isfinite(np.stack(frames)).all(axis=0)[np.pad(mask(), PAD)].mean()
             if cover < 0.95 or abs((ends[2] - ends[0]).total_seconds() - 1200) > 15:
                 raise ValueError("Incomplete full disk pair")
-            metadata = {
+            return np.stack(frames).reshape(2, 2, *coords[0].shape), {
                 "files": [key.split("/")[-1] for pair in keys for key in pair],
                 "ends": [e.isoformat() for e in ends],
                 "coverage": round(float(cover), 5),
             }
-            if west:
-                metadata["pacific_columns"] = west
-                metadata["pacific_coverage"] = round(float(measured[:, :west].mean()), 5)
-            return scans, metadata
     except (
         requests.RequestException,
         ElementTree.ParseError,

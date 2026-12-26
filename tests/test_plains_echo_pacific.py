@@ -1,26 +1,70 @@
 """The Pacific extension cannot change measured echoes or inland points."""
 
 import unittest
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import numpy as np
 
 from pipeline.plains import echo_pacific as pacific
-from pipeline.plains.echo_domain import offshore_weight
+from scripts.check_fart_release import digest, verify_echo_sources
 
 
 class PacificEchoTests(unittest.TestCase):
+    def test_snapshot_must_match_the_validated_cloud_source(self) -> None:
+        with TemporaryDirectory() as work:
+            snapshot = Path(work)
+            path = Path("plains/echo_domain.py")
+            (snapshot / path).parent.mkdir()
+            (snapshot / path).write_text("original")
+            pins = {"echo_domain": digest(snapshot / path)}
+            report = {"selection": {"dependencies": pins}}
+            verify_echo_sources(snapshot, {path}, report)
+            with self.assertRaisesRegex(ValueError, "omitted"):
+                verify_echo_sources(snapshot, set(), report)
+            (snapshot / path).write_text("changed")
+            with self.assertRaisesRegex(ValueError, "echo_domain"):
+                verify_echo_sources(snapshot, {path}, report)
+
+    def test_supplement_requires_original_order_and_preissue_scans(self) -> None:
+        issue = datetime(2026, 1, 1, tzinfo=UTC)
+        files, ends = [], []
+        for lag in (22, 2):
+            end = issue - timedelta(minutes=lag)
+            start = end - timedelta(minutes=9)
+            for band in ("13", "09"):
+                files.append(
+                    f"OR_ABI-L2-CMIPF-M6C{band}_G19_"
+                    f"s{start:%Y%j%H%M%S}0_e{end:%Y%j%H%M%S}0_c{end:%Y%j%H%M%S}9.nc"
+                )
+                ends.append(end.isoformat())
+        late = files[-1].split("_c")[0] + f"_c{issue:%Y%j%H%M%S}1.nc"
+        with patch.object(pacific.disk, "fetch") as fetch, self.assertLogs(pacific.LOG):
+            for bad in (files[::-1], files[:3], [*files[:3], late]):
+                scan = {"files": bad, "ends": ends}
+                self.assertIsNone(pacific.collect_strip(issue, scan))
+                self.assertNotIn("pacific_columns", scan)
+            fetch.assert_not_called()
+            fetch.side_effect = TimeoutError("server unavailable")
+            scan = {"files": files, "ends": ends}
+            self.assertIsNone(pacific.collect_strip(issue, scan))
+            self.assertEqual(scan, {"files": files, "ends": ends})
+            fetch.assert_called_once()
+
     def test_water_tapers_away_from_coast_and_clear_radar_gates(self) -> None:
         land = np.zeros((24, 160), bool)
         land[:, :8] = True
         observed = np.zeros_like(land)
         observed[:, 78:82] = True
-        weight = offshore_weight(land, observed)
+        weight = pacific.offshore_weight(land, observed)
         np.testing.assert_array_equal(weight[land | observed], 0)
         np.testing.assert_array_equal(weight[:, 120:], 1)
         self.assertTrue(0 < weight[1, 8] < weight[1, 20] < 1)
         self.assertTrue(1 > weight[1, 67] > weight[1, 77] > 0)
         with self.assertRaises(ValueError):
-            offshore_weight(land[:-1], observed)
+            pacific.offshore_weight(land[:-1], observed)
 
     def test_strip_matches_native_grid(self) -> None:
         self.assertEqual(pacific.EXTRA % 4, 0)

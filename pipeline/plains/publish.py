@@ -584,16 +584,20 @@ def stage(
         volume_sources = {site: stack.meta for site, stack in volumes.sites.items()}
         stats["volume_sites"] = len(volume_sources)
         LOG.info("Usable Level II reflectivity volumes: %d", len(volume_sources))
-    full_disk = disk_scan = None
+    full_disk = disk_scan = pacific_strip = None
     if continental:
         from .echo_full_disk import collect as collect_disk
 
         if volumes is None:
             raise ValueError("The continental echo forecast requires profile rendering")
-        pair = collect_disk(init, include_pacific=EXTENDED) if refresh else None
+        pair = collect_disk(init) if refresh else None
         if pair is not None:
             full_disk, disk_scan = pair
             del pair
+            if EXTENDED:
+                from .echo_pacific import collect_strip
+
+                pacific_strip = collect_strip(init, disk_scan)
         writer.simulated_echoes = True
     columns = (
         Columns(
@@ -876,6 +880,16 @@ def stage(
                         continental[0], motion, full_disk, now, analysis.layout.points,
                         local, storm_initial, evolution,
                     )
+                    pacific_samples = {}
+                    if pacific_strip is not None and evolution.radar is not None:
+                        from .echo_pacific import Offshore
+
+                        measured = evolution.radar
+                        observed = np.zeros(extended_grid.mask().shape, dtype=bool)
+                        observed[measured.y, measured.x] = np.isfinite(measured.launch).any(axis=1)
+                        evolution.open = Offshore(evolution.open, pacific_strip, full_disk, observed)
+                        pacific_samples = evolution.open.recovered
+                    del pacific_strip
                     geometry["echo_domain"] = {
                         "version": continental[1]["version"], "first": 1, "last": 12,
                         "fields": sorted(EVOLVING_RADAR), "verification": "simulation.json",
@@ -883,7 +897,7 @@ def stage(
                         "uses_radar": evolution.radar is not None,
                         "uses_satellite": evolution.open.clouds is not None,
                         "full_disk": disk_scan is not None,
-                        "pacific_samples": evolution.open.recovered,
+                        "pacific_samples": pacific_samples,
                     }
                     del full_disk
                 if h == 0 and storm:
