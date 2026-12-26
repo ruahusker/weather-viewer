@@ -26,6 +26,8 @@ from scipy.spatial import cKDTree
 
 from pipeline.config import DATA_DIR, GRIB_CACHE_DIR
 from pipeline.models import nbm
+os.environ.setdefault("WX_PLAINS_DOMAIN", "conus")
+os.environ.setdefault("WX_PLAINS_EXTENDED", "1")
 from pipeline.plains.grids import Reader
 from pipeline.processor import FieldProcessor
 
@@ -36,7 +38,9 @@ DB_PATH = VERIFICATION_DIR / "forecasts.sqlite"
 SUMMARY_PATH = VERIFICATION_DIR / "summary.json"
 SITES_PATH = DATA_DIR / "plains" / "conus" / "sites.json"
 OBS_SURFACE_DIR = DATA_DIR / "plains" / "conus" / "live" / "surface"
+OBS_COOP_DIR = DATA_DIR / "plains" / "conus" / "live" / "coop"
 PLAINS_GRIDS_DIR = DATA_DIR / "plains" / "grids"
+COOP_MAX_SNAP_DEG = 0.25  # ~25 km max ASOS-to-COOP snow depth match distance
 
 TARGET_MODELS: tuple[str, ...] = ("plains", "hrrr", "rrfs", "rap", "nbm", "aifs", "aigfs")
 TARGET_LEADS: tuple[int, ...] = (1, 3, 6, 12, 18, 24, 36, 48, 60, 72, 84)
@@ -73,6 +77,20 @@ METRICS: dict[str, dict[str, Any]] = {
         "obs_col": 6,
         "obs_offset": 1000.0,
         "bounds": (920.0, 1065.0),
+    },
+    "precip_6h": {
+        "label": "Rain 6h",
+        "unit": "in",
+        "obs_col": 8,
+        "obs_offset": 0.0,
+        "bounds": (0.0, 15.0),
+    },
+    "snow_depth": {
+        "label": "Snow Depth",
+        "unit": "in",
+        "obs_col": None,
+        "obs_offset": 0.0,
+        "bounds": (0.0, 120.0),
     },
 }
 
@@ -325,18 +343,69 @@ def collect_snapshots(
             if prev is None or fp.stat().st_size > prev.stat().st_size:
                 files[(run_id, fxx)] = fp
 
+        # Group files by run_id so cumulative models (hrrr, rap, aifs, aigfs) can compute exact 6h diffs.
+        by_run: dict[str, dict[int, Path]] = defaultdict(dict)
+        for (run_id, fxx), fp in files.items():
+            by_run[run_id][fxx] = fp
+
         for (run_id, fxx), fp in sorted(files.items()):
             v_utc = valid_utc_str(run_id, fxx)
             if v_utc < now_cutoff:
                 continue
-            needed = [m for m in metric_names if (model, run_id, fxx, m) not in existing]
+            needed = [
+                m for m in metric_names
+                if (model, run_id, fxx, m) not in existing and not (m == "precip_6h" and fxx < 6)
+            ]
             if not needed:
                 continue
-            try:
-                fields = proc.process_for_render(fp, needed, fxx=fxx)
-            except Exception as exc:
-                LOG.warning("Failed decoding %s %s f%02d (%s): %s", model, run_id, fxx, fp.name, exc)
-                continue
+            direct_needed = [m for m in needed if m != "precip_6h"]
+            want_p6 = "precip_6h" in needed
+            if direct_needed:
+                try:
+                    fields = proc.process_for_render(fp, direct_needed, fxx=fxx)
+                except Exception as exc:
+                    LOG.warning("Failed decoding %s %s f%02d (%s): %s", model, run_id, fxx, fp.name, exc)
+                    fields = {}
+            else:
+                fields = {}
+
+            if want_p6:
+                try:
+                    p6_res = proc.process_for_render(fp, ["precip_6h"], fxx=fxx)
+                    e6 = p6_res.get("precip_6h")
+                    if e6 is not None and e6.get("start_step") == fxx - 6:
+                        fields["precip_6h"] = e6
+                    else:
+                        cur_res = proc.process_for_render(fp, ["precip"], fxx=fxx)
+                        ec = cur_res.get("precip")
+                        if ec is not None and ec.get("start_step") == 0:
+                            if fxx == 6:
+                                fields["precip_6h"] = ec
+                            elif (fxx - 6) in by_run[run_id]:
+                                prev_res = proc.process_for_render(by_run[run_id][fxx - 6], ["precip"], fxx=fxx - 6)
+                                ep = prev_res.get("precip")
+                                if ep is not None and ep.get("start_step") == 0 and ep["data"].shape == ec["data"].shape:
+                                    diff_arr = np.maximum(
+                                        ec["data"].astype(np.float32) - ep["data"].astype(np.float32), 0.0
+                                    )
+                                    fields["precip_6h"] = {**ec, "data": diff_arr, "start_step": fxx - 6}
+                        elif ec is not None and ec.get("start_step") == fxx - 1:
+                            # Hourly-reset model (e.g. RRFS): sum all 6 consecutive hourly files
+                            hrs = list(range(fxx - 5, fxx + 1))
+                            if all(h_i in by_run[run_id] for h_i in hrs):
+                                acc = np.zeros_like(ec["data"], dtype=np.float32)
+                                ok_sum = True
+                                for h_i in hrs:
+                                    eh = ec if h_i == fxx else proc.process_for_render(by_run[run_id][h_i], ["precip"], fxx=h_i).get("precip")
+                                    if eh is None or eh.get("start_step") != h_i - 1 or eh["data"].shape != acc.shape:
+                                        ok_sum = False
+                                        break
+                                    acc += np.maximum(np.nan_to_num(eh["data"].astype(np.float32), nan=0.0), 0.0)
+                                if ok_sum:
+                                    fields["precip_6h"] = {**ec, "data": acc, "start_step": fxx - 6}
+                except Exception as exc:
+                    LOG.warning("Skipping precip_6h %s %s f%02d: %s", model, run_id, fxx, exc)
+
             for metric in needed:
                 entry = fields.get(metric)
                 if entry is None or "data" not in entry or "lat" not in entry or "lon" not in entry:
@@ -364,7 +433,9 @@ def collect_snapshots(
                 v_utc = valid_utc_str(run_id, fxx)
                 if v_utc < now_cutoff:
                     continue
-                for metric in ("temp_2m", "dewpoint_2m", "wind_speed"):
+                for metric in ("temp_2m", "dewpoint_2m", "wind_speed", "precip_6h", "snow_depth"):
+                    if metric == "precip_6h" and fxx < 6:
+                        continue
                     if ("nbm", run_id, fxx, metric) in existing:
                         continue
                     fp = nbm.cache_path(grib_root, run_id, fxx, metric)
@@ -404,39 +475,121 @@ def collect_snapshots(
     return dict(added)
 
 
-def _load_obs(
-    obs_dir: Path, surface_idx: np.ndarray, cutoff_utc: str
-) -> dict[str, dict[str, np.ndarray]]:
-    """Load recent live surface observations keyed by valid_utc -> metric -> float32 array."""
-    obs: dict[str, dict[str, np.ndarray]] = {}
-    if not obs_dir.is_dir():
-        return obs
-    for fp in sorted(obs_dir.glob("*.npy")):
+def _load_coop_snow(
+    coop_dir: Path, st_lats: np.ndarray, st_lons: np.ndarray, cutoff_utc: str
+) -> dict[str, np.ndarray]:
+    """Map 6-hourly COOP snow depth snapshots to nearest reporting US ASOS site within ~25 km."""
+    out: dict[str, np.ndarray] = {}
+    if not coop_dir.is_dir():
+        return out
+    try:
+        from pipeline.plains.ground import inventory
+
+        _, pts, sig = inventory()
+    except Exception as exc:
+        LOG.warning("Skipping COOP snow depth observations: %s", exc)
+        return out
+
+    # pts is (N_coop, 2) = [lon, lat]
+    c_lons = normalize_lon(pts[:, 0])
+    c_lats = np.asarray(pts[:, 1], dtype=np.float64)
+    c_cos = np.cos(np.deg2rad(np.clip(c_lats, -85.0, 85.0)))
+    s_cos = np.cos(np.deg2rad(st_lats))
+    tree = cKDTree(np.column_stack((c_lats, c_lons * c_cos)))
+    # Pre-fetch up to 8 nearest COOP stations per ASOS site so missing reports fall through cleanly
+    dists, idxs = tree.query(np.column_stack((st_lats, st_lons * s_cos)), k=8)
+    valid_nb = dists <= COOP_MAX_SNAP_DEG
+    lo, hi = METRICS["snow_depth"]["bounds"]
+
+    for fp in sorted(coop_dir.glob("*.npz")):
         stem = fp.stem
         if not _RUN_ID_RE.fullmatch(stem) or stem < cutoff_utc:
             continue
         try:
-            raw = np.load(fp, allow_pickle=False)
+            with np.load(fp, allow_pickle=False) as z:
+                if str(z["signature"]) != sig:
+                    LOG.warning("COOP signature mismatch in %s", fp.name)
+                    continue
+                depth_in = np.expm1(z["data"][:, 0].astype(np.float32))
         except Exception as exc:
-            LOG.warning("Skipping obs %s: %s", fp.name, exc)
+            LOG.warning("Skipping COOP %s: %s", fp.name, exc)
             continue
-        if raw.ndim != 2 or raw.shape[0] <= int(surface_idx.max()):
-            continue
-        rows = raw[surface_idx]
-        entry: dict[str, np.ndarray] = {}
-        for metric, cfg in METRICS.items():
-            vals = rows[:, cfg["obs_col"]].astype(np.float32) + np.float32(cfg["obs_offset"])
-            lo, hi = cfg["bounds"]
-            entry[metric] = np.where(np.isfinite(vals) & (vals >= lo) & (vals <= hi), vals, np.nan)
-        obs[stem] = entry
+        depth_in = np.where(np.isfinite(depth_in) & (depth_in >= lo) & (depth_in <= hi), depth_in, np.nan)
+        vals = np.full(len(st_lats), np.nan, dtype=np.float32)
+        cand = np.where(valid_nb, depth_in[idxs], np.nan)
+        has_any = np.isfinite(cand).any(axis=1)
+        if has_any.any():
+            first_ok = np.argmax(np.isfinite(cand[has_any]), axis=1)
+            vals[has_any] = cand[has_any, first_ok]
+            out[stem] = vals
+    return out
+
+
+def _load_obs(
+    obs_dir: Path,
+    surface_idx: np.ndarray,
+    cutoff_utc: str,
+    st_lats: np.ndarray | None = None,
+    st_lons: np.ndarray | None = None,
+    coop_dir: Path = OBS_COOP_DIR,
+) -> dict[str, dict[str, np.ndarray]]:
+    """Load live ASOS observations, exact 6h ASOS rain sums, and 6-hourly COOP snow depth."""
+    obs: dict[str, dict[str, np.ndarray]] = {}
+    hourly_rain: dict[str, np.ndarray] = {}
+    if obs_dir.is_dir():
+        rain_cut = (datetime.strptime(cutoff_utc, "%Y%m%d%H").replace(tzinfo=UTC) - timedelta(hours=6)).strftime("%Y%m%d%H")
+        for fp in sorted(obs_dir.glob("*.npy")):
+            stem = fp.stem
+            if not _RUN_ID_RE.fullmatch(stem) or stem < rain_cut:
+                continue
+            try:
+                raw = np.load(fp, allow_pickle=False)
+            except Exception as exc:
+                LOG.warning("Skipping obs %s: %s", fp.name, exc)
+                continue
+            if raw.ndim != 2 or raw.shape[0] <= int(surface_idx.max()):
+                continue
+            rows = raw[surface_idx]
+            p_raw = rows[:, 8].astype(np.float32)
+            hourly_rain[stem] = np.where(np.isfinite(p_raw) & (p_raw >= 0.0) & (p_raw <= 10.0), p_raw, np.nan)
+            if stem < cutoff_utc:
+                continue
+            entry: dict[str, np.ndarray] = {}
+            for metric, cfg in METRICS.items():
+                if cfg["obs_col"] is None or metric == "precip_6h":
+                    continue
+                vals = rows[:, cfg["obs_col"]].astype(np.float32) + np.float32(cfg["obs_offset"])
+                lo, hi = cfg["bounds"]
+                entry[metric] = np.where(np.isfinite(vals) & (vals >= lo) & (vals <= hi), vals, np.nan)
+            obs[stem] = entry
+
+    # Exact 6-hour ASOS rain sums (require all 6 consecutive hourly observations present)
+    lo_p, hi_p = METRICS["precip_6h"]["bounds"]
+    for stem, entry in obs.items():
+        dt = datetime.strptime(stem, "%Y%m%d%H").replace(tzinfo=UTC)
+        keys = [(dt - timedelta(hours=k)).strftime("%Y%m%d%H") for k in range(6)]
+        if all(k in hourly_rain for k in keys):
+            stk = np.stack([hourly_rain[k] for k in keys], axis=0)
+            ok6 = np.isfinite(stk).all(axis=0)
+            tot = np.full(len(surface_idx), np.nan, dtype=np.float32)
+            s_vals = np.where(ok6, stk, 0.0).sum(axis=0)
+            tot[ok6] = np.clip(s_vals[ok6], lo_p, hi_p)
+            entry["precip_6h"] = tot
+
+    # 6-hourly COOP snow depth matched to nearest ASOS site within ~25 km
+    if st_lats is not None and st_lons is not None:
+        coop = _load_coop_snow(coop_dir, st_lats, st_lons, cutoff_utc)
+        for stem, vals in coop.items():
+            obs.setdefault(stem, {})["snow_depth"] = vals
     return obs
 
 
-def _compute_stats(diff: np.ndarray) -> dict[str, float]:
+def _compute_stats(diff: np.ndarray, metric: str = "") -> dict[str, float]:
+    digits = 4 if metric in ("precip_6h", "snow_depth") else 3
     return {
-        "mae": round(float(np.mean(np.abs(diff))), 3),
-        "bias": round(float(np.mean(diff)), 3),
-        "rmse": round(float(np.sqrt(np.mean(diff * diff))), 3),
+        "mae": round(float(np.mean(np.abs(diff))), digits),
+        "bias": round(float(np.mean(diff)), digits),
+        "rmse": round(float(np.sqrt(np.mean(diff * diff))), digits),
     }
 
 
@@ -471,7 +624,7 @@ def _score_window(
                     if v_utc < window_start:
                         continue
                     ob_entry = obs.get(v_utc)
-                    if ob_entry is None:
+                    if ob_entry is None or metric not in ob_entry:
                         continue
                     ob = ob_entry[metric]
                     mask_all = np.isfinite(fcst) & np.isfinite(ob)
@@ -490,17 +643,18 @@ def _score_window(
 
                 if a_diffs:
                     d_all = np.concatenate(a_diffs)
-                    st = _compute_stats(d_all)
+                    st = _compute_stats(d_all, metric)
                     st["n_pairs"] = int(d_all.size)
                     st["n_cycles"] = a_cycles
                     model_all[str(fxx)] = st
                 if m_diffs:
                     d_m = np.concatenate(m_diffs)
                     d_f = np.concatenate(f_diffs)
-                    st = _compute_stats(d_m)
+                    digits = 4 if metric in ("precip_6h", "snow_depth") else 3
+                    st = _compute_stats(d_m, metric)
                     fart_mae = float(np.mean(np.abs(d_f)))
-                    st["fart_mae"] = round(fart_mae, 3)
-                    st["delta_vs_fart"] = round(st["mae"] - fart_mae, 3)
+                    st["fart_mae"] = round(fart_mae, digits)
+                    st["delta_vs_fart"] = round(st["mae"] - fart_mae, digits)
                     st["n_pairs"] = int(d_m.size)
                     st["n_cycles"] = m_cycles
                     model_matched[str(fxx)] = st
@@ -524,12 +678,12 @@ def build_summary(
     summary_path: Path = SUMMARY_PATH,
 ) -> dict[str, Any]:
     """Score stored snapshots against ASOS observations and write summary.json atomically."""
-    stations, surface_idx, _, _, _ = load_stations(sites_path)
+    stations, surface_idx, st_lats, st_lons, _ = load_stations(sites_path)
     n_st = len(stations)
     now = datetime.now(UTC)
     max_hours = max(h for _, h in WINDOWS)
     cutoff_utc = (now - timedelta(hours=max_hours + 24)).strftime("%Y%m%d%H")
-    obs = _load_obs(obs_dir, surface_idx, cutoff_utc)
+    obs = _load_obs(obs_dir, surface_idx, cutoff_utc, st_lats=st_lats, st_lons=st_lons)
 
     conn = _open_db(db_path)
     cur = conn.execute(
