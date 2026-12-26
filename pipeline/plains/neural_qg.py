@@ -80,15 +80,15 @@ class NeuralQGGrid:
         xs = (np.arange(self.nx, dtype=np.float64) - 0.5 * (self.nx - 1)) * (self.dx_m / 1000.0)
         ys = (np.arange(self.ny, dtype=np.float64) - 0.5 * (self.ny - 1)) * (self.dy_m / 1000.0)
         xx, yy = np.meshgrid(xs, ys)
-        lat = np.clip(self.lat0 + yy / 111.2, 12.0, 72.0)
-        lon = self.lon0 + xx / (111.2 * np.maximum(np.cos(np.radians(lat)), 0.25))
+        lat = np.clip(self.lat0 + yy / 111.2, 12.0, 76.0)
+        lon = self.lon0 + xx / (111.2 * np.maximum(np.cos(np.radians(lat)), 0.22))
         return lat.astype(np.float32), lon.astype(np.float32)
 
     def project(self, lon: np.ndarray, lat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        lat_c = np.clip(np.asarray(lat, dtype=np.float64), 12.0, 72.0)
+        lat_c = np.clip(np.asarray(lat, dtype=np.float64), 12.0, 76.0)
         lon_a = np.asarray(lon, dtype=np.float64)
         y_km = (lat_c - self.lat0) * 111.2
-        x_km = (lon_a - self.lon0) * (111.2 * np.maximum(np.cos(np.radians(lat_c)), 0.25))
+        x_km = (lon_a - self.lon0) * (111.2 * np.maximum(np.cos(np.radians(lat_c)), 0.22))
         col = x_km / (self.dx_m / 1000.0) + 0.5 * (self.nx - 1)
         row = y_km / (self.dy_m / 1000.0) + 0.5 * (self.ny - 1)
         return col.astype(np.float32), row.astype(np.float32)
@@ -173,6 +173,11 @@ class NeuralQGAnalyzer:
         self.f_norm = ((f_lat - 1.0e-4) / 3.0e-5).astype(np.float32)
         self.dens_surf = np.clip(self.s_w.sum(axis=-1).reshape(self.grid.ny, self.grid.nx) / 6.0, 0.0, 1.0).astype(np.float32)
         self.dens_raob = np.clip(self.r_w.sum(axis=-1).reshape(self.grid.ny, self.grid.nx) / 3.0, 0.0, 1.0).astype(np.float32)
+        self.surf_sample_all = self.surf_sample
+
+    def make_extra_sample(self, lonlat: np.ndarray) -> dict[str, np.ndarray]:
+        c, r = self.grid.project(lonlat[:, 0], lonlat[:, 1])
+        return _bilinear(c, r, self.grid.ny, self.grid.nx)
 
     def _interp(
         self, vals: np.ndarray, idx: np.ndarray, w: np.ndarray, idx_b: np.ndarray, w_b: np.ndarray, default: float

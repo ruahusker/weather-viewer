@@ -340,6 +340,26 @@ def stage(
                 core_info["version"], core_info["members"], core_info["buoys_live"],
             )
             del core_companion
+        mslp_cfg = configured("mslp_v2", release.path, now) or configured("mslp_v1", release.path, now)
+        if mslp_cfg is not None:
+            if raw_buoys is None and refresh:
+                try:
+                    from . import buoys
+
+                    raw_buoys, _ = buoys.recent(now)
+                except Exception as exc:
+                    LOG.warning("MSLPCompanion buoy fallback fetch failed: %s", exc)
+            from .conditions import MSLPCompanion
+
+            mslp_companion = MSLPCompanion(*mslp_cfg)
+            base_series, mslp_info = mslp_companion.apply(window, base_series, raw_buoys, now, refresh=refresh)
+            geometry["mslp_specialist"] = mslp_info
+            stats["mslp_specialist"] = mslp_info
+            LOG.info(
+                "Loaded MSLPCompanion %s (members=%d, buoys=%d, arctic=%s)",
+                mslp_info["version"], mslp_info["members"], mslp_info["buoys_live"], mslp_info.get("arctic"),
+            )
+            del mslp_companion
         base = base_series[0]
         profiles = interpolate_profiles(window, anchors)[0]
         published_profiles = profiles

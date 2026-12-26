@@ -1004,6 +1004,220 @@ class MarineV1Companion:
         return fields
 
 
+class MSLPCompanion:
+    """Verified 100% obs-only Synoptic MSLP Specialist modifying ONLY channel 6 (F01..F60)."""
+
+    BANDS = (
+        ("1-3", 1, 3),
+        ("4-12", 4, 12),
+        ("13-24", 13, 24),
+        ("25-36", 25, 36),
+        ("37-48", 37, 48),
+        ("49-60", 49, 60),
+    )
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import json
+        import torch
+
+        from . import buoys
+        from .archive import catalog
+        from .mslp_specialist import load_mslp_checkpoint, load_nqg_core
+        from .neural_qg import NeuralQGAnalyzer
+        from .records import FORECAST_HOURS, coordinates, target_ids
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        self._torch = torch
+        blend_cfg = json.loads((folder / "blend.json").read_text())
+        self.weights_by_band = {k: float(v) for k, v in blend_cfg["weights_by_band"].items()}
+        lw = np.zeros(len(FORECAST_HOURS), dtype=np.float32)
+        for name, lo, hi in self.BANDS:
+            lw[(FORECAST_HOURS >= lo) & (FORECAST_HOURS <= hi)] = self.weights_by_band[name]
+        lw[0] = 0.0
+        self.lead_weights = lw
+
+        sites = catalog()
+        self.coords = coordinates(sites["surface"])
+        self.radios = coordinates(sites["balloons"])
+        self.buoy_coords = np.array(
+            [[lon, lat, 0.0] for lat, lon in buoys.STATIONS.values()], dtype=np.float32
+        )
+        # Crucial: base_series station axis is in `target_ids` order, NOT raw catalog order!
+        self.q_ids = target_ids(sites["surface"])
+        self.normals = np.load(folder / "normals.npy", allow_pickle=False).astype(np.float32)
+        self.mslp_normals = np.load(folder / "mslp_normals.npy", allow_pickle=False).astype(np.float32)
+        with np.load(folder / "alt_cal.npz", allow_pickle=False) as z:
+            self.alt_a = z["alt_a"].astype(np.float32)
+            self.alt_b = z["alt_b"].astype(np.float32)
+
+        self.nqg, _ = load_nqg_core(folder / "nqg.pt", device="cpu")
+        self.use_arctic = info["kind"] == "mslp_v2"
+        self.as_coords = None
+        self.ar_coords = None
+        if self.use_arctic:
+            from . import arctic
+
+            a_meta = arctic.load_stations()
+            self.as_coords = np.array(
+                [[s["lon"], s["lat"], s["elev_m"]] for s in a_meta["surface"]], dtype=np.float32
+            )
+            self.ar_coords = np.array(
+                [[r["lon"], r["lat"], r["elev_m"]] for r in a_meta["raob"]], dtype=np.float32
+            )
+            self.analyzer = NeuralQGAnalyzer(
+                np.concatenate((self.coords[:, :2], self.as_coords[:, :2]), axis=0),
+                np.concatenate((self.radios[:, :2], self.ar_coords[:, :2]), axis=0),
+                buoy_lonlat=self.buoy_coords[:, :2],
+                grid=self.nqg.grid,
+            )
+        else:
+            self.analyzer = NeuralQGAnalyzer(
+                self.coords[:, :2],
+                self.radios[:, :2],
+                buoy_lonlat=self.buoy_coords[:, :2],
+                grid=self.nqg.grid,
+            )
+        self.sample_q = self.analyzer.make_extra_sample(self.coords[self.q_ids, :2])
+        self.models = [
+            load_mslp_checkpoint(
+                folder / f"member-{k}.pt",
+                self.normals,
+                self.coords,
+                self.radios,
+                self.mslp_normals,
+                self.alt_a,
+                self.alt_b,
+                device="cpu",
+                arctic_surf_coords=self.as_coords,
+                arctic_raob_coords=self.ar_coords,
+            )[0]
+            for k in (1, 2, 3)
+        ]
+
+    def apply(
+        self,
+        window,
+        base_series: np.ndarray,
+        raw_buoys: np.ndarray | None,
+        now: int,
+        *,
+        refresh: bool = True,
+    ) -> tuple[np.ndarray, dict]:
+        from . import buoys
+        from .mslp_specialist import build_arctic_features, rollout_nqg_stations
+        from .network import batch
+        from .observations import LEVELS
+        from .records import FORECAST_HOURS
+        from .synoptic_net import extract_buoy_windows
+
+        torch = self._torch
+        issues = np.asarray(window.hours, dtype=np.int64)
+        if raw_buoys is not None:
+            b_win = extract_buoy_windows(raw_buoys, now - buoys.SPAN, issues)
+            n_buoys = int(np.isfinite(raw_buoys[-3:, :, 0]).any(axis=0).sum())
+        else:
+            b_win = np.full(
+                (len(issues), len(buoys.LAGS), buoys.SITES, buoys.CHANNELS),
+                np.nan, dtype=np.float32,
+            )
+            n_buoys = 0
+
+        # NeuralQGCore 3-hourly rollout from strictly causal F00/past lags (0, -3h, -6h)
+        s0_h = window.surface[:, 0].astype(np.float32)
+        sm3 = window.surface[:, 2].astype(np.float32)
+        sm6 = window.surface[:, 3].astype(np.float32)
+        i500, i850 = LEVELS.index(500), LEVELS.index(850)
+        u0 = window.upper[:, 0].astype(np.float32)
+        um1 = window.upper[:, 1].astype(np.float32)
+        b0, bm3, bm6 = b_win[:, 0], b_win[:, 1], b_win[:, 2]
+
+        as_x_t = ar_x_t = None
+        arctic_info = {}
+        if self.use_arctic:
+            from . import arctic
+
+            if refresh:
+                a_surf, a_raob, arctic_info = arctic.recent(now)
+            else:
+                a_surf = np.full((arctic.SPAN, len(self.as_coords), len(arctic.SURF_CHANNELS)), np.nan, np.float32)
+                a_raob = np.full((3, len(self.ar_coords), len(arctic.RAOB_LEVELS), len(arctic.RAOB_CHANNELS)), np.nan, np.float32)
+                arctic_info = {"surface_sites": len(self.as_coords), "surface_live": 0, "raob_sites": len(self.ar_coords), "raob_live": 0}
+            # Merge mslp with altimeter for NeuralQGCore-v2 (matches training _merge_mslp_alt)
+            _m = lambda m, a: np.where(np.isfinite(m), m, a).astype(np.float32)
+            _cat = lambda c, a: np.concatenate((c.astype(np.float32), a.astype(np.float32)), axis=1)
+            # Last rows of a_surf are [-1]=now, [-4]=now-3h, [-7]=now-6h, etc.
+            def _as_lag(lag_h: int) -> np.ndarray:
+                row = a_surf[-1 - lag_h]
+                return np.broadcast_to(row[None], (len(issues), *row.shape)).copy()
+            a0, a3, a6, a12, a24 = _as_lag(0), _as_lag(3), _as_lag(6), _as_lag(12), _as_lag(24)
+            ar0 = np.broadcast_to(a_raob[0][None], (len(issues), *a_raob[0].shape)).copy()
+            ar1 = np.broadcast_to(a_raob[1][None], (len(issues), *a_raob[1].shape)).copy()
+            as_win = np.stack((a0, a6, a12, a24), axis=1)
+            ar_win = np.stack((ar0, ar1), axis=1)
+            as_x_np, ar_x_np = build_arctic_features(as_win, ar_win)
+            as_x_t = torch.from_numpy(as_x_np)
+            ar_x_t = torch.from_numpy(ar_x_np)
+
+            s0_g, ctx_g = self.analyzer.build_inputs(
+                _cat(_m(s0_h[:, :, 6] + 1000.0, s0_h[:, :, 7] + 1000.0), _m(a0[:, :, 0], a0[:, :, 1])),
+                _cat(_m(sm3[:, :, 6] + 1000.0, sm3[:, :, 7] + 1000.0), _m(a3[:, :, 0], a3[:, :, 1])),
+                _cat(_m(sm6[:, :, 6] + 1000.0, sm6[:, :, 7] + 1000.0), _m(a6[:, :, 0], a6[:, :, 1])),
+                _cat(s0_h[:, :, 0], a0[:, :, 2]),
+                _cat(sm3[:, :, 0], a3[:, :, 2]),
+                _cat(s0_h[:, :, 1], a0[:, :, 3]),
+                _cat(u0[:, :, i500, 4], ar0[:, :, 0, 0]),
+                _cat(um1[:, :, i500, 4], ar1[:, :, 0, 0]),
+                _cat(u0[:, :, i850, 4], ar0[:, :, 1, 0]),
+                _cat(um1[:, :, i850, 4], ar1[:, :, 1, 0]),
+                _cat(u0[:, :, i500, 2], ar0[:, :, 0, 1]),
+                _cat(u0[:, :, i500, 3], ar0[:, :, 0, 2]),
+                buoy_mslp=b0[:, :, 0], buoy_mslp_m3=bm3[:, :, 0], buoy_mslp_m6=bm6[:, :, 0],
+                buoy_t_c=b0[:, :, 1], buoy_td_c=b0[:, :, 2],
+            )
+        else:
+            s0_g, ctx_g = self.analyzer.build_inputs(
+                s0_h[:, :, 6] + 1000.0, sm3[:, :, 6] + 1000.0, sm6[:, :, 6] + 1000.0,
+                s0_h[:, :, 0], sm3[:, :, 0], s0_h[:, :, 1],
+                u0[:, :, i500, 4], um1[:, :, i500, 4],
+                u0[:, :, i850, 4], um1[:, :, i850, 4],
+                u0[:, :, i500, 2], u0[:, :, i500, 3],
+                buoy_mslp=b0[:, :, 0], buoy_mslp_m3=bm3[:, :, 0], buoy_mslp_m6=bm6[:, :, 0],
+                buoy_t_c=b0[:, :, 1], buoy_td_c=b0[:, :, 2],
+            )
+        knots_q = rollout_nqg_stations(
+            self.nqg, self.analyzer, s0_g, ctx_g, issues, torch.device("cpu"),
+            sample_cfg=self.sample_q,
+        )
+        bat = batch(window, FORECAST_HOURS)
+        b_t = torch.from_numpy(b_win.astype(np.float32))
+        q_t = torch.from_numpy(self.q_ids)
+        k_t = torch.from_numpy(knots_q)
+        with torch.inference_mode():
+            pred_sum = None
+            for m in self.models:
+                p = m(bat, b_t, q_t, k_t, arctic_surf_x=as_x_t, arctic_raob_x=ar_x_t)[0].numpy()[:, 1:61]
+                pred_sum = p if pred_sum is None else pred_sum + p
+        spec_q = (pred_sum / len(self.models)).astype(np.float32)
+        if not np.isfinite(spec_q).all():
+            raise ValueError("Non-finite output from MSLPCompanion")
+
+        out = base_series.copy()
+        w = self.lead_weights[1:61][None, :, None]
+        blended = (1.0 - w) * out[:, 1:61, :, 6] + w * spec_q
+        out[:, 1:61, :, 6] = np.clip(blended, -70.0, 75.0).astype(np.float32)
+        meta = {
+            "version": self.info["version"],
+            "kind": self.info["kind"],
+            "members": len(self.models),
+            "buoys_live": n_buoys,
+            "arctic": arctic_info,
+            "weights_by_band": self.weights_by_band,
+        }
+        return out, meta
+
+
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:
     """Locate reports at their registered cells and record observation age at launch."""
     reg, points, _ = ground.inventory()

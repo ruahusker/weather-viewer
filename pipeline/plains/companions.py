@@ -52,6 +52,14 @@ EXTRA_FILES = {
     ),
     "terrain_v2b": ("terrain_physics_v2b.npz",),
     "marine_v1": ("member-303.pt", "member-498.pt", "selection.json"),
+    "mslp_v1": (
+        "member-1.pt", "member-2.pt", "member-3.pt",
+        "nqg.pt", "normals.npy", "mslp_normals.npy", "alt_cal.npz", "blend.json",
+    ),
+    "mslp_v2": (
+        "member-1.pt", "member-2.pt", "member-3.pt",
+        "nqg.pt", "normals.npy", "mslp_normals.npy", "alt_cal.npz", "blend.json",
+    ),
 }
 
 
@@ -350,6 +358,30 @@ def check(
             or report.get("conus_land_max_abs_diff") != 0.0
         ):
             raise ValueError("Mismatched marine_v1 Pacific buoy companion and validation")
+    elif kind in ("mslp_v1", "mslp_v2"):
+        import math
+
+        blend = json.loads((folder / "blend.json").read_bytes())
+        weights = blend.get("weights_by_band") or {}
+        expected_bands = {"1-3", "4-12", "13-24", "25-36", "37-48", "49-60"}
+        checks = report.get("checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or report.get("blend") != blend
+            or set(weights) != expected_bands
+            or report.get("non_mslp_max_abs_diff") != 0.0
+            or any(
+                not isinstance(v, (int, float))
+                or isinstance(v, bool)
+                or not math.isfinite(float(v))
+                or not (0.0 <= float(v) <= 1.0)
+                for v in weights.values()
+            )
+        ):
+            raise ValueError(f"Mismatched {kind} synoptic specialist and validation")
     elif kind == "storm" and (
         report["leads"] != list(range(1, 13))
         or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}
