@@ -613,7 +613,10 @@ def stage(
             "last": refl_gen_companion.LAST,
             "fields": ["reflectivity", "precip_type"],
         }
-        LOG.info("Loaded ReflGen companion %s (F01-F60)", refl_gen_cfg[1]["version"])
+        LOG.info(
+            "Loaded ReflGen companion %s (F%02d-F%02d)",
+            refl_gen_cfg[1]["version"], refl_gen_companion.FIRST, refl_gen_companion.LAST,
+        )
     marine_cfg = configured("marine_v1", release.path, now)
     marine_companion = None
     if marine_cfg is not None and refresh:
@@ -1047,7 +1050,7 @@ def stage(
                 frame.fields[LIGHTNING] = flash * 100
                 if release.activity is not None and h in FLASH_LEADS:
                     frame.fields[FLASH_ACTIVITY] = release.activity.forecast(now, h, core, flash)
-            if refl_gen_companion is not None and 1 <= h <= 60:
+            if refl_gen_companion is not None and refl_gen_companion.FIRST <= h <= refl_gen_companion.LAST:
                 smooth_in = growth.get("reflectivity") if (growth is not None and h <= 12) else None
                 sharp_refl = refl_gen_companion.apply(
                     h, now, weather, upper, smooth_refl=smooth_in, precip_rate=conditions.qpf_rate

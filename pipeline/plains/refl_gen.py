@@ -182,20 +182,55 @@ def build_cond_channels(
     return np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0)
 
 
-def dry_envelope_mask(cond: Tensor) -> Tensor:
-    """Smooth dry-air guardrail preventing storm hallucination in clear air.
+def despeckle_input_dbz(r_dbz: np.ndarray) -> np.ndarray:
+    """Erase 1-2 pixel ground-clutter dots before feature extraction."""
+    pos = np.clip(np.maximum(np.nan_to_num(r_dbz, nan=0.0), 0.0), 0.0, MAX_DBZ).astype(np.float32)
+    med = cv2.medianBlur(pos, 3)
+    return np.where(med >= MIN_DBZ, med, CLEAR_DBZ).astype(np.float32)
 
-    Uses r_mean_33km (1), r_max_33km (2), pop_1h (4), precip_rate_log (5).
+
+def despeckle_output_dbz(
+    dbz: np.ndarray, min_area: int = 12, keep_peak_dbz: float = 22.0
+) -> np.ndarray:
+    """Remove tiny weak isolated echo islands while keeping intense cores and bands."""
+    out = np.asarray(dbz, dtype=np.float32).copy()
+    mask_u8 = (out >= MIN_DBZ).astype(np.uint8)
+    if not mask_u8.any():
+        return out
+    n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(mask_u8, connectivity=8)
+    drop = np.zeros(n_lbl, dtype=bool)
+    for lbl in range(1, n_lbl):
+        area = int(stats[lbl, cv2.CC_STAT_AREA])
+        if area < min_area:
+            x, y, w, h = (
+                int(stats[lbl, cv2.CC_STAT_LEFT]),
+                int(stats[lbl, cv2.CC_STAT_TOP]),
+                int(stats[lbl, cv2.CC_STAT_WIDTH]),
+                int(stats[lbl, cv2.CC_STAT_HEIGHT]),
+            )
+            sub_lbl = labels[y : y + h, x : x + w]
+            sub_val = out[y : y + h, x : x + w]
+            if float(sub_val[sub_lbl == lbl].max()) < keep_peak_dbz:
+                drop[lbl] = True
+    if drop.any():
+        out[drop[labels]] = CLEAR_DBZ
+    return out
+
+
+def dry_envelope_mask(cond: Tensor) -> Tensor:
+    """Tight dry-air guardrail preventing clutter dilation and dry-air hallucinations.
+
+    Uses r_prior (0), r_mean_33km (1), pop_1h (4), precip_rate_log (5), has_radar_prior (13).
     Returns float mask in [0, 1] of shape (B, 1, H, W).
     """
+    r_prior = cond[:, 0:1]
     r_mean = cond[:, 1:2]
-    r_max = cond[:, 2:3]
     pop = cond[:, 4:5]
     pr = cond[:, 5:6]
-    # Active where radar prior shows echo within 33 km OR FART predicts rain/wet chance
-    has_echo = (r_max >= 0.05) | (r_mean >= 0.015)
-    has_env = (pop >= 0.09) | (pr >= 0.04)
-    return (has_echo | has_env).float()
+    has_rad = cond[:, 13:14] > 0.5
+    rad_wet = (r_prior >= 10.0 / DBZ_SCALE) | (r_mean >= 0.045) | (pop >= 0.22) | (pr >= 0.048)
+    ext_wet = (r_prior >= 10.0 / DBZ_SCALE) | (pop >= 0.18) | (pr >= 0.040)
+    return torch.where(has_rad, rad_wet, ext_wet).float()
 
 
 def apply_dry_guardrail(x_norm: Tensor, cond: Tensor) -> Tensor:
@@ -659,7 +694,12 @@ def run_conus_tiles(
         for x in range(0, wp - tile + 1, stride):
             stats.total_tiles += 1
             c_sub = cond_p[:, y : y + tile, x : x + tile]
-            if float(c_sub[2].max()) < 0.05 and float(c_sub[4].max()) < 0.09 and float(c_sub[5].max()) < 0.04:
+            if (
+                float(c_sub[0].max()) < 10.0 / DBZ_SCALE
+                and float(c_sub[1].max()) < 0.045
+                and float(c_sub[4].max()) < 0.18
+                and float(c_sub[5].max()) < 0.040
+            ):
                 continue
             coords.append((y, x))
     stats.active_tiles = len(coords)
@@ -682,15 +722,27 @@ def run_conus_tiles(
                 wacc[y : y + tile, x : x + tile] += win
 
     out_norm = np.where(wacc > 1.0e-5, acc / np.maximum(wacc, 1.0e-5), CLEAR_VAL)[:h, :w]
-    wet = (cond_full[2] >= 0.05) | (cond_full[1] >= 0.015) | (cond_full[4] >= 0.09) | (cond_full[5] >= 0.04)
+    has_rad_2d = cond_full[13] > 0.5
+    rad_wet = (
+        (cond_full[0] >= 10.0 / DBZ_SCALE)
+        | (cond_full[1] >= 0.045)
+        | (cond_full[4] >= 0.22)
+        | (cond_full[5] >= 0.048)
+    )
+    ext_wet = (
+        (cond_full[0] >= 10.0 / DBZ_SCALE)
+        | (cond_full[4] >= 0.18)
+        | (cond_full[5] >= 0.040)
+    )
+    wet = np.where(has_rad_2d, rad_wet, ext_wet)
     out_norm = np.where(wet, out_norm, CLEAR_VAL)
     return norm_to_dbz(out_norm), stats
 
 
 class ReflGenCompanion:
-    """Optional verified ReflSharpNet companion (sharp F01-F60 composite reflectivity)."""
+    """Optional verified ReflSharpNet companion (sharp F04-F60 composite reflectivity)."""
 
-    FIRST = 1
+    FIRST = 4
     LAST = 60
 
     def __init__(self, folder, info: dict, report: dict, *, seed: int) -> None:
@@ -774,7 +826,7 @@ class ReflGenCompanion:
 
         if h <= 12 and smooth_refl is not None:
             has_radar = 1.0
-            r_prior = _scatter(smooth_refl, fill=CLEAR_DBZ)
+            r_prior = despeckle_input_dbz(_scatter(smooth_refl, fill=CLEAR_DBZ))
         else:
             has_radar = 0.0
             r_prior = smooth_prior_from_env(pop, rate, th)
@@ -789,6 +841,12 @@ class ReflGenCompanion:
             self.model, cond_full, sc, z_field,
             stride=self.stride, batch_size=self.batch_size, device="cpu",
         )
+        out_2d = despeckle_output_dbz(out_2d, min_area=12, keep_peak_dbz=22.0)
+        if h <= 12 and smooth_refl is not None and h < 6:
+            # Smoothly blend from despeckled tracked radar into full realization over F04-F05
+            alpha = min(1.0, (h - 3) / 3.0)
+            blended = np.maximum(r_prior, 0.0) * (1.0 - alpha) + np.maximum(out_2d, 0.0) * alpha
+            out_2d = np.where(blended >= MIN_DBZ, blended, CLEAR_DBZ).astype(np.float32)
         out = np.around(out_2d[self.my, self.mx], 2).astype(np.float32)
         out = np.where(out >= MIN_DBZ, np.clip(out, MIN_DBZ, MAX_DBZ), CLEAR_DBZ).astype(np.float32)
         if not np.isfinite(out).all():

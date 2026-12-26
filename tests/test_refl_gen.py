@@ -20,6 +20,9 @@ from pipeline.plains.refl_gen import (
     aggregate_tile_stats,
     correlated_noise_torch,
     coverage_calibration_loss,
+    despeckle_input_dbz,
+    despeckle_output_dbz,
+    dry_envelope_mask,
     eval_tile_stats,
     make_scalar_cond,
     run_conus_tiles,
@@ -115,6 +118,30 @@ class ReflGenTests(unittest.TestCase):
         zero_loss = coverage_calibration_loss(t, t, v)
         bad_loss = coverage_calibration_loss(torch.full_like(t, -0.15), t, v)
         self.assertLess(float(zero_loss), float(bad_loss))
+
+    def test_clutter_despeckle_and_no_dilation(self) -> None:
+        raw = np.full((64, 64), CLEAR_DBZ, dtype=np.float32)
+        raw[10, 10] = 18.0
+        raw[20, 20] = 14.0
+        raw[20, 21] = 14.0
+        clean = despeckle_input_dbz(raw)
+        self.assertTrue(np.all(clean == CLEAR_DBZ))
+
+        # Tight dry envelope must NOT dilate a single pixel into a 33 km wet blob
+        cond = torch.zeros(1, COND_CH, TILE, TILE)
+        cond[0, 0, 64, 64] = 12.0 / 65.0
+        cond[0, 2, 59:70, 59:70] = 12.0 / 65.0  # simulated r_max dilation
+        cond[0, 13] = 1.0
+        wet = dry_envelope_mask(cond)
+        self.assertEqual(int(wet.sum().item()), 1)
+
+        # Output island despeckle drops weak 4-px fleck but preserves intense 4-px storm core
+        out_in = np.full((64, 64), CLEAR_DBZ, dtype=np.float32)
+        out_in[10:12, 10:12] = 14.0
+        out_in[30:32, 30:32] = 42.0
+        out_cl = despeckle_output_dbz(out_in, min_area=12, keep_peak_dbz=22.0)
+        self.assertTrue(np.all(out_cl[10:12, 10:12] == CLEAR_DBZ))
+        self.assertTrue(np.all(out_cl[30:32, 30:32] == 42.0))
 
     def test_smooth_prior_from_env(self) -> None:
         pop = np.array([[0.0, 0.3, 0.85]], dtype=np.float32)
