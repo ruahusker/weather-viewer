@@ -149,6 +149,23 @@ def time_fields(
     return totals, growth
 
 
+def attach_pacific(
+    evolution: Continental, strip: np.ndarray | None, full_disk: np.ndarray | None
+) -> dict[str, int]:
+    """Supplement offshore inputs without changing the issue's observation record."""
+    radar = evolution.radar
+    if strip is None or full_disk is None or radar is None or evolution.open.clouds is None:
+        return {}
+    from . import extended_grid
+    from .echo_pacific import Offshore
+
+    radar_coverage = np.zeros(extended_grid.mask().shape, dtype=bool)
+    radar_coverage[radar.y, radar.x] = np.isfinite(radar.launch).any(axis=1)
+    supplement = Offshore(evolution.open, strip, full_disk, radar_coverage)
+    evolution.open = supplement
+    return supplement.recovered
+
+
 def network(window: Window, sites: dict) -> dict:
     """Describe the latest measured inputs separately from the forecast grid."""
     import shapely
@@ -880,15 +897,7 @@ def stage(
                         continental[0], motion, full_disk, now, analysis.layout.points,
                         local, storm_initial, evolution,
                     )
-                    pacific_samples = {}
-                    if pacific_strip is not None and evolution.radar is not None:
-                        from .echo_pacific import Offshore
-
-                        measured = evolution.radar
-                        observed = np.zeros(extended_grid.mask().shape, dtype=bool)
-                        observed[measured.y, measured.x] = np.isfinite(measured.launch).any(axis=1)
-                        evolution.open = Offshore(evolution.open, pacific_strip, full_disk, observed)
-                        pacific_samples = evolution.open.recovered
+                    pacific_samples = attach_pacific(evolution, pacific_strip, full_disk)
                     del pacific_strip
                     geometry["echo_domain"] = {
                         "version": continental[1]["version"], "first": 1, "last": 12,

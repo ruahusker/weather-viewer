@@ -4,15 +4,51 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
 
 from pipeline.plains import echo_pacific as pacific
+from pipeline.plains.publish import attach_pacific
 from scripts.check_fart_release import digest, verify_echo_sources
 
 
 class PacificEchoTests(unittest.TestCase):
+    def test_publisher_keeps_observation_metadata_separate_from_radar_mask(self) -> None:
+        predictor = SimpleNamespace(clouds=object())
+        radar = SimpleNamespace(
+            y=np.array([0, 0, 1]),
+            x=np.array([1, 3, 2]),
+            launch=np.array([[-32, np.nan], [np.nan, np.nan], [np.nan, 25.0]]),
+        )
+        system = SimpleNamespace(open=predictor, radar=radar)
+        wide, strip = np.ones((2, 2, 2, 4)), np.ones((2, 2, 2, 1))
+        with (
+            patch.object(pacific.grid, "mask", return_value=np.ones((2, 4), bool)),
+            patch.object(pacific, "Offshore") as adapter,
+        ):
+            adapter.return_value.recovered = {}
+            counts = attach_pacific(system, strip, wide)
+            self.assertIs(system.open, adapter.return_value)
+            self.assertIs(system.radar, radar)
+            np.testing.assert_array_equal(
+                adapter.call_args.args[-1], [[False, True, False, False], [False, False, True, False]]
+            )
+            system.open.recovered["1"] = 3
+            self.assertEqual(counts, {"1": 3})
+
+    def test_missing_observations_preserve_the_ordinary_forecast(self) -> None:
+        data = np.ones(1)
+        for gap in ("strip", "full_disk", "radar", "clouds"):
+            predictor = SimpleNamespace(clouds=None if gap == "clouds" else object())
+            system = SimpleNamespace(open=predictor, radar=None if gap == "radar" else object())
+            counts = attach_pacific(
+                system, None if gap == "strip" else data, None if gap == "full_disk" else data
+            )
+            self.assertEqual(counts, {})
+            self.assertIs(system.open, predictor)
+
     def test_snapshot_must_match_the_validated_cloud_source(self) -> None:
         with TemporaryDirectory() as work:
             snapshot = Path(work)
