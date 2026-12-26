@@ -1,16 +1,70 @@
 # FART handoff for the next engineer or coding agent
 
-**Private operating notes · 25 December 2026 · UTC throughout.** FART stands for **Forecasts from Atmospheric Reports and Trends**. The public label includes **Experimental**. Use `plains` in code, URLs and directories. Vibe is the production host. The Mac is a separate training workspace.
+**Private operating notes · 26 December 2026 · Current status uses UTC. Earlier logs include US Central times.** FART stands for **Forecasts from Atmospheric Reports and Trends**. The public label includes **Experimental**. Use `plains` in code, URLs and directories. Vibe is the production host. The Mac is a separate training workspace.
 
 [Files on both hosts](#where-the-files-are) · [Live versions](#production-identity-at-handoff) · [Read-only checks](#read-only-checks-on-vibe) · [Forecast process](#how-a-forecast-is-made) · [Learning](#learning-and-verification) · [Tests](#tests-and-release-procedure) · [Release and rollback](#staging-activation-and-rollback) · [Troubleshooting](#resources-and-troubleshooting) · [Evidence](#evidence-and-comparison-workflow) · [Next research](#next-research-priorities)
 
 ## Start here
 
-For the next round of improvements, start with the [FART accuracy roadmap](fart-accuracy-roadmap.md). It ranks the proposed observations and explains how to test each one against the current release.
+### Current checkpoint · 26 December 2026 at 05:02 UTC
 
-The Mac completed the continental run and both hosts verified the result independently. Read the [continental reflectivity report](fart-continental-reflectivity.md) for the model, evidence and limitations. The [earlier release checklist](FART-ECHO-RESUME.md) is historical.
+**The last complete public issue is 03Z.** At 05:01 UTC the public API returned six complete issues from 22Z through 03Z, each with F00–F84. The 04Z cycle was missed. The replacement code `r22d` is installed and running on Vibe. [Monitor](https://www.vibeprojects.us/wx/monitor#plains-status) reports the publisher is waiting for 05Z, with a fresh heartbeat, six paired map and grid sets, zero unmatched sets and zero retention failures. The first live forecast using this fix is **pending**. The 02Z and 03Z reflectivity maps stay as issued.
 
-A subsequent isolated research campaign covering all three architecture priorities (`StormUNet-v1`, `SynopticPlainsNet-v1`, `SpatialDownscaler-v1` and `QPFDistNet-v1`) completed on December 25 with frozen 2025 selection receipts and independent 2026 checks against `r12`. See the [Priority 1–3 campaign report](fart-priority-campaign-20261225.md) and the [overnight campaign report](fart-overnight-campaign-20261225.md). In Wave 2, **`QPFDistNet-v1.3c` (`fart-qpf-dist-v1`) passed all 8/8 strict 2026 promotion gates** and was promoted live as **`r13`** (paired with `fart-conus-v2a`, `r12` rollback preserved); see the Wave 1–2 log at the bottom of this file.
+### Where we aim to finish today
+
+The owner's stop condition is to finish the Pacific trailing-echo repair, verify the live product, update this document on both machines and end the persistent assistant. Preserve normal hourly forecasts and routine learning.
+
+| Checkpoint | Target and acceptance test | Status at 05:02 UTC |
+|---|---|---|
+| Corrected private issue | Recreate 02Z, publish F00–F12 to an isolated viewer directory, preserve the input metadata and compare the saved grids against the independent replay | Passed all 13 frames at 04:44 UTC |
+| Restore the service | Verify the actual mounted `r22d` code, weights and geography on Vibe | Passed at 04:52 UTC, 225 files and 11 companions |
+| First live issue | Watch the scheduled 05Z launch at about 05:16 UTC. Check that the site offers the completed hours while the cycle is updating and agrees with Monitor. | Pending |
+| Pacific reflectivity | Around 05:30 UTC, inspect the 05Z launch scans and per-hour upstream sample counts. Open all 13 stills and play the West Coast loop. Each frame must use one current map. | Pending |
+| Full forecast | Around 06:10 UTC, confirm F84, 153 available products, map and grid indexes, decoded public images, numerical values, valid times, six retained cycles and no memory or cleanup failures. The two previous cycles took about 53 minutes. | Pending |
+| Handoff and stop | Save the actual results, any missed checks and the verified rollback on Vibe and the Mac. End this session without scheduling another research run. | In progress |
+
+Times above are UTC on 26 December. The 05:16 UTC launch is 11:16 pm Central on 25 December. The estimated 06:10 UTC finish is 12:10 am Central on 26 December. The finish estimate depends on the first live cycle completing normally.
+
+### What we pushed live since resuming
+
+| Area | User-visible change and evidence |
+|---|---|
+| Forecast reliability | The 25 December 23Z fix, `r21a`, repaired the upper-air import in `r21`. Five consecutive issues through 03Z finished before their deadlines. Each had 85 forecast hours, 153 products, 11,150 maps, eight successful public image and point checks and six paired runs after cleanup. No memory kills were recorded. The 04Z gap ended that streak. |
+| National forecast | `r22a` was activated at 02:07:45 UTC. The 02Z and 03Z issues used nine surface networks through F60, eight upper-air networks and the existing F61–84 extension. This produces one combined forecast. F00 uses the launch analysis. The forecast grid remains 3 km. The 02Z and 03Z service times were 3,189.4 and 3,200.1 seconds. |
+| Winter products | The faster snow network estimates depth on the ground and the probability of at least one inch where the COOP history is available. The 10:1 and Kuchera products still estimate new snowfall separately. The historical depth check covered 7,193,710 matched pairs over 51 weeks. Mean absolute error declined from 0.16911 to 0.16538 inches. A live snow verification period is still needed. |
+| Mountain maps | 850 and 925 mb temperature, humidity, height and wind, plus 850 mb dew point, now show FART-only estimates where terrain intersects the pressure level. Hover marks below-ground estimates. Physical grids, soundings, diagnostics, training and scores keep the terrain mask. Nine products were refreshed on the then-retained issues 25 December 17Z, 18Z, 22Z and 23Z and 26 December 00Z and 01Z. New issues use the integrated renderer. |
+| Soundings | The desktop and phone soundings use the local surface pressure when available, remove buried levels from diagnostics and label heights above ground. External model maps retain their supplied fills. The cache changes retain local surface pressure and terrain at higher precision. Denver and Omaha controls covered FART, HRRR, RRFS, GFS and ECMWF. On the 02Z FART example at Denver, the 850 mb hover displayed 3.87°C and a 116 m depth flag. The profile began at 835.25 mb. |
+| Map readability | The desktop, phone and comparison views use higher contrast contours, heavier wind barbs and clearer labels with halos. City names remain visible. Numeric city labels appear only for 2 m temperature and 2 m dew point. Fourteen feeds passed the chart checks. Tests covered zoom preservation and layer changes. |
+| Viewer guide and status | The [FART guide](https://www.vibeprojects.us/static/plains.html) describes the actual network count for the selected issue, snow depth, terrain estimates and city labels. Publication still exposes completed hours incrementally. The Monitor reports service, retention and training status. No replacement training dashboard was deployed in this round. |
+| Pacific release | The latest **installed** update is `r22d`, which restores missing upstream GOES-19 information offshore. It changes neither the forecast domain nor the model weights. The private run passed. The 05Z live checks above establish whether that particular issue received and applied the extra observations. |
+
+At 05:01 UTC I downloaded all 16 updated public static assets from the deployed site and matched their SHA-256 digests to the reviewed files. The public cache name is `wx-pwa-v148`, with `20261226-symbols5` for the updated symbols and `continental-terrain2` for pressure maps. See `terrain/deployed-static-05.json`, `terrain/charts14.json`, `terrain/switch.json` and `terrain/guide.json` under the private study root below. The frontend suite passed 94 tests. Performance, regression and sounding checks passed 92. The FART suite ran 341 tests with two skipped and no failures.
+
+### Pacific repair and missed 04Z cycle
+
+The 02Z loop showed old echoes remaining behind the advancing rain. The browser used one correctly selected image for each of 13 stills and 25 playback transitions. Raw grid values reproduced the trail. By F12 the median back trajectory in the offshore test region was roughly 925 km, beyond the old 288 km western input margin. All 22,940 test cells had lost the upstream cloud measurement. The model could still see the local cloud image from launch.
+
+The fix samples 624 more columns from the same two eligible GOES-19 scans in channels 13 and 9. The total western input margin is now 2,160 km. Only the missing portion of a western upwind sample is added. The change tapers near shore, radar coverage and station coverage. The [before-and-after 02Z replay](fart-validation-20261226/west-02z-verified.png) shows 12,111 versus 562 cells at or above 20 dBZ at F12, out of 22,940 offshore cells. F02 increased slightly, so the change can also add echoes. Across all 12 leads, the full-grid check preserved the domestic footprint and all 925,492 cells with a measured launch channel, including clear air. This confirms the input problem and its effect. Actual precipitation far offshore remains unverified.
+
+| UTC | Deployment and recovery |
+|---|---|
+| 04:14:02–04:18:50 | The first attempt used `r22b`. The radar companion refused three source files whose hashes differed from its original training and validation record. I restored the original files, separated the optional satellite reader and extended the staged release checker to catch this mismatch before a switch. |
+| 04:22:42–04:27:27 | The `r22c` retry passed the original source checks and rendered F00. My new radar mask reused the observation report's variable name. The first metadata write failed. Neither 04Z attempt exposed a public frame. |
+| 04:27:43 | I stopped the idle supervisor before another retry. A normal issue needed roughly 53 minutes, with fewer than 47 minutes remaining. The website and the other weather services stayed up. I verified all six earlier issues and the public 03Z F12 image. |
+| 04:30–04:44 | The final fix moved the mask into `publish.attach_pacific`. The full grid replay and the isolated `r22d` publisher independently reproduced the correction. All three reflectivity products passed storage checks, and every western composite sample agreed within 0.011 dBZ. The separately rendered comparison images matched byte for byte. |
+| 04:45:25–04:52:16 | I installed the verified override and resumed the supervisor when the 04Z retry window closed. The service remains enabled. Use `r22a` if a rollback is needed. Never reactivate `r22b` or `r22c`. |
+
+### Comparison, training and work kept offline
+
+- **Comparison with yesterday and HRRR.** The Mac finished 15 replays across five starts for `r11d`, `r21a` and `r22`. Vibe preserved the forecasts actually issued, measured observations and the separate HRRR benchmarks. Surface verification covered four valid hours and radar covered five. As-issued temperature MAE was 1.64°F versus 2.32°F for HRRR. HRRR had smaller errors in the single balloon comparison. Only 43 of 6,100 gauge pairs reached 0.01 inch. Repeating launch radar beat both systems on the echo threshold scores. These short overlapping samples predate the Pacific fix. See [the results and limits](fart-validation-20261226.md#paired-results-available-at-shutdown).
+- **StormUNet.** The Mac trained two v3 GPU candidates and evaluated the v4 calibration. Both passed 13 of 13 spatial checks. The pooled tests passed only 8 of 13 for v3 and 7 of 13 for v4. Late strong echoes and neighborhood skill remain weak. These candidates stay offline. The production tracker is unchanged.
+- **Offshore low.** A separate pressure problem remains open. At launch FART was about 18–23 hPa too high at the two most affected moorings. The private buoy experiment reduced their two-point initial MAE from 20.36 to 1.91 hPa. The Mac completed two fits in 98.75 seconds and the CPU recheck reproduced the aggregate results. A longer pressure interpolation scale helped in four samples across two test years. Adding a wind constraint was mixed. The marine pressure and wind changes stayed offline. No general physics engine was deployed. The 14Z outcome check is outside this session. See [the fixed-site, drifting buoy and physics evidence](fart-validation-20261226.md#the-02z-pacific-case).
+- **Learning and storage.** The 03Z issue had 46 compatible runs and zero accepted rolling adjustments. The hourly publisher, observation verification, eligible rolling corrections and daily Mac fit operate independently of chat. Main networks stay fixed until a verified release. After checking the Mac's rehearsal receipts against Vibe, I removed 20.38 GB of disposable private render files. Saved observations, weights, test results and the production policy of six visible runs and two downloaded runs remain intact. Mac sleep settings and unrelated project holds are unchanged.
+- **Stopping point.** The research campaign is closed. The planned extra comparison starts, long-lead studies, national StormUNet replay and later offshore checks are deferred. No research monitor, retraining campaign or automatic promotion was scheduled. Only the live release checks and final handoff above remain in this session.
+
+See the [26 December release and validation notes](fart-validation-20261226.md) for the live checks, comparison design and radar research. The **production identity** section below supersedes earlier deployment records. Times in the December wave log marked CDT are historical local clock readings. Use UTC issue IDs and journal timestamps for ordering.
+
+Read the [accuracy roadmap](fart-accuracy-roadmap.md), [continental reflectivity report](fart-continental-reflectivity.md), [priority campaign](fart-priority-campaign-20261225.md) and [overnight campaign](fart-overnight-campaign-20261225.md) for the earlier decisions and their limits.
 
 1. On Vibe, open `/home/main/weather-viewer/`. Read `AGENTS.md`, this file and `docs/plains.md` through **Input contract**. The later regional instructions in that guide describe an older project phase.
 2. Run the [read-only checks](#read-only-checks-on-vibe) before editing. A new cycle can begin while you work. Check the time, the service, the current bundle and the most recent completed run separately.
@@ -18,7 +72,7 @@ A subsequent isolated research campaign covering all three architecture prioriti
 4. Preserve the other project holds in `AGENTS.md`. There is no need to start unrelated services. The existing weather service schedules hourly forecasts. Do not launch another publisher alongside it.
 5. Use the [next research priorities](#next-research-priorities) for improvements. Preserve the deployed release until a replacement passes independent checks against observations.
 
-**Working tree warning.** At handoff, Vibe is on `main` at base commit `317bd27` with local changes and untracked FART files. A fresh clone of that commit or a plain `git diff` omits important implementation files. Run `git status --short --untracked-files=normal` first. Preserve the working tree, untracked source, approved weights and private observations. Avoid `git clean`, hard resets, destructive directory synchronization and broad staging of unrelated files. The repository excludes large generated data. The private server files still matter after a source checkout.
+**Working tree warning.** Check `git status --short` and the installed release separately. The machine has other work in progress. The frozen code, geography and trained artifacts live outside Git. Use the installed manifest and snapshot to reproduce a run.
 
 ### What is live
 
@@ -102,13 +156,38 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | Component | Deployment | SHA-256 of the named manifest |
 |---|---|---|
 | Base through F60 | `fart-conus-v2a/manifest.json` | `3337194ed3b0501c5163734d33525f615b1de90c05abffa7cbc0e190d6b1fc71` |
-| Additional hours F61–84 | `fart-long-84-v1/manifest.json` | `ef4bd918b3c3983e0b6af90efbb402b1300816d398468c98aece066997bffabe` |
-| Radar evolution through F12 | `fart-echo-12-track-v1/manifest.json` | `b68376d886743d5642b4c397484c6d1ddd3953d7cd9e410f57fa90ede84261b1` |
-| Continental reflectivity through F12 | `fart-echo-domain-v1/manifest.json` | `bcff35a6ef544857a77d969769876f7fbdd77e04f1159f28aeab0e6a4de3aa8c` |
-| QPF distribution through F60 | `fart-qpf-dist-v1/manifest.json` | `735194b89ecae23536ce557c4a8b70c246683c6503726c14bf82e9da9addd699` |
+| Nine-member core through F60 | `fart-core9-v2/manifest.json` | `0d51a8398d15c90d79d294fab78714e5c6de3dffaa2c39cdad6485767cbb9110` |
+| Additional four upper-air networks | `fart-air-v2/manifest.json` | `f0e77463c1bef17285a2c270d8a7766ee9978e1853ff2659691e4940884aa41c` |
+| Liquid precipitation | `fart-qpf-fast-v1/manifest.json` | `197ac931901809ac8b82d8cf0696bf6813059c711f07d4c0be7e74e718575118` |
+| Surface response | `fart-response-fast-v1/manifest.json` | `c270e078d5c9efe264dd1aa83807e37e0f05866e5f79d20b9f93418d6b77dcab` |
+| Ceiling | `fart-ceiling-fast-v1/manifest.json` | `ec65595045e684d0e71b1b596a228c8e63a195a5c049d83a6693f801772aa270` |
+| Ranges | `fart-ranges-fast-v1/manifest.json` | `9ee310b6704d402279e59e41ee75426bcd7d39f5f6fdf75d8be3e204429380bc` |
+| Wind gusts | `fart-gust-fast-v1/manifest.json` | `677fa442e2478376b7c4ba53b7d60de000d52c0e5d7347b54b1904974e160ab5` |
+| Snow depth and ≥1 inch probability | `fart-snow-fast-v1/manifest.json` | `258a91c6251212fa6694b9afe38a724bc4a2716191d282feed6c2b2aaa2d562a` |
+| Tracked radar through F12 | `fart-echo-12-track-v1/manifest.json` | `b68376d886743d5642b4c397484c6d1ddd3953d7cd9e410f57fa90ede84261b1` |
+| Continental radar through F12 | `fart-echo-domain-v1/manifest.json` | `bcff35a6ef544857a77d969769876f7fbdd77e04f1159f28aeab0e6a4de3aa8c` |
+| F61–84 continuation | `fart-long-84-v1/manifest.json` | `ef4bd918b3c3983e0b6af90efbb402b1300816d398468c98aece066997bffabe` |
 | Wider geography | `extended/geometry.json` | `9ee7f678d95c1f53e6407c341e0d7de2c52f62d8970377a9a3bda94fd37cec9d` |
 
-The snapshot is `data/plains/conus/promotion/r13/`. Its `snapshot.sha256` covers 204 entries including the unit and override. Its own SHA-256 is `5f5d10c2b97591a0b2aa165e69cbe6e56444d615771cf3ad41f51d39650b4338`. `r13` adds optional `kind="qpf"` companion loading (`WX_PLAINS_QPF_VERSION=fart-qpf-dist-v1` and `WX_PLAINS_QPF_SHA256`) using `QPFDistNet-v1.3c` (`lo=0.06`, `hi=0.12`, `scale=1.60`) while preserving `fart-conus-v2a`, `fart-long-84-v1`, `fart-echo-12-track-v1`, `fart-echo-domain-v1`, `weather[:, 10]` P(wet), and all service limits. The prior runtime is `r12` (`snapshot.sha256` `ee99909e66907695633255b65c0d53b1b3f97916110525ca7806e2207cf1bd7b`, 203 entries); keep its override and snapshot for immediate rollback (`r11d` also remains on disk). Each companion manifest must identify the **exact** base manifest digest. The base manifest legitimately says 60 hours. The companion supplies the remaining day. Leave `WX_PLAINS_CORE_HOURS` unset for the live core. Setting it to 84 there would invalidate the base release.
+The live snapshot is `data/plains/conus/promotion/r22d/`. Its `snapshot.sha256` lists 225 files and has SHA-256 `de97a3d729e7d3ae3696742b389a92baf949be143d6a01531c39f541b3bef063`. The immediate fallback is `r22a` (224 files, manifest SHA-256 `a7ed79dfa97663c447d5586535584045068ea3853f2c1210e9ff1d462dfe6a5b`). Its override matches `data/performance/fart-validation-20261226/manifests/rollback-r22a.conf` byte for byte. Reverting to this version keeps the nine-member surface ensemble, snow and pressure displays and removes the extra Pacific coverage. The earlier `r21a` override is also archived. **Skip both `r22b` and `r22c` for rollback.** The first failed a radar source check, and the second overwrote an observation variable before it could publish the first frame. See [the launch log](fart-validation-20261226.md#what-broke-and-what-changed). The corrected release keeps every source file named by the radar companion at its validated hash. The [preflight script](../scripts/check_fart_release.py) now enforces these dependencies during staging and on the running mount. **Never restore `r21`**. It referenced an unbound module name in the new upper-air branch. The `r21a` emergency fix calls the imported function directly. The staged and deployed versions use immutable paths.
+
+The base release and `data/plains/active` stay on `fart-conus-v2a`. Check the companion versions in each run's `run_meta.json` as well as the supervisor. The effective publisher has two render workers and three tail workers, three radar workers, a 3.5 CPU quota, 14 GiB memory high, 15 GiB memory maximum and zero swap. The installed base unit is older than the snapshot's example unit. The active override supplies the current limits and mounted Python sources.
+
+### 26 December release records
+
+The Vibe working tree contains the live logic plus unrelated work. Use the manifest above for production identity. For the changes from this session, start with the following Git commits and the private directory `data/performance/fart-validation-20261226/`.
+
+| Change | Source and evidence |
+|---|---|
+| Upper-air fix, surface ensemble, snow depth and StormUNet training | `8e502d0`, `1c900e0`, `results/rehearsal/` and the [radar research notes](fart-validation-20261226.md#radar-research) |
+| Terrain handling and FART guide | `c2831ad`, `ef5c6e6`, `terrain/charts14.json`. For the shared viewer and sounding files that already had local edits, see `terrain/original/`, `terrain/viewer-and-sounding.json` and `terrain/viewer-and-sounding.diff` (SHA-256 `13f96d9a6fe039aada7dd125045ff2291c3c5b470d68f9c82eb60a36cb034fb1`). Preserve those edits. |
+| Pacific reflectivity | `b80aa4d`, `fb5cbb3`, `c3fd018` and **`5184d3b`**. Keep the final change, which separates the radar coverage mask from the observation record. Test the actual first frame publication as well as the array calculations. The 02Z evidence and both 04Z failure logs are under `west/`. |
+| Research on mooring forecasts and pressure interpolation | `a56cf31`, `8ec6927`, `marine/`, `comparison-pacific/`. These are separate from the production bundle. |
+| Operational evidence | `results/<UTC issue>/service.json`, `audit.json`, `stream-f*.json`, `run_meta.json`, `available.json` and `index.json`. See [the validation record](fart-validation-20261226.md) for the limits of the measurements. |
+
+### Earlier activation history
+
+The following r12–r15 entries record earlier decisions. Their staging and rollback labels applied at the time.
 
 **`r13` activation (19:02:24 UTC on December 25).** Switched cleanly while `weather-plains.service` was idle after `2026122518` completed (85/85). All mounted companion files (`companions.py`, `conditions.py`, `products.py`, `publish.py`, `qpf_dist.py`) matched `r13/snapshot.sha256` inside the running service namespace, and `GET /api/model-status` reports `"version": "v2a · r13"` on both local and public HTTPS. The first live `r13` cycle (`2026122519`) logged `Loaded QPF companion fart-qpf-dist-v1 (lo=0.06 hi=0.12 scale=1.60)` and wrote `plains.qpf_distribution` in `run_meta.json` with zero errors.
 
@@ -139,60 +218,14 @@ done
 journalctl -u weather-plains.service --utc --no-pager -n 16
 ```
 
-The following block checks the selected release, its companion parents, geography, snapshot and the files actually visible to the running process. Run as the service user with access to its `/proc` tree. A permission error means the private mount check needs an authorized local session.
+Verify the pinned snapshot, supervisor environment, mounted contents, package parentage, payloads, geography and effective memory limits as the service user. For an isolated staged check, also specify `--staged` and the candidate name with its own trusted pin.
 
 ```bash
 cd /home/main/weather-viewer
-.venv/bin/python -B - <<'PY'
-import hashlib
-import json
-import subprocess
-from pathlib import Path
-
-root = Path.cwd()
-home = root / "data/plains/conus"
-snap = home / "promotion/r12"
-base = (root / "data/plains/active").resolve(strict=True)
-pid = subprocess.check_output(["systemctl", "show", "weather-plains.service",
-                               "-p", "MainPID", "--value"], text=True).strip()
-assert pid.isdigit() and int(pid) > 0
-mounted = Path("/proc") / pid / "root" / root.relative_to("/") / "pipeline"
-
-def digest(path):
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-assert digest(snap / "snapshot.sha256") == "ee99909e66907695633255b65c0d53b1b3f97916110525ca7806e2207cf1bd7b"
-assert base == home / "releases/fart-conus-v2a"
-assert digest(snap / "preview.conf") == digest(
-    Path("/etc/systemd/system/weather-plains.service.d/preview.conf"))
-for line in (snap / "snapshot.sha256").read_text().splitlines():
-    expected, name = line.split(maxsplit=1)
-    assert digest(snap / name) == expected, name
-    if name not in ("weather-plains.service", "preview.conf"):
-        assert digest(mounted / name) == expected, name
-print("Verified snapshot and running process", pid)
-
-parent = digest(base / "manifest.json")
-for folder in [base, home / "releases/fart-long-84-v1",
-               home / "releases/fart-echo-12-track-v1",
-               home / "releases/fart-echo-domain-v1", home / "extended"]:
-    path = folder / ("geometry.json" if folder.name == "extended" else "manifest.json")
-    info = json.loads(path.read_bytes())
-    if folder == base:
-        assert not info["preview"] and info["horizon"] == 60
-        for name, expected in info["geography"].items():
-            assert digest(home / name) == expected, name
-    elif folder.name != "extended":
-        assert info["parent"] == parent and info["version"] == folder.name
-        assert json.loads((folder / "verification.json").read_bytes())["approved"]
-    for name, expected in info["files"].items():
-        assert digest(folder / name) == expected, name
-    print(folder.name, len(info["files"]), digest(path))
-PY
+data/plains/env/bin/python -B scripts/check_fart_release.py --pin de97a3d729e7d3ae3696742b389a92baf949be143d6a01531c39f541b3bef063
 ```
 
-Compare all five printed digests with the table above. Use this separate check to see what the public API actually offers and to exercise a numerical point lookup, even while a newer run is being drawn.
+Compare the printed versions and hashes against the table. The next check queries the public runs and a numerical point value.
 
 ```bash
 cd /home/main/weather-viewer
@@ -240,7 +273,7 @@ On desktop the default map can be from the last complete issue. The **Forecast H
 1. **Pick an issue.** `pipeline/plains/service.py` checks UTC time. Each hour the first opportunity is at minute 16, with retries at minutes 29 and 43. A new start is allowed from minute 16 through 51. The supervisor checks every 20 seconds. It starts a short-lived `pipeline.plains.publish` process with a 57-minute cap and shortens the budget for late attempts. A national issue started on time may finish before minute 14 of the next hour. The next collection begins at minute 16. Avoid stopping a running publisher at the hour boundary.
 2. **Load a consistent model.** `release.py` verifies station identity, training metadata, calibration, geography and file digests. `companions.py` verifies optional releases and their parent. `coverage.py` defaults to the old regional domain in a plain shell. Use `WX_PLAINS_DOMAIN=conus` for national work. `WX_PLAINS_EXTENDED=1` selects the wider map for live projection and audits. The historical training grid is intentionally smaller.
 3. **Read observations as of the issue.** `live.py`, `observations.py`, `archive.py`, `cwop.py`, `cwop_data.py`, `sensors.py`, `lightning.py` and `volume.py` handle instrument reports and observation timing. A late download does not make a future observation eligible. Preserve timestamps, reporting delays, site order, missing values and measurement provenance.
-4. **Predict station fields and vertical profiles.** `network.py`, `forecast.py`, `air.py`, `columns.py`, `layers.py` and `calibration.py` implement the core and profile pathways. The surface ensemble combines upstream, adaptive and evolving-state networks. The separate historical network makes past forecasts for training corrections. Air A–D supply vertical information. `long_range.py` joins the companion to the core at F60, with separate treatment for continuous fields and profiles. The extension keeps hours 0–60 intact.
+4. **Predict station fields and vertical profiles.** A national run publishes one forecast for one start time. In `r22d`, the three original surface networks (upstream, adaptive and evolving state) form one group. The six networks in `fart-core9-v2` form another. Their combined contributions vary by lead as described in the [ensemble table](fart-validation-20261226.md#what-nine-members-means). The historical network makes past forecasts for training corrections. Air A–D and four additional air networks supply vertical information. `network.py`, `forecast.py`, `conditions.py`, `air.py`, `columns.py`, `layers.py` and `calibration.py` implement these paths. `long_range.py` joins the extension at F60 and preserves hours 0–60.
 5. **Apply eligible local corrections.** Use `run_meta.json → plains.observations` to determine which inputs arrived and which were used. `immediate.py` responds to recent errors. `feedback.py` and `online.py` make the separately gated adjustments described below. Sensor corrections and learned forecast probabilities have different lead windows.
 6. **Predict and render.** `motion.py`, `radar_columns.py`, `storm_live.py`, `storm_model.py`, `storm_track.py` and `storm_detail.py` supply the short-range radar evolution. `echo_domain.py`, `echo_blend.py` and `echo_anchor.py` combine that tracking with the separate cloud and weather networks. `products.py`, `comparison.py`, `winter.py`, `inflow.py`, `render_hours.py` and `render.py` compute diagnostics and overlays. The flag `WX_PLAINS_COMPARISONS=1` enables comparable product types computed from FART’s own fields. It grants no access to other models.
 7. **Publish safe frames.** `publish.py` manages staging and the writer lock. `streaming.py` checks map images, overlays, numerical rows and profile anchors before exposing a contiguous sequence from F00. It publishes metadata last. Look at `completed_fxx` for real progress. `forecast_hours` describes the intended run. `is_complete` becomes true after final checks. A product’s actual hour list comes from the available-products API.
@@ -251,8 +284,12 @@ On desktop the default map can be from the last complete issue. The **Forecast H
 - **Surface and precipitation.** ASOS/METAR from IEM and the Aviation Weather Center, observed gauges and eligible station histories. CWOP comes from APRSWXNET reports in NOAA MADIS. Use measured quantities and local cross-checks. Exclude forecast-based quality flags, infilling and externally calculated pressure fields. CWOP pressure is a same-instrument three-hour change with independent reference checks. In this release the community adjustment is F00 only. If the Mac reader cannot connect, Vibe tries the same NOAA observations directly.
 - **Aloft, remote sensing and other instruments.** Use measured radiosonde levels with an availability delay, actual NEXRAD Level II scans, measured GOES ABI channels and GLM flashes. Marine buoys, cooperative stations and other archives have specific roles or experiments. A cached source does not guarantee that it changed an individual forecast. Reserve independent USCRN instruments for assessment.
 - **Grid.** The expanded domain uses EPSG 5070, 3,000 m spacing, 1,805 columns, 1,077 rows and 1,867,520 active cells. It crosses the US boundary into adjacent land and water. The training footprint and most verification remain domestic. The web display is projected to Web Mercator. Grid spacing is not a guarantee of resolved detail or accuracy.
-- **Rockies.** A 925 or 850 mb surface can be below terrain. `web/plains.py:terrain_gap` reports `below_ground` and can suggest an above-ground pressure surface. Preserve these gaps. Do not manufacture subsurface values. A blank radar cell can instead indicate missing radar coverage.
+- **Rockies.** Keep the physical pressure grids masked wherever the requested pressure surface lies below terrain. The 850 and 925 mb maps in `r22d` show display estimates from FART’s own profile anchors there. Only the map reader opts in with `?terrain=1` and only for published hours with the `.pressure-display-v1-fXX` marker. A successful estimate returns `estimated`, `below_ground` and depth. The default reader still reports `below_ground` for gaps. Never feed the display values to diagnostics, physics, training or verification. Radar coverage is a separate question.
+- **Soundings.** `web/sounding_surface.py` uses local surface pressure for external models and filters buried rows before diagnostics. New caches carry surface data where available. Older caches can use a retained native GRIB at the same sampled point. If local pressure cannot be established, derived diagnostics are withheld. Sea-level pressure is for reference. This viewer logic never supplies inputs to FART.
+- **Map labels.** City readouts are enabled only for `temp_2m` and `dewpoint_2m`. Other layers keep names and point queries. The chart renderer in `web/static/js/map-symbols.js` uses the original line geometry and wind glyphs, with screen-sized labels and spacing. Use matching asset versions on the two pages and in the service worker.
 - **Storm evolution.** F00 is observed radar with genuine missing data. At F01–12 two tracking networks use launch history, upstream observations and FART’s own atmospheric forecasts. Two additional networks can generate or decay returns across the continental domain using cloud images and weather predictors. Tracking and the satellite supplement are optional. Estimates without recent radar, useful imagery or nearby stations are much less constrained. Inspect `plains.echo_domain`, `plains.echo_evolution` and `plains.echo_simulation` together. The separate `tracking_hours` list alone is insufficient. See the [technical report](fart-continental-reflectivity.md) for the exact study design and source files.
+
+**Pacific sampling since 05Z on 26 December.** `echo_full_disk.collect` reads the normal sector. `echo_pacific.collect_strip` requests the same four time-checked files and samples 624 additional columns to the west. `echo_pacific.Offshore` passes those pixels only to the upstream cloud predictor. The original reader and cloud model remain usable if the extra request fails. Look for `echo_abi.pacific_columns` and `echo_abi.pacific_coverage` in `observations.json`, and `plains.echo_domain.pacific_samples` in `run_meta.json`. The per-lead counts measure additional cloud inputs. They give no information about storm counts or accuracy. A zero can mean the ordinary window was sufficient. Check full-disk and radar availability before treating an empty dictionary as a fault. The continental forecast can still run with a reduced satellite view.
 
 ### Product windows and delivery
 
@@ -417,7 +454,9 @@ The [accuracy roadmap](fart-accuracy-roadmap.md) gives the experiment order, sou
 
 For a new agent, give it access to the Vibe working tree and point it to this file first. It can inspect the running service and public results without Mac access. Add access to the existing Mac workspace only for training or archive work. No credentials belong in a handoff prompt.
 
-## Wave 1–2 campaign & live monitoring updates (2026-12-25)
+## Historical wave log for 25 December 2026
+
+These notes describe past release states and experiments. Use the [current deployment](#production-identity-at-handoff) for operating instructions.
 
 Live production is now **`fart-conus-v2a` · `r13`** (adds **`fart-qpf-dist-v1`** / `QPFDistNet-v1.3c`, promoted 19:02:24 UTC; `r12` rollback preserved). Observation-only boundary maintained everywhere (zero HRRR/NWP/reanalysis inputs).
 
@@ -435,7 +474,7 @@ Live production is now **`fart-conus-v2a` · `r13`** (adds **`fart-qpf-dist-v1`*
 | `p1_storm_unet_v2` | Multi-site F04–12 `StormUNet-v2` (6,119 tiles across 95 NEXRAD sites, EMA, `m1@3000`, `m2@3000`) | Strong `F07–12 20 dBZ` (`spatial_check` `0.1605 vs 0.0932`, CI `[+0.0015, +0.1195]`; pooled `0.1406 vs 0.1102`) and `F04–06 35 dBZ` (`+0.030–0.034`), missed pooled `F07–12 35 dBZ` (`0.0348 vs 0.0584`) and `F04–06 20 dBZ` FSS33. | Standalone held back |
 | `p1_storm_ensemble_v2` | Zero-retrain 2-band × 3-threshold probability blend of `StormUNet-v2` + `r12` MLP | **Passed `spatial_check` (13/13 gates!)** (`F04–06 35 dBZ` CSI doubled `0.0724→0.1457` CI `[+0.0174, +0.1154]`; `F07–12 20 dBZ` `0.0932→0.1528` CI `[+0.0213, +0.0945]`). Pooled `F07–12 20 dBZ` `0.1102→0.1581` CI `[+0.0161, +0.0899]`; missed `F07–12 35 dBZ` bias (`1.49 > 1.35`) due to cutoff floor `0.08` returning `CSI=-1` on 45–55 dBZ. | Superseded by v2.1/v2.2 |
 | `p1_storm_ensemble_v21` | Fixed rare-core cutoff floor (`0.015`) + tight dev bias `[0.85, 1.12]` | Beat `r12` on **every CSI gate** across all 4,084 cases (pooled `F07–12 20 dBZ` `0.1102→0.1763`, CI `[+0.0325, +0.1094]`; `F01–12 20 dBZ` CI `[+0.0007, +0.0370]`). Tie-breaker picked `pure` (`gate=False`, `obj=+0.6877`) over `tracked` (`gate=True`, `obj=+0.6864`). | Superseded by v2.2 |
-| `p1_storm_ensemble_v22` | Fixed 2025 dev variant selector to `(gate_passed, obj)` (`use_track=True`) | **Passed `spatial_check` (13/13 gates!)** and **10/13** on pooled 2,342 disjoint cases (beat `r12` on every `F04–12` and `F01–12` CSI and every `F04–12` `35 dBZ` FSS33, bias `0.67–1.11`!), missing pooled `F04–06 20 dBZ` FSS33 by `0.0046` (`0.5231 vs 0.5327`) because `r12`'s `Tracked` was calibrated for dry bias `0.29–0.33`. | Held back; informs `StormUNet-v3` |
+| `p1_storm_ensemble_v22` | 2025 selector with tracking | Saved `verification_2026.json` confirms 13/13 spatial checks and **9/13** on the 2,342 pooled cases. Failures included F04–06 20 dBZ neighborhood skill, full-window 20 and 35 dBZ neighborhood skill and event-area bias. | Held for research |
 
 ### Wave 2 experiment log (mirrored under `data/plains/conus/training/mac-approved/v2-campaign-20261225/`)
 | Experiment | Purpose | Outcome | Decision |
