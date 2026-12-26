@@ -887,6 +887,119 @@ class TerrainPhysicsV2bCompanion:
         return fields
 
 
+class MarineV1Companion:
+    """Verified Pacific moored-buoy forecast applied strictly offshore (0.0 CONUS land change)."""
+
+    MS_TO_MPH = 2.23693629
+
+    def __init__(self, folder: Path, info: dict, report: dict, index: tuple[np.ndarray, np.ndarray]) -> None:
+        import json
+        import torch
+        from scipy.ndimage import distance_transform_edt
+
+        from . import buoys, extended_grid
+        from .domain import grid, mask
+        from .marine_forecast import MarineForecaster
+
+        self.info = info
+        self.report = report
+        self.pressure_radius_km = float(report["pressure_radius_km"])
+        sel = json.loads((folder / "selection.json").read_text())
+        self.pac_ids = list(sel["stations"].keys())
+        all_keys = list(buoys.STATIONS.keys())
+        self.pac_col_idx = [all_keys.index(k) for k in self.pac_ids]
+        pac_latlon = np.array([sel["stations"][k] for k in self.pac_ids], dtype=np.float32)
+
+        self.models: list[MarineForecaster] = []
+        for seed in ("303", "498"):
+            net = MarineForecaster(pac_latlon)
+            state = torch.load(folder / f"member-{seed}.pt", map_location="cpu", weights_only=True)
+            net.load_state_dict(state, strict=True)
+            self.models.append(net.eval())
+        self._torch = torch
+
+        # Compute distance-to-land/CONUS (km) on full extended grid; national_grid cells are strictly 0.0!
+        lon_g, lat_g = grid()
+        m_full = mask()
+        elev_full = np.load(extended_grid.ELEVATION, allow_pickle=False, mmap_mode="r")
+        in_conus = np.zeros_like(m_full)
+        in_conus[extended_grid.INNER] = True
+        land_or_conus = in_conus | (np.nan_to_num(elev_full, nan=0.0) > 1.0)
+        dist_km_full = (distance_transform_edt(~land_or_conus) * 3.0).astype(np.float64)
+
+        dist_active = dist_km_full[index]
+        lon_active = lon_g[index].astype(np.float64)
+        lat_active = lat_g[index].astype(np.float64)
+        # Keep strictly offshore Pacific pixels (>0 km from land/CONUS, west of -120 W)
+        off_mask = (dist_active > 0.0) & (lon_active < -120.0)
+        self.off_idx = np.flatnonzero(off_mask)
+        self.dist_km = dist_active[self.off_idx]
+
+        # Equirectangular km around Pacific buoy centroid (matches verify/LOBO geometry)
+        lat0 = float(pac_latlon[:, 0].mean())
+        lon0 = float(pac_latlon[:, 1].mean())
+        cos0 = float(np.cos(np.radians(lat0)))
+        self.sites_km = np.column_stack(
+            ((pac_latlon[:, 1] - lon0) * 111.2 * cos0, (pac_latlon[:, 0] - lat0) * 111.2)
+        ).astype(np.float64)
+        self.cells_km = np.column_stack(
+            ((lon_active[self.off_idx] - lon0) * 111.2 * cos0, (lat_active[self.off_idx] - lat0) * 111.2)
+        ).astype(np.float64)
+        self.forecast: np.ndarray | None = None
+        self.active_buoys = 0
+
+    def prepare(self, raw_buoys: np.ndarray, now: int) -> int:
+        """Forecast F00-F18 at reporting Pacific moorings from the 27h raw NDBC window."""
+        from . import marine_forecast as marine
+
+        if len(self.off_idx) == 0 or raw_buoys.shape[0] != marine.HISTORY:
+            self.forecast = None
+            return 0
+        pac = raw_buoys[:, self.pac_col_idx]  # (27, 14, 5): PRES, ATMP, DEWP, u, v
+        arr = np.stack((pac[..., 0], pac[..., 3], pac[..., 4], pac[..., 1]), axis=-1)[None].astype(np.float32)
+        features, last = marine.history_features(arr, np.array([now], dtype=np.int64))
+        self.active_buoys = int(np.isfinite(last[0, :, 0]).sum())
+        if self.active_buoys < 3:
+            self.forecast = None
+            return self.active_buoys
+        with self._torch.inference_mode():
+            x = self._torch.from_numpy(features)
+            delta = self._torch.stack([m(x) for m in self.models]).mean(0).numpy()
+        self.forecast = marine.restore(delta, last)[0]  # (19, 14, 3): PRES_hPa, u_ms, v_ms
+        return self.active_buoys
+
+    def apply(self, fields: np.ndarray, h: int) -> np.ndarray:
+        """Blend offshore Pacific buoy forecast (h in 0..18). CONUS land is untouched (0.0 diff)."""
+        from .marine_interpolation import offshore
+
+        if self.forecast is None or not (0 <= h < len(self.forecast)) or len(self.off_idx) == 0:
+            return fields
+        sub = fields[self.off_idx]
+        # Background: [mslp_hpa, u_ms, v_ms]
+        bg = np.column_stack(
+            (1013.25 + sub[:, 6], sub[:, 2] / self.MS_TO_MPH, sub[:, 3] / self.MS_TO_MPH)
+        ).astype(np.float64)
+        out = offshore(
+            self.sites_km,
+            self.forecast[h].astype(np.float64),
+            self.cells_km,
+            self.dist_km,
+            bg,
+            pressure_radius_km=self.pressure_radius_km,
+        )
+        if not np.isfinite(out).all():
+            return fields
+        fields[self.off_idx, 6] = np.clip(out[:, 0] - 1013.25, -70.0, 75.0).astype(np.float32)
+        u_mph = (out[:, 1] * self.MS_TO_MPH).astype(np.float32)
+        v_mph = (out[:, 2] * self.MS_TO_MPH).astype(np.float32)
+        fields[self.off_idx, 2] = u_mph
+        fields[self.off_idx, 3] = v_mph
+        spd = np.hypot(u_mph, v_mph)
+        fields[self.off_idx, 4] = spd
+        fields[self.off_idx, 5] = np.maximum(fields[self.off_idx, 5], spd)
+        return fields
+
+
 def observing_sites(data: np.ndarray, now: int) -> list[dict]:
     """Locate reports at their registered cells and record observation age at launch."""
     reg, points, _ = ground.inventory()

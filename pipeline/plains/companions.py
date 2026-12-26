@@ -51,6 +51,7 @@ EXTRA_FILES = {
         "blend.json",
     ),
     "terrain_v2b": ("terrain_physics_v2b.npz",),
+    "marine_v1": ("member-303.pt", "member-498.pt", "selection.json"),
 }
 
 
@@ -337,6 +338,18 @@ def check(
             or not (1.0 <= s_km <= 60.0)
         ):
             raise ValueError("Mismatched terrain_v2b physics companion and validation")
+    elif kind == "marine_v1":
+        checks = report.get("checks") or {}
+        pr = float(report.get("pressure_radius_km", 0.0))
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or not (100.0 <= pr <= 800.0)
+            or report.get("conus_land_max_abs_diff") != 0.0
+        ):
+            raise ValueError("Mismatched marine_v1 Pacific buoy companion and validation")
     elif kind == "storm" and (
         report["leads"] != list(range(1, 13))
         or report["files"] != {k: hashes[k] for k in EXTRA_FILES[kind]}

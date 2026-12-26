@@ -380,8 +380,9 @@ def stage(
                 corrections.append(community)
             LOG.info("CWOP reports %s", stats["cwop"])
         offshore = None
+        raw_buoys = None
         if release.ocean and refresh:
-            offshore, stations = release.ocean.live(now)
+            offshore, stations, raw_buoys = release.ocean.live(now, return_raw=True)
             stats["buoys"] = {"available": len(stations), "used": offshore is not None}
             if offshore is not None:
                 support["buoys"] = stations
@@ -571,6 +572,26 @@ def stage(
             "Loaded TerrainPhysicsV2b companion %s (d0=%.0fkm s=%.0fkm cells=%d)",
             terrain_cfg[1]["version"], terrain_companion.d0_km, terrain_companion.s_km,
             len(terrain_companion.keep),
+        )
+    marine_cfg = configured("marine_v1", release.path, now)
+    marine_companion = None
+    if marine_cfg is not None and refresh and raw_buoys is not None:
+        from .conditions import MarineV1Companion
+
+        marine_companion = MarineV1Companion(*marine_cfg, analysis.index)
+        n_pac = marine_companion.prepare(raw_buoys, now)
+        geometry["marine_v1"] = {
+            "version": marine_cfg[1]["version"],
+            "pressure_radius_km": marine_companion.pressure_radius_km,
+            "pacific_buoys": n_pac,
+            "offshore_cells": int(len(marine_companion.off_idx)),
+            "first": 0,
+            "last": 18,
+        }
+        LOG.info(
+            "Loaded MarineV1 companion %s (buoys=%d offshore_cells=%d radius=%.0fkm)",
+            marine_cfg[1]["version"], n_pac, len(marine_companion.off_idx),
+            marine_companion.pressure_radius_km,
         )
     conditions = Conditions(
         release,
@@ -868,6 +889,8 @@ def stage(
                 fields = immediate.apply(fields, analysis.layout.weights @ recent[h])
             if offshore is not None and h > 24:
                 fields = ocean.apply(fields, ocean_weights @ offshore[h])
+            if marine_companion is not None and 0 <= h <= 18:
+                fields = marine_companion.apply(fields, h)
             weather = adapt.apply(fields, h, adjustments, station_rows=local)
             if not np.isfinite(weather).all():
                 raise ValueError(f"Non-finite forecast F{h:02d}")

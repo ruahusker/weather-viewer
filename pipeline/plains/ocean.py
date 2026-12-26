@@ -133,9 +133,10 @@ class Marine:
         levels = np.concatenate((np.zeros_like(knots[:, :1]), knots), 1)
         return ((1 - w) * levels[:, j] + w * levels[:, j + 1]).clip(-LIMIT, LIMIT).astype(np.float32)
 
-    def live(self, now: int) -> tuple[np.ndarray | None, list[dict]]:
+    def live(self, now: int, return_raw: bool = False):
         observed, sites = buoys.recent(now)
         design, ok = self.design(observed, now - buoys.SPAN, np.array([now]))
-        if not ok[0]:
-            return None, sites
-        return self.gain * self.predict(design, np.arange(HORIZON + 1))[0], sites
+        pred = None if not ok[0] else self.gain * self.predict(design, np.arange(HORIZON + 1))[0]
+        if return_raw:
+            return pred, sites, observed
+        return pred, sites

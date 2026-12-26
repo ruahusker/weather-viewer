@@ -213,7 +213,7 @@ def main() -> None:
     t_surf, t_upper, t_buoy, t_bf, t_shr, t_issues = _load_bundle(2014, 2025, stride_h=12)
     LOG.info("Loaded 2014-2024 train bundle: %d cycles", len(t_issues))
     rng = np.random.default_rng(20261226)
-    opt = torch.optim.Adam(core.parameters(), lr=0.08)
+    opt = torch.optim.Adam(core.parameters(), lr=0.03)
     best_score = base_rep["mslp_f12_60_dyn"] + 0.05 * base_rep["z500_f12_60_dyn"]
     torch.save({"state": core.state_dict(), "dev_2025": base_rep}, out_dir / "best.pt")
 
@@ -236,26 +236,36 @@ def main() -> None:
         pm_anom = ym[:, :1] + (pm - pm[:, :1])
         pz_anom = yz[:, :1] + (pz - pz[:, :1])
 
-        ok_p = torch.isfinite(ym[:, 1:]) & torch.isfinite(ym[:, :1])
+        ok_p = torch.isfinite(ym[:, 1:]) & torch.isfinite(ym[:, :1]) & torch.isfinite(pm_anom[:, 1:])
+        ok_z = torch.isfinite(yz[:, 1:]) & torch.isfinite(yz[:, :1]) & torch.isfinite(pz_anom[:, 1:])
+        if not ok_p.any() or not ok_z.any():
+            LOG.warning("step %d skipped empty valid mask", step)
+            continue
         loss_p = (pm_anom[:, 1:] - ym[:, 1:]).nan_to_num(0.0).abs()[ok_p].mean()
-        ok_z = torch.isfinite(yz[:, 1:]) & torch.isfinite(yz[:, :1])
         loss_z = (pz_anom[:, 1:] - yz[:, 1:]).nan_to_num(0.0).abs()[ok_z].mean()
         loss = loss_p + 0.05 * loss_z
+        if not torch.isfinite(loss):
+            LOG.warning("step %d non-finite loss skipped", step)
+            continue
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(core.parameters(), 5.0)
+        if not all(p.grad is None or torch.isfinite(p.grad).all() for p in core.parameters()):
+            LOG.warning("step %d non-finite grad skipped", step)
+            opt.zero_grad(set_to_none=True)
+            continue
+        torch.nn.utils.clip_grad_norm_(core.parameters(), 1.0)
         opt.step()
 
-        if step in (1, 10, args.steps) or step % 20 == 0:
+        if step in (1, 10, args.steps) or step % 10 == 0:
             LOG.info("step %d/%d loss=%.4f (mslp=%.4f z500=%.2f) elapsed=%.1fs",
                      step, args.steps, loss.item(), loss_p.item(), loss_z.item(), time.monotonic() - t0)
-        if step % 20 == 0 or step == args.steps:
+        if step % 15 == 0 or step == args.steps:
             rep = evaluate_core(core, d_issues, d_surf, d_upper, d_buoy, d_bf, d_shr, q_ids, analyzer, device)
             score = rep["mslp_f12_60_dyn"] + 0.05 * rep["z500_f12_60_dyn"]
             LOG.info("DEV 2025 step %d: MSLP F12-60 %.4f (pers %.4f) | Z500 F12-60 %.2f (pers %.2f) | params=%s",
                      step, rep["mslp_f12_60_dyn"], rep["mslp_f12_60_pers"],
                      rep["z500_f12_60_dyn"], rep["z500_f12_60_pers"],
-                     json.dumps({k: rep["params"][k] for k in ("ld_km", "adv", "beta_s", "u_bg", "ekman", "drag_low")}))
-            if score < best_score:
+                     json.dumps({k: rep["params"][k] for k in ("ld_km", "adv", "beta_s", "u_bg", "ekman", "drag_low", "tend_damp")}))
+            if np.isfinite(score) and score < best_score:
                 best_score = score
                 torch.save({"state": {k: v.cpu() for k, v in core.state_dict().items()}, "dev_2025": rep, "step": step}, out_dir / "best.pt")
                 (out_dir / "best_2025.json").write_text(json.dumps(rep, indent=2))

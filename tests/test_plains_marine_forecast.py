@@ -167,3 +167,37 @@ class MarineVerificationTests(unittest.TestCase):
         self.assertEqual(out["weeks_with_data"], 2)
         self.assertEqual(out["weeks_beating_both"], 1)
         self.assertEqual(verify_marine._summarize(hours, count * 0, sums * 0), {"count": 0})
+
+    def test_real_fart_marine_v1_zero_conus_land_change(self) -> None:
+        from pathlib import Path
+        from pipeline.plains import buoys, companions, conditions
+        from pipeline.plains.domain import mask
+
+        rel = Path("data/plains/conus/releases")
+        base = rel / "fart-conus-v2a"
+        pkg = rel / "fart-marine-v1"
+        if not pkg.is_dir():
+            self.skipTest("fart-marine-v1 not packaged")
+        pin = companions.digest(pkg / "manifest.json")
+        info, rep = companions.check(pkg, "marine_v1", base, pin, 500000)
+        idx = np.where(mask())
+        comp = conditions.MarineV1Companion(pkg, info, rep, idx)
+        self.assertGreater(len(comp.off_idx), 100000)
+
+        # Build synthetic 27h raw buoy window with a deep offshore low (982 hPa)
+        raw = np.full((27, buoys.SITES, buoys.CHANNELS), np.nan, dtype=np.float32)
+        raw[..., 0] = 982.0
+        raw[..., 1] = 10.0
+        raw[..., 3] = 12.0
+        raw[..., 4] = -6.0
+        n_pac = comp.prepare(raw, 500000)
+        self.assertGreaterEqual(n_pac, 10)
+        fields = np.zeros((len(idx[0]), 18), dtype=np.float32)
+        orig = fields.copy()
+        out = comp.apply(fields.copy(), 6)
+        self.assertTrue(np.isfinite(out).all())
+        # Verify offshore Pacific cells changed while EVERY non-offshore cell is bit-for-bit 0.0 diff!
+        off_mask = np.zeros(len(idx[0]), dtype=bool)
+        off_mask[comp.off_idx] = True
+        np.testing.assert_array_equal(out[~off_mask], orig[~off_mask])
+        self.assertGreater(float(np.max(np.abs(out[off_mask, 6]))), 5.0)

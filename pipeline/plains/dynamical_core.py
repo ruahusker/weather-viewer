@@ -317,24 +317,40 @@ class DynamicalCore(nn.Module):
         # Soft high-wavenumber spectral filter to suppress 2-dx aliasing
         kmax = float(max(abs(kx).max(), abs(ky).max()))
         kn = np.sqrt(k2) / max(kmax, 1e-12)
-        spec_filt = np.exp(-12.0 * (np.clip((kn - 0.55) / 0.45, 0.0, 1.0) ** 4)).astype(np.float32)
+        spec_filt = np.exp(-16.0 * (np.clip((kn - 0.48) / 0.52, 0.0, 1.0) ** 4)).astype(np.float32)
         self.register_buffer("spec_filt", torch.from_numpy(spec_filt))
+
+        # Mirror-padded (2*NY, 2*NX) Neumann/DCT-like wavenumbers for wrap-free elliptic inversion
+        ky2 = 2.0 * math.pi * np.fft.fftfreq(2 * self.grid.ny, d=self.grid.dy_m)
+        kx2 = 2.0 * math.pi * np.fft.rfftfreq(2 * self.grid.nx, d=self.grid.dx_m)
+        k2_m = (ky2[:, None] ** 2 + kx2[None, :] ** 2).astype(np.float32)
+        kmax_m = float(max(abs(kx2).max(), abs(ky2).max()))
+        kn_m = np.sqrt(k2_m) / max(kmax_m, 1e-12)
+        spec_filt_m = np.exp(-16.0 * (np.clip((kn_m - 0.48) / 0.52, 0.0, 1.0) ** 4)).astype(np.float32)
+        self.register_buffer("k2_m", torch.from_numpy(k2_m))
+        self.register_buffer("spec_filt_m", torch.from_numpy(spec_filt_m))
+
+        # Smooth meridional background height (subtracted inside elliptic inversion only)
+        z_bg = Z_REF_500 - 18.0 * (lat - self.grid.lat0)
+        self.register_buffer("z_u_bg", torch.from_numpy(z_bg.astype(np.float32)))
 
         # Optional static terrain elevation (m) on CoreGrid (defaults to zero until attached)
         self.register_buffer("terrain_m", torch.zeros(self.grid.ny, self.grid.nx, dtype=torch.float32))
 
         # Bounded physical parameters (raw unconstrained logits -> sigmoid interval)
-        self._ld_km_raw = nn.Parameter(torch.tensor(0.0))       # [450, 1350] km -> init 900
-        self._adv_scale_raw = nn.Parameter(torch.tensor(0.0))   # [0.3, 1.5] -> init 0.9
-        self._beta_scale_raw = nn.Parameter(torch.tensor(0.0))  # [0.2, 1.6] -> init 0.9
-        self._ekman_raw = nn.Parameter(torch.tensor(-0.5))      # [0.0, 8e-5] s^-1 -> init ~3e-5 (~9h)
-        self._u_bg_raw = nn.Parameter(torch.tensor(0.0))        # [-8, +18] m/s -> init +5
-        self._drag_low_raw = nn.Parameter(torch.tensor(0.0))    # [0.35, 0.95] -> init 0.65
-        self._diff_raw = nn.Parameter(torch.tensor(-0.5))       # [1e13, 3e15] m^4/s (log)
-        self._sponge_raw = nn.Parameter(torch.tensor(0.0))      # [1e-5, 2e-4] s^-1
-        self._thermal_adv_raw = nn.Parameter(torch.tensor(0.0)) # [0.3, 1.3] -> init 0.8
-        self._diab_raw = nn.Parameter(torch.tensor(-0.5))       # [0.0, 1.5e-5] s^-1
+        # Initialized with moderate damping & gentle steering for stable F00-F60 skill
+        self._ld_km_raw = nn.Parameter(torch.tensor(0.5))       # [450, 1350] km -> init ~1010
+        self._adv_scale_raw = nn.Parameter(torch.tensor(-0.6))  # [0.05, 1.5] -> init ~0.56
+        self._beta_scale_raw = nn.Parameter(torch.tensor(-0.4)) # [0.05, 1.6] -> init ~0.67
+        self._ekman_raw = nn.Parameter(torch.tensor(0.3))       # [0.0, 1.2e-4] s^-1 -> init ~6.9e-5
+        self._u_bg_raw = nn.Parameter(torch.tensor(-0.2))       # [-6, +18] m/s -> init ~4.8
+        self._drag_low_raw = nn.Parameter(torch.tensor(0.0))    # [0.30, 0.95] -> init 0.625
+        self._diff_raw = nn.Parameter(torch.tensor(0.5))        # [1e13, 5e15] m^4/s (log)
+        self._sponge_raw = nn.Parameter(torch.tensor(0.2))      # [1e-5, 2e-4] s^-1
+        self._thermal_adv_raw = nn.Parameter(torch.tensor(-0.3))# [0.05, 1.3] -> init ~0.58
+        self._diab_raw = nn.Parameter(torch.tensor(0.0))        # [0.0, 3e-5] s^-1
         self._topo_raw = nn.Parameter(torch.tensor(-1.5))       # [0.0, 5e-4] m^-1
+        self._tend_damp_raw = nn.Parameter(torch.tensor(-0.2))  # [0.0, 4e-5] s^-1 relaxation toward F00 anomaly
 
     def set_terrain(self, terrain_m: np.ndarray) -> None:
         if terrain_m.shape != (self.grid.ny, self.grid.nx):
@@ -344,17 +360,17 @@ class DynamicalCore(nn.Module):
     def physical_params(self) -> dict[str, Tensor]:
         ld_m = (450.0 + 900.0 * torch.sigmoid(self._ld_km_raw)) * 1000.0
         lam2 = 1.0 / (2.0 * ld_m * ld_m)
-        adv = 0.3 + 1.2 * torch.sigmoid(self._adv_scale_raw)
-        beta_s = 0.2 + 1.4 * torch.sigmoid(self._beta_scale_raw)
-        ekman = 8.0e-5 * torch.sigmoid(self._ekman_raw)
-        u_bg = -8.0 + 26.0 * torch.sigmoid(self._u_bg_raw)
-        drag_low = 0.35 + 0.60 * torch.sigmoid(self._drag_low_raw)
-        # Log-space hyperdiffusion coeff nu_4 (m^4 / s)
-        diff = torch.exp(math.log(1.0e13) + (math.log(3.0e15) - math.log(1.0e13)) * torch.sigmoid(self._diff_raw))
+        adv = 0.05 + 1.45 * torch.sigmoid(self._adv_scale_raw)
+        beta_s = 0.05 + 1.55 * torch.sigmoid(self._beta_scale_raw)
+        ekman = 1.2e-4 * torch.sigmoid(self._ekman_raw)
+        u_bg = -6.0 + 24.0 * torch.sigmoid(self._u_bg_raw)
+        drag_low = 0.30 + 0.65 * torch.sigmoid(self._drag_low_raw)
+        diff = torch.exp(math.log(1.0e13) + (math.log(5.0e15) - math.log(1.0e13)) * torch.sigmoid(self._diff_raw))
         sponge_k = 1.0e-5 + 1.9e-4 * torch.sigmoid(self._sponge_raw)
-        t_adv = 0.3 + 1.0 * torch.sigmoid(self._thermal_adv_raw)
-        diab = 1.5e-5 * torch.sigmoid(self._diab_raw)
+        t_adv = 0.05 + 1.25 * torch.sigmoid(self._thermal_adv_raw)
+        diab = 3.0e-5 * torch.sigmoid(self._diab_raw)
         topo = 5.0e-4 * torch.sigmoid(self._topo_raw)
+        tend_damp = 4.0e-5 * torch.sigmoid(self._tend_damp_raw)
         return {
             "ld_km": ld_m / 1000.0,
             "lam2": lam2,
@@ -368,6 +384,7 @@ class DynamicalCore(nn.Module):
             "t_adv": t_adv,
             "diab": diab,
             "topo": topo,
+            "tend_damp": tend_damp,
         }
 
     def _grad(self, f: Tensor) -> tuple[Tensor, Tensor]:
@@ -396,17 +413,18 @@ class DynamicalCore(nn.Module):
         return out
 
     def _invert_elliptic(self, rhs: Tensor, shift: Tensor) -> Tensor:
-        """Solve (lap - shift) * z = (f0 / g) * rhs with spectral zero-mean clamping."""
-        # Remove domain mean to keep Poisson mode well-posed
+        """Solve (lap - shift) * z = (f0 / g) * rhs using mirror-padded Neumann/DCT-like FFT."""
         rhs_z = rhs - rhs.mean(dim=(-2, -1), keepdim=True)
-        # Apply interior taper so FFT wrap-around artifacts stay small
         rhs_t = rhs_z * self.sponge
-        spec = torch.fft.rfft2(rhs_t)
-        denom = -(self.k2 + shift)
-        # Zero k=0 mode for pure Poisson (shift==0)
+        # Even mirror reflection eliminates periodic wrap-around jumps along all 4 boundaries
+        rx = torch.cat((rhs_t, rhs_t.flip(-1)), dim=-1)
+        rxy = torch.cat((rx, rx.flip(-2)), dim=-2)
+        spec = torch.fft.rfft2(rxy)
+        denom = -(self.k2_m + shift)
         inv = torch.where(denom.abs() > 1e-18, 1.0 / denom, torch.zeros_like(denom))
-        z_spec = spec * inv * (self.f0 / GRAV) * self.spec_filt
-        return torch.fft.irfft2(z_spec, s=(self.grid.ny, self.grid.nx))
+        z_spec = spec * inv * (self.f0 / GRAV) * self.spec_filt_m
+        z_ext = torch.fft.irfft2(z_spec, s=(2 * self.grid.ny, 2 * self.grid.nx))
+        return z_ext[..., : self.grid.ny, : self.grid.nx]
 
     def _geowind(self, z: Tensor, speed_cap: float = 70.0) -> tuple[Tensor, Tensor]:
         dzdx, dzdy = self._grad(z)
@@ -434,10 +452,11 @@ class DynamicalCore(nn.Module):
         u_l_eff = p["drag_low"] * u_l
         v_l_eff = p["drag_low"] * v_l
 
-        # Relative vorticities and baroclinic stretching term
-        vort_u = (GRAV / self.f0) * self._lap(z_u)
+        # Relative vorticities on meridional-background-subtracted anomalies (avoids N/S edge jumps)
+        z_u_anom = z_u - self.z_u_bg
+        vort_u = (GRAV / self.f0) * self._lap(z_u_anom)
         vort_l = (GRAV / self.f0) * self._lap(z_l)
-        stretch = (GRAV / self.f0) * p["lam2"] * (z_u - z_l)
+        stretch = (GRAV / self.f0) * p["lam2"] * (z_u_anom - z_l)
 
         q_u = vort_u - stretch
         q_l = vort_l + stretch
@@ -482,8 +501,8 @@ class DynamicalCore(nn.Module):
         dt_c = -p["t_adv"] * (u_s * dtdx + v_s * dtdy) + dt_thick + p["diab"] * (t_c0 - t_c)
         dtd_c = -p["t_adv"] * (u_s * dtddx + v_s * dtddy) + p["diab"] * (td_c0 - td_c)
 
-        # Outer sponge boundary damping toward initial analyzed state
-        damp = p["sponge_k"] * (1.0 - self.sponge)
+        # Outer sponge boundary damping + gentle interior radiative/synoptic damping
+        damp = p["sponge_k"] * (1.0 - self.sponge) + p["tend_damp"]
         dz_u = dz_u - damp * (z_u - z_u0)
         dz_l = dz_l - damp * (z_l - z_l0)
         dt_c = dt_c - damp * (t_c - t_c0)
