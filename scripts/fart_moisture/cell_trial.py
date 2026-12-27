@@ -17,6 +17,7 @@ from scripts.fart_moisture import (
     metrics,
     storm_cells,
     storm_layers,
+    storm_refresh,
     storm_scores,
     storm_synthesis,
 )
@@ -94,11 +95,15 @@ def run(root: Path, dest: Path, step: int, limit: int, variants: dict) -> None:
         )
         if n == 0 or (n + 1) % 200 == 0:
             LOG.info("%d pairs %.1fs", n + 1, time.monotonic() - start)
-    module = (
-        storm_layers
-        if isinstance(next(iter(variants.values())), storm_layers.Rain)
-        else storm_cells
-    )
+    sources = {
+        storm_cells.Cells: storm_cells,
+        storm_layers.Rain: storm_layers,
+        storm_refresh.Margin: storm_refresh,
+    }
+    modules = {sources[type(rule)] for rule in variants.values()}
+    if len(modules) != 1:
+        raise ValueError("Use one predictor family")
+    module = modules.pop()
     info = {
         "code": sha(Path(__file__)),
         "model": sha(Path(module.__file__)),
@@ -132,11 +137,15 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("--step", type=int, default=1)
     p.add_argument("--limit", type=int, default=0)
-    p.add_argument("--layers", action="store_true")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--layers", action="store_true")
+    group.add_argument("--refresh", action="store_true")
     p.add_argument("--options", nargs="+")
     a = p.parse_args()
     cv2.setNumThreads(1)
     choices = storm_layers.designs() if a.layers else storm_cells.designs()
+    if a.refresh:
+        choices = storm_refresh.designs()
     if a.options:
         choices = {k: choices[k] for k in a.options}
     run(a.root, a.output, a.step, a.limit, choices)

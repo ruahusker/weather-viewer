@@ -6,7 +6,13 @@ import unittest
 
 import numpy as np
 
-from scripts.fart_moisture import cell_trial, storm_cells, storm_layers, storm_synthesis
+from scripts.fart_moisture import (
+    cell_trial,
+    storm_cells,
+    storm_layers,
+    storm_refresh,
+    storm_synthesis,
+)
 
 
 class Cells(unittest.TestCase):
@@ -34,8 +40,16 @@ class Cells(unittest.TestCase):
         for member in [
             *storm_cells.designs().values(),
             *storm_layers.designs().values(),
+            *storm_refresh.designs().values(),
         ]:
             experiment = member.predict(state, 37, old[:3], old[3])
+            if isinstance(member, storm_refresh.Margin):
+                single = storm_synthesis.State.compute(
+                    support, wx, noise, old[0], coverage, air, wind
+                )
+                np.testing.assert_array_equal(
+                    experiment, member.apply(single, 37, old[0])
+                )
             reference = old[member.anchor]
             threshold = 20 if member.edge else 35
             self.assertTrue(np.isfinite(experiment).all())
