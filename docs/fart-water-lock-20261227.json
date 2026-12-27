@@ -1,0 +1,241 @@
+{
+ "choices": {
+  "blend": {
+   "attenuate": 0.0,
+   "correction": 0.0,
+   "expected": 0.0,
+   "focus": 0.0,
+   "half": 0.5,
+   "heavy": 0.0,
+   "late": 0.0,
+   "late_scale": 1.0,
+   "late_tenth": 1.0,
+   "likelihood": 0.0,
+   "potential": 0.0,
+   "recovery": 0.0,
+   "relax": 0.0,
+   "release": false,
+   "scale": 1.0,
+   "tail": 0.8,
+   "ungated": 0.0
+  },
+  "floor": {
+   "attenuate": 0.0,
+   "correction": 0.0,
+   "expected": 0.0,
+   "focus": 0.0,
+   "half": 0.0,
+   "heavy": 0.0,
+   "late": 0.0,
+   "late_scale": 1.0,
+   "late_tenth": 0.0,
+   "likelihood": 0.0,
+   "potential": 0.0,
+   "recovery": 0.0,
+   "relax": 0.0,
+   "release": false,
+   "scale": 1.0,
+   "tail": 0.0,
+   "ungated": 0.0
+  },
+  "mean": {
+   "attenuate": 0.0,
+   "correction": 1.0,
+   "expected": 0.0,
+   "focus": 0.0,
+   "half": 0.5,
+   "heavy": 0.0,
+   "late": 0.0,
+   "late_scale": 1.0,
+   "late_tenth": 1.0,
+   "likelihood": 0.0,
+   "potential": 0.0,
+   "recovery": 0.0,
+   "relax": 0.0,
+   "release": false,
+   "scale": 1.0,
+   "tail": 0.8,
+   "ungated": 0.0
+  },
+  "r28a": {
+   "attenuate": 0.0,
+   "correction": 0.0,
+   "expected": 0.0,
+   "focus": 0.0,
+   "half": 0.0,
+   "heavy": 0.0,
+   "late": 0.0,
+   "late_scale": 1.0,
+   "late_tenth": 0.0,
+   "likelihood": 0.0,
+   "potential": 0.0,
+   "recovery": 0.0,
+   "relax": 0.0,
+   "release": true,
+   "scale": 1.0,
+   "tail": 0.0,
+   "ungated": 0.0
+  }
+ },
+ "cohorts": "All finite quality-screened hourly gauge reports with the provided test leads. Pool all three complete 24 h windows. Do not fill absent observations.",
+ "development": 2025,
+ "end_leads": [
+  24,
+  42,
+  60
+ ],
+ "fit": {
+  "center": [
+   1.058822751045227,
+   0.6493026614189148,
+   0.3819805085659027,
+   0.0
+  ],
+  "scale": [
+   0.8778409957885742,
+   0.7150696516036987,
+   0.39597299695014954,
+   0.8164966106414795
+  ],
+  "weights": [
+   [
+    -1.3936113119125366,
+    -1.5506399869918823,
+    -1.9167290925979614,
+    -2.2857611179351807,
+    -2.8062758445739746,
+    -3.193711996078491,
+    -3.8019466400146484,
+    -4.451014041900635,
+    -4.97623872756958,
+    -5.952392578125,
+    -6.866183757781982,
+    -8.216968536376953,
+    -9.102832794189453
+   ],
+   [
+    1.141515851020813,
+    1.0820608139038086,
+    0.9127476811408997,
+    0.735496461391449,
+    0.5580276846885681,
+    0.45366573333740234,
+    0.279792457818985,
+    0.16917330026626587,
+    0.11403044313192368,
+    0.12027721107006073,
+    0.0916016474366188,
+    0.129362091422081,
+    0.3338886797428131
+   ],
+   [
+    0.35377615690231323,
+    0.42553165555000305,
+    0.5786157846450806,
+    0.7534247040748596,
+    0.9425104260444641,
+    1.061936855316162,
+    1.2577924728393555,
+    1.425376534461975,
+    1.523264765739441,
+    1.5862503051757812,
+    1.6479867696762085,
+    1.477972388267517,
+    1.0402143001556396
+   ],
+   [
+    0.06835443526506424,
+    0.07275030761957169,
+    0.09050753712654114,
+    0.09170078486204147,
+    0.059807222336530685,
+    0.02544640190899372,
+    -0.031825900077819824,
+    -0.1245715320110321,
+    -0.1924571543931961,
+    -0.23253296315670013,
+    -0.1906648874282837,
+    -0.013046256266534328,
+    0.17394161224365234
+   ],
+   [
+    -0.15116485953330994,
+    -0.13700805604457855,
+    -0.09784699976444244,
+    -0.06300888955593109,
+    -0.023315327242016792,
+    0.0006348734605126083,
+    0.030622951686382294,
+    0.0468408577144146,
+    0.05545544624328613,
+    0.08770518004894257,
+    0.13666269183158875,
+    0.1849532127380371,
+    0.15364010632038116
+   ]
+  ]
+ },
+ "guardrails": [
+  "No probability order or amount lower-bound failures before or after round trip",
+  "Report hourly and daily absolute errors alongside the squared errors",
+  "Report dry-day false alarms, missed rain, heavy amounts and snow, even where score gains are clear",
+  "Do not substitute median for expected rainfall"
+ ],
+ "implementation": {
+  "rain_amount.py": "80e152ed7112736d784554389e83f0bb6b79ef0c3802bec69489f1cfd07a5ec9",
+  "rain_calendar.py": "64484a6d6d2266bdcf6f2bf538dc187a48d8edcbf3216cac3c67fd752405201b",
+  "rain_daily.py": "e95a885e3c84e55dafbc1b0ceb76097e1e4c29e7fd3fb965f3b0843cf853fc35",
+  "rain_dist_dev.py": "8452fe1d6d0f719ba4adef57dcd559e24542b6da8209abebe612bdbf9465a227",
+  "rain_distribution.py": "d20e23e0ec5d107620713cf507a57c8d40242c998b3fa0e1be6eb516e0b959cc",
+  "rain_lock.py": "9c10e924b4f50dcdf33fe09dd739277ce712734fb0db7263335b61a5826a59a4",
+  "rain_samples.py": "8d702379c06586705a898d1919cd6dcf13c0283d2b0939700453772cc7472882",
+  "rain_score.py": "f118cec3ab54f1b00861928f8ba5ac7fbff1b0c3eaa60222501a6834c338df01"
+ },
+ "levels": [
+  0.009999999776482582,
+  0.019999999552965164,
+  0.05000000074505806,
+  0.10000000149011612,
+  0.20000000298023224,
+  0.30000001192092896,
+  0.5,
+  0.75,
+  1.0,
+  1.5,
+  2.0,
+  3.0,
+  4.0
+ ],
+ "replication": "daily",
+ "resampling": {
+  "block_hours": 168,
+  "draws": 5000,
+  "origin": "2026-01-01T00Z",
+  "seed": 212726,
+  "two_sided_alpha": 0.0125
+ },
+ "selected": "mean",
+ "source": {
+  "curve-mean-1.npz": "13aa946309b0406458781f598680794414161ebb086db9b61057754808b64c7a",
+  "development3.npz": "e92b22ba7de8210c18ba07f68ee4a03948d57235ec8e8743902b0d6bdc4fbfb4",
+  "hourly-2025.npy": "ccf91a045fc256e4bd645c46d34fb645ca64eaa665bf3d9445b59ee5facb3ba2",
+  "selection.json": "551209434886e5812f1eaa6aaca1dea94caf739d55d8ae94e49ea5e5afb63457"
+ },
+ "source_primary": "cooperative",
+ "strength": 0.00025,
+ "summary": [
+  "hour_sum",
+  "hour_max",
+  "total",
+  "peak",
+  "lead"
+ ],
+ "test": 2026,
+ "tests": [
+  "Hourly squared error of selected expected inches vs r28a",
+  "Daily squared error of selected expected inches vs r28a",
+  "Daily Brier loss for at least 0.01 inch vs fixed storm-duration formula",
+  "Daily absolute error for predicted median vs the r28a amount"
+ ],
+ "wet": "simple"
+}
