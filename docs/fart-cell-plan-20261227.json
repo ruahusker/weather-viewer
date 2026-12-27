@@ -1,0 +1,91 @@
+{
+ "count": 3215,
+ "decision_code_sha256": "2ef624a04ed6cb070819d53825d34db7b12e10af00eb79d00815c737713a0bfb",
+ "forecast_sha256": "8504378d7c1d0464ff1b000123cb53359e62684fa49516afdc82a5f2dd71f60b",
+ "method": {
+  "arms": [
+   "public",
+   "track",
+   "recover",
+   "history-soft",
+   "images",
+   "environment",
+   "dynamics"
+  ],
+  "choice": "history-soft",
+  "code": {
+   "scripts.fart_analysis.cell_metrics": "8634e176ba6f7cbc3d0dc9fd6613c3353855883709d80c898696c63f4f544300",
+   "scripts.fart_analysis.cell_net": "53ce4cd54d4add9e5f444ee729a52909e34d7a61b51e4f36e9acf4669d6a4c2e",
+   "scripts.fart_analysis.cell_policy": "cbc0dace9ab11926274ea54005fa4eda812bd0cf8d37132c282c1bbcb6864de8",
+   "scripts.fart_analysis.cell_score": "7d5454485c21b0694f0ca04d579352b5b392e980f5bd3fd88e2a1baa0895d2ea",
+   "scripts.fart_moisture.metrics": "6d25d91e5289c5235bdfe8b59a26cf7077096cd890a76de405c9f9be1d4059f9",
+   "scripts.fart_moisture.tracked_lock": "73e0a6e6f0383aa78055f6e4945a181824b79ab5194cce0227ff7b8557bd3d96"
+  },
+  "controls": [
+   "public",
+   "track",
+   "recover"
+  ],
+  "device": "mps",
+  "features": {
+   "check": "2c63249892a1c347c648ce6c75cec9264b17559a9969e5aa81a9da8a09946642",
+   "v1": "054aff08b5421048d92613773e4c033ec3b25b13912e762aab5361cde1d11042"
+  },
+  "file": "82339be3fa71ec112fdc9bdbb3efeba1d73342e8a523f48ecc84207a9fe760a8",
+  "fit": "5c4a446062e8660a9f891bc5370c1f153d91f9d22eedad20aa9cbd2e1c9d24f5",
+  "forecasts": {
+   "check": "77a5c52b6143a6a91a9c0763331cec0024bf0dc54da8b11fd3f6b4b53575a118",
+   "v1": "40f55e4bde1c87950c3e378af4b7c30f5eb2df02922b80893a18923242b54b67"
+  },
+  "guards": "More core hits, no greater fraction false. Nonnegative 20 and 35 dBZ FSS33 changes. At 20 require no FAR increase and at most +3 false per 1000 clear. Also check F10-12, recovery and tracker. No direct promotion.",
+  "methods": {
+   "dynamics": {
+    "group": "dynamics",
+    "mix": 0.2,
+    "peak": 0.0,
+    "strong": 5,
+    "support": 0.85,
+    "weak": 2.5
+   },
+   "environment": {
+    "group": "environment",
+    "mix": 0.2,
+    "peak": 0.0,
+    "strong": 5,
+    "support": 0.85,
+    "weak": 2.5
+   },
+   "history-soft": {
+    "group": "history",
+    "mix": 0.2,
+    "peak": 0.0,
+    "strong": 5,
+    "support": 0.85,
+    "weak": 2.5
+   },
+   "images": {
+    "group": "images",
+    "mix": 0.2,
+    "peak": 0.0,
+    "strong": 5,
+    "support": 0.85,
+    "weak": 2.5
+   }
+  },
+  "other": "Three input ablations for explanation only. Evaluate controls and proposal together.",
+  "primary": "F04-09 35 dBZ 24 km core CSI gain with paired week 95% lower limit above zero.",
+  "screen": "3cd720b32559fc457a7fea9390dac98b632035af0732be77071c6f58d9ef0dce",
+  "support": "One occurrence of each radar and valid time, first sorted within part. Reject overlaps of any part with previous v2a/v2b or the late schedule."
+ },
+ "method_sha256": "c59ba3956038b86d1050e08017c68b12514b80b3a0b2902dad7a27359f88aa94",
+ "omit": {
+  "check": [
+   "20260909-CAE.npz"
+  ],
+  "v1": []
+ },
+ "support": {
+  "check": 1740,
+  "v1": 1476
+ }
+}
