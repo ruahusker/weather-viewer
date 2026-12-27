@@ -78,6 +78,7 @@ class Rule:
     keep: float
     competition: float = 0.0
     weak: float = 0.0
+    vicinity: float = 0.0
 
     def __post_init__(self) -> None:
         if not (
@@ -85,6 +86,7 @@ class Rule:
             and 0 <= self.keep <= 1.0
             and 0 <= self.competition <= 1.5
             and 0 <= self.weak <= 2.5
+            and 0 <= self.vicinity <= 1.5
         ):
             raise ValueError("Unknown hazard strength")
         if self.base.timing != 0:
@@ -105,6 +107,12 @@ class Rule:
         if self.competition:
             cover = cv2.GaussianBlur(ease((f.height - 14.0) / 10.0), (0, 0), 7.0)
             used = self.competition * ease(cover / (0.08 + 0.70 * f.intensity))
+        if self.vicinity:
+            # Distinguish a break inside a wider rain shield from a new
+            # storm. Leave r29's existing moderate cells to the survival
+            # model. Count even weak returns here, unlike the area debit.
+            shield = cv2.GaussianBlur(ease((f.height - 3.0) / 11.0), (0, 0), 11.0)
+            used = used + self.vicinity * ease(shield / (0.18 + f.intensity))
         shaped = replace(
             f,
             probability=f.probability + 0.022 * activate,
@@ -118,6 +126,7 @@ class Rule:
 def options() -> dict[str, Rule]:
     default = render.options()["area"]
     moderate = replace(default, erosion=4.2, support=0.18, height=0.60)
+    compact = replace(moderate, ceiling=-0.62, height=0.36, erosion=3.4)
     return {
         "area": Rule(default, 0.0, 0.0),
         "growth": Rule(default, 1.0, 0.0),
@@ -125,6 +134,10 @@ def options() -> dict[str, Rule]:
         "limit": Rule(moderate, 0.0, 0.0, 0.85, 1.35),
         "select": Rule(moderate, 0.75, 0.6, 0.85, 1.35),
         "activate": Rule(moderate, 0.75, 0.0, 0.85, 1.35),
+        "small": Rule(compact, 0.65, 0.0, 0.85, 1.40),
+        "break": Rule(moderate, 0.65, 0.0, 0.55, 1.35, 0.75),
+        "shield": Rule(compact, 0.65, 0.0, 0.55, 1.40, 0.75),
+        "plain": Rule(compact, 0.0, 0.0, 0.55, 1.40, 0.75),
     }
 
 

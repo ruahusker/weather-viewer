@@ -88,3 +88,24 @@ The [review](../scripts/fart_lifetime/review.py) reproduced all 17,560 original 
 All three failed the two-hour clearing guardrail. The timing rule's change in lingering had a paired interval of +1.86 to +7.08 percentage points. The increase was smaller on a fixed set of prior r29 hits (+2.74 points). The coverage-only method also added 53.58 false cells per 1,000 observed below **5** dBZ. Keep that weak fringe under scrutiny too. Files are in `lifetime/review/open2/` on Vibe and M5. The SHA-256 of `timed.npz` is `af6e8d00ec61178a0e768226f15a6b23bdcd64e56f301a87cd73a379cb444a38`.
 
 The first split between formation and continuation on the 2025 weather reduced additional one-hour lingering from .55 to .08 percentage points compared to coverage only. The increase in retention went from .86 to .54 points. The new 33 km score was .15161. Coverage-only scores were exactly reproducible. The archive `lifetime/dev/initial/pairs.npz` has SHA-256 `66ecceda50629157d46b448f502b482fc8547194c8ef533455ed31854fdfd351`. Continue with a local estimate of how much of each predicted echo area r29 has already supplied. Reduce the chance of generating more cells there. Keep the earlier sites and times for development only.
+
+## M5 development comparisons and publisher pressure
+
+The owner made the M5 Pro available and will manage its power. The M5 now runs the larger development comparisons, with the five-year fit planned on its GPU. The M1 continues to issue r29 weather on the accelerator used for the original controls and holds the sealed, separate radar sample. Transfer weather batches through Vibe to the M5 without storing a second copy on Vibe. Do not place the new observed radar under the M5 study directory before the forecast lock.
+
+On the 2025 cases, accounting for existing echoes in a 21 km neighborhood and reducing growth on the weak fringe gave the `activate` variant a late 20 dBZ fractions score of .14572. One-hour lingering fell by .36 points and retention fell by .36 points. The receipt for `dev/limit/pairs.npz` is `305e6e1e073b774dfaddb464cabdf07fe3463b1f927d1c6e62c1066d1ce569e4`.
+
+On previously opened 2026 weather the same variant improved the score from .10937 to .13104. The equal-area score gained .01160. It added 1.25 false cells per 1,000 below 20 dBZ, while the false alarm ratio fell .32 percentage points. Lingering changed by −1.18 points at one hour and +1.34 at two hours. Retention changed by −.52 and +1.07 points respectively. The second hour still fails. The `limit` control without explicit timing failed at +1.38 and `select` with the extra survival model failed at +1.38. The receipt for `review/limit/activate.npz` is `02ffc7071e457703efece15b74eafb06cc39c99a4df79e2fef229dda03699c59`. Next check the effect of counting weak echoes near existing storms separately.
+
+### Runtime only
+
+The public r29 run missed its deadline on 15Z. A non-blocking sample of the 16Z parent process (`receipts/r29-16z.raw`) attributed around 20.5 seconds of 125 seconds to the wind gust calculation. In `ef0c082`, after the hourly history task completes, its existing single worker can process one independent block of gusts while the main thread calculates the other surface products. The original inputs are copied. Each block completes before the next. Only the fast gust companion at F01–60 can take this path. No new process, additional worker, training, echo change or resource allocation.
+
+[Benchmark](../scripts/fart_lifetime/runtime.py) with archived FART launches from 2024 at F13, F36 and F60. Compared all 14 fields as raw bytes in each environment, including native gust layers, precipitation and the inputs to the daily probability. Also tested disabled and busy paths. All equal on both machines. The two M5 repeats also reproduced one another. Timings cover only this portion of each forecast hour with a fully available worker. They do not predict whole-cycle savings.
+
+| Per pass | r29 median seconds for F13, F36, F60 | Reuse worker |
+|---|---|---|
+| M5, 83,000 cells | .282, .270, .270 | .188, .181, .182 |
+| Vibe, 66,616 cells | .753, .897, .771 | .509, .500, .562 |
+
+The 28 targeted tests passed. Private receipts are in `lifetime/runtime/{benchmark,repeat,vibe}.json`. Vibe staged r29a from the mounted r29, changing only `conditions.py`, `publish.py` and `preview.conf`. Its integrity check passed across 240 files and 15 companions at `9ef280c7bd81b3769af742d161588aace04a8dd779cb82436a0be9dd7b8f2af2`. The installed priority override continues to take precedence. For the current activation state see the [handoff](FART-HANDOFF.md).
