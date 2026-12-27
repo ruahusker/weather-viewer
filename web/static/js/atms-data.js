@@ -245,4 +245,3 @@ const ATMSData = (() => {
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = ATMSData;
-
