@@ -1,0 +1,30 @@
+{
+ "view": "upwind",
+ "penalty": 0.04,
+ "trained_through": 2024,
+ "primary": "pop6",
+ "utc": "2026-12-27T02:52:41.743954+00:00",
+ "dev": "2a93c1af673ea535000bd4e9effddff586afc3f87aab2142cf77723dfa1c83ca",
+ "fit": {
+  "pop2": {
+   "control": "cdfe4e4bca1210af9e03d6a735697cfc22a0839ed4da4b1966bf4a579db5dbc3",
+   "trial": "a49e06031d6aef0fe458be87935537649f495d728351cc6e50da0e7699022973"
+  },
+  "pop6": {
+   "control": "810a662dcada356487f48e625cb407a57e393bb13d9e9a7393935d5eddf688ba",
+   "trial": "dcef959dbab2ab2b2462e6e2f2ac1206fc7774a38edae4c387429f393fb59ab3"
+  },
+  "pop12": {
+   "control": "605b8a51168dcac8a782e7bd10fb7d964a7e04e213c810bcd7fc757e2498268a",
+   "trial": "79ad79e02438e5c26f735eeb786c283ee404038e9a272fd61c06b5313f783bdc"
+  },
+  "rh700": {
+   "control": "9bae8d9282276fad89a341c1a1d8c59db1bca404543e8b93a5dcffe37680073e",
+   "trial": "6935d7e12db3e0674fdd58d89b122e36e22b7cfc9d646463bca5d748f80c1038"
+  },
+  "rh500": {
+   "control": "28456ee81d75ae13d82579c0328f090b4b52bfdd0b4742fc4b77f3557d971587",
+   "trial": "3b20b88d6449e420c1874126a70704c5c709f1de529b7f953e753fe4df9406d2"
+  }
+ }
+}
