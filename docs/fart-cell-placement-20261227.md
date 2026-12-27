@@ -72,3 +72,22 @@ The first 13 policies and second 16 policies were screened on 2025 predictions w
 The M5 sealed 1,476 v1 and 1,740 check forecasts before a separate radar join. One duplicated valid radar time is omitted, retaining 3,215. No identical site/valid time from the earlier v2a/v2b exercise or the long-lead reserved schedule occurs here. Other research has used 2026 weather, including these archives. This is a retrospective cross-check. All three alternative feature combinations are explanatory only. Criteria in the registration apply even if an alternative looks better. No release without movement, runtime and national checks.
 
 The commands in order are modules under `scripts.fart_analysis`. Use `cell_data`, `cell_issue`, `cell_score` on the initial cases. On M1 run `cell_history` on development, v1 and check. Recreate the extra archived sharpener and weather inputs using the same seed 2574, then run `cell_extra` and `cell_inputs` with each verified archive. Use `cell_net`, `cell_screen` and `cell_balance` on development. `cell_freeze` seals the extra forecasts. Only after sealing use `scripts.fart_moisture.tracked_labels` on M1 with each archived forecast receipt. Transfer only the label directories to `cell-test/early`. `cell_review` consumes the fixed forecast hash and label hashes. The initial synthetic assertion around 20 dBZ used a value just below 20 that rounded to 20. Re-run it with the archived hundredth-dBZ precision. Forecast code was unchanged.
+
+## Additional storm placement check
+
+[Selected results from the locked test](fart-cell-result-20261227.json) include the archived method, label hashes and decision. Registration was committed in `acb1178`. The full M5 and Vibe report at `analysis-20261227/cell-test/early/placement/report.json` hashes to `94dc8def7f2f042f4e007cb3b4ec904c2963b1e5d31314908e486c2e1a4bc7b0`. Retain the paired totals in `scores.npz`. Count one-to-one matches of local maxima of at least 35 dBZ within 24 km, unless the row specifies a tighter radius.
+
+| Sample | Maps | Observed cores | Issued, public → selected | Matches, public → selected | CSI, public → selected |
+|---|---:|---:|---:|---:|---:|
+| F04–09, v1 | 987 | 2,197 | 1,154 → 1,145 | 438 → 478 | .15036 → .16690 |
+| F04–09, check | 1,173 | 2,231 | 1,271 → 1,271 | 372 → 415 | .11885 → .13443 |
+| F04–09, combined | 2,160 | 4,428 | 2,425 → 2,416 | 810 → 893 | .13404 → .15006 |
+| Same, 12 km match | 2,160 | 4,428 | 2,425 → 2,416 | 394 → 457 | .06100 → .07155 |
+| F06 alone | 360 | 879 | 611 → 588 | 238 → 270 | .19010 → .22556 |
+| F10–12 | 1,055 | 2,176 | 1,495 → 1,316 | 360 → 341 | .10873 → .10822 |
+
+For the combined F04–09 sample the 95% paired weather-week interval on the CSI change was [.00664, .02533]. The share of false cores fell by 3.56 percentage points. For 20 dBZ the 33 km FSS increased .45498 → .47947, change +.02449 [.01358,.03579]. Detection increased 2.59 points. The fraction of forecast cells that were false dropped 4.66 points and there were 5.226 fewer false echoes per 1,000 clear cells. FSS35 gained .07212. All registered checks for **further testing** passed.
+
+The light-recovery control alone achieved .47467 FSS20. The extra increase from the learned method was .00480 [−.00025,.01047]. The simpler environment network had more matching cores than the history network in the same comparison. The test provides no grounds to select it retrospectively. The explicit gust response also failed to add convincing value. No method was substituted after inspection. This test uses different cases from the HRRR comparison above.
+
+**Hold the public release.** F10–12 lost matches. The sample does not establish national motion, clean decay across consecutive scans, or treatment of the F09/F10 and F12/F13 transitions. Capture complete issue-time inputs and hourly consecutive site sequences for a new evaluation. Do not use the F10–12 outcomes to choose a new transition and then call those same outcomes independent. The 13–60 hour [upstream physics experiment](fart-moist-precursor-20261227.md) is separate.
