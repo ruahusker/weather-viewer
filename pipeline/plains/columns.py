@@ -53,7 +53,10 @@ def limit_pressure(ground: np.ndarray, upper: np.ndarray) -> None:
     ground[:, 0] = pressure
 
 
-def predictors(ground: np.ndarray, upper: np.ndarray, valid: np.ndarray) -> np.ndarray:
+def predictors(
+    ground: np.ndarray, upper: np.ndarray, valid: np.ndarray, *,
+    original_dew500: np.ndarray | None = None,
+) -> np.ndarray:
     """Time, location-independent parcel state and the eight learned anchors."""
     angle = valid * (2 * np.pi / (24 * 365.2425))
     day = np.clip(np.cos((valid % 24 + 2) * np.pi / 12) / np.cos(np.pi / 6), -1, 1)
@@ -62,6 +65,14 @@ def predictors(ground: np.ndarray, upper: np.ndarray, valid: np.ndarray) -> np.n
     # The high-level dewpoint can be missing in the measured archive.
     # Supply a consistent dry value and an explicit availability flag.
     levels = np.where(above[..., None], upper, ground[:, None, 1:])
+    if original_dew500 is not None:
+        # Keep the learned residuals for every variable on their trained
+        # inputs. The post-calibration adjustment enters log-pressure
+        # interpolation only, between the 700 and 400 hPa moisture anchors.
+        k = LEVELS.index(500)
+        if original_dew500.shape != (len(ground),):
+            raise ValueError("Unmatched 500 hPa anchor")
+        np.copyto(levels[:, k, 1], original_dew500, where=above[:, k])
     valid_dew = np.isfinite(levels[..., 1])
     levels[..., 1] = np.where(valid_dew, levels[..., 0] - levels[..., 1], 18.0)
     height = (levels[..., 4] - z[:, None]) * 0.001
@@ -170,8 +181,11 @@ class Interpolator:
         u = (b * expit(b)) @ self.w3 + self.b3
         return u.reshape(-1, len(MIDDLE), 4).clip(-4, 4) * SCALES * self.mix
 
-    def profile(self, ground: np.ndarray, upper: np.ndarray, valid: np.ndarray) -> np.ndarray:
-        y = self.estimate(predictors(ground, upper, valid))
+    def profile(
+        self, ground: np.ndarray, upper: np.ndarray, valid: np.ndarray, *,
+        original_dew500: np.ndarray | None = None,
+    ) -> np.ndarray:
+        y = self.estimate(predictors(ground, upper, valid, original_dew500=original_dew500))
         if len(ground) >= 512 and ground.dtype == upper.dtype == y.dtype == np.float32:
             return _block_profile(ground, upper, y)
         baseline, ramp = linear(ground, upper)

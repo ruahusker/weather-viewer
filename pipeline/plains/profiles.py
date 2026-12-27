@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 from scipy import sparse
 
+from . import humidity500
 from .columns import PRESSURES, Interpolator, limit_pressure, surface_anchor
 from .coverage import HORIZON
 from .grids import Reader
@@ -41,6 +42,7 @@ class Columns:
         layers: LayerCalibration | None = None,
         horizon: int = HORIZON,
         profile_join: tuple[int, int] | None = None,
+        moisture: humidity500.Correction | None = None,
     ) -> None:
         self.horizon = horizon
         self.folder = folder
@@ -51,6 +53,14 @@ class Columns:
         self.layers = layers
         self.join = profile_join
         self._residual: np.ndarray | None = None
+        self.moisture = moisture
+        self._dew500: np.ndarray | None = None
+        if moisture is not None:
+            if (layers is None or grid.shape != (len(z), humidity500.STATIONS)
+                    or grid.dtype != np.float32 or (profile_join and profile_join[0] < 17)):
+                raise ValueError("Moisture requires the calibrated national pressure grid")
+            self.grid = grid
+            layers = replace(layers, info={**layers.info, humidity500.KEY: moisture.pack()})
         if layers is not None:
             if profile_join:
                 layers = replace(layers, info={**layers.info, "profile_join": profile_join})
@@ -88,6 +98,12 @@ class Columns:
                 limit_pressure(ground, upper)
                 if self.count + 1 == end:
                     self._residual = None
+        self._dew500 = None
+        if self.moisture is not None:
+            delta = self.moisture.station(self.count)
+            if delta is not None:
+                self._dew500 = upper[:, humidity500.K, 1].copy()
+                humidity500.apply(ground, upper, self.grid @ delta)
         self.count += 1
         return ground
 
@@ -105,9 +121,14 @@ class Columns:
             from .inflow import effective
         if reflectivity is not None:
             from .echo_phase import classify
+        original = getattr(self, "_dew500", None)
         for i in range(0, len(ground), 8192):
             a = slice(i, i + 8192)
-            profile = self.model.profile(ground[a], upper[a], np.full(len(ground[a]), valid))
+            times = np.full(len(ground[a]), valid)
+            if original is None:
+                profile = self.model.profile(ground[a], upper[a], times)
+            else:
+                profile = self.model.profile(ground[a], upper[a], times, original_dew500=original[a])
             if warmest is not None:
                 warmest[a] = warmest_k(ground[a], profile)
             values_by_name = diagnostics(ground[a], profile)
@@ -146,9 +167,9 @@ def _calibration(folder: Path, horizon: int) -> LayerCalibration:
     return LayerCalibration.load(folder / "layers.npz", horizon=min(60, horizon))
 
 
-def pressure_anchors(
+def _pressure_state(
     reader: Reader, idx: int, start: int, stop: int
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray | None]:
     """Rebuild the saved surface and pressure anchors before the sounding mask."""
     if not 0 <= start < stop <= getattr(reader, "ready", reader.horizon) + 1:
         raise ValueError("Profile hour has not been released")
@@ -177,6 +198,7 @@ def pressure_anchors(
         start:stop, projection[:13].astype(int)
     ]
     upper = (raw * projection[None, 13:, None, None]).sum(1)
+    original = None
     if calibration:
         n = max(0, min(stop, left + 1) - start)
         bridge = range(left + 1, min(stop, right)) if start <= left else range(0)
@@ -192,6 +214,12 @@ def pressure_anchors(
                 upper[h - start] += residual * ((right - h) / (right - left))
         if n < len(ground):
             limit_pressure(ground[n:], upper[n:])
+        if start < 17 and humidity500.KEY in calibration.info:
+            original = upper[:, humidity500.K, 1].copy()
+            correction = humidity500.Correction.unpack(
+                calibration.info[humidity500.KEY], int(init.timestamp() // 3600)
+            )
+            humidity500.apply(ground, upper, correction.point(projection, start, stop))
     wind_file = folder / "velocity.npy"
     if "velocity.npy" in reader.profile_components:
         gains = np.load(folder / "velocity_gain.npy", allow_pickle=False)[start:stop]
@@ -199,13 +227,23 @@ def pressure_anchors(
             shift = np.load(wind_file, allow_pickle=False, mmap_mode="r")[idx]
             upper[: len(gains), :3, 2:4] += shift * gains[..., None]
     wanted = slice(requested - start, None)
-    return ground[wanted], upper[wanted], valid[wanted]
+    return ground[wanted], upper[wanted], valid[wanted], None if original is None else original[wanted]
+
+
+def pressure_anchors(
+    reader: Reader, idx: int, start: int, stop: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Rebuild the pressure levels used by the public maps."""
+    return _pressure_state(reader, idx, start, stop)[:3]
 
 
 def column_range(reader: Reader, idx: int, start: int, stop: int) -> tuple[np.ndarray, np.ndarray]:
     """Rebuild a physical column, retaining the terrain boundary for soundings."""
-    ground, upper, valid = pressure_anchors(reader, idx, start, stop)
-    return ground, _model(reader.folder).profile(ground, upper, valid)
+    ground, upper, valid, original = _pressure_state(reader, idx, start, stop)
+    model = _model(reader.folder)
+    if original is None:
+        return ground, model.profile(ground, upper, valid)
+    return ground, model.profile(ground, upper, valid, original_dew500=original)
 
 
 def section(reader: Reader, idx: int) -> dict:

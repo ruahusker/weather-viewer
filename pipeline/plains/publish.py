@@ -741,6 +741,27 @@ def stage(
 
                 pacific_strip = collect_strip(init, disk_scan)
         writer.simulated_echoes = True
+    moisture = None
+    humidity_cfg = configured("humidity", release.path, now)
+    if humidity_cfg is not None:
+        from . import atms_adjust
+        from .records import coordinates
+
+        if (
+            not (release.air and release.vertical and release.layers and geometry.get("air_v2"))
+            or os.getenv("WX_PLAINS_AIR_V3_SHA256") != atms_adjust.AIR
+            or os.getenv("WX_PLAINS_CORE12_V5_SHA256") != atms_adjust.CORE
+        ):
+            raise ValueError("ATMS requires the verified national air ensemble")
+        moisture, observations = atms_adjust.predict(
+            humidity_cfg[0], DATA_DIR / "observations" / "atms", init,
+            published_profiles, coordinates(catalog()["balloons"]),
+        )
+        geometry["humidity500"] = {
+            "version": humidity_cfg[1]["version"],
+            **{k: v for k, v in observations.items() if k != "pass_files"},
+        }
+        LOG.info("500 hPa ATMS observations for %s: %s", stamp, geometry["humidity500"])
     columns = (
         Columns(
             writer.folder,
@@ -751,6 +772,7 @@ def stage(
             release.layers,
             horizon=horizon,
             profile_join=profile_join,
+            moisture=moisture,
         )
         if release.vertical is not None
         else None
@@ -894,6 +916,8 @@ def stage(
             "balloon_age": int(window.age[0]),
             "release": manifest,
         }
+        if humidity_cfg is not None:
+            provenance["humidity500"] = {**observations, "extension": humidity_cfg[1]}
         if continuation:
             provenance["extension"] = continuation.manifest
             if not (render / "extension.json").exists():
