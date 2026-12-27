@@ -114,3 +114,23 @@ During preparation, a check revealed one current FART grid point whose dew point
 * The primary metric is average absolute relative humidity error in percentage points at +20 minutes over all matched measurements. Resample the 46 dates as units with 8,000 paired draws. Require positive lower bounds of two-sided 97.5% intervals for each of the two primary comparisons. Require improved errors in dry, intermediate and humid observations, better dew point and humidity mean squared error, and continued benefit over the current model at both larger delays. Also inspect per-lead errors, local availability and actual map continuity. A better moisture estimate alone does not establish a better rain forecast.
 
 Reproduction uses `humidity_dates`, `humidity_weather`, `humidity_swaths`, `humidity_fit`, `humidity_lock` and `humidity_verify` in `scripts/fart_moisture`. The last command with `--forecast-only` repeated every forecast and the coverage arrays byte for byte at 07:58 UTC without opening the balloon answers.
+
+### Result on the delayed calendar
+
+At 07:59 UTC, after `2491d33` was on GitHub, Vibe reproduced the frozen forecasts and evaluated them against the reserved balloon flights. All predeclared score checks passed. The [detailed results](fart-humidity-results-20261227.json) have SHA-256 `f1e36b36438fee0ae32639580d934fae011122f48b5b06c33ca445ca4ecb019f`. The archive contains **61,420 forecast and balloon pairs**, including repeated predictions for 138 valid flight hours. Uncertainty is grouped by issue date. There were 46 issue dates, 1,104 launches and up to 77 in-domain balloon sites.
+
+| Extra delivery delay | Timely upstream match | FART MAE | No brightness data | With ATMS | Improvement vs FART, 97.5% interval |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 20 min | 41,734 | 18.185 | 18.002 | 17.309 | .877 [.757, .996] |
+| 60 min | 38,411 | 18.185 | 18.022 | 17.411 | .774 [.664, .885] |
+| 120 min | 32,619 | 18.185 | 18.048 | 17.588 | .597 [.501, .692] |
+
+The numbers measure relative humidity in percentage points. The primary 20-minute test improved over FART on all 46 issue dates. The improvement over the control with identical support and withheld brightness temperatures was .693 [.576, .808] on average, with 44 better dates. In the dry, intermediate and wet observed groups the gains over FART were .719, .620 and 1.871. The very humid group still had 31.53 points of mean absolute error. The overall dry bias improved only from −5.41 to −5.14 points. Mean absolute 500 hPa dew point error fell from 6.56 to 6.24 °C. F02 through F13 all improved, with larger gains at F02 and F03. There was little change in locations without a timely observed footprint.
+
+**Decision.** Move to a private operational trial. This result supports a limited 500 hPa moisture correction. It cannot establish changes to rainfall skill, convective timing or the rest of the atmospheric profile. Keep the forecast unchanged while checking those boundaries.
+
+### Replay with local receipt times
+
+`humidity_live` reuses `data/observations/atms` from the existing [microwave layer](https://www.vibeprojects.us/wx/static/atms.html). It requires the actual local receipt time of each NOAA-20 and NOAA-21 source granule to be at or before the issue time. A file containing some later additions can still supply earlier granules. Missing receipts, expired overpasses and empty spatial coverage make no correction. No satellite downloads occur during the forecast. The reader checks the spatial interpolation and anchor order in each FART issue. Balloon stations that did not report at launch are distinguished from the full set of 88 forecast sites.
+
+The first seven replays ran on Vibe by 08:03 UTC. For 12 UTC verification (06:00 CST), 00–02 UTC preceded the local feed's first intake and gave zero correction. The 03/04/05/06 UTC launches had timely upstream observations at 63/45/22/8 of the 88 forecast sites. Acquiring the stored samples and computing increments took 0.04–0.10 s per launch. Trial data are in `humidity/live/`. The trial also stores fractional adjustments at F01 and F14–16 for continuity experiments outside the selected score window. Exclude those hours from claims based on the held-out F02–13 test. Keep real-time and reconstructed tests separate.
