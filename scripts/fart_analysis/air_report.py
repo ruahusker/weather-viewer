@@ -10,7 +10,7 @@ import numpy as np
 
 from scripts.fart_analysis import air_score, weights
 from scripts.fart_analysis.background import P
-from scripts.fart_analysis.calendar import digest, freeze
+from scripts.fart_analysis.calendar import digest, flights, freeze, issues
 
 LOG = logging.getLogger(__name__)
 GAIN = "e16dc219d87c945e4af8449d7faf6eb709c3f14ea3ae04434b6eaf10c04b3d79"
@@ -29,15 +29,23 @@ def calibration(root: Path) -> str:
 
 
 def bootstrap(time: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    # Each day contains six forecasts and verification extends into two
-    # following days. Dates do not split any shared valid balloon launches.
+    # A late verification can extend into the third following day.
     days, i = np.unique(time // 24, return_inverse=True)
     if np.any(np.diff(days) < 4):
-        raise ValueError("Overlapping valid periods")
+        if not np.array_equal(time, issues(2026)):
+            raise ValueError("Overlapping valid periods")
+        # The fixed calendar crosses some short month boundaries. Merge
+        # adjacent launch periods instead of dropping or splitting flights.
+        block = np.cumsum(np.r_[False, np.diff(days) >= 4])
+        i = block[i]
+        valid = time[:, None] + flights(time)
+        dates, ids = np.unique(valid.ravel(), return_inverse=True)
+        owners = np.repeat(i, valid.shape[1])
+        if len(set(zip(ids, owners, strict=True))) != len(dates):
+            raise ValueError("One measured flight belongs to two blocks")
+    n = int(i.max()) + 1
     rng = np.random.default_rng(91283)
-    return i, rng.multinomial(
-        len(days), np.full(len(days), 1 / len(days)), size=REPEATS
-    )
+    return i, rng.multinomial(n, np.full(n, 1 / n), size=REPEATS)
 
 
 def compare(data: np.ndarray, mask: np.ndarray, groups: tuple, kind: str) -> dict:

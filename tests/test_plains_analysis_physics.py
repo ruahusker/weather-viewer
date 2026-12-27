@@ -22,6 +22,7 @@ from scripts.fart_analysis import (
 from scripts.fart_analysis import transport as tr
 from scripts.fart_analysis.air_report import bootstrap, check
 from scripts.fart_analysis.air_score import Cases
+from scripts.fart_analysis.calendar import flights, issues
 
 PLAN = (
     Path(__file__).resolve().parents[1] / "docs" / "fart-analysis-radar-20261227.json"
@@ -29,6 +30,23 @@ PLAN = (
 
 
 class Boundaries(unittest.TestCase):
+    def test_complete_calendars_group_repeated_measurements(self) -> None:
+        for year in (2025, 2026):
+            ts = issues(year)
+            i, m = bootstrap(ts)
+            valid = ts[:, None] + flights(ts)
+            labels = np.broadcast_to(i[:, None], valid.shape)
+            self.assertEqual(
+                len(set(zip(valid.flat, labels.flat, strict=True))),
+                len(np.unique(valid)),
+            )
+            self.assertEqual(m.shape, (8000, len(np.unique(i))))
+            self.assertTrue((m.sum(1) == m.shape[1]).all())
+            if year == 2025:
+                self.assertEqual(m.shape[1], 24)
+            else:
+                self.assertLess(m.shape[1], 48)
+
     def test_verification_is_separate(self) -> None:
         with self.assertRaises(ValueError):
             synoptic.times(2026)
