@@ -12,6 +12,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Forcing additional echoes in active storms](fart-wind-moisture-20261227.md#selective-growth-screen) | Reject. Added 3.8–3.9 percentage points of lingering at one hour without a check for existing echoes. | Keep a local estimate of coverage and a test of both one- and two-hour clearing. |
 | [First pressure and wind projection](fart-wind-moisture-20261227.md#m1-resolution-and-physics-timings) | Reject. Near-perfect column closure hid a 95th-percentile pressure tendency change above 25 hPa/h. | Give pressure a much stronger constraint and allow horizontal flow through the outer faces. |
 | [Raise rain occurrence and rate from echo fractions](fart-wind-moisture-20261227.md#first-three-radar-tests) | Reject. F36–60 FSS rose .0540 to .1760 but false coverage increased by 38.09 per 1,000 clear cells. | A separate forecast of the rain band can restrict growth to places with more evidence. |
 | [Joint wind and moisture analysis](fart-wind-moisture-20261227.md#development-results) | Humidity MAE improved .124 points. The existing generator gained about .000001 late FSS in the initial replay. Keep atmospheric and radar decisions separate. | A new link from column moisture to storm development. Retain a weighting-only control. |
@@ -21,6 +22,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**27 December 20:17 UTC · Development only.** The 19Z r29a release completed through F84. [Seven growth tests](fart-wind-moisture-20261227.md#selective-growth-screen) found two promising cases at F36–60. With pressure and humidity, FSS rose .11273 to .13713 and false coverage increased by 2.44 per thousand. The simpler rain-trend version reached .13904 with 2.73 extra false. Both still miss most echoes. Check other 2025 weather and weak false echoes. No release or 2026 radar evaluation yet.
 
 **27 December 20:01 UTC · National 3 km physics and independent balloon check.** On the M1, using saved station forecasts, the 3 km calculation through F60 took 414.48 seconds with peak RSS of 3.69 GiB and 6.72 GiB of released scratch space. National grid preparation and the pressure adjustment fit within an hour. F36 still produced no direct precipitation in two wet development footprints. See the [measurements, 3 km sampling rule and balloon scores](fart-wind-moisture-20261227.md#independent-atmospheric-scores-and-3-km-result). Observation weighting helped humidity, with little benefit from coupling. No public product or training change. The 2026 radar outcomes are still isolated on the M1.
 
