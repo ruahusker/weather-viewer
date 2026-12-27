@@ -14,6 +14,7 @@ from scripts.fart_moisture.sequence_run import digest
 
 FORECAST = "d06c7b1ccb913862fd180c310cf7bc43dce60c404d5ba9041f68959234d58417"
 OBSERVED = "98faf03b234c268a91b66e7197f9659c9a2ff73ad793fc62ea67a91a28ff9811"
+RECEIPT = "cfb03cb118490ea59c80af6e7e4a67cc6eb872064e8e3be5b594876635899796"
 
 
 def development(
@@ -33,6 +34,8 @@ def development(
     model = digest(json.loads(description.read_bytes()))
     seal = forecast / "receipt.json"
     if seal.exists():
+        if sha(seal) != RECEIPT:
+            raise ValueError("Changed M1 development receipt")
         receipt = json.loads(seal.read_bytes())
         if receipt["identity"] != model or len(receipt["files"]) != 1646:
             raise ValueError("Incomplete forecasts")

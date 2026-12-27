@@ -8,11 +8,11 @@ import numpy as np
 
 from pipeline.plains.kinematics import KNOT, Geometry
 from pipeline.plains.moisture_echo import Interpolation
+from scripts.fart_moisture import storm_motion as sm
 from scripts.fart_moisture import (
-    storm_dev,
+    storm_scores,
     transport_test,
 )
-from scripts.fart_moisture import storm_motion as sm
 from scripts.fart_moisture import storm_synthesis as synth
 
 
@@ -83,7 +83,7 @@ class Transport(unittest.TestCase):
         obs = np.array([[[25, 25, 0, 0, np.nan]], [[0, 25, 25, 0, 0]]], "f")
         p = np.stack([np.nan_to_num(obs[0])] * 2)
         q = np.stack([p[0], obs[1]])
-        n = storm_dev.compare(p, q, obs)
+        n = storm_scores.compare(p, q, obs)
         np.testing.assert_array_equal(
             n[1], np.array([[1, 1, 0], [1, 1, 1], [1, 0, 1], [1, 0, 0]])
         )

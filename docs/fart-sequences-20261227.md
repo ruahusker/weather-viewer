@@ -88,3 +88,43 @@ To choose a rule, first replay pairs of **2025** forecast hours 23–24, 35–36
 * `episode_pairs` joins only the specified development forecasts and 2025 observations at matching antenna centers, lead times, and issue times. The full comparison checks forecast hashes. The new 2026 study remains closed.
 * `storm_motion` rotates the FART wind profile into map coordinates using the projected grid derivatives. It omits pressure levels below the terrain. `transport_test` carries the **earlier measured echo** one hour with each trial wind, for diagnosis only. Its 15 km fractions use fully measured neighborhoods at the target and at every upstream point across the alternatives. This deliberately loses cells near the radar footprint boundary. The score answers how well the predicted wind steers a known storm. It has access to earlier radar that the F36–60 issue could never have seen. Keep it separate from forecast verification.
 * `storm_synthesis` uses **only forecasts** from the same launch. It calculates how the available moisture and precipitation support change along the steering current. A smooth weight prevents new artifacts at stencil boundaries. Versions vary sensitivity to moisture loss, ascent, advection and storm texture. `storm_dev` measures the actual forecast maps and the change from keeping each method's previous frame. It records hits, new echoes, clearing, retention, and persistent dry areas on common earlier predictions. All versions remain private.
+
+### Paired 2025 development replay
+
+On 27 December the M1 completed all 6,584 forecast pairs. There were 6,576 pairs with two usable radar times, representing 1,644 different observed episodes each examined at four leads. The M1 receipt in `episodes/dev/receipt.json` has SHA-256 `cfb03cb118490ea59c80af6e7e4a67cc6eb872064e8e3be5b594876635899796`. The heat stress on the other Mac is a reason to leave that host out until it is available on AC with the lid open and no thermal warnings.
+
+The steering diagnostic compared the previous radar scan shifted with a **forecast** wind against the next scan. The numbers are pooled fractions skill for 15 km neighborhoods on 26,170,754 cells with full support. The level called upper weights above-ground 700, 500 and 400 hPa winds by 1, 2 and 1, then rotates the vector into grid coordinates. Speeds are fractions of that vector. These measurements suggest different motions for weak background returns and stronger cores. They do not measure FART forecast skill.
+
+| Threshold | Stationary scan | Current steering | Best on this sample |
+| --- | ---: | ---: | --- |
+| 5 dBZ | 0.8626 | 0.8420 | 0.8626 stationary |
+| 20 dBZ | 0.6696 | 0.7041 | 0.7081 at 55% of upper wind |
+| 35 dBZ | 0.4599 | 0.5684 | 0.5880 at 90% of upper wind |
+
+The next table is a different experiment. Here every forecast is generated from initialization-time data. Scores use the 4,932 pairs ending at F36, F48 and F60 and the 20 dBZ threshold. The FSS neighborhood is 33 km. Area is forecast divided by measured echo area. The last two columns evaluate grid cells that were both predicted and observed to change between these consecutive hours.
+
+| 2025 development variant | FSS | CSI | False alarm ratio | Area | Onset CSI | Clearing CSI |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| r27e | 0.1297 | 0.0407 | 0.8112 | 0.2613 | 0.0165 | 0.0144 |
+| Original sequence challenger | 0.2581 | 0.0807 | 0.8333 | 0.8109 | 0.0311 | 0.0291 |
+| Same recipe with flow | 0.2588 | 0.0811 | 0.8327 | 0.8123 | 0.0309 | 0.0292 |
+| More organized texture, stronger drift | 0.2789 | 0.0864 | 0.8406 | 0.9971 | 0.0332 | 0.0316 |
+
+The full-area adjustment in the last row gives better coverage while increasing the proportion of false alarms. On cells correctly forecast wet by both it still kept 65% wet when observed radar cleared. It would be premature to promote. Evidence under `episodes` includes `transport-0-1.npz` and `storm3.npz`. The common-hit counts must be divided separately for each pair of competitors. The overlap population differs by competitor.
+
+### Learning the lifetime of a storm
+
+`storm_labels` retains 1,766,904 neighborhoods with at least 20 of 25 cells jointly measured at the earlier and later times. The outcome counts distinguish continuing dry weather, new echoes, clearing and sustained echoes. `storm_fit` estimates coverage plus separate responses for formation and survival. Inputs come from the same FART issue. Earlier radar is used only in defining the targets. Development estimates use four alternating groups of four-week blocks. Training excludes both the scored weeks and one adjacent week on either side. Both hours of each sequence use the same excluded block.
+
+At 20 dBZ the late-hour unconditional Brier score was 0.038651 before recalibration, 0.038454 with local forecast features, 0.038498 with the pressure column and 0.038619 with added motion terms. Lower is better. The conditional fits are useful for shaping a forecast. Scoring them after revealing whether a cell was already wet would give an unfair advantage. `storm_response` and `storm_trial` test the full maps with that information withheld. `storm_flux` additionally tests a one-hour transfer of forecast cloud support with faster motion for stronger cells, accounting for changes in the wind along the path. No rendered return is fed back into the next map. These studies do not touch the 2026 radar holdout.
+
+The first full trial used the four folds for all 6,576 pairs. On the 4,932 later pairs the `sector` version gained in CSI from 0.0807 to 0.0870, FSS from 0.2581 to 0.2661 and lowered the false alarm ratio from 0.8333 to 0.8306. It left 4.63 percentage points more stale echoes on common earlier hits than the first challenger. The `weak` version reduced stale echoes by 1.70 points but lost 2.16 points of useful retention. The first 987-pair later-hour motion pilot reduced coverage and lost FSS relative to carrying its own earlier field forward. Treat all of these as development diagnostics. Before considering release we want better clearing without suppressing still-active areas, more accurate timing, and confirmation on the untouched calendar.
+
+Reproduce the two main comparisons with the following commands after building `episodes/dev`, `episodes/observed`, the 2025 transition labels and the corresponding fits. The two commands require fresh output paths. `storm_trial --flux` uses transport. The scripts record the source and weight digests with each result.
+
+```bash
+D=data/performance/fart-moisture-20261227
+P=data/plains/env/bin/python
+"$P" -m scripts.fart_moisture.storm_trial "$D/episodes" "$D/episodes/results-replay.npz" --variants thermal move detail weak sector
+"$P" -m scripts.fart_moisture.storm_trial "$D/episodes" "$D/episodes/transport-replay.npz" --step 5 --flux
+```
