@@ -23,10 +23,11 @@ Restart=on-failure
 RestartSec=60s
 TimeoutStopSec=30s
 KillMode=control-group
-Nice=15
-CPUWeight=40
+# Match Vibe's unified model pipeline. Capacity limits remain separate.
+Nice=0
+CPUWeight=200
 CPUQuota=350%
-IOWeight=20
+IOWeight=100
 # Let the concurrent national maps finish without repeated page reclaim.
 MemoryHigh=14G
 MemorySwapMax=0
