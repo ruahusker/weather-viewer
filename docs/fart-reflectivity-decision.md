@@ -26,16 +26,16 @@ The first number to read is **Fractions Skill Score (FSS) at 20 dBZ in 33 km squ
 - For [equal-area placement](../scripts/fart_moisture/placement.py), keep as many strongest cells in each map as the smaller prediction has above threshold. Rank using only forecasts. The comparison applies where both maps forecast some echo. An empty map still counts in the main scores.
 - Keep a storm's sites and forecast leads together. Estimate uncertainty with 8,000 paired resamples of seven-day blocks. Multiple launches verifying against one scan are not independent storms. Reserve the 2026 outcomes for a single check after selecting one method on 2025 development dates. Record the code, weights, tolerances and forecast checksums before that comparison.
 
-### Proposed decision rule
+### Decision rule
 
-The following limits are a proposal for this experiment. They are not industry standards. Set them before looking at reserved radar results. Use one existing candidate, the `narrow` rule from the previously opened 2025 pilot with the `point` fit. That pilot already informed selection. A successful replay on those dates only qualifies a method for independent testing.
+On December 27 at 13:18 UTC, the owner chose a limit of **three additional false echoes per 1,000 observed cells below 20 dBZ**. This replaces the provisional one-cell allowance. The other limits are project recommendations for this experiment. Use one existing candidate, the `narrow` rule from the previously opened 2025 pilot with the `point` fit. That pilot already informed selection. A successful replay on those dates only qualifies a method for independent testing.
 
 | Check on the late group | Requirement |
 | --- | --- |
 | Main score | Improve FSS at 20 dBZ and 33 km by at least .010 on the 0–1 scale. On reserved dates require the paired 95% interval for the gain to be above zero. |
 | Placement | With the same forecast area, 20 dBZ FSS must improve. Keep the uncertainty interval and the number of comparable cases visible. |
 | Detection | Increase both detection and critical success index at 20 dBZ. |
-| False alarms | No higher fraction of forecast 20 dBZ echoes wrong. Provisionally allow no more than one additional false cell per 1,000 measured below 20 dBZ. Report actual counts. |
+| False alarms | Allow up to 3 additional false cells per 1,000 measured below 20 dBZ (an increase of at most 0.3 percentage points). The fraction of forecast 20 dBZ echoes that are false must stay flat or fall. Report actual counts. |
 | Trails and missed clearing | Among common prior hits where radar cleared, allow no more than one percentage point more lingering echoes. Among common prior hits where radar stayed active, allow no more than one point less retention. Report onset and exit scores too. |
 | Other strengths | Do not lower 5 dBZ FSS. Preserve all pixels at 35 dBZ and above, including their intensity. |
 | Other forecast hours | Check earlier sample windows separately. Do not trade away their skill to win at F36–60. |
