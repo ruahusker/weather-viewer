@@ -8,8 +8,10 @@ import shutil
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 
+from pipeline.plains import moisture_area
 from pipeline.plains.moisture import Domain, Kernel, Options, Sequence
 from scripts.fart_moisture.bridge import bridging
 from scripts.fart_moisture.environment import (
@@ -41,7 +43,13 @@ def diagnostic_file(root: Path, name: str, job: dict) -> Path:
     )
 
 
-def simulate(domain: Domain, hours: np.ndarray, levels: np.ndarray) -> dict:
+def area_file(root: Path, name: str, job: dict) -> Path:
+    return root / "neighborhood" / name / f"{job['key']}.npz"
+
+
+def simulate(
+    domain: Domain, hours: np.ndarray, levels: np.ndarray, area: bool = False
+) -> dict:
     frames = [domain.prepare(a, int(h)) for h, a in zip(hours, levels, strict=True)]
     report = {}
     budget = []
@@ -52,7 +60,13 @@ def simulate(domain: Domain, hours: np.ndarray, levels: np.ndarray) -> dict:
         seq = Sequence(domain, int(hours[0]), frames[0], options)
         for i in range(1, len(hours)):
             item = seq.chunk(int(hours[i]), frames[i])
-        values = seq.readout(item)[AREA].astype(np.float16)
+        state = seq.readout(item)
+        values = state[AREA].astype(np.float16)
+        if area:
+            fields = moisture_area.diagnose(
+                levels[-1], domain.metric, domain.mask, state
+            )
+            report[f"{key}_area"] = fields[AREA].astype(np.float16)
         if not np.isfinite(values).all():
             raise ValueError("Invalid packed weather diagnostics")
         report[key] = values
@@ -72,8 +86,10 @@ def process(
     library: Path,
     limit: int,
     bridge_only: bool = False,
+    area: bool = False,
 ) -> None:
     kernel = Kernel(library)
+    path = area_file if area else diagnostic_file
     start = time.monotonic()
     count = 0
     for i, (name, items) in enumerate(work(root, years, group).items()):
@@ -82,8 +98,7 @@ def process(
         todo = [
             j
             for j, _ in items
-            if (not bridge_only or bridging(j))
-            and not diagnostic_file(root, name, j).is_file()
+            if (not bridge_only or bridging(j)) and not path(root, name, j).is_file()
         ]
         if not todo:
             continue
@@ -112,8 +127,16 @@ def process(
                     raise ValueError("Misaligned forecast grids")
                 raw = f["levels"].astype(np.float32)
                 raw[..., 0] += 925.0
-                results = simulate(domain, times, raw)
-            dest = diagnostic_file(root, name, job)
+                results = simulate(domain, times, raw, area)
+            if area:
+                with np.load(diagnostic_file(root, name, job)) as prev:
+                    for mode in ("transport", "column"):
+                        if not np.array_equal(results.pop(mode), prev[mode]):
+                            raise ValueError(
+                                "Neighborhood solve differs from the original integration"
+                            )
+                results["names"] = moisture_area.FIELDS
+            dest = path(root, name, job)
             dest.parent.mkdir(parents=True, exist_ok=True)
             with dest.with_suffix(".part").open("wb") as output:
                 np.savez(
@@ -153,11 +176,21 @@ def main() -> None:
     p.add_argument("--library", type=Path, default=Path("results/build/moisture.so"))
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--bridge-only", action="store_true")
+    p.add_argument("--area-only", action="store_true")
     a = p.parse_args()
+    cv2.setNumThreads(1)
     if not 0 <= a.shard < a.shards:
         p.error("Invalid shard")
     process(
-        a.root, a.years, a.group, a.shard, a.shards, a.library, a.limit, a.bridge_only
+        a.root,
+        a.years,
+        a.group,
+        a.shard,
+        a.shards,
+        a.library,
+        a.limit,
+        a.bridge_only,
+        a.area_only,
     )
 
 

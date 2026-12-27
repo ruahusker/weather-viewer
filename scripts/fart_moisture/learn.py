@@ -20,15 +20,17 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from pipeline.plains.moisture_area import FIELDS as AREA_FIELDS
 from pipeline.plains.moisture_echo import (
+    AREA_MODES,
     BASE_MODES,
     CORE_FIELDS,
     INPUT_NAMES,
     LIFT_FIELDS,
     MODES,
     NO_TRANSPORT,
-    PROFILE_MODES,
     WATER_FIELDS,
+    WITH_HISTORY,
     Calibration,
     restrict,
 )
@@ -55,15 +57,25 @@ class Matrix:
         offset = len(INPUT_NAMES) + len(WATER_FIELDS)
         if mode in NO_TRANSPORT:
             x[:, core:] = self.x[mask, len(INPUT_NAMES) : offset]
-        if mode in PROFILE_MODES:
-            x = np.column_stack((x, self.x[mask, offset:])).astype(
+        if mode in WITH_HISTORY:
+            stop = offset + len(LIFT_FIELDS)
+            x = np.column_stack((x, self.x[mask, offset:stop])).astype(
                 np.float32, copy=False
             )
+            if mode in AREA_MODES:
+                if mode in NO_TRANSPORT:
+                    stop += len(AREA_FIELDS)
+                x = np.column_stack((x, self.x[mask, stop : stop + len(AREA_FIELDS)]))
         return restrict(x, mode)
 
 
 def load(
-    root: Path, split: str, per_site: int = 64, *, lifting: bool = False
+    root: Path,
+    split: str,
+    per_site: int = 64,
+    *,
+    lifting: bool = False,
+    area: bool = False,
 ) -> Matrix:
     """Draw independently of intensities, stratified by launch and radar."""
     if split not in ("train", "dev"):
@@ -114,18 +126,23 @@ def load(
                 row += length
             idx, year, lead = np.concatenate(selected).T
             row_x = x[idx]
-            if lifting:
-                extra = root / "lifting" / split / f"{name}.npz"
+            variants = []
+            if lifting or area:
+                variants.append(("lifting", LIFT_FIELDS, 1))
+            if area:
+                variants.append(("areal", AREA_FIELDS, 2))
+            for key, fields, width in variants:
+                extra = root / key / split / f"{name}.npz"
                 digest.update(bytes.fromhex(sha(extra)))
                 with np.load(extra, allow_pickle=False) as block:
                     if (
                         str(block["source"]) != fitting_hash
-                        or tuple(block["names"]) != LIFT_FIELDS
+                        or tuple(block["names"]) != fields
                     ):
                         raise ValueError("Inconsistent fitting cache")
                     shifted = block["x"]
                     if (
-                        shifted.shape != (len(x), len(LIFT_FIELDS))
+                        shifted.shape != (len(x), len(fields) * width)
                         or not np.isfinite(shifted).all()
                     ):
                         raise ValueError("Mismatched pressure-level inputs")
@@ -287,9 +304,10 @@ def main() -> None:
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(2)
-    lifting = bool(set(a.mode).intersection(PROFILE_MODES))
+    lifting = bool(set(a.mode).intersection(WITH_HISTORY))
+    area = bool(set(a.mode).intersection(AREA_MODES))
     if a.score:
-        matrix = load(a.root, "dev", lifting=lifting)
+        matrix = load(a.root, "dev", lifting=lifting, area=area)
         report = {"source": matrix.report}
         for key in a.mode:
             model = Calibration.load(a.out / f"{key}.npz", key)
@@ -298,7 +316,7 @@ def main() -> None:
             LOG.info("%s development %s", key, result["all"])
         (a.out / "dev.json").write_text(json.dumps(report, indent=2, allow_nan=False))
         return
-    data = load(a.root, "train", a.sample, lifting=lifting)
+    data = load(a.root, "train", a.sample, lifting=lifting, area=area)
     train = data.year <= (2023 if a.early else 2024)
     for key in a.mode:
         dest = a.out / f"{key}.npz"

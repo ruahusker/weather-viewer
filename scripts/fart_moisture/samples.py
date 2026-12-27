@@ -20,10 +20,11 @@ import numpy as np
 
 from pipeline.plains import extended_grid as grid
 from pipeline.plains.moisture_echo import (
+    AREA_MODES,
     CORE_FIELDS,
     NO_TRANSPORT,
-    PROFILE_MODES,
     THRESHOLDS,
+    WITH_HISTORY,
     inputs,
 )
 from pipeline.plains.observations import instant
@@ -146,10 +147,20 @@ def forecast(
         valid = np.isfinite(fine[SUBSET][..., 0])
         features = {}
         lifting = None
-        if set(modes).intersection(PROFILE_MODES):
+        if set(modes).intersection(WITH_HISTORY):
             from scripts.fart_moisture.lift import calculate
 
             lifting = calculate(at, f["times"], profile)[valid]
+        surroundings = {}
+        if set(modes).intersection(AREA_MODES):
+            from scripts.fart_moisture.lift import neighborhood
+
+            coord, area = neighborhood(root, name, job)
+            if not np.array_equal(coord, at):
+                raise ValueError("Wrong neighborhood coordinates")
+            surroundings[False], surroundings[True] = np.split(
+                area[valid].astype("f"), 2, axis=-1
+            )
         for mode in modes:
             state = d["column" if mode in NO_TRANSPORT else "transport"].astype(
                 np.float32
@@ -163,6 +174,7 @@ def forecast(
                 job["lead"],
                 mode,
                 lifting,
+                surroundings.get(mode in NO_TRANSPORT),
             )
             full = np.zeros((*valid.shape, x.shape[-1]), np.float32)
             full[valid] = x

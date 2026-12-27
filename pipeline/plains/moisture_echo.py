@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from scipy.special import expit
 
+from . import moisture_area
 from .moisture import HISTORY_NAMES, NAMES
 from .moisture_lift import FEATURES as LIFT_FIELDS
 from .moisture_lift import POINT, diagnose
@@ -20,10 +21,19 @@ from .observations import instant
 
 THRESHOLDS = (5, 20, 35, 45)
 BASE_MODES = ("environment", "column", "transport")
+SIMPLE_MODES = ("weather", "soundings")
 PROFILE_MODES = ("profiles", "moving", "lifting", "isolated", "coupled")
-MODES = BASE_MODES + PROFILE_MODES
-NO_WATER = ("environment", "profiles", "lifting")
-NO_TRANSPORT = ("column", "isolated")
+AREA_MODES = tuple(f"area_{mode}" for mode in PROFILE_MODES)
+WITH_HISTORY = SIMPLE_MODES + PROFILE_MODES + AREA_MODES
+MODES = BASE_MODES + WITH_HISTORY
+NO_WATER = SIMPLE_MODES + (
+    "environment",
+    "profiles",
+    "lifting",
+    "area_profiles",
+    "area_lifting",
+)
+NO_TRANSPORT = ("column", "isolated", "area_isolated")
 CORE_FIELDS = (
     "lead",
     "season_sin",
@@ -88,17 +98,33 @@ VERSION = 1
 def names(mode: str) -> tuple[str, ...]:
     if mode not in MODES:
         raise ValueError("Unknown atmospheric calibration")
-    return INPUT_NAMES + (LIFT_FIELDS if mode in PROFILE_MODES else ())
+    return (
+        INPUT_NAMES
+        + (LIFT_FIELDS if mode in WITH_HISTORY else ())
+        + (moisture_area.FIELDS if mode in AREA_MODES else ())
+    )
 
 
 def restrict(x: np.ndarray, mode: str) -> np.ndarray:
     """Zero the same groups in learning and inference, preserving input width."""
     if x.shape[-1] != len(names(mode)):
         raise ValueError("Incompatible atmospheric feature groups")
+    if mode in SIMPLE_MODES:
+        # No state, subgrid cloud width, integrated vapor, buoyancy or flux
+        # estimate from the new water code. The pressure profile control can
+        # use the same raw FART T, Td, wind and three-hour changes.
+        x[..., CORE_FIELDS.index("pw") : len(INPUT_NAMES)] = 0.0
+        first = len(INPUT_NAMES) + (len(POINT) if mode == "soundings" else 0)
+        x[..., first:] = 0.0
+        return x
     if mode in NO_WATER:
         x[..., len(CORE_FIELDS) : len(INPUT_NAMES)] = 0.0
-    if mode in ("profiles", "moving"):
-        x[..., len(INPUT_NAMES) + len(POINT) :] = 0.0
+        if mode in AREA_MODES:
+            x[..., -len(moisture_area.PRECIP_FIELDS) :] = 0.0
+    if mode.removeprefix("area_") in ("profiles", "moving"):
+        x[..., len(INPUT_NAMES) + len(POINT) : len(INPUT_NAMES) + len(LIFT_FIELDS)] = (
+            0.0
+        )
     return x
 
 
@@ -111,6 +137,7 @@ def inputs(
     lead: int,
     mode: str,
     lifting: np.ndarray | None = None,
+    nearby: np.ndarray | None = None,
 ) -> np.ndarray:
     """Fixed-width identical controls. Stationary and moving use the same features."""
     shape = weather.shape[:-1]
@@ -201,10 +228,15 @@ def inputs(
             ],
             axis=-1,
         )
-    if mode in PROFILE_MODES:
+    if mode in WITH_HISTORY:
         if lifting is None or lifting.shape != (*shape, len(LIFT_FIELDS)):
             raise ValueError("Missing profile history")
-        f = restrict(np.concatenate((f, lifting), axis=-1), mode)
+        if mode in AREA_MODES:
+            if nearby is None or nearby.shape != (*shape, len(moisture_area.FIELDS)):
+                raise ValueError("Missing neighborhood")
+            f = restrict(np.concatenate((f, lifting, nearby), axis=-1), mode)
+        else:
+            f = restrict(np.concatenate((f, lifting), axis=-1), mode)
     if not np.isfinite(f).all():
         raise ValueError("Non-finite atmospheric predictors")
     return f
@@ -447,16 +479,25 @@ class Driver:
         self.evidence = None
         self.last_profiles: list[np.ndarray] = []
         self.lifting = None
+        self.nearby = None
 
     def step(self, hour: int, ground: np.ndarray, upper: np.ndarray) -> None:
         """Start at F01. Release the entire driver at F60."""
-        from .moisture import Sequence, native_columns
+        from .moisture import native_columns
+
+        a = self.site
+        self.step_centers(hour, native_columns(ground[a], upper[a]))
+
+    def step_centers(self, hour: int, columns: np.ndarray) -> None:
+        """Same update with a pre-selected subset of actual pressure anchors."""
+        from .moisture import Sequence
 
         if not 1 <= hour <= 60:
             raise ValueError("Hour outside the moisture integration window")
-        a = self.site
+        if columns.shape != (len(self.site), 31):
+            raise ValueError("Invalid forecast profile selection")
         raw = np.zeros((*self.active.shape, 31), np.float32)
-        raw[self.active] = native_columns(ground[a], upper[a])
+        raw[self.active] = columns
         frame = self.domain.prepare(raw, hour)
         if hour == 1:
             if self.sequence is not None:
@@ -470,8 +511,9 @@ class Driver:
         self.last_profiles.append(raw)
         del self.last_profiles[:-4]
         self.lifting = None
+        self.nearby = None
         if hour > 12:
-            self.evidence = self.sequence.readout(result)[self.active]
+            self.evidence = self.sequence.readout(result)
 
     def probability(
         self,
@@ -483,6 +525,18 @@ class Driver:
         omega: np.ndarray,
         echo: np.ndarray,
     ) -> np.ndarray:
+        j = self.site
+        sky = np.zeros((len(j), 14), np.float32)
+        sky[:, :3] = np.column_stack((weather[j, 10], rate[j], weather[j, 13]))
+        sky[:, 3:7] = weather[j, :4]
+        sky[:, 10:12] = np.column_stack((rh[j], omega[j]))
+        sky[:, 12:] = echo[j]
+        return self.evaluate(model, ground[j], sky)
+
+    def evaluate(
+        self, model: Calibration, ground: np.ndarray, sky: np.ndarray
+    ) -> np.ndarray:
+        """Run exactly the same predictor on national replays and archived columns."""
         if self.evidence is None or self.sequence is None:
             raise ValueError("Cannot condition before F13")
         if (
@@ -490,25 +544,24 @@ class Driver:
         ) == self.options.transport and model.mode not in NO_WATER:
             raise ValueError("Water mode and calibration disagree")
         h = self.sequence.hour
-        j = self.site
-        sky = np.zeros((len(j), 14), np.float32)
-        sky[:, :3] = np.column_stack((weather[j, 10], rate[j], weather[j, 13]))
-        sky[:, 3:7] = weather[j, :4]
-        sky[:, 10:12] = np.column_stack((rh[j], omega[j]))
-        sky[:, 12:] = echo[j]
-        if model.mode in PROFILE_MODES and self.lifting is None:
+        if model.mode in WITH_HISTORY and self.lifting is None:
             self.lifting = diagnose(
                 self.geo, self.last_profiles[0], self.last_profiles[-1]
             )[self.active]
+        if model.mode in AREA_MODES and self.nearby is None:
+            self.nearby = moisture_area.diagnose(
+                self.last_profiles[-1], self.domain.metric, self.active, self.evidence
+            )[self.active]
         x = inputs(
             sky,
-            self.evidence,
-            ground[j, 5],
-            ground[j, 0],
+            self.evidence[self.active],
+            ground[:, 5],
+            ground[:, 0],
             self.init + h,
             h,
             model.mode,
             self.lifting,
+            self.nearby,
         )
         grid = np.zeros((*self.active.shape, 8), np.float32)
         grid[self.active] = model.predict(x)

@@ -12,8 +12,9 @@ import cv2
 import numpy as np
 
 from pipeline.plains.kinematics import Geometry
+from pipeline.plains.moisture_area import FIELDS as AREA_FIELDS
 from pipeline.plains.moisture_lift import FEATURES, diagnose
-from scripts.fart_moisture.diagnostics import AREA
+from scripts.fart_moisture.diagnostics import AREA, area_file
 from scripts.fart_moisture.environment import (
     STRIDE,
     WIDTH,
@@ -42,12 +43,24 @@ def calculate(at: np.ndarray, times: np.ndarray, levels: np.ndarray) -> np.ndarr
     return diagnose(geometry_at(tuple(at)), part[0], part[1])[AREA]
 
 
-def matched(root: Path, split: str) -> None:
+def neighborhood(root: Path, name: str, job: dict) -> tuple[np.ndarray, np.ndarray]:
+    with np.load(area_file(root, name, job)) as f:
+        if (
+            int(f["issue"]) != job["issue"]
+            or int(f["lead"]) != job["lead"]
+            or tuple(f["names"]) != AREA_FIELDS
+        ):
+            raise ValueError("Neighborhood origins do not match")
+        return f["at"], np.concatenate((f["transport_area"], f["column_area"]), axis=-1)
+
+
+def matched(root: Path, split: str, area: bool = False) -> None:
     if split not in ("train", "dev"):
         raise ValueError("No fitting on final tests")
     count = 0
     start = time.monotonic()
-    out = root / "lifting" / split
+    out = root / ("areal" if area else "lifting") / split
+    fields = AREA_FIELDS if area else FEATURES
     out.mkdir(exist_ok=True, parents=True)
     for name, items in plan(root, split).items():
         dest = out / f"{name}.npz"
@@ -61,15 +74,16 @@ def matched(root: Path, split: str) -> None:
         rows = []
         cursor = 0
         for (job, site), (valid, lead, length) in zip(items, meta, strict=True):
-            with np.load(environment_file(root, name, job)) as f:
-                at = f["at"]
-                if (
-                    int(f["init"]) != job["issue"]
-                    or lead != job["lead"]
-                    or valid != job["valid"]
-                ):
-                    raise ValueError("Wrong atmosphere")
-                x = calculate(at, f["times"], f["levels"])
+            if lead != job["lead"] or valid != job["valid"]:
+                raise ValueError("Incorrect atmospheric timing")
+            if area:
+                at, x = neighborhood(root, name, job)
+            else:
+                with np.load(environment_file(root, name, job)) as f:
+                    at = f["at"]
+                    if int(f["init"]) != job["issue"]:
+                        raise ValueError("Wrong atmosphere")
+                    x = calculate(at, f["times"], f["levels"])
             y, n = aggregate(observed(job, site, at))
             keep = n > 0
             target = slice(cursor, cursor + length)
@@ -82,7 +96,7 @@ def matched(root: Path, split: str) -> None:
             rows.append(x[keep].astype(np.float16))
             cursor += length
         with dest.with_suffix(".part").open("wb") as f:
-            np.savez(f, x=np.concatenate(rows), names=FEATURES, source=sha(source))
+            np.savez(f, x=np.concatenate(rows), names=fields, source=sha(source))
         dest.with_suffix(".part").replace(dest)
         count += len(items)
         LOG.info("%s %s %d %.1fs", split, name, count, time.monotonic() - start)
@@ -93,6 +107,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("split", choices=("train", "dev"))
+    p.add_argument("--area", action="store_true")
     args = p.parse_args()
     cv2.setNumThreads(1)
-    matched(args.root, args.split)
+    matched(args.root, args.split, args.area)
