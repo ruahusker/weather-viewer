@@ -57,3 +57,21 @@ The frozen upstream calculation ran on all 96 satellite windows at 48 issues on 
 ## Independent all-hour humidity study
 
 Use all 24 UTC issues on the 3rd and 17th of each month, except the 3rd and 11th in December, starting May 2023. These issue dates differ from the pilot. The fit period ends in 2024. Use 2025 for design, with 2026 held for a frozen confirmation. Look back a maximum of eight hours at each launch. Reject observations created, measured or published too late. No future reports can change the brightness temperatures or viewing support at an earlier launch. Include issues with no satellite data. Learn at the FART balloon anchors and evaluate both at the station and after the actual spatial projection. Compare the FART reference, the same fit using only forecast and geometry and the fit with microwave observations. Keep the forecast unchanged where measurements are unavailable. The primary outcome is 500 hPa relative humidity mean absolute error against the next above-ground balloon measurement at leads 2–13 hours. Resample entire issue dates and inspect the signs by month, forecast lead and sensor age. Examine 700 hPa, the next two launch times, dew point errors and the downstream thermodynamic consequences separately. Require both controls to be beaten and inspect terrain, extremes and spatial continuity before any decision. These are archived observations with simulated launch-time availability of FART inputs. A real-time launch still needs its own receipt-time checks.
+
+### Initial live audit, reports through December 27 at 02 UTC
+
+The saved learner ledger contained 65 compatible issues preceding the cutoff, starting on December 24 at 01 UTC, 1,080 candidate sites and 645 designated ASOS gauges. Counts below are finite pairs. Station values are the saved issued fields before display rounding. Forecast hours are measured from initialization. The public run renders progressively after the observation cutoff. For an early lead, the usable lead time on the site can be substantially shorter than the nominal lead.
+
+| Lead | Issues with lead due | Temperature MAE °F | Dew point MAE °F | Speed MAE mph | Peak wind MAE mph | Sea-level pressure MAE hPa | Gauge pairs | Wet events | Wet-hour Brier |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 65 | 1.14 | 1.10 | 2.25 | 3.27 | 0.35 | 39,580 | 3,666 | .0225 |
+| 6 | 62 | 2.30 | 2.47 | 2.90 | 4.31 | 0.99 | 37,765 | 3,217 | .0345 |
+| 12 | 57 | 2.75 | 3.08 | 3.14 | 4.68 | 1.59 | 34,735 | 2,673 | .0338 |
+| 24 | 46 | 3.06 | 3.41 | 3.30 | 4.73 | 3.34 | 28,050 | 1,534 | .0345 |
+| 36 | 37 | 3.66 | 3.76 | 3.53 | 5.05 | 4.87 | 22,591 | 659 | .0222 |
+| 48 | 25 | 4.11 | 4.05 | 3.68 | 5.07 | 5.32 | 15,265 | 433 | .0224 |
+| 60 | 13 | 4.22 | 4.78 | 4.13 | 5.87 | 4.69 | 7,933 | 332 | .0313 |
+
+At F24 the final temperature forecast had a +0.43°F mean bias on 47,490 pairs. Its MAE was 3.064°F, compared with 3.086°F on the saved core. That difference includes several corrections. The 48-hour sea-level pressure bias was −4.40 hPa on 17,433 matched reports. These hours overlap, span less than four days and sample different weather at different leads. Pressure merits an independent check. Do not add a fixed offset from this event.
+
+The existing 28-day rolling learner held every field at its previous value. It needs at least 48 compatible issues before a four-day test block, 48 distinct training hours, 24 distinct test hours and 12 test issues in each lead group. There were zero issues before the split. The faster recent-error correction is a separate part of the forecast and precedes the saved baseline for the rolling test. Run `python -m scripts.fart_moisture.feedback_audit OUT.json --through 2026122702` in the extended national environment. The live label cache can change as late reports arrive.

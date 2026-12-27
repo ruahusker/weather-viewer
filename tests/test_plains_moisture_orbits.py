@@ -96,3 +96,25 @@ class Handover(unittest.TestCase):
         before[0] = np.nan
         with self.assertRaises(ValueError):
             change(before, after)
+
+
+class RecentScores(unittest.TestCase):
+    def test_time_gate_and_missing_observations(self) -> None:
+        from scripts.fart_moisture.feedback_audit import assess, exposure
+
+        now = 500000
+        history = exposure(np.arange(now - 75, now), now)
+        self.assertTrue(all(not r["enough_time"] for r in history))
+        self.assertTrue(
+            all(r["enough_time"] for r in exposure(np.arange(now - 250, now), now))
+        )
+        x = np.array([0.0, 1.0, np.nan, 0.0])
+        forecast = np.array([0.1, 0.9, 0.5, 0.2])
+        result = assess(x, forecast, forecast, None, True)
+        self.assertEqual(result["n"], 3)
+        self.assertEqual(result["events"], 1)
+        self.assertAlmostEqual(result["score"], 0.02)
+        self.assertEqual(result["pairs_changed_by_rolling"], 0)
+        z = assess(x, forecast, forecast, np.array([np.nan, 1.0, 1.0, 0.1]))
+        self.assertEqual(z["core_pairs"], 2)
+        self.assertAlmostEqual(z["issued_matched"], 0.15)
