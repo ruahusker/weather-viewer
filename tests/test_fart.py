@@ -289,15 +289,14 @@ class NationalTests(unittest.TestCase):
             self.assertIsNone(service.slot(t.replace(minute=15)))
             # The 84-hour run can finish across midnight. Late attempts get
             # only the remaining time before cleanup for the next collection.
-            for minute, second, slot in ((16, 0, 16), (29, 0, 29), (43, 0, 43), (51, 59, 43)):
+            for minute, second, slot in ((16, 0, 16), (16, 15, 16), (29, 0, 29), (43, 0, 43), (51, 59, 43)):
                 with self.subTest(minute=minute, second=second):
                     start = t.replace(minute=minute, second=second)
                     self.assertEqual(service.slot(start), ("2026040523", slot))
                     budget = timedelta(seconds=service.budget(start))
-                    if slot == 16:
-                        self.assertEqual(budget, timedelta(minutes=57))
-                    else:
-                        self.assertEqual(start + budget + cleanup, next_collection)
+                    self.assertEqual(start + budget + cleanup, next_collection)
+                    if start == t:
+                        self.assertEqual(budget, timedelta(minutes=57, seconds=40))
             self.assertIsNone(service.slot(t.replace(minute=52)))
 
     def test_supervisor_heartbeat_and_deadline(self) -> None:
