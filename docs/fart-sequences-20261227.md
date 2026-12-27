@@ -128,3 +128,19 @@ P=data/plains/env/bin/python
 "$P" -m scripts.fart_moisture.storm_trial "$D/episodes" "$D/episodes/results-replay.npz" --variants thermal move detail weak sector
 "$P" -m scripts.fart_moisture.storm_trial "$D/episodes" "$D/episodes/transport-replay.npz" --step 5 --flux
 ```
+
+## Learning motion and clearing from pairs · 10:00 UTC
+
+The follow-up uses 6,576 pairs of 2025 FART forecasts and radar scans. They cover 1,644 site and time pairs, with four forecasts for each storm. In this sample 4,932 pairs are in the late group, ending at F36, F48 and F60. Four alternating groups of four-week periods, with adjacent weeks withheld from fitting, test new versions before a separate [2026 comparison](fart-following-dates-20261227.json). Forecast variables include the FART pressure columns and their changes, terrain, 700 hPa steering, humidity along the flow, and texture already simulated by FART. Observations at either end of the interval are targets only.
+
+The `storm_limits` tests use the 2025 fit from `storm_fit`. Their `storm10.npz` results are mixed. Compared with the first challenger, `ring` raises 20 dBZ FSS from .2581 to .2745 and CSI from .0807 to .083, at the cost of another .007 in false alarm ratio. `clear` reduces lingering echoes by 4.6 percentage points on common initial hits while losing 5.4 points where the rain continued. Neither resolves the timing problem.
+
+A separate trial learns growth and erosion directly. It optimizes neighborhood placement, grid cell matches, formation and decay from two consecutive forecasts and two radar images. The tensor manifest is `5910ba44d05c96d014792d4c7126eff22896f9f877087dbf383d8618decb10b7`. Every observed cell inside the verification annulus is included. A missing observation is excluded. For development speed, these are cropped 3 km predictions before cleanup and after half-dBZ packing of the control. Returns at or above 35 dBZ are protected. Final comparisons must use native precision and cleanup.
+
+The first five-epoch fit, `lifetime-1`, lifted the 5 dBZ FSS from .324 to .531. Its area was 2.12 times the observed area. It lost 20 dBZ placement skill (.258 to .248) and increased false alarms (.833 to .857). Subtracting up to 4 dBZ from the weaker echoes did not repair both losses. Do not release this fit.
+
+```bash
+"$P" -m scripts.fart_moisture.echo_training "$D/episodes" "$D/episodes/tensor-1"
+"$P" -m scripts.fart_moisture.echo_fit "$D/episodes/tensor-1" "$D/episodes/nets/lifetime-1" lifetime --epochs 5
+"$P" -m scripts.fart_moisture.echo_validate "$D/episodes/tensor-1" "$D/episodes/nets/lifetime-1" "$D/episodes/storm11.npz"
+```
