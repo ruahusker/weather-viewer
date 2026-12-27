@@ -1,0 +1,1941 @@
+{
+ "buffer": 3,
+ "design": [
+  {
+   "sites": [
+    "HDC",
+    "FSD",
+    "DVN",
+    "AMX",
+    "MSX",
+    "IWX",
+    "HDX",
+    "DYX",
+    "CCX",
+    "UDX"
+   ],
+   "utc": "2026-01-06T12:00:00+00:00",
+   "valid": 491028
+  },
+  {
+   "sites": [
+    "GGW",
+    "RAX",
+    "INX",
+    "JGX",
+    "ESX",
+    "FDX",
+    "LWX",
+    "BOX",
+    "LOT",
+    "OAX"
+   ],
+   "utc": "2026-01-09T20:00:00+00:00",
+   "valid": 491108
+  },
+  {
+   "sites": [
+    "TWX",
+    "FSX",
+    "ILX",
+    "TLX",
+    "MUX",
+    "PUX",
+    "LZK",
+    "CBX",
+    "EVX",
+    "AMA"
+   ],
+   "utc": "2026-01-11T15:00:00+00:00",
+   "valid": 491151
+  },
+  {
+   "sites": [
+    "MBX",
+    "VBX",
+    "CLX",
+    "MLB",
+    "FWS",
+    "IWA",
+    "DMX",
+    "MHX",
+    "TFX",
+    "ILN"
+   ],
+   "utc": "2026-01-14T07:00:00+00:00",
+   "valid": 491215
+  },
+  {
+   "sites": [
+    "DIX",
+    "MKX",
+    "POE",
+    "DTX",
+    "TYX",
+    "EMX",
+    "FDR",
+    "IND",
+    "ABX",
+    "BHX"
+   ],
+   "utc": "2026-01-18T14:00:00+00:00",
+   "valid": 491318
+  },
+  {
+   "sites": [
+    "MAF",
+    "BLX",
+    "BMX",
+    "SGF",
+    "MVX",
+    "DDC",
+    "TLH",
+    "BBX",
+    "OKX",
+    "NKX"
+   ],
+   "utc": "2026-01-24T11:00:00+00:00",
+   "valid": 491459
+  },
+  {
+   "sites": [
+    "EAX",
+    "BIS",
+    "ATX",
+    "HGX",
+    "SRX",
+    "GLD",
+    "MAX",
+    "GSP",
+    "BGM",
+    "CLE"
+   ],
+   "utc": "2026-01-30T03:00:00+00:00",
+   "valid": 491595
+  },
+  {
+   "sites": [
+    "ARX",
+    "LBB",
+    "APX",
+    "CAE",
+    "AKQ",
+    "LSX",
+    "ABR",
+    "MXX",
+    "TBW",
+    "UEX"
+   ],
+   "utc": "2026-02-01T03:00:00+00:00",
+   "valid": 491643
+  },
+  {
+   "sites": [
+    "PBZ",
+    "RTX",
+    "YUX",
+    "JAX",
+    "FTG",
+    "EOX",
+    "OTX",
+    "LNX",
+    "DOX",
+    "HTX"
+   ],
+   "utc": "2026-02-03T14:00:00+00:00",
+   "valid": 491702
+  },
+  {
+   "sites": [
+    "DGX",
+    "GRR",
+    "VAX",
+    "ICT",
+    "ENX",
+    "GJX",
+    "FCX",
+    "SHV",
+    "SJT",
+    "RGX"
+   ],
+   "utc": "2026-02-07T00:00:00+00:00",
+   "valid": 491784
+  },
+  {
+   "sites": [
+    "GWX",
+    "FFC",
+    "LCH",
+    "GRK",
+    "LGX",
+    "CCX",
+    "IWX",
+    "SGF",
+    "MBX",
+    "TBW"
+   ],
+   "utc": "2026-02-08T11:00:00+00:00",
+   "valid": 491819
+  },
+  {
+   "sites": [
+    "MRX",
+    "LNX",
+    "CBX",
+    "DVN",
+    "TFX",
+    "TYX",
+    "AMA",
+    "GGW",
+    "SRX",
+    "OAX"
+   ],
+   "utc": "2026-02-09T17:00:00+00:00",
+   "valid": 491849
+  },
+  {
+   "sites": [
+    "GRR",
+    "OKX",
+    "HDC",
+    "ATX",
+    "IWA",
+    "AKQ",
+    "DMX",
+    "MRX",
+    "AMX",
+    "BIS"
+   ],
+   "utc": "2026-02-11T00:00:00+00:00",
+   "valid": 491880
+  },
+  {
+   "sites": [
+    "FSX",
+    "GRK",
+    "ILX",
+    "FFC",
+    "DIX",
+    "FDX",
+    "CLE",
+    "POE",
+    "MVX",
+    "APX"
+   ],
+   "utc": "2026-02-13T01:00:00+00:00",
+   "valid": 491929
+  },
+  {
+   "sites": [
+    "FDR",
+    "HGX",
+    "LOT",
+    "BLX",
+    "TLH",
+    "ESX",
+    "LSX",
+    "BOX",
+    "YUX",
+    "ICT"
+   ],
+   "utc": "2026-02-15T06:00:00+00:00",
+   "valid": 491982
+  },
+  {
+   "sites": [
+    "CAE",
+    "HTX",
+    "LWX",
+    "LZK",
+    "GJX",
+    "BGM",
+    "DTX",
+    "DDC",
+    "DGX",
+    "EMX"
+   ],
+   "utc": "2026-02-17T18:00:00+00:00",
+   "valid": 492042
+  },
+  {
+   "sites": [
+    "MSX",
+    "INX",
+    "ARX",
+    "FSD",
+    "BMX",
+    "VAX",
+    "MAX",
+    "PBZ",
+    "MAF",
+    "GSP"
+   ],
+   "utc": "2026-02-22T21:00:00+00:00",
+   "valid": 492165
+  },
+  {
+   "sites": [
+    "LBB",
+    "RTX",
+    "FWS",
+    "TWX",
+    "LCH",
+    "CLX",
+    "IND",
+    "BHX",
+    "MHX",
+    "GWX"
+   ],
+   "utc": "2026-02-27T02:00:00+00:00",
+   "valid": 492266
+  },
+  {
+   "sites": [
+    "DOX",
+    "VBX",
+    "FTG",
+    "HDX",
+    "EVX",
+    "OTX",
+    "BBX",
+    "NKX",
+    "TLX",
+    "SJT"
+   ],
+   "utc": "2026-03-03T12:00:00+00:00",
+   "valid": 492372
+  },
+  {
+   "sites": [
+    "GLD",
+    "LGX",
+    "SHV",
+    "JAX",
+    "EOX",
+    "ABR",
+    "MUX",
+    "DYX",
+    "UDX",
+    "RAX"
+   ],
+   "utc": "2026-03-04T13:00:00+00:00",
+   "valid": 492397
+  },
+  {
+   "sites": [
+    "UEX",
+    "MXX",
+    "PUX",
+    "ENX",
+    "FCX",
+    "ABX",
+    "RGX",
+    "MKX",
+    "ILN",
+    "EAX"
+   ],
+   "utc": "2026-03-07T17:00:00+00:00",
+   "valid": 492473
+  },
+  {
+   "sites": [
+    "MLB",
+    "JGX",
+    "ARX",
+    "ABR",
+    "LCH",
+    "ICT",
+    "LSX",
+    "GRR",
+    "AMA",
+    "ILN"
+   ],
+   "utc": "2026-03-08T12:00:00+00:00",
+   "valid": 492492
+  },
+  {
+   "sites": [
+    "EMX",
+    "FDX",
+    "HDC",
+    "RTX",
+    "TYX",
+    "CLX",
+    "MSX",
+    "DVN",
+    "FTG",
+    "FWS"
+   ],
+   "utc": "2026-03-12T08:00:00+00:00",
+   "valid": 492584
+  },
+  {
+   "sites": [
+    "FDR",
+    "YUX",
+    "BBX",
+    "FSD",
+    "INX",
+    "SHV",
+    "HGX",
+    "ATX",
+    "EVX",
+    "TFX"
+   ],
+   "utc": "2026-03-13T23:00:00+00:00",
+   "valid": 492623
+  },
+  {
+   "sites": [
+    "GSP",
+    "IWA",
+    "CCX",
+    "MVX",
+    "HDX",
+    "LGX",
+    "TLX",
+    "GJX",
+    "BOX",
+    "SGF"
+   ],
+   "utc": "2026-03-16T04:00:00+00:00",
+   "valid": 492676
+  },
+  {
+   "sites": [
+    "IWX",
+    "AMX",
+    "MAX",
+    "FCX",
+    "TLH",
+    "RGX",
+    "LBB",
+    "DDC",
+    "MHX",
+    "BMX"
+   ],
+   "utc": "2026-03-17T07:00:00+00:00",
+   "valid": 492703
+  },
+  {
+   "sites": [
+    "NKX",
+    "MLB",
+    "PBZ",
+    "GRK",
+    "DIX",
+    "EAX",
+    "JGX",
+    "BLX",
+    "DGX",
+    "FSX"
+   ],
+   "utc": "2026-03-23T03:00:00+00:00",
+   "valid": 492843
+  },
+  {
+   "sites": [
+    "PUX",
+    "APX",
+    "FFC",
+    "DOX",
+    "DMX",
+    "ILX",
+    "CBX",
+    "GWX",
+    "UDX",
+    "MUX"
+   ],
+   "utc": "2026-03-26T22:00:00+00:00",
+   "valid": 492934
+  },
+  {
+   "sites": [
+    "OTX",
+    "VAX",
+    "BIS",
+    "POE",
+    "BHX",
+    "AKQ",
+    "DTX",
+    "OAX",
+    "HTX",
+    "IND"
+   ],
+   "utc": "2026-03-31T06:00:00+00:00",
+   "valid": 493038
+  },
+  {
+   "sites": [
+    "DYX",
+    "JAX",
+    "EOX",
+    "MBX",
+    "GGW",
+    "CAE",
+    "SRX",
+    "GLD",
+    "BGM",
+    "ABX"
+   ],
+   "utc": "2026-04-05T06:00:00+00:00",
+   "valid": 493158
+  },
+  {
+   "sites": [
+    "CLE",
+    "LZK",
+    "TBW",
+    "MAF",
+    "RAX",
+    "MXX",
+    "TWX",
+    "MRX",
+    "LWX",
+    "LNX"
+   ],
+   "utc": "2026-04-07T20:00:00+00:00",
+   "valid": 493220
+  },
+  {
+   "sites": [
+    "ENX",
+    "LOT",
+    "UEX",
+    "SJT",
+    "ESX",
+    "VBX",
+    "LWX",
+    "POE",
+    "EAX",
+    "FTG"
+   ],
+   "utc": "2026-04-12T04:00:00+00:00",
+   "valid": 493324
+  },
+  {
+   "sites": [
+    "MKX",
+    "OKX",
+    "PUX",
+    "CBX",
+    "LNX",
+    "FSD",
+    "MVX",
+    "TLH",
+    "MRX",
+    "VBX"
+   ],
+   "utc": "2026-04-13T22:00:00+00:00",
+   "valid": 493366
+  },
+  {
+   "sites": [
+    "TYX",
+    "GJX",
+    "YUX",
+    "UEX",
+    "MAX",
+    "ATX",
+    "PBZ",
+    "LCH",
+    "LSX",
+    "HTX"
+   ],
+   "utc": "2026-04-18T09:00:00+00:00",
+   "valid": 493473
+  },
+  {
+   "sites": [
+    "LGX",
+    "BLX",
+    "DDC",
+    "ABX",
+    "SRX",
+    "FDR",
+    "CLE",
+    "DMX",
+    "IWA",
+    "BBX"
+   ],
+   "utc": "2026-04-22T16:00:00+00:00",
+   "valid": 493576
+  },
+  {
+   "sites": [
+    "GRR",
+    "DVN",
+    "DIX",
+    "EOX",
+    "BHX",
+    "GGW",
+    "FSX",
+    "MLB",
+    "ILN",
+    "DYX"
+   ],
+   "utc": "2026-04-24T19:00:00+00:00",
+   "valid": 493627
+  },
+  {
+   "sites": [
+    "MSX",
+    "APX",
+    "SHV",
+    "GSP",
+    "HDC",
+    "OKX",
+    "MAF",
+    "AKQ",
+    "GWX",
+    "VAX"
+   ],
+   "utc": "2026-04-25T10:00:00+00:00",
+   "valid": 493642
+  },
+  {
+   "sites": [
+    "CAE",
+    "NKX",
+    "GLD",
+    "SGF",
+    "ENX",
+    "RGX",
+    "EVX",
+    "AMX",
+    "RTX",
+    "BIS"
+   ],
+   "utc": "2026-04-26T11:00:00+00:00",
+   "valid": 493667
+  },
+  {
+   "sites": [
+    "JAX",
+    "TFX",
+    "DTX",
+    "SJT",
+    "FCX",
+    "FDX",
+    "TWX",
+    "MUX",
+    "IND",
+    "ESX"
+   ],
+   "utc": "2026-04-27T04:00:00+00:00",
+   "valid": 493684
+  },
+  {
+   "sites": [
+    "JGX",
+    "OTX",
+    "DOX",
+    "AMA",
+    "BGM",
+    "MHX",
+    "FWS",
+    "LOT",
+    "UDX",
+    "INX"
+   ],
+   "utc": "2026-04-29T06:00:00+00:00",
+   "valid": 493734
+  },
+  {
+   "sites": [
+    "RAX",
+    "DGX",
+    "IWX",
+    "EMX",
+    "HDX",
+    "ARX",
+    "MBX",
+    "HGX",
+    "MXX",
+    "TBW"
+   ],
+   "utc": "2026-05-04T04:00:00+00:00",
+   "valid": 493852
+  },
+  {
+   "sites": [
+    "BMX",
+    "ICT",
+    "OAX",
+    "CLX",
+    "BOX",
+    "LBB",
+    "CCX",
+    "ABR",
+    "GRK",
+    "LZK"
+   ],
+   "utc": "2026-05-05T20:00:00+00:00",
+   "valid": 493892
+  },
+  {
+   "sites": [
+    "FFC",
+    "TLX",
+    "MKX",
+    "LCH",
+    "YUX",
+    "OKX",
+    "DYX",
+    "ATX",
+    "BLX",
+    "EAX"
+   ],
+   "utc": "2026-05-07T01:00:00+00:00",
+   "valid": 493921
+  },
+  {
+   "sites": [
+    "ILX",
+    "UDX",
+    "ILN",
+    "OTX",
+    "EOX",
+    "TFX",
+    "AMA",
+    "LWX",
+    "DGX",
+    "SHV"
+   ],
+   "utc": "2026-05-08T03:00:00+00:00",
+   "valid": 493947
+  },
+  {
+   "sites": [
+    "LNX",
+    "TLX",
+    "CBX",
+    "CLX",
+    "MVX",
+    "PBZ",
+    "LBB",
+    "IND",
+    "DOX",
+    "DDC"
+   ],
+   "utc": "2026-05-09T19:00:00+00:00",
+   "valid": 493987
+  },
+  {
+   "sites": [
+    "ARX",
+    "FCX",
+    "HTX",
+    "GJX",
+    "GRK",
+    "MHX",
+    "SRX",
+    "ILX",
+    "APX",
+    "IWA"
+   ],
+   "utc": "2026-05-10T12:00:00+00:00",
+   "valid": 494004
+  },
+  {
+   "sites": [
+    "TWX",
+    "LSX",
+    "FTG",
+    "LZK",
+    "GWX",
+    "HDC",
+    "MKX",
+    "MRX",
+    "JGX",
+    "SJT"
+   ],
+   "utc": "2026-05-13T10:00:00+00:00",
+   "valid": 494074
+  },
+  {
+   "sites": [
+    "MLB",
+    "BGM",
+    "DVN",
+    "IWX",
+    "CAE",
+    "MBX",
+    "ABR",
+    "BOX",
+    "LGX",
+    "UEX"
+   ],
+   "utc": "2026-05-15T10:00:00+00:00",
+   "valid": 494122
+  },
+  {
+   "sites": [
+    "CCX",
+    "FWS",
+    "LOT",
+    "GLD",
+    "NKX",
+    "RGX",
+    "HGX",
+    "GGW",
+    "INX",
+    "AMX"
+   ],
+   "utc": "2026-05-21T02:00:00+00:00",
+   "valid": 494258
+  },
+  {
+   "sites": [
+    "MSX",
+    "PUX",
+    "FDR",
+    "BIS",
+    "RAX",
+    "HDX",
+    "VBX",
+    "MAX",
+    "TBW",
+    "RTX"
+   ],
+   "utc": "2026-05-26T09:00:00+00:00",
+   "valid": 494385
+  },
+  {
+   "sites": [
+    "FSD",
+    "VAX",
+    "POE",
+    "AKQ",
+    "BHX",
+    "ABX",
+    "GRR",
+    "TYX",
+    "EMX",
+    "SGF"
+   ],
+   "utc": "2026-05-29T04:00:00+00:00",
+   "valid": 494452
+  },
+  {
+   "sites": [
+    "OAX",
+    "GSP",
+    "TLH",
+    "MUX",
+    "DTX",
+    "MAF",
+    "ENX",
+    "ICT",
+    "ESX",
+    "FSX"
+   ],
+   "utc": "2026-05-31T05:00:00+00:00",
+   "valid": 494501
+  },
+  {
+   "sites": [
+    "MXX",
+    "BBX",
+    "DMX",
+    "CLE",
+    "JAX",
+    "FDX",
+    "DIX",
+    "IWA",
+    "OTX",
+    "LCH"
+   ],
+   "utc": "2026-06-03T05:00:00+00:00",
+   "valid": 494573
+  },
+  {
+   "sites": [
+    "EVX",
+    "BBX",
+    "FWS",
+    "MLB",
+    "LWX",
+    "ILN",
+    "DVN",
+    "YUX",
+    "TFX",
+    "RAX"
+   ],
+   "utc": "2026-06-04T09:00:00+00:00",
+   "valid": 494601
+  },
+  {
+   "sites": [
+    "BMX",
+    "CCX",
+    "VAX",
+    "TWX",
+    "LBB",
+    "MUX",
+    "GGW",
+    "HDX",
+    "DDC",
+    "HDC"
+   ],
+   "utc": "2026-06-05T19:00:00+00:00",
+   "valid": 494635
+  },
+  {
+   "sites": [
+    "FFC",
+    "FSX",
+    "FDX",
+    "RGX",
+    "SJT",
+    "BGM",
+    "UEX",
+    "GRR",
+    "NKX",
+    "ATX"
+   ],
+   "utc": "2026-06-12T00:00:00+00:00",
+   "valid": 494784
+  },
+  {
+   "sites": [
+    "CAE",
+    "UDX",
+    "ENX",
+    "AMA",
+    "CBX",
+    "APX",
+    "BLX",
+    "IWX",
+    "SGF",
+    "ARX"
+   ],
+   "utc": "2026-06-13T05:00:00+00:00",
+   "valid": 494813
+  },
+  {
+   "sites": [
+    "SRX",
+    "MHX",
+    "HTX",
+    "AMX",
+    "ABR",
+    "DGX",
+    "HGX",
+    "EVX",
+    "GSP",
+    "MAF"
+   ],
+   "utc": "2026-06-19T07:00:00+00:00",
+   "valid": 494959
+  },
+  {
+   "sites": [
+    "PUX",
+    "LGX",
+    "MXX",
+    "DMX",
+    "EMX",
+    "MBX",
+    "MAX",
+    "MRX",
+    "IND",
+    "VBX"
+   ],
+   "utc": "2026-06-21T18:00:00+00:00",
+   "valid": 495018
+  },
+  {
+   "sites": [
+    "FSD",
+    "DIX",
+    "GJX",
+    "PBZ",
+    "MSX",
+    "SHV",
+    "FDR",
+    "BHX",
+    "MVX",
+    "FCX"
+   ],
+   "utc": "2026-06-23T01:00:00+00:00",
+   "valid": 495049
+  },
+  {
+   "sites": [
+    "JAX",
+    "BMX",
+    "BOX",
+    "CLE",
+    "ESX",
+    "FTG",
+    "TLX",
+    "RTX",
+    "ABX",
+    "DOX"
+   ],
+   "utc": "2026-06-24T13:00:00+00:00",
+   "valid": 495085
+  },
+  {
+   "sites": [
+    "GLD",
+    "FFC",
+    "BIS",
+    "EAX",
+    "MKX",
+    "AKQ",
+    "TBW",
+    "DYX",
+    "POE",
+    "LZK"
+   ],
+   "utc": "2026-06-27T08:00:00+00:00",
+   "valid": 495152
+  },
+  {
+   "sites": [
+    "OKX",
+    "TLH",
+    "DTX",
+    "LOT",
+    "LSX",
+    "LNX",
+    "OAX",
+    "CLX",
+    "ICT",
+    "TYX"
+   ],
+   "utc": "2026-06-28T14:00:00+00:00",
+   "valid": 495182
+  },
+  {
+   "sites": [
+    "ILX",
+    "EOX",
+    "INX",
+    "GWX",
+    "GRK",
+    "POE",
+    "BIS",
+    "ATX",
+    "JAX",
+    "DIX"
+   ],
+   "utc": "2026-07-02T09:00:00+00:00",
+   "valid": 495273
+  },
+  {
+   "sites": [
+    "JGX",
+    "UDX",
+    "BGM",
+    "BLX",
+    "LGX",
+    "YUX",
+    "MBX",
+    "LSX",
+    "ARX",
+    "DOX"
+   ],
+   "utc": "2026-07-04T02:00:00+00:00",
+   "valid": 495314
+  },
+  {
+   "sites": [
+    "LWX",
+    "CLX",
+    "MXX",
+    "CBX",
+    "UEX",
+    "LBB",
+    "FWS",
+    "PUX",
+    "ILN",
+    "MVX"
+   ],
+   "utc": "2026-07-05T14:00:00+00:00",
+   "valid": 495350
+  },
+  {
+   "sites": [
+    "MSX",
+    "FSX",
+    "BOX",
+    "GLD",
+    "DTX",
+    "MKX",
+    "LCH",
+    "RGX",
+    "DMX",
+    "TYX"
+   ],
+   "utc": "2026-07-07T00:00:00+00:00",
+   "valid": 495384
+  },
+  {
+   "sites": [
+    "EVX",
+    "GWX",
+    "SJT",
+    "AMX",
+    "APX",
+    "FTG",
+    "CCX",
+    "MUX",
+    "RAX",
+    "AMA"
+   ],
+   "utc": "2026-07-14T16:00:00+00:00",
+   "valid": 495568
+  },
+  {
+   "sites": [
+    "TWX",
+    "LZK",
+    "FDX",
+    "OKX",
+    "RTX",
+    "IND",
+    "DGX",
+    "GSP",
+    "TLH",
+    "DYX"
+   ],
+   "utc": "2026-07-19T11:00:00+00:00",
+   "valid": 495683
+  },
+  {
+   "sites": [
+    "VBX",
+    "EOX",
+    "HDC",
+    "MHX",
+    "LNX",
+    "NKX",
+    "LOT",
+    "SGF",
+    "EMX",
+    "HDX"
+   ],
+   "utc": "2026-07-22T03:00:00+00:00",
+   "valid": 495747
+  },
+  {
+   "sites": [
+    "TBW",
+    "BHX",
+    "GJX",
+    "DVN",
+    "VAX",
+    "HTX",
+    "IWA",
+    "SRX",
+    "ABR",
+    "OTX"
+   ],
+   "utc": "2026-07-24T07:00:00+00:00",
+   "valid": 495799
+  },
+  {
+   "sites": [
+    "JGX",
+    "EAX",
+    "ENX",
+    "GGW",
+    "HGX",
+    "MRX",
+    "IWX",
+    "ESX",
+    "FSD",
+    "FDR"
+   ],
+   "utc": "2026-07-26T09:00:00+00:00",
+   "valid": 495849
+  },
+  {
+   "sites": [
+    "CLE",
+    "ILX",
+    "CAE",
+    "TFX",
+    "MLB",
+    "ABX",
+    "BBX",
+    "DDC",
+    "TLX",
+    "MAF"
+   ],
+   "utc": "2026-07-29T13:00:00+00:00",
+   "valid": 495925
+  },
+  {
+   "sites": [
+    "PBZ",
+    "INX",
+    "GRK",
+    "AKQ",
+    "GRR",
+    "MAX",
+    "SHV",
+    "BMX",
+    "OAX",
+    "MUX"
+   ],
+   "utc": "2026-07-31T16:00:00+00:00",
+   "valid": 495976
+  },
+  {
+   "sites": [
+    "FCX",
+    "ICT",
+    "FFC",
+    "BLX",
+    "FSX",
+    "AMA",
+    "LNX",
+    "MAX",
+    "OKX",
+    "SJT"
+   ],
+   "utc": "2026-08-05T10:00:00+00:00",
+   "valid": 496090
+  },
+  {
+   "sites": [
+    "INX",
+    "APX",
+    "DVN",
+    "BMX",
+    "HDX",
+    "GJX",
+    "POE",
+    "RTX",
+    "CBX",
+    "MHX"
+   ],
+   "utc": "2026-08-07T15:00:00+00:00",
+   "valid": 496143
+  },
+  {
+   "sites": [
+    "GSP",
+    "GWX",
+    "GRR",
+    "TLX",
+    "FSD",
+    "EAX",
+    "MLB",
+    "ARX",
+    "LWX",
+    "GLD"
+   ],
+   "utc": "2026-08-08T05:00:00+00:00",
+   "valid": 496157
+  },
+  {
+   "sites": [
+    "ICT",
+    "TLH",
+    "RAX",
+    "FWS",
+    "DIX",
+    "LBB",
+    "MKX",
+    "VBX",
+    "PBZ",
+    "MVX"
+   ],
+   "utc": "2026-08-10T23:00:00+00:00",
+   "valid": 496223
+  },
+  {
+   "sites": [
+    "LCH",
+    "MBX",
+    "DDC",
+    "OAX",
+    "BBX",
+    "SRX",
+    "TFX",
+    "BOX",
+    "CCX",
+    "LOT"
+   ],
+   "utc": "2026-08-13T04:00:00+00:00",
+   "valid": 496276
+  },
+  {
+   "sites": [
+    "EVX",
+    "ABX",
+    "HGX",
+    "ILN",
+    "ABR",
+    "DYX",
+    "LSX",
+    "MSX",
+    "TYX",
+    "CAE"
+   ],
+   "utc": "2026-08-17T05:00:00+00:00",
+   "valid": 496373
+  },
+  {
+   "sites": [
+    "BIS",
+    "IWX",
+    "JGX",
+    "AKQ",
+    "GGW",
+    "FTG",
+    "ENX",
+    "BHX",
+    "ATX",
+    "NKX"
+   ],
+   "utc": "2026-08-18T22:00:00+00:00",
+   "valid": 496414
+  },
+  {
+   "sites": [
+    "FDR",
+    "SGF",
+    "IND",
+    "HTX",
+    "LGX",
+    "DOX",
+    "HDC",
+    "YUX",
+    "ESX",
+    "UEX"
+   ],
+   "utc": "2026-08-20T08:00:00+00:00",
+   "valid": 496448
+  },
+  {
+   "sites": [
+    "RGX",
+    "AMX",
+    "FFC",
+    "JAX",
+    "TWX",
+    "CLE",
+    "FCX",
+    "OTX",
+    "IWA",
+    "MAF"
+   ],
+   "utc": "2026-08-24T08:00:00+00:00",
+   "valid": 496544
+  },
+  {
+   "sites": [
+    "GRK",
+    "DTX",
+    "TBW",
+    "BGM",
+    "CLX",
+    "SHV",
+    "PUX",
+    "MRX",
+    "EMX",
+    "MXX"
+   ],
+   "utc": "2026-08-26T03:00:00+00:00",
+   "valid": 496587
+  },
+  {
+   "sites": [
+    "UDX",
+    "VAX",
+    "LZK",
+    "FDX",
+    "DMX",
+    "ILX",
+    "DGX",
+    "TBW",
+    "RGX",
+    "RAX"
+   ],
+   "utc": "2026-08-28T02:00:00+00:00",
+   "valid": 496634
+  },
+  {
+   "sites": [
+    "EOX",
+    "NKX",
+    "FDX",
+    "BGM",
+    "GRK",
+    "MLB",
+    "FCX",
+    "APX",
+    "ESX",
+    "IND"
+   ],
+   "utc": "2026-09-02T21:00:00+00:00",
+   "valid": 496773
+  },
+  {
+   "sites": [
+    "BMX",
+    "HDX",
+    "TWX",
+    "LZK",
+    "FDR",
+    "TYX",
+    "TFX",
+    "AMX",
+    "GSP",
+    "LOT"
+   ],
+   "utc": "2026-09-04T20:00:00+00:00",
+   "valid": 496820
+  },
+  {
+   "sites": [
+    "HGX",
+    "UDX",
+    "VAX",
+    "ATX",
+    "DGX",
+    "DYX",
+    "LWX",
+    "MKX",
+    "MUX",
+    "BOX"
+   ],
+   "utc": "2026-09-07T02:00:00+00:00",
+   "valid": 496874
+  },
+  {
+   "sites": [
+    "SGF",
+    "PUX",
+    "CAE",
+    "MSX",
+    "LCH",
+    "BBX",
+    "ICT",
+    "DIX",
+    "GRR",
+    "YUX"
+   ],
+   "utc": "2026-09-08T13:00:00+00:00",
+   "valid": 496909
+  },
+  {
+   "sites": [
+    "DMX",
+    "MAF",
+    "IWX",
+    "VBX",
+    "DDC",
+    "AKQ",
+    "LNX",
+    "OTX",
+    "MBX",
+    "ABR"
+   ],
+   "utc": "2026-09-09T18:00:00+00:00",
+   "valid": 496938
+  },
+  {
+   "sites": [
+    "IWA",
+    "AMA",
+    "OKX",
+    "INX",
+    "UEX",
+    "BHX",
+    "PBZ",
+    "FSD",
+    "FTG",
+    "POE"
+   ],
+   "utc": "2026-09-15T01:00:00+00:00",
+   "valid": 497065
+  },
+  {
+   "sites": [
+    "CCX",
+    "TLX",
+    "GJX",
+    "HDC",
+    "MVX",
+    "GLD",
+    "SHV",
+    "JGX",
+    "FSX",
+    "GGW"
+   ],
+   "utc": "2026-09-18T08:00:00+00:00",
+   "valid": 497144
+  },
+  {
+   "sites": [
+    "HTX",
+    "TLH",
+    "LGX",
+    "DVN",
+    "EAX",
+    "SRX",
+    "ILN",
+    "ABX",
+    "EMX",
+    "DOX"
+   ],
+   "utc": "2026-09-19T06:00:00+00:00",
+   "valid": 497166
+  },
+  {
+   "sites": [
+    "BIS",
+    "JAX",
+    "EOX",
+    "BLX",
+    "GWX",
+    "CLE",
+    "LSX",
+    "MRX",
+    "ARX",
+    "OAX"
+   ],
+   "utc": "2026-09-24T13:00:00+00:00",
+   "valid": 497293
+  },
+  {
+   "sites": [
+    "MHX",
+    "CLX",
+    "ILX",
+    "CBX",
+    "EVX",
+    "ENX",
+    "MAX",
+    "FWS",
+    "RTX",
+    "LBB"
+   ],
+   "utc": "2026-09-28T11:00:00+00:00",
+   "valid": 497387
+  },
+  {
+   "sites": [
+    "MXX",
+    "DTX",
+    "SJT",
+    "MRX",
+    "LOT",
+    "MBX",
+    "LGX",
+    "DMX",
+    "DGX",
+    "BLX"
+   ],
+   "utc": "2026-09-29T09:00:00+00:00",
+   "valid": 497409
+  },
+  {
+   "sites": [
+    "FFC",
+    "HDC",
+    "SJT",
+    "YUX",
+    "MUX",
+    "ENX",
+    "CBX",
+    "ILN",
+    "TFX",
+    "PUX"
+   ],
+   "utc": "2026-10-01T10:00:00+00:00",
+   "valid": 497458
+  },
+  {
+   "sites": [
+    "ATX",
+    "ICT",
+    "AMX",
+    "PBZ",
+    "GWX",
+    "FDR",
+    "CLX",
+    "GGW",
+    "LCH",
+    "EOX"
+   ],
+   "utc": "2026-10-05T10:00:00+00:00",
+   "valid": 497554
+  },
+  {
+   "sites": [
+    "DVN",
+    "POE",
+    "EVX",
+    "IWX",
+    "DOX",
+    "MAF",
+    "IWA",
+    "LZK",
+    "BGM",
+    "FCX"
+   ],
+   "utc": "2026-10-07T09:00:00+00:00",
+   "valid": 497601
+  },
+  {
+   "sites": [
+    "LSX",
+    "RGX",
+    "RAX",
+    "DDC",
+    "MVX",
+    "MLB",
+    "VBX",
+    "MXX",
+    "ARX",
+    "EMX"
+   ],
+   "utc": "2026-10-14T06:00:00+00:00",
+   "valid": 497766
+  },
+  {
+   "sites": [
+    "FWS",
+    "CCX",
+    "BHX",
+    "SRX",
+    "OTX",
+    "GJX",
+    "BIS",
+    "MHX",
+    "BMX",
+    "TBW"
+   ],
+   "utc": "2026-10-17T23:00:00+00:00",
+   "valid": 497855
+  },
+  {
+   "sites": [
+    "INX",
+    "DIX",
+    "NKX",
+    "MAX",
+    "APX",
+    "UEX",
+    "JGX",
+    "HGX",
+    "HTX",
+    "DYX"
+   ],
+   "utc": "2026-10-19T08:00:00+00:00",
+   "valid": 497888
+  },
+  {
+   "sites": [
+    "RTX",
+    "BBX",
+    "ABX",
+    "BOX",
+    "MSX",
+    "FSX",
+    "GSP",
+    "LBB",
+    "TYX",
+    "GLD"
+   ],
+   "utc": "2026-10-22T14:00:00+00:00",
+   "valid": 497966
+  },
+  {
+   "sites": [
+    "AMA",
+    "UDX",
+    "ILX",
+    "AKQ",
+    "FSD",
+    "GRK",
+    "ESX",
+    "FTG",
+    "CAE",
+    "TLX"
+   ],
+   "utc": "2026-10-23T11:00:00+00:00",
+   "valid": 497987
+  },
+  {
+   "sites": [
+    "FFC",
+    "SGF",
+    "LWX",
+    "DTX",
+    "OKX",
+    "OAX",
+    "LNX",
+    "JAX",
+    "HDX",
+    "SHV"
+   ],
+   "utc": "2026-10-25T14:00:00+00:00",
+   "valid": 498038
+  },
+  {
+   "sites": [
+    "ABR",
+    "TLH",
+    "TWX",
+    "CLE",
+    "FDX",
+    "IND",
+    "MKX",
+    "LWX",
+    "FSX",
+    "NKX"
+   ],
+   "utc": "2026-10-30T19:00:00+00:00",
+   "valid": 498163
+  },
+  {
+   "sites": [
+    "VAX",
+    "GRR",
+    "EAX",
+    "TLX",
+    "MHX",
+    "OTX",
+    "DVN",
+    "CAE",
+    "MUX",
+    "TBW"
+   ],
+   "utc": "2026-10-31T22:00:00+00:00",
+   "valid": 498190
+  },
+  {
+   "sites": [
+    "GRK",
+    "RGX",
+    "SHV",
+    "FDR",
+    "DIX",
+    "TLH",
+    "LOT",
+    "EAX",
+    "GWX",
+    "ATX"
+   ],
+   "utc": "2026-11-02T15:00:00+00:00",
+   "valid": 498231
+  },
+  {
+   "sites": [
+    "UEX",
+    "SGF",
+    "BGM",
+    "EOX",
+    "BHX",
+    "FDX",
+    "MSX",
+    "RAX",
+    "VBX",
+    "PBZ"
+   ],
+   "utc": "2026-11-08T08:00:00+00:00",
+   "valid": 498368
+  },
+  {
+   "sites": [
+    "ABX",
+    "YUX",
+    "INX",
+    "LNX",
+    "MBX",
+    "BMX",
+    "SJT",
+    "BBX",
+    "DOX",
+    "ABR"
+   ],
+   "utc": "2026-11-10T06:00:00+00:00",
+   "valid": 498414
+  },
+  {
+   "sites": [
+    "DYX",
+    "HTX",
+    "PUX",
+    "GGW",
+    "IND",
+    "AMA",
+    "EMX",
+    "MVX",
+    "TFX",
+    "FCX"
+   ],
+   "utc": "2026-11-14T08:00:00+00:00",
+   "valid": 498512
+  },
+  {
+   "sites": [
+    "CLE",
+    "BLX",
+    "MAF",
+    "DGX",
+    "ARX",
+    "UDX",
+    "TYX",
+    "CBX",
+    "JGX",
+    "OKX"
+   ],
+   "utc": "2026-11-18T16:00:00+00:00",
+   "valid": 498616
+  },
+  {
+   "sites": [
+    "ILX",
+    "OAX",
+    "MXX",
+    "LGX",
+    "AKQ",
+    "SRX",
+    "ESX",
+    "DDC",
+    "APX",
+    "JAX"
+   ],
+   "utc": "2026-11-21T06:00:00+00:00",
+   "valid": 498678
+  },
+  {
+   "sites": [
+    "MLB",
+    "FFC",
+    "HGX",
+    "DMX",
+    "FWS",
+    "MAX",
+    "HDX",
+    "DTX",
+    "RTX",
+    "ILN"
+   ],
+   "utc": "2026-11-24T12:00:00+00:00",
+   "valid": 498756
+  },
+  {
+   "sites": [
+    "IWX",
+    "IWA",
+    "LZK",
+    "TWX",
+    "GSP",
+    "CCX",
+    "EVX",
+    "HDC",
+    "LBB",
+    "GLD"
+   ],
+   "utc": "2026-11-25T18:00:00+00:00",
+   "valid": 498786
+  },
+  {
+   "sites": [
+    "CLX",
+    "MRX",
+    "FTG",
+    "AMX",
+    "LCH",
+    "BIS",
+    "ICT",
+    "LSX",
+    "MKX",
+    "ENX"
+   ],
+   "utc": "2026-11-27T21:00:00+00:00",
+   "valid": 498837
+  },
+  {
+   "sites": [
+    "FSD",
+    "BOX",
+    "GRR",
+    "GJX",
+    "VAX",
+    "POE",
+    "INX",
+    "MBX",
+    "LNX",
+    "BLX"
+   ],
+   "utc": "2026-11-29T09:00:00+00:00",
+   "valid": 498873
+  },
+  {
+   "sites": [
+    "GRR",
+    "FCX",
+    "BMX",
+    "YUX",
+    "FDX",
+    "EMX",
+    "BGM",
+    "OAX",
+    "SGF",
+    "ILX"
+   ],
+   "utc": "2026-11-30T17:00:00+00:00",
+   "valid": 498905
+  },
+  {
+   "sites": [
+    "AMA",
+    "BHX",
+    "DOX",
+    "ENX",
+    "JGX",
+    "ILN",
+    "SHV",
+    "RAX",
+    "MLB",
+    "GWX"
+   ],
+   "utc": "2026-12-03T07:00:00+00:00",
+   "valid": 498967
+  },
+  {
+   "sites": [
+    "BIS",
+    "UEX",
+    "MKX",
+    "BOX",
+    "GJX",
+    "TYX",
+    "GRK",
+    "TLH",
+    "EAX",
+    "AMX"
+   ],
+   "utc": "2026-12-07T02:00:00+00:00",
+   "valid": 499058
+  }
+ ],
+ "early_base": 4,
+ "excluded": {
+  "audit": "206359e93ce62d367847baa8c5155d625f83f2b4e51c31e1ffbfed8e6a26eb76",
+  "main": "78d0788b3f63b77a9a94054dd14e1aa64db594b62ad456fa04713404563d7bad",
+  "replication": "ee1dc912d1bc71963b4bf98a59c6290803f010bab0ed69cd59e255f09d452a20",
+  "sequences": "8dbc6dd9083a82c25123f937457bb1120d36d120797e223c334936db93fbd634"
+ },
+ "hours": 3,
+ "leads": [
+  13,
+  24,
+  36,
+  48,
+  58
+ ],
+ "seed": 11282357
+}

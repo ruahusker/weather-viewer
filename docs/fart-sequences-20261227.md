@@ -43,3 +43,34 @@ The selected configuration recovers more area than P170 and marginally lowers it
 * For the 20 km event use the third-highest return, requiring the full projected neighborhood to be observed. This diagnostic uses 3 km projected cells and the original FART probability. The area heads have a different target. Score them directly against observed coverage and report their calibration separately. For persistence tests also measure previously correct echoes that linger after clearing and echoes removed too soon.
 
 No operational input, output or promotion changes with this decision. The development choice is an experiment in storm extent and movement. It cannot establish exact location skill.
+
+## Independent results · 06:32 UTC
+
+**Keep the new maps private for further work.** The selected method got substantially closer to the observed regional pattern in every lead group and season. Its false alarms increased and its clearing time got worse. Even the better score is low. There is no basis for precise cell locations this far out.
+
+The M1 completed all 10,590 site, issue and hour forecasts and recorded the final manifest at 06:18 UTC. The forecast receipt digest is `6702b556a86cef96c12ec89355a808f3370a53accf9349bb72e6486440fe03c9`. It then scored every saved version on the same measured radar cells. The 6,354 primary pairs contain 45,444,813 repeated cell comparisons over 120 windows in 47 weekly blocks. They are neither independent pixels nor 6,354 different storms. The new 20 dBZ fractions skill score in 33 km squares was **0.2080**, against 0.0959 for r27e and 0.1217 for the profile calibration. The gains and their locked, paired 97.5% intervals were +0.1121 [0.0676, 0.1565] and +0.0863 [0.0548, 0.1180] respectively.
+
+| Lead | r27e | Selected | Forecast area / measured, r27e → selected | False alarm ratio, r27e → selected |
+| --- | ---: | ---: | ---: | ---: |
+| F13–15 | .2894 | .4056 | .557 → .941 | .744 → .748 |
+| F24–26 | .2120 | .3256 | .396 → .938 | .773 → .797 |
+| F36–38 | .1439 | .2463 | .318 → .855 | .815 → .841 |
+| F48–50 | .0866 | .2092 | .211 → .776 | .851 → .864 |
+| F58–60 | .0501 | .1602 | .140 → .593 | .876 → .879 |
+
+At F36–60 the new method found 230,829 of 2,210,445 measured cells with at least 20 dBZ. The baseline found 79,220. Forecasting that much more area also produced 1,407,310 false alarms versus 413,798. The 3 km critical success index rose from .0302 to .0638. At 35 dBZ the 33 km score rose from .0114 to .0648, but 94.2% of the selected forecast cells missed a corresponding 3 km measurement. Performance across the West was still weak (.0833 to .1282 at 20 dBZ), with only 41% of the observed echo area. These are replay results in radar coverage. No offshore observations are implied.
+
+![Three fixed quantiles comparing late echoes to radar](fart-sequence-examples-20261227.png)
+
+Of 213 late comparisons with a measured connected area of at least 100 cells and at least 100 forecast cells in both principal maps, the figure shows the 10th, 50th and 90th percentiles of the change. The circular boundaries mark the verification mask. The scores above include all cases. When both methods had echoes, retaining only the strongest equal number of cells at each site left a +.0144 [.0060, .0230] advantage in 33 km score on 714 pairs at 20 dBZ. Exact precision changed by −0.48 percentage points [−1.15, +0.12]. The different support means those changes cannot be subtracted from the main result to allocate a percentage of credit.
+
+### What matters most
+
+* On the same cases, a sharp map with the broader prior (P170) scored .1835. Synthesis added .0245 [.0113, .0352]. With the new synthesis, a local point forecast scored .1892 and adjacent profiles .2018. Adding parcel history to adjacent profiles gave +.0062 [−.0024, .0163]. Band orientation changed the score by −.0007. The expensive trajectory calculation has yet to show a clear gain over spatial weather alone. Raw area and occurrence probabilities have similar Brier scores to the simpler calibration.
+* The 4,203 late paired steps showed better regional correspondence for first appearances (.0752 to .1595) and departures (.0751 to .1580). At the same time, the gain over holding each method's **own** previous image still was just .0008 [−.0061, .0073] for the selected method. The data do not establish better one-hour steering.
+* An additional [common-hit check](fart-sequence-common-20261227.json) restricts prior forecasts to cells that both versions got right. Among 30,643 hits that stayed wet, retention rose from 44.7% to 63.0%. Among 17,880 that cleared, the proportion incorrectly staying wet also rose, from 40.7% to 53.6%. At previously dry cells where both methods started dry, the new method found 4.77% of new echoes versus 1.25%, and false initiation rose from 0.36% to 1.71%. This is why persisting more echoes is insufficient.
+* [Full scores](fart-sequence-scores-20261227.json) contain the two primary tests and descriptive breakdowns. Other intervals use paired 95% weekly draws and are exploratory. The score matrix SHA-256 is `863f3b370cb9333f752d2e9663f06636db70def6d019a8e299c506d3474693f1`. Regenerate with `sequence_report`, `sequence_common` and `sequence_figure` from the Vibe study folder `independent/`. Both hosts retain the forecast batches and observations. After verifying the copies, I recorded the M1 intermediate forecast inventory in `retired-replay-2026.json` and removed only those regenerable 10,590 tile caches, returning about 14 GiB to the M1.
+
+## Next comparison
+
+The [additional calendar](fart-following-dates-20261227.json), SHA-256 `d0aafedf62de58954ffa65959289b398e260190bbdfc26bee923e18af9351106`, reserves 120 other three-hour sequences. The 106 sites occur 11 or 12 times each. All target times avoid the earlier studies and this sequence study by more than three hours. A weather system may still appear in both samples. Fewer December dates remain available. Use these 3,600 scheduled volumes only for evaluation. Select any revised physics and map method on development data, then fix the forecasts and compare with both the previous candidate and r27e. The main endpoint is still F36–60, 20 dBZ, 33 km. Test clearing on common hits, dry areas, probabilities, intense cells and computing cost. Keep short-range tests separate.
