@@ -6,6 +6,8 @@
 
 ## Start here
 
+**27 December 19:11 UTC · 18Z published.** r29a finished in 3,010.8 seconds with about seven minutes left on the wrapper. Verified all 11,283 maps, 61 reflectivity hours, 12 public images, six complete runs and the mounted digest. Retired 10Z. Disk fell to 81%. [2025 development](fart-wind-moisture-20261227.md#development-results) found a small improvement in humidity and a very small wind improvement. Direct coupling added little. The M5 and M1 are running separate private weather and radar work. The owner wants a clear radar decision by about 4–5 PM Central. HRRR may be used for a separate scorecard after the independent FART decision only.
+
 **27 December 18:45 UTC · Private analysis test.** The [wind and moisture study](fart-wind-moisture-20261227.md) fixes 672 historical issues, four sources, r29 controls and the release criteria. The M5 is collecting the compact measurements. No new production reader or timer. Keep the 2026 results separate until the method is frozen.
 
 **27 December 18:36 UTC · Keep r29.** The [new lifetime experiment](fart-echo-lifetime-20261227.md#decision-on-reserved-weather--1831-utc) failed the predeclared placement and retention requirements. The independent recount agrees. The reserved 160-start calendar has now been used. No change was promoted. The owner approved a separate private test of a shared starting atmosphere for humidity and winds. Use the M5 for the heavy replay. Keep other priorities paused and keep the live publisher and existing learning running.
