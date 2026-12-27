@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'wx-pwa-v105';
+const CACHE_NAME = 'wx-pwa-v149';
 const IMAGE_CACHE = `${CACHE_NAME}-images`;
 const MAX_IMAGES = 96;
 const MAX_SHELL_ENTRIES = 80;
@@ -13,6 +13,7 @@ const SHELL_ASSETS = [
   '/static/css/mobile-refresh.css?v=20261215-prefetch2',
   '/static/css/pressure-contours.css?v=20261008d',
   '/static/css/mobile-v4.css?v=20261215-grid6b',
+  '/static/css/atms-link.css?v=20261227a',
   '/static/css/forecast-page.css?v=20261212-week2',
   '/static/css/viewer-tools.css?v=20261217-sidebar1',
   '/static/js/pressure-contours.js?v=20261215-full1',
@@ -21,7 +22,7 @@ const SHELL_ASSETS = [
   '/static/js/mobile-sounding.js?v=43',
   '/static/js/surface-obs.js?v=20261014a',
   '/static/js/forecast-page.js?v=20261216-audit3',
-  '/static/js/mobile.js?v=20261217-extent1',
+  '/static/js/mobile.js?v=20261227-rain1',
   '/static/js/mobile-ui-v4.js?v=20261214-viewer7',
   '/static/js/viewer-tools.js?v=20261217-extent1',
   '/static/manifest.json',
