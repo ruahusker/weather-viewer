@@ -6,9 +6,15 @@
 
 ## Start here
 
+**27 December 17:14 UTC · Runtime r29a live, echo algorithm still r29.** The 16Z run reached F79 before timing out at 17:13:41. Its partial was withdrawn at 17:14:01. The public runs endpoint showed six complete 09–14Z cycles. The publisher was idle, without children or an update lease, when the switch ran at 17:14:09. The mounted check passed, including the separate scheduling override and the unchanged 15 companion pins. The API reported v2a · r29a. Check the 17Z cycle for a complete F84 release. No change to the forecast window or accuracy tests.
+
+The [timing experiment](fart-echo-lifetime-20261227.md#runtime-only) compared the gust path against r29 on the M5 Pro and Vibe. The only new flag is `WX_PLAINS_OVERLAP_GUSTS=1`. The release uses a free history worker when available. To reverse this change only, first confirm the service is idle outside the launch window. From the repository run `data/plains/env/bin/python -B data/performance/fart-moisture-20261227/lifetime/runtime/switch29a.py r29a r29 check`, then with `install` in place of `check` and recheck the mounted r29 digest below. Keep the priority override. Never restart an active forecast.
+
+The M5 is handling heavier comparisons at the owner's request. The M1 is preserving the existing r29 weather generator and separate radar store. The first growth and clearing variants failed the prior two-hour lingering check. The new calendar remains unopened.
+
 **Scheduling verification · 27 December 16:55 UTC.** The [release check](../scripts/check_fart_release.py) now verifies both installed drop-ins, checks the scheduling file against the repository, and reads CPU and disk weights from the two running control groups. This replaces its outdated expectation of weight 40 and a single drop-in. The mounted check passed for all 240 files and 15 companions of r29. The 16:29 scheduling change remains in effect. The 16Z issue is running late. Check publication separately.
 
-**Scheduling · 27 December 16:29 UTC.** The owner requested the same scheduling priority for FART as the other forecast models. The installed `weather-pipeline.service` uses CPU weight 200, effective disk weight 100 and nice 0. Those settings now also apply to `weather-plains.service`. The [model priority override](../systemd/weather-plains.service.d/zz-model-priority.conf) loads after `preview.conf`, which continues to pin the original r29 runtime. Keep this separate override at `/etc/systemd/system/weather-plains.service.d/zz-model-priority.conf` when switching releases. The [base unit](../systemd/weather-plains.service) in the repository also carries these values. The FART CPU ceiling of 350%, memory high and maximum of 14 and 15 GiB, swap prohibition and time limit remain unchanged. The services have equal scheduling priority and different capacity limits.
+**Scheduling · 27 December 16:29 UTC.** The owner requested the same scheduling priority for FART as the other forecast models. The installed `weather-pipeline.service` uses CPU weight 200, effective disk weight 100 and nice 0. Those settings now also apply to `weather-plains.service`. The [model priority override](../systemd/weather-plains.service.d/zz-model-priority.conf) loads after `preview.conf`, which then pinned the original r29 runtime. Keep this separate override at `/etc/systemd/system/weather-plains.service.d/zz-model-priority.conf` when switching releases. The [base unit](../systemd/weather-plains.service) in the repository also carries these values. The FART CPU ceiling of 350%, memory high and maximum of 14 and 15 GiB, swap prohibition and time limit remain unchanged. The services have equal scheduling priority and different capacity limits.
 
 The 15Z r29 run timed out at 16:13:41 UTC after F75. Six earlier complete cycles stayed available. The 16Z run started at 16:16:01. A temporary weight of 100 at 16:28:20 was superseded by the owner's permanent priority request. Reloading systemd applied the CPU and disk weights to the active service without restarting the forecast. Existing threads were moved to nice 0. Both kernel control groups and every thread agreed at 16:29:51 UTC. The current policy supersedes the earlier weight of 40 in release notes. Check `cpu.weight` and `io.weight` in both services under `/sys/fs/cgroup/system.slice/` as well as `ps -eLo ni,cls,unit`. The unified scheduler uses the default disk weight of 100. Receipts are in `data/performance/fart-moisture-20261227/lifetime/receipts/priority-{before,after}.txt`.
 
@@ -236,7 +242,9 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | F61–84 continuation | `fart-long-84-v1/manifest.json` | `ef4bd918b3c3983e0b6af90efbb402b1300816d398468c98aece066997bffabe` |
 | Wider geography | `extended/geometry.json` | `9ee7f678d95c1f53e6407c341e0d7de2c52f62d8970377a9a3bda94fd37cec9d` |
 
-**Live snapshot · 27 December 2026 at 11:09 UTC.** Vibe uses `data/plains/conus/promotion/r29/` with 240 files and 15 companions. The SHA-256 of `snapshot.sha256` is `2ecbcfc25f034b7bd19e6a85e87bc00ba45e9f10f98fcc39732505cbf10ea742`. Publisher code through `bb0fc46`, viewer through `2bb1c34`. See the [release and rollback record](fart-water-20261227.md#publisher-release--1109-utc).
+**Live snapshot · 27 December 2026 at 17:14 UTC.** Vibe uses `data/plains/conus/promotion/r29a/` with 240 files and 15 companions. SHA-256 of `snapshot.sha256` is `9ef280c7bd81b3769af742d161588aace04a8dd779cb82436a0be9dd7b8f2af2`. This adds the optional history worker reuse from `ef0c082` to r29. Echo code, weights and package identities are unchanged.
+
+**Previous snapshot · 27 December 2026 at 11:09 UTC.** Vibe used `data/plains/conus/promotion/r29/` with 240 files and 15 companions. The SHA-256 of `snapshot.sha256` is `2ecbcfc25f034b7bd19e6a85e87bc00ba45e9f10f98fcc39732505cbf10ea742`. Publisher code through `bb0fc46`, viewer through `2bb1c34`. See the [release and rollback record](fart-water-20261227.md#publisher-release--1109-utc).
 
 **Previous snapshot · 27 December 2026 at 07:09 UTC**. Vibe used `data/plains/conus/promotion/r28b/` with 233 files and 14 companions. The SHA-256 of `snapshot.sha256` is `c12525804381671e2b7b8cea4cf5f0a6202a4b2a63079a60078909489a418c30`. Source `e797419`. See the [private sampling and rollback record](fart-short-echo-20261227.md).
 
@@ -303,7 +311,7 @@ Verify the pinned snapshot, supervisor environment, mounted contents, package pa
 
 ```bash
 cd /home/main/weather-viewer
-data/plains/env/bin/python -B scripts/check_fart_release.py --pin 2ecbcfc25f034b7bd19e6a85e87bc00ba45e9f10f98fcc39732505cbf10ea742
+data/plains/env/bin/python -B scripts/check_fart_release.py --pin 9ef280c7bd81b3769af742d161588aace04a8dd779cb82436a0be9dd7b8f2af2
 ```
 
 Compare the printed versions and hashes against the table. The next check queries the public runs and a numerical point value.
