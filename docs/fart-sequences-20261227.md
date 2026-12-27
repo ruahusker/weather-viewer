@@ -146,3 +146,22 @@ The first five-epoch fit, `lifetime-1`, lifted the 5 dBZ FSS from .324 to .531. 
 ```
 
 The M1 repeated the 2025 out-of-fold study with a stronger false alarm cost, `focused`. On F36–60 the linear version reached .2483 FSS and .8465 false alarm ratio. Adding 12 hidden units and two epochs yielded .2400 and .8485. Restricting the linear variant to local predictors (`--context point`) gave .2541 and .8398. The first candidate scored .2581 and .8333 on those same pairs. None of the three outperformed it. False alarm cost alone does not discriminate enough between clearing and continued precipitation. The 2026 verification windows remain unopened.
+
+## Testing light and moderate echoes separately · 11:37 UTC
+
+The 2025 radar pairs expose a problem with using one score to choose an entire map. There is some value in the predicted extent of a storm system, even on a day when the locations of the heaviest cells are uncertain. At F36–60 the public algorithm simulated only 17.6% of the observed 5 dBZ area and 26.1% at 20 dBZ. Increasing the area unconditionally would also increase false alarms. The 5 dBZ threshold includes very weak returns which need not be rain reaching the ground.
+
+The [development simulations](../scripts/fart_moisture/cell_trial.py) separate the weak envelope from the moderate rain and constrain the stronger cores. The table covers the same 4,932 forecast pairs at F36, F48 and F60. The last two columns give changes in percentage points relative to r27e. Both methods in a pair had to forecast the correct echo initially. A smaller lingering rate and a larger retention rate are preferable.
+
+| 2025 version | 5 dBZ FSS | 20 dBZ FSS | 20 dBZ CSI | 20 dBZ false alarm ratio | Area ratio at 20 | Lingering change | Retained change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| r27e | .157 | .130 | .041 | .811 | .261 | 0 | 0 |
+| First private candidate | .324 | .258 | .081 | .833 | .811 | +17.9 | +18.6 |
+| Broader coverage (`loose`) | .579 | .274 | .091 | .831 | .978 | +26.4 | +25.9 |
+| Protected cores (`cool`) | .546 | .206 | .062 | .821 | .486 | +2.8 | 0.0 |
+| Discontinuous rain (`film`) | .557 | .189 | .058 | .806 | .398 | +1.9 | +0.4 |
+| Reduced coverage (`tight`, layers) | .556 | .174 | .054 | .802 | .346 | −2.2 | −2.3 |
+
+The first result for `cool` on every fifth case looked better for clearing. It did not hold up across all development cases. The hashes of `storm21.npz` and `storm23.npz` are `2ae74f233cb4cbf7cef4b80f89b1a2a638983460452506c2ead5c79e314b58b6` and `f2f4c8f67d239c92e8c275a26de63624898c2ec41b0f0044b3a9da01f1790780`. All results in this section are for method development.
+
+A [private national replay](../scripts/fart_moisture/margin_national.py) of 10Z F13–15 found that an extra correction to the edge of existing FART echoes can use the original SharpNet run. On the three hours the new work cost about 1.5–1.7 CPU seconds per frame, plus data preparation. All 35 dBZ cores were identical. The northeastern fringe gained a broad area of weak returns in a visual check. This raises a risk of joining separate regions into one rain shield. A distinct [orientation experiment](../scripts/fart_moisture/storm_axis.py) uses the same pressure-profile derivatives as the original project. It follows the [horizontal frontogenesis convention](https://unidata.github.io/MetPy/latest/api/generated/metpy.calc.frontogenesis.html) to test whether strengthening temperature gradients, convergence and warm advection can better organize these weak echoes. Calculations exclude layers below terrain. None of these changes are enabled in production.
