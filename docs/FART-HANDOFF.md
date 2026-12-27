@@ -6,6 +6,8 @@
 
 ## Start here
 
+**Scheduling verification · 27 December 16:55 UTC.** The [release check](../scripts/check_fart_release.py) now verifies both installed drop-ins, checks the scheduling file against the repository, and reads CPU and disk weights from the two running control groups. This replaces its outdated expectation of weight 40 and a single drop-in. The mounted check passed for all 240 files and 15 companions of r29. The 16:29 scheduling change remains in effect. The 16Z issue is running late. Check publication separately.
+
 **Scheduling · 27 December 16:29 UTC.** The owner requested the same scheduling priority for FART as the other forecast models. The installed `weather-pipeline.service` uses CPU weight 200, effective disk weight 100 and nice 0. Those settings now also apply to `weather-plains.service`. The [model priority override](../systemd/weather-plains.service.d/zz-model-priority.conf) loads after `preview.conf`, which continues to pin the original r29 runtime. Keep this separate override at `/etc/systemd/system/weather-plains.service.d/zz-model-priority.conf` when switching releases. The [base unit](../systemd/weather-plains.service) in the repository also carries these values. The FART CPU ceiling of 350%, memory high and maximum of 14 and 15 GiB, swap prohibition and time limit remain unchanged. The services have equal scheduling priority and different capacity limits.
 
 The 15Z r29 run timed out at 16:13:41 UTC after F75. Six earlier complete cycles stayed available. The 16Z run started at 16:16:01. A temporary weight of 100 at 16:28:20 was superseded by the owner's permanent priority request. Reloading systemd applied the CPU and disk weights to the active service without restarting the forecast. Existing threads were moved to nice 0. Both kernel control groups and every thread agreed at 16:29:51 UTC. The current policy supersedes the earlier weight of 40 in release notes. Check `cpu.weight` and `io.weight` in both services under `/sys/fs/cgroup/system.slice/` as well as `ps -eLo ni,cls,unit`. The unified scheduler uses the default disk weight of 100. Receipts are in `data/performance/fart-moisture-20261227/lifetime/receipts/priority-{before,after}.txt`.
@@ -287,7 +289,7 @@ df -h .
 systemctl is-active weather-plains.service weather-web.service
 systemctl is-enabled weather-plains.service
 systemctl show weather-plains.service -p MainPID -p ActiveEnterTimestamp -p NRestarts \
-  -p MemoryHigh -p MemoryMax -p MemorySwapMax -p CPUQuotaPerSecUSec -p CPUWeight -p DropInPaths
+  -p MemoryHigh -p MemoryMax -p MemorySwapMax -p CPUQuotaPerSecUSec -p CPUWeight -p IOWeight -p Nice -p DropInPaths
 readlink data/plains/active
 for file in publisher progress retention
 do
@@ -301,7 +303,7 @@ Verify the pinned snapshot, supervisor environment, mounted contents, package pa
 
 ```bash
 cd /home/main/weather-viewer
-data/plains/env/bin/python -B scripts/check_fart_release.py --pin 763111383de46a4efa07c151a1e51f462463981dd572255645fda427b94d6679
+data/plains/env/bin/python -B scripts/check_fart_release.py --pin 2ecbcfc25f034b7bd19e6a85e87bc00ba45e9f10f98fcc39732505cbf10ea742
 ```
 
 Compare the printed versions and hashes against the table. The next check queries the public runs and a numerical point value.

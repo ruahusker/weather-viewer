@@ -15,6 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / "data/plains/conus"
 OVERRIDE = Path("/etc/systemd/system/weather-plains.service.d/preview.conf")
+PRIORITY = OVERRIDE.with_name("zz-model-priority.conf")
+CGROUP = Path("/sys/fs/cgroup/system.slice")
 LOG = logging.getLogger(__name__)
 
 
@@ -87,6 +89,28 @@ def verify_bundle(
     LOG.info("%s %s", name, checksum)
 
 
+def check_resource_limits(actual: dict[str, str], groups: Path = CGROUP) -> None:
+    """Verify both the declared limits and the effective scheduling weights."""
+    required = {
+        "DropInPaths": f"{OVERRIDE} {PRIORITY}",
+        "MemoryHigh": str(14 << 30),
+        "MemoryMax": str(15 << 30),
+        "MemorySwapMax": "0",
+        "CPUQuotaPerSecUSec": "3.500000s",
+        "CPUWeight": "200",
+        "IOWeight": "100",
+        "Nice": "0",
+    }
+    if any(actual.get(k) != v for k, v in required.items()):
+        raise ValueError(f"Unexpected service overrides or resource limits {actual}")
+    for name in ("weather-plains.service", "weather-pipeline.service"):
+        unit = groups / name
+        cpu = (unit / "cpu.weight").read_text().strip()
+        io = (unit / "io.weight").read_text().strip()
+        if cpu != required["CPUWeight"] or io != "default " + required["IOWeight"]:
+            raise ValueError(f"Different effective model scheduling weights in {name}")
+
+
 def check(snapshot: str | None, pin: str | None) -> None:
     mounted = None
     if snapshot is None:
@@ -97,13 +121,11 @@ def check(snapshot: str | None, pin: str | None) -> None:
         snapshot = matches.pop()
         properties = subprocess.check_output([
             "systemctl", "show", "weather-plains.service", "-p",
-            "MainPID,DropInPaths,MemoryHigh,MemoryMax,MemorySwapMax,CPUWeight,CPUQuotaPerSecUSec"
+            "MainPID,DropInPaths,MemoryHigh,MemoryMax,MemorySwapMax,CPUWeight,CPUQuotaPerSecUSec,IOWeight,Nice"
         ], text=True)
         actual = dict(line.split("=", 1) for line in properties.splitlines())
-        required = {"DropInPaths": str(OVERRIDE), "MemoryHigh": str(14 << 30), "MemoryMax": str(15 << 30),
-                    "MemorySwapMax": "0", "CPUWeight": "40"}
-        if any(actual.get(k) != v for k, v in required.items()):
-            raise ValueError(f"Unexpected service overrides or resource limits {actual}")
+        check_resource_limits(actual)
+        verify(PRIORITY, digest(ROOT / "systemd" / PRIORITY.parent.name / PRIORITY.name))
         LOG.info("Effective service settings %s", actual)
         pid = int(actual["MainPID"])
         if pid <= 0:
