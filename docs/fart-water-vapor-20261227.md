@@ -18,3 +18,4 @@ NOAA describes the [upper](https://www.star.nesdis.noaa.gov/GOES/documents/ABIQu
 
 Code in [water_channels.py](../scripts/fart_moisture/water_channels.py) collects the additional observations. [water_matrix.py](../scripts/fart_moisture/water_matrix.py) checks the observation and weather archives and constructs matched inputs. No observations are added to the hourly job by these scripts.
 
+NOAA’s [GOES-R data guide](https://www.goes-r.gov/downloads/resources/documents/Beginners_Guide_to_GOES-R_Series_Data.pdf) explains how calibrated thermal measurements become brightness temperatures. The experiment reads only the corresponding thermal bands, with no retrieved atmospheric profiles from satellite products.
