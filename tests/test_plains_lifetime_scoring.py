@@ -118,6 +118,16 @@ class LifetimeScores(unittest.TestCase):
         with self.assertRaises(ValueError):
             render.Rule(timing=float("nan"))
 
+    def test_unedited_control_just_below_35_is_preserved(self) -> None:
+        domain = np.ones((3, 3), bool)
+        base = np.full(domain.shape, 34.999916, "f")
+        render.check(base, base.copy(), domain)
+        for z in (34.997, 35.0):
+            other = base.copy()
+            other[1, 1] = z
+            with self.assertRaises(ValueError):
+                render.check(base, other, domain)
+
 
 if __name__ == "__main__":
     unittest.main()

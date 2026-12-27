@@ -1,0 +1,183 @@
+"""Give development and clearing distinct roles at equal areal probability.
+
+The previous radar classes are learned conditioning events, never inputs
+at issuance. Use growth to position new cells and a separate survival
+estimate to modulate erosion of existing r29 returns. No recurrent wet mask.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+import cv2
+import numpy as np
+import torch
+
+from pipeline.plains.moisture_echo import Interpolation
+from scripts.fart_lifetime import inventory, long_fit, physics, predict, render
+from scripts.fart_moisture.dry_wake import ease
+
+
+def growth(chances: np.ndarray, area: np.ndarray, height: np.ndarray) -> np.ndarray:
+    """Compare clear and weak-echo hazards to smooth 2025 forecast means.
+
+    This removes most of the common dependence on areal rain probability.
+    A 3 km peak can have strong evidence of intensification with the same
+    predicted mean area as a place where only existing rain is likely.
+    """
+    if chances.shape != (*area.shape, 8) or height.shape != area.shape:
+        raise ValueError("Misaligned development grid")
+    origin = 0.55 * chances[..., 2] + 0.45 * chances[..., 5]
+    stronger = 0.55 * chances[..., 3] + 0.45 * chances[..., 6]
+    # Centers for equally wet forecasts use a bounded local approximation.
+    # The experiments in evidence.py favor formation over intensification.
+    normal = np.interp(
+        area,
+        (0, 0.09, 0.17, 0.23, 0.35, 0.60),
+        (0.003, 0.021, 0.038, 0.040, 0.047, 0.047),
+    ).astype("f")
+    middle = np.interp(
+        area,
+        (0, 0.09, 0.17, 0.23, 0.35, 0.60),
+        (0.025, 0.116, 0.173, 0.201, 0.224, 0.26),
+    ).astype("f")
+    fresh = np.tanh((origin - normal) / 0.017)
+    weak = np.tanh((stronger - middle) / 0.066)
+    blend = 0.16 + 0.36 * ease((height - 3.0) / 14.0)
+    return fresh + blend * (weak - fresh)
+
+
+@dataclass
+class State:
+    frame: render.Frame
+    initiation: np.ndarray
+    duration: np.ndarray
+
+    @property
+    def base(self) -> np.ndarray:
+        return self.frame.base
+
+
+def survival(chances: np.ndarray) -> np.ndarray:
+    """A bounded signal relative to a storm with similar expected coverage.
+
+    Weight moving cells more heavily. The compact model's continuation
+    estimates are not used because their independent signal was weak.
+    """
+    still, moving = chances[..., 4], chances[..., 7]
+    relative = 0.28 * still + 0.72 * moving
+    tendency = 0.48 + 0.16 * np.tanh((chances[..., 1] - 0.06) / 0.12)
+    return np.tanh((relative - tendency) / 0.115)
+
+
+@dataclass(frozen=True)
+class Rule:
+    base: render.Rule
+    new: float
+    keep: float
+    competition: float = 0.0
+    weak: float = 0.0
+
+    def __post_init__(self) -> None:
+        if not (
+            0 <= self.new <= 2.0
+            and 0 <= self.keep <= 1.0
+            and 0 <= self.competition <= 1.5
+            and 0 <= self.weak <= 2.5
+        ):
+            raise ValueError("Unknown hazard strength")
+        if self.base.timing != 0:
+            raise ValueError("Do not apply two timing corrections")
+
+    def apply(self, state: State, h: int) -> np.ndarray:
+        f = state.frame
+        # New development can shift the threshold for initiation by at
+        # most 2.2 points per unit, without overruling the regional gate.
+        # Confident long-lived storms receive less erosion in the core.
+        activate = state.initiation * self.new
+        persist = state.duration * self.keep
+        # A forecast 20 dBZ fraction already supplied by r29 must not
+        # spawn a second rain area right beside it. Estimate that fraction
+        # smoothly and debit only new seeds. Always evaluate the raw r29
+        # map, never a previous output or a verifying radar image.
+        used = 0.0
+        if self.competition:
+            cover = cv2.GaussianBlur(ease((f.height - 14.0) / 10.0), (0, 0), 7.0)
+            used = self.competition * ease(cover / (0.08 + 0.70 * f.intensity))
+        shaped = replace(
+            f,
+            probability=f.probability + 0.022 * activate,
+            intensity=f.intensity + 0.048 * persist,
+            occurrence=f.occurrence + 0.13 * activate - self.weak,
+            texture=f.texture + 0.092 * activate - used,
+        )
+        return self.base.apply(shaped, h)
+
+
+def options() -> dict[str, Rule]:
+    default = render.options()["area"]
+    moderate = replace(default, erosion=4.2, support=0.18, height=0.60)
+    return {
+        "area": Rule(default, 0.0, 0.0),
+        "growth": Rule(default, 1.0, 0.0),
+        "column": Rule(default, 1.0, 0.65),
+        "limit": Rule(moderate, 0.0, 0.0, 0.85, 1.35),
+        "select": Rule(moderate, 0.75, 0.6, 0.85, 1.35),
+        "activate": Rule(moderate, 0.75, 0.0, 0.85, 1.35),
+    }
+
+
+@dataclass
+class Learner:
+    field: predict.Model
+    development: bool
+    extra: predict.Model | long_fit.Storm | None
+    source: str
+
+    @classmethod
+    def open(
+        cls, folder: Path, source: str, development: bool = False, seal: str = ""
+    ) -> Learner:
+        field = predict.Model.open(
+            folder / "fit/field.npz", inventory.FIELD, development
+        )
+        if source in long_fit.MODES:
+            extra = long_fit.load(folder / "physical/models.npz", seal, source)
+        elif source == "supply" and not seal:
+            extra = predict.Model.open(
+                folder / "fit/supply.npz", inventory.SUPPLY, development
+            )
+        elif source == "none" and not seal:
+            extra = None
+        else:
+            raise ValueError("Unknown conditional model")
+        return cls(field, development, extra, source)
+
+    @torch.inference_mode()
+    def lifetime(self, row: dict) -> np.ndarray:
+        if self.extra is None:
+            raise ValueError("Missing storm model")
+        if isinstance(self.extra, predict.Model):
+            return self.extra.patch(row, self.development)
+        sample = Interpolation(row["coarse"], row["support"].shape, 4)
+        data = physics.patch(row)
+        if not np.array_equal(sample.mask, data.mask):
+            raise ValueError("Mismatched weather support")
+        z, _ = self.extra(torch.from_numpy(data.features[data.mask]))
+        out = np.zeros((*data.mask.shape, 8), "f")
+        out[data.mask] = z.sigmoid().numpy()
+        if not np.isfinite(out).all():
+            raise ValueError("Nonfinite storm prediction")
+        return predict.expand(out, sample)
+
+    def patch(self, row: dict) -> State:
+        p = self.field.patch(row, self.development)
+        frame = render.Frame.patch(row, self.field, self.development, p)
+        initiation = growth(p, frame.intensity, frame.height)
+        duration = (
+            survival(self.lifetime(row))
+            if self.extra is not None
+            else np.zeros_like(initiation)
+        )
+        return State(frame, initiation, duration)

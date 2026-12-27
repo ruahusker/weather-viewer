@@ -37,7 +37,9 @@ def check(base: np.ndarray, result: np.ndarray, domain: np.ndarray) -> None:
         or np.any(result[~domain] != refl_gen.CLEAR_DBZ)
         or not np.array_equal(core, result >= 35)
         or not np.array_equal(base[core], result[core])
-        or np.any((~core) & (result >= 34.995))
+        # Keep the rounding margin on edits. An untouched control value
+        # just below 35 is valid and must be preserved at F13–15.
+        or np.any((result != base) & (~core) & (result >= 34.995))
     ):
         raise ValueError("Invalid echo map, domain or intense core")
 

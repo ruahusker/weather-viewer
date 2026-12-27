@@ -62,3 +62,29 @@ The [development replay](../scripts/fart_lifetime/pilot.py) reproduced all 6,576
 Adding the simple conditional timing adjustment improved retention but did not clearly improve placement compared with coverage alone. The file `lifetime/dev/pilot.npz` has SHA-256 `8efa66350b333a539ce3ef974fe251f19ed35b78bd019a0b8722ec05e3af84d5`. The [independent feature extraction](../scripts/fart_lifetime/physics.py) for the longer training period matched all 6,576 2025 cases with a maximum steering difference of 0.0144 fine cells (about 43 m) relative to unquantized fields. Its 2025 archive receipt is `10919e8a9a4c4eb1fa5991963e5cef20038e4fedaa1c9a85111d1b45732f5e32`.
 
 Before choosing a rule, repeat the checks on the already opened 2026 dates from the [previous trial](fart-reflectivity-decision.md). They include one- and two-hour changes. These scores can reveal failure modes and test code. They cannot justify deployment. For the reserved test, calculate the change in retention minus lingering for each interval and require the mean of the two differences to be positive. Require improvement in at least one of the one- and two-hour onset or exit critical success scores. Also report retention and lingering starting from **all** prior r29 hits so that erasing an initially correct echo cannot silently take it out of every diagnostic.
+
+## Radar availability and the first timing diagnostic
+
+The M1 stored 5,564 of 5,760 requested scans, with 196 gaps and no unresolved transport errors. The SHA-256 of `lifetime/sample/responses.json` is `b942d045ccde116e1c4a714cd4660f64fe86a63ed2c2e32ae49646f10f0a722c`. At seven forecast lead windows per scan this permits up to 38,948 paired comparisons. They share 5,564 radar scans. File availability was frozen on the M1 at 16:40 UTC. No radar targets from this archive were supplied to forecast generation, fitting or development.
+
+The [timing diagnostic](../scripts/fart_lifetime/evidence.py) divides the 2025 out-of-fold forecasts into one-percentage-point bins by the anticipated 20 dBZ area. Within the bins it checks if predicted differences in the transition rate follow the measured differences. A slope near one indicates useful variation at the predicted scale. A slope near zero indicates little additional information. These are descriptive slopes for development, with paired weekly intervals. They are not input weights.
+
+For F36–60 where predicted area was at least 12%, the compact model's formation slope was 1.08 (95% interval 0.52 to 1.66), and its wind-relative formation slope was 1.06 (0.44 to 1.72). For existing echoes the continuation slopes were −0.11 (−0.61 to 0.45) locally and −0.14 (−0.71 to 0.48) along the wind. The full predictor set gave a wind-relative continuation slope of 0.37 (−0.03 to 0.73). Growth from weak echoes fell between these results. This motivated giving [activation and decay separate controls](../scripts/fart_lifetime/lifecycle.py), restricting how much weak evidence can change an existing moderate echo. The compact and expanded model diagnostics are in `lifetime/dev/evidence.json`, SHA-256 `a6dc6fcd6a14e0b2d44d933efcc72d5266525357d9dabd957034a3d788bbfb27`.
+
+## Repeat on the earlier 2026 dates
+
+The [review](../scripts/fart_lifetime/review.py) reproduced all 17,560 original r29 score vectors and all 17,430 onset and exit count tables exactly. One forecast at ATX had a control value of 34.999916 dBZ at F13. The initial integrity check rejected that valid unmodified value. It now checks the rounding margin on edits and requires exact equality of every value at F13–15. The new regression test also rejects any attempt to alter the original value across 35 dBZ. Forecast fields were unchanged.
+
+| Previously opened 2026 sample, late hours | r29 | Coverage only | Coverage and timing | More selective timing |
+|---|---:|---:|---:|---:|
+| 33 km fractions skill at 20 dBZ | .10937 | .13799 | .13681 | .13717 |
+| Added false cells per 1,000 | 0 | 1.75 | 1.47 | 1.35 |
+| Change in the share false, points | 0 | −.26 | −.71 | −1.00 |
+| Change in lingering, 1 h, points | 0 | −.19 | +1.02 | +1.39 |
+| Change in retention, 1 h, points | 0 | +.99 | +2.10 | +2.37 |
+| Change in lingering, 2 h, points | 0 | +3.49 | +5.02 | +5.91 |
+| Change in retention, 2 h, points | 0 | +2.34 | +3.34 | +3.83 |
+
+All three failed the two-hour clearing guardrail. The timing rule's change in lingering had a paired interval of +1.86 to +7.08 percentage points. The increase was smaller on a fixed set of prior r29 hits (+2.74 points). The coverage-only method also added 53.58 false cells per 1,000 observed below **5** dBZ. Keep that weak fringe under scrutiny too. Files are in `lifetime/review/open2/` on Vibe and M5. The SHA-256 of `timed.npz` is `af6e8d00ec61178a0e768226f15a6b23bdcd64e56f301a87cd73a379cb444a38`.
+
+The first split between formation and continuation on the 2025 weather reduced additional one-hour lingering from .55 to .08 percentage points compared to coverage only. The increase in retention went from .86 to .54 points. The new 33 km score was .15161. Coverage-only scores were exactly reproducible. The archive `lifetime/dev/initial/pairs.npz` has SHA-256 `66ecceda50629157d46b448f502b482fc8547194c8ef533455ed31854fdfd351`. Continue with a local estimate of how much of each predicted echo area r29 has already supplied. Reduce the chance of generating more cells there. Keep the earlier sites and times for development only.
