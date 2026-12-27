@@ -1,0 +1,4135 @@
+{
+ "cases": [
+  {
+   "issue": 482202,
+   "lead": 13,
+   "sites": [
+    "ABR",
+    "AMA",
+    "BBX",
+    "BGM",
+    "CLE",
+    "DMX",
+    "FCX",
+    "GGW",
+    "GRR",
+    "HDC",
+    "ICT",
+    "MSX",
+    "MXX",
+    "SGF",
+    "SHV",
+    "SJT"
+   ]
+  },
+  {
+   "issue": 482202,
+   "lead": 20,
+   "sites": [
+    "CBX",
+    "CCX",
+    "CLX",
+    "DDC",
+    "EVX",
+    "FDR",
+    "GRR",
+    "HGX",
+    "IND",
+    "INX",
+    "LSX",
+    "MBX",
+    "MUX",
+    "OAX",
+    "RGX",
+    "RTX"
+   ]
+  },
+  {
+   "issue": 482202,
+   "lead": 32,
+   "sites": [
+    "ATX",
+    "BIS",
+    "BLX",
+    "DVN",
+    "FFC",
+    "GLD",
+    "GRK",
+    "GWX",
+    "HDC",
+    "IWA",
+    "LBB",
+    "MLB",
+    "SRX",
+    "TWX",
+    "TYX",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 482202,
+   "lead": 38,
+   "sites": [
+    "APX",
+    "BHX",
+    "BMX",
+    "ESX",
+    "FCX",
+    "FDX",
+    "FSX",
+    "ILX",
+    "JAX",
+    "LGX",
+    "LNX",
+    "LWX",
+    "OKX",
+    "TLX",
+    "VBX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 482202,
+   "lead": 45,
+   "sites": [
+    "ABX",
+    "AMX",
+    "EAX",
+    "EMX",
+    "FTG",
+    "FWS",
+    "HTX",
+    "LCH",
+    "LZK",
+    "MAF",
+    "MAX",
+    "MKX",
+    "NKX",
+    "OTX",
+    "RAX",
+    "TLH"
+   ]
+  },
+  {
+   "issue": 482202,
+   "lead": 52,
+   "sites": [
+    "DOX",
+    "DTX",
+    "DYX",
+    "ENX",
+    "FSD",
+    "FTG",
+    "GSP",
+    "GWX",
+    "HDX",
+    "ILN",
+    "LCH",
+    "MLB",
+    "MVX",
+    "OTX",
+    "TFX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 482202,
+   "lead": 58,
+   "sites": [
+    "AKQ",
+    "ARX",
+    "BOX",
+    "DIX",
+    "DYX",
+    "GGW",
+    "GJX",
+    "IWX",
+    "JGX",
+    "MRX",
+    "PBZ",
+    "POE",
+    "PUX",
+    "RGX",
+    "TBW",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 482522,
+   "lead": 14,
+   "sites": [
+    "AMX",
+    "BHX",
+    "CAE",
+    "CBX",
+    "DGX",
+    "EOX",
+    "HDX",
+    "LBB",
+    "LOT",
+    "LSX",
+    "LWX",
+    "MHX",
+    "NKX",
+    "SHV",
+    "TLX",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 482522,
+   "lead": 24,
+   "sites": [
+    "ARX",
+    "BIS",
+    "BMX",
+    "CLE",
+    "DDC",
+    "EAX",
+    "FWS",
+    "GJX",
+    "LOT",
+    "LZK",
+    "MAF",
+    "OAX",
+    "TBW",
+    "TYX",
+    "VAX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 482522,
+   "lead": 32,
+   "sites": [
+    "APX",
+    "BGM",
+    "CLE",
+    "DGX",
+    "DMX",
+    "ESX",
+    "FSD",
+    "GRK",
+    "MBX",
+    "MKX",
+    "MUX",
+    "NKX",
+    "RAX",
+    "RTX",
+    "SRX",
+    "TFX"
+   ]
+  },
+  {
+   "issue": 482522,
+   "lead": 39,
+   "sites": [
+    "ABX",
+    "AKQ",
+    "BHX",
+    "BLX",
+    "CCX",
+    "DTX",
+    "DVN",
+    "EMX",
+    "EOX",
+    "FDR",
+    "GJX",
+    "GSP",
+    "ILN",
+    "MVX",
+    "POE",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 482522,
+   "lead": 44,
+   "sites": [
+    "ABR",
+    "CLX",
+    "ENX",
+    "EVX",
+    "FDX",
+    "HTX",
+    "ICT",
+    "IND",
+    "LGX",
+    "MAX",
+    "MHX",
+    "MSX",
+    "PBZ",
+    "SGF",
+    "SJT",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 482522,
+   "lead": 50,
+   "sites": [
+    "AKQ",
+    "AMA",
+    "BOX",
+    "CAE",
+    "DMX",
+    "FSX",
+    "HGX",
+    "IND",
+    "INX",
+    "JAX",
+    "MAF",
+    "MRX",
+    "MXX",
+    "PBZ",
+    "PUX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 482522,
+   "lead": 57,
+   "sites": [
+    "ABR",
+    "ARX",
+    "ATX",
+    "BBX",
+    "BOX",
+    "DOX",
+    "GGW",
+    "HDX",
+    "ILX",
+    "IWA",
+    "IWX",
+    "JGX",
+    "LNX",
+    "PUX",
+    "SRX",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 482950,
+   "lead": 14,
+   "sites": [
+    "CLE",
+    "DOX",
+    "DVN",
+    "DYX",
+    "FCX",
+    "FSX",
+    "JGX",
+    "LGX",
+    "LNX",
+    "LSX",
+    "MBX",
+    "OTX",
+    "PUX",
+    "RGX",
+    "TYX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 482950,
+   "lead": 20,
+   "sites": [
+    "ABX",
+    "ATX",
+    "EMX",
+    "EOX",
+    "ESX",
+    "GJX",
+    "GLD",
+    "GWX",
+    "HDC",
+    "LBB",
+    "LOT",
+    "MRX",
+    "OAX",
+    "OKX",
+    "TBW",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 482950,
+   "lead": 28,
+   "sites": [
+    "AMX",
+    "BLX",
+    "CBX",
+    "CLX",
+    "DDC",
+    "EAX",
+    "EMX",
+    "ENX",
+    "FFC",
+    "LCH",
+    "LOT",
+    "LWX",
+    "LZK",
+    "MRX",
+    "TLH",
+    "TLX"
+   ]
+  },
+  {
+   "issue": 482950,
+   "lead": 40,
+   "sites": [
+    "BIS",
+    "FDX",
+    "FSD",
+    "FTG",
+    "FWS",
+    "GGW",
+    "ICT",
+    "IWX",
+    "MLB",
+    "MUX",
+    "MXX",
+    "OKX",
+    "POE",
+    "RAX",
+    "SJT",
+    "SRX"
+   ]
+  },
+  {
+   "issue": 482950,
+   "lead": 42,
+   "sites": [
+    "AKQ",
+    "AMA",
+    "ATX",
+    "BBX",
+    "BOX",
+    "DIX",
+    "DTX",
+    "ESX",
+    "EVX",
+    "HTX",
+    "ILX",
+    "IWA",
+    "SHV",
+    "TFX",
+    "UDX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 482950,
+   "lead": 49,
+   "sites": [
+    "APX",
+    "BMX",
+    "CCX",
+    "DIX",
+    "FDR",
+    "GLD",
+    "GRK",
+    "GSP",
+    "ILN",
+    "INX",
+    "MHX",
+    "MKX",
+    "MSX",
+    "MVX",
+    "RTX",
+    "TLH"
+   ]
+  },
+  {
+   "issue": 482950,
+   "lead": 56,
+   "sites": [
+    "ARX",
+    "BGM",
+    "CAE",
+    "CBX",
+    "DGX",
+    "FDR",
+    "FTG",
+    "GRR",
+    "HGX",
+    "LWX",
+    "MAX",
+    "MBX",
+    "MHX",
+    "SGF",
+    "SHV",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 483286,
+   "lead": 16,
+   "sites": [
+    "BGM",
+    "BHX",
+    "DOX",
+    "FCX",
+    "FFC",
+    "IND",
+    "IWA",
+    "LSX",
+    "MAF",
+    "MKX",
+    "MUX",
+    "NKX",
+    "POE",
+    "RTX",
+    "TBW",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 483286,
+   "lead": 19,
+   "sites": [
+    "BBX",
+    "BMX",
+    "DDC",
+    "DMX",
+    "GRK",
+    "HDX",
+    "IND",
+    "LCH",
+    "LNX",
+    "MVX",
+    "OTX",
+    "PBZ",
+    "RTX",
+    "SGF",
+    "TLX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 483286,
+   "lead": 28,
+   "sites": [
+    "BIS",
+    "CCX",
+    "DGX",
+    "DVN",
+    "GRR",
+    "GSP",
+    "HGX",
+    "ICT",
+    "ILN",
+    "JAX",
+    "LGX",
+    "MAF",
+    "MSX",
+    "RAX",
+    "SGF",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 483286,
+   "lead": 33,
+   "sites": [
+    "ABR",
+    "APX",
+    "DYX",
+    "EVX",
+    "FSX",
+    "GLD",
+    "HDC",
+    "HTX",
+    "ILX",
+    "IWX",
+    "JGX",
+    "LZK",
+    "MAX",
+    "MLB",
+    "TWX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 483286,
+   "lead": 40,
+   "sites": [
+    "ABR",
+    "BLX",
+    "CAE",
+    "DTX",
+    "ENX",
+    "EOX",
+    "FDX",
+    "FWS",
+    "HTX",
+    "ILN",
+    "INX",
+    "JAX",
+    "LCH",
+    "SJT",
+    "UDX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 483286,
+   "lead": 48,
+   "sites": [
+    "ABX",
+    "AMA",
+    "CLX",
+    "DDC",
+    "EVX",
+    "FFC",
+    "FSD",
+    "GWX",
+    "HDC",
+    "IWX",
+    "LNX",
+    "MLB",
+    "SHV",
+    "TFX",
+    "TLX",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 483286,
+   "lead": 55,
+   "sites": [
+    "AMX",
+    "BIS",
+    "CBX",
+    "DIX",
+    "EAX",
+    "ESX",
+    "FFC",
+    "GWX",
+    "LBB",
+    "LZK",
+    "MAX",
+    "OAX",
+    "RAX",
+    "RGX",
+    "TLH",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 483602,
+   "lead": 15,
+   "sites": [
+    "AMX",
+    "DGX",
+    "DYX",
+    "FDX",
+    "GJX",
+    "HGX",
+    "INX",
+    "LSX",
+    "MKX",
+    "MRX",
+    "MSX",
+    "MXX",
+    "OKX",
+    "PBZ",
+    "PUX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 483602,
+   "lead": 25,
+   "sites": [
+    "ABX",
+    "AMA",
+    "CLE",
+    "ENX",
+    "FCX",
+    "FTG",
+    "HTX",
+    "LGX",
+    "MHX",
+    "MLB",
+    "MUX",
+    "MVX",
+    "OAX",
+    "POE",
+    "UDX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 483602,
+   "lead": 32,
+   "sites": [
+    "ARX",
+    "CAE",
+    "CCX",
+    "EAX",
+    "FDX",
+    "GGW",
+    "LZK",
+    "MAX",
+    "MBX",
+    "NKX",
+    "OKX",
+    "OTX",
+    "PUX",
+    "RGX",
+    "TFX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 483602,
+   "lead": 37,
+   "sites": [
+    "BGM",
+    "BLX",
+    "BOX",
+    "DVN",
+    "FSD",
+    "FSX",
+    "FWS",
+    "GLD",
+    "GRR",
+    "GSP",
+    "ICT",
+    "JAX",
+    "LBB",
+    "LWX",
+    "MXX",
+    "SRX"
+   ]
+  },
+  {
+   "issue": 483602,
+   "lead": 44,
+   "sites": [
+    "ABR",
+    "AKQ",
+    "BMX",
+    "CLX",
+    "DMX",
+    "ENX",
+    "GGW",
+    "HDX",
+    "HGX",
+    "IWA",
+    "MRX",
+    "RTX",
+    "SGF",
+    "SJT",
+    "TLH",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 483602,
+   "lead": 48,
+   "sites": [
+    "ABX",
+    "APX",
+    "ATX",
+    "BGM",
+    "BHX",
+    "DGX",
+    "DOX",
+    "EOX",
+    "FDR",
+    "GRK",
+    "INX",
+    "LOT",
+    "LSX",
+    "PBZ",
+    "TBW",
+    "TFX"
+   ]
+  },
+  {
+   "issue": 483602,
+   "lead": 57,
+   "sites": [
+    "BOX",
+    "DIX",
+    "DTX",
+    "EMX",
+    "EVX",
+    "FCX",
+    "FDR",
+    "FFC",
+    "ILX",
+    "MHX",
+    "RGX",
+    "SJT",
+    "SRX",
+    "TBW",
+    "UEX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 483958,
+   "lead": 14,
+   "sites": [
+    "AMX",
+    "BBX",
+    "BIS",
+    "CAE",
+    "CBX",
+    "DOX",
+    "DVN",
+    "DYX",
+    "EMX",
+    "ESX",
+    "GWX",
+    "LNX",
+    "NKX",
+    "POE",
+    "TLH",
+    "TLX"
+   ]
+  },
+  {
+   "issue": 483958,
+   "lead": 21,
+   "sites": [
+    "BBX",
+    "CLE",
+    "CLX",
+    "DDC",
+    "DMX",
+    "FTG",
+    "GRK",
+    "ILX",
+    "LBB",
+    "LGX",
+    "MVX",
+    "MXX",
+    "OKX",
+    "TBW",
+    "TWX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 483958,
+   "lead": 29,
+   "sites": [
+    "AMA",
+    "BLX",
+    "CLE",
+    "EAX",
+    "FCX",
+    "GLD",
+    "GWX",
+    "HDX",
+    "IWA",
+    "JAX",
+    "LCH",
+    "MBX",
+    "MKX",
+    "MSX",
+    "MUX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 483958,
+   "lead": 36,
+   "sites": [
+    "ATX",
+    "BHX",
+    "DIX",
+    "FSD",
+    "FSX",
+    "FWS",
+    "GJX",
+    "GRR",
+    "HDC",
+    "IND",
+    "JGX",
+    "MAF",
+    "OTX",
+    "RAX",
+    "SHV",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 483958,
+   "lead": 40,
+   "sites": [
+    "ARX",
+    "ATX",
+    "BLX",
+    "BMX",
+    "EAX",
+    "FDR",
+    "FDX",
+    "FSD",
+    "GRR",
+    "IND",
+    "IWA",
+    "JGX",
+    "LCH",
+    "LWX",
+    "RAX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 483958,
+   "lead": 48,
+   "sites": [
+    "AKQ",
+    "AMX",
+    "CCX",
+    "DMX",
+    "DTX",
+    "EAX",
+    "ENX",
+    "ILN",
+    "JGX",
+    "LOT",
+    "LZK",
+    "RTX",
+    "SJT",
+    "TFX",
+    "TLX",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 483958,
+   "lead": 54,
+   "sites": [
+    "APX",
+    "BMX",
+    "BOX",
+    "FWS",
+    "GSP",
+    "HDX",
+    "HGX",
+    "ICT",
+    "ILX",
+    "IWX",
+    "LNX",
+    "MSX",
+    "MUX",
+    "OAX",
+    "SHV",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 484346,
+   "lead": 17,
+   "sites": [
+    "BHX",
+    "BIS",
+    "CBX",
+    "EOX",
+    "GJX",
+    "ILN",
+    "LGX",
+    "LSX",
+    "LWX",
+    "MHX",
+    "MKX",
+    "OKX",
+    "POE",
+    "PUX",
+    "SRX",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 484346,
+   "lead": 25,
+   "sites": [
+    "APX",
+    "DDC",
+    "DOX",
+    "EVX",
+    "FCX",
+    "GGW",
+    "HDC",
+    "IWX",
+    "MAF",
+    "MAX",
+    "OTX",
+    "PBZ",
+    "RGX",
+    "TLX",
+    "VBX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 484346,
+   "lead": 31,
+   "sites": [
+    "BBX",
+    "BLX",
+    "CBX",
+    "CCX",
+    "DTX",
+    "DVN",
+    "DYX",
+    "ENX",
+    "FDX",
+    "FTG",
+    "MLB",
+    "MRX",
+    "MVX",
+    "MXX",
+    "SGF",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 484346,
+   "lead": 36,
+   "sites": [
+    "ABR",
+    "ABX",
+    "AKQ",
+    "AMA",
+    "ARX",
+    "CLX",
+    "DGX",
+    "DIX",
+    "EOX",
+    "FSX",
+    "GRK",
+    "INX",
+    "LOT",
+    "MBX",
+    "NKX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 484346,
+   "lead": 41,
+   "sites": [
+    "BGM",
+    "DMX",
+    "EOX",
+    "ESX",
+    "FSD",
+    "FWS",
+    "GSP",
+    "HGX",
+    "HTX",
+    "ICT",
+    "IWA",
+    "JAX",
+    "LBB",
+    "LSX",
+    "RAX",
+    "SRX"
+   ]
+  },
+  {
+   "issue": 484346,
+   "lead": 48,
+   "sites": [
+    "ABX",
+    "CAE",
+    "ESX",
+    "FSX",
+    "GLD",
+    "HTX",
+    "ICT",
+    "LGX",
+    "MKX",
+    "OAX",
+    "OKX",
+    "SHV",
+    "SJT",
+    "TBW",
+    "TLH",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 484346,
+   "lead": 57,
+   "sites": [
+    "BGM",
+    "BOX",
+    "CLE",
+    "EMX",
+    "FFC",
+    "GLD",
+    "GRR",
+    "HDX",
+    "ILX",
+    "LBB",
+    "LZK",
+    "MUX",
+    "MVX",
+    "NKX",
+    "POE",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 484702,
+   "lead": 13,
+   "sites": [
+    "ABR",
+    "AMA",
+    "AMX",
+    "ATX",
+    "BHX",
+    "BMX",
+    "DTX",
+    "DYX",
+    "EMX",
+    "GJX",
+    "ILN",
+    "INX",
+    "JGX",
+    "MRX",
+    "OTX",
+    "PBZ"
+   ]
+  },
+  {
+   "issue": 484702,
+   "lead": 18,
+   "sites": [
+    "ABX",
+    "AMA",
+    "APX",
+    "ARX",
+    "CAE",
+    "DGX",
+    "ILX",
+    "IWX",
+    "LWX",
+    "MVX",
+    "MXX",
+    "PUX",
+    "RGX",
+    "UEX",
+    "VBX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 484702,
+   "lead": 26,
+   "sites": [
+    "CCX",
+    "DIX",
+    "FTG",
+    "GGW",
+    "GRK",
+    "GSP",
+    "HDC",
+    "JAX",
+    "LOT",
+    "MAF",
+    "MBX",
+    "MHX",
+    "OAX",
+    "RTX",
+    "SGF",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 484702,
+   "lead": 30,
+   "sites": [
+    "AKQ",
+    "BIS",
+    "CLX",
+    "DIX",
+    "DTX",
+    "DVN",
+    "EMX",
+    "FDR",
+    "GJX",
+    "ILN",
+    "LCH",
+    "LNX",
+    "MAF",
+    "MLB",
+    "TFX",
+    "TLH"
+   ]
+  },
+  {
+   "issue": 484702,
+   "lead": 39,
+   "sites": [
+    "BBX",
+    "BIS",
+    "BOX",
+    "EVX",
+    "FSD",
+    "GLD",
+    "GSP",
+    "GWX",
+    "IND",
+    "JAX",
+    "LBB",
+    "LCH",
+    "LWX",
+    "MHX",
+    "MSX",
+    "SGF"
+   ]
+  },
+  {
+   "issue": 484702,
+   "lead": 44,
+   "sites": [
+    "AKQ",
+    "ATX",
+    "DDC",
+    "DGX",
+    "DMX",
+    "ENX",
+    "FFC",
+    "GGW",
+    "GJX",
+    "LNX",
+    "MAX",
+    "PBZ",
+    "SRX",
+    "TBW",
+    "TFX",
+    "TLH"
+   ]
+  },
+  {
+   "issue": 484702,
+   "lead": 53,
+   "sites": [
+    "AMX",
+    "CAE",
+    "DOX",
+    "FDR",
+    "FSX",
+    "FTG",
+    "HDX",
+    "HTX",
+    "IND",
+    "MAX",
+    "RGX",
+    "RTX",
+    "TYX",
+    "UEX",
+    "VAX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 485066,
+   "lead": 15,
+   "sites": [
+    "BHX",
+    "BLX",
+    "CBX",
+    "DVN",
+    "EAX",
+    "FDX",
+    "GWX",
+    "HGX",
+    "IWX",
+    "MBX",
+    "MRX",
+    "NKX",
+    "PUX",
+    "SJT",
+    "UDX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 485066,
+   "lead": 21,
+   "sites": [
+    "ARX",
+    "CCX",
+    "CLE",
+    "CLX",
+    "EOX",
+    "ESX",
+    "GRK",
+    "ICT",
+    "LOT",
+    "LSX",
+    "LZK",
+    "MLB",
+    "MSX",
+    "MUX",
+    "RAX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 485066,
+   "lead": 27,
+   "sites": [
+    "ABR",
+    "BGM",
+    "DOX",
+    "DTX",
+    "DYX",
+    "ILN",
+    "ILX",
+    "INX",
+    "IWA",
+    "LGX",
+    "MAX",
+    "MXX",
+    "NKX",
+    "OAX",
+    "SHV",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 485066,
+   "lead": 31,
+   "sites": [
+    "BBX",
+    "ESX",
+    "EVX",
+    "FTG",
+    "GRK",
+    "GRR",
+    "GWX",
+    "HDC",
+    "JGX",
+    "LZK",
+    "MRX",
+    "OKX",
+    "OTX",
+    "TLX",
+    "UDX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 485066,
+   "lead": 44,
+   "sites": [
+    "APX",
+    "BOX",
+    "CCX",
+    "CLE",
+    "DDC",
+    "EAX",
+    "FWS",
+    "GSP",
+    "HTX",
+    "IWX",
+    "LNX",
+    "MAF",
+    "MSX",
+    "POE",
+    "RTX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 485066,
+   "lead": 50,
+   "sites": [
+    "AMA",
+    "AMX",
+    "BBX",
+    "BLX",
+    "CAE",
+    "DOX",
+    "EVX",
+    "FCX",
+    "FFC",
+    "FSX",
+    "HGX",
+    "ICT",
+    "JAX",
+    "LSX",
+    "MKX",
+    "OTX"
+   ]
+  },
+  {
+   "issue": 485066,
+   "lead": 58,
+   "sites": [
+    "ABR",
+    "ATX",
+    "BHX",
+    "BMX",
+    "DYX",
+    "EMX",
+    "GLD",
+    "HDX",
+    "IND",
+    "LWX",
+    "MBX",
+    "MKX",
+    "MLB",
+    "TLH",
+    "TWX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 485422,
+   "lead": 13,
+   "sites": [
+    "ABR",
+    "AKQ",
+    "APX",
+    "DVN",
+    "ENX",
+    "EOX",
+    "FDX",
+    "FWS",
+    "GGW",
+    "IWA",
+    "MUX",
+    "RGX",
+    "SHV",
+    "SJT",
+    "TBW",
+    "TFX"
+   ]
+  },
+  {
+   "issue": 485422,
+   "lead": 19,
+   "sites": [
+    "ABX",
+    "APX",
+    "BBX",
+    "BOX",
+    "DGX",
+    "DIX",
+    "FDR",
+    "INX",
+    "JAX",
+    "LCH",
+    "LGX",
+    "LZK",
+    "MXX",
+    "PBZ",
+    "PUX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 485422,
+   "lead": 24,
+   "sites": [
+    "BGM",
+    "BIS",
+    "BLX",
+    "CBX",
+    "CLX",
+    "DDC",
+    "DMX",
+    "FFC",
+    "FSD",
+    "GRR",
+    "LBB",
+    "MUX",
+    "POE",
+    "RAX",
+    "SRX",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 485422,
+   "lead": 31,
+   "sites": [
+    "ARX",
+    "BMX",
+    "CCX",
+    "CLX",
+    "FDX",
+    "LOT",
+    "MAX",
+    "MVX",
+    "OAX",
+    "OKX",
+    "POE",
+    "PUX",
+    "RAX",
+    "SGF",
+    "TLX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 485422,
+   "lead": 38,
+   "sites": [
+    "ARX",
+    "BHX",
+    "CBX",
+    "CLE",
+    "DIX",
+    "EMX",
+    "FCX",
+    "GLD",
+    "HDC",
+    "ILX",
+    "JGX",
+    "LBB",
+    "MHX",
+    "MUX",
+    "SRX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 485422,
+   "lead": 43,
+   "sites": [
+    "ABX",
+    "AKQ",
+    "AMA",
+    "ATX",
+    "BBX",
+    "CAE",
+    "DMX",
+    "EOX",
+    "ESX",
+    "FSX",
+    "HGX",
+    "ILN",
+    "LOT",
+    "LSX",
+    "TWX",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 485422,
+   "lead": 51,
+   "sites": [
+    "BGM",
+    "BIS",
+    "DDC",
+    "DTX",
+    "DVN",
+    "FDR",
+    "GJX",
+    "GSP",
+    "HDC",
+    "MLB",
+    "MXX",
+    "OTX",
+    "RGX",
+    "SJT",
+    "TFX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 485810,
+   "lead": 16,
+   "sites": [
+    "FSD",
+    "FTG",
+    "FWS",
+    "GRR",
+    "GWX",
+    "HDX",
+    "IND",
+    "MAF",
+    "MRX",
+    "MVX",
+    "PBZ",
+    "SGF",
+    "TBW",
+    "TLH",
+    "UEX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 485810,
+   "lead": 22,
+   "sites": [
+    "AMX",
+    "BMX",
+    "FCX",
+    "FSX",
+    "GGW",
+    "GJX",
+    "GLD",
+    "GRK",
+    "GRR",
+    "LBB",
+    "LWX",
+    "MSX",
+    "OAX",
+    "RTX",
+    "SGF",
+    "TLH"
+   ]
+  },
+  {
+   "issue": 485810,
+   "lead": 27,
+   "sites": [
+    "DGX",
+    "DYX",
+    "EVX",
+    "FDX",
+    "HTX",
+    "INX",
+    "IWA",
+    "JGX",
+    "LCH",
+    "LGX",
+    "LNX",
+    "MBX",
+    "MHX",
+    "MKX",
+    "NKX",
+    "OKX"
+   ]
+  },
+  {
+   "issue": 485810,
+   "lead": 33,
+   "sites": [
+    "BHX",
+    "CLE",
+    "DDC",
+    "DOX",
+    "DVN",
+    "EAX",
+    "ENX",
+    "FTG",
+    "HTX",
+    "IWX",
+    "RGX",
+    "SHV",
+    "TBW",
+    "TFX",
+    "TLX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 485810,
+   "lead": 41,
+   "sites": [
+    "ABX",
+    "AMA",
+    "BLX",
+    "CLX",
+    "DIX",
+    "EAX",
+    "FCX",
+    "FFC",
+    "FWS",
+    "ILX",
+    "MAF",
+    "MVX",
+    "OAX",
+    "POE",
+    "RTX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 485810,
+   "lead": 47,
+   "sites": [
+    "ABR",
+    "BOX",
+    "CBX",
+    "CCX",
+    "DGX",
+    "EOX",
+    "GGW",
+    "GSP",
+    "HGX",
+    "IND",
+    "LZK",
+    "MBX",
+    "OTX",
+    "RAX",
+    "TWX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 485810,
+   "lead": 55,
+   "sites": [
+    "AMA",
+    "BIS",
+    "CAE",
+    "DMX",
+    "DYX",
+    "ENX",
+    "HDX",
+    "ICT",
+    "JAX",
+    "LSX",
+    "MKX",
+    "MRX",
+    "MSX",
+    "MXX",
+    "NKX",
+    "SRX"
+   ]
+  },
+  {
+   "issue": 486166,
+   "lead": 16,
+   "sites": [
+    "AMX",
+    "ARX",
+    "ATX",
+    "BGM",
+    "BMX",
+    "BOX",
+    "EMX",
+    "FSD",
+    "IND",
+    "JGX",
+    "LWX",
+    "MAX",
+    "PUX",
+    "SHV",
+    "UDX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 486166,
+   "lead": 19,
+   "sites": [
+    "ABR",
+    "AKQ",
+    "APX",
+    "EMX",
+    "FDR",
+    "FFC",
+    "GRK",
+    "GWX",
+    "ICT",
+    "ILX",
+    "IWX",
+    "LCH",
+    "MLB",
+    "PBZ",
+    "TYX",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 486166,
+   "lead": 26,
+   "sites": [
+    "AMX",
+    "APX",
+    "BGM",
+    "CLX",
+    "DGX",
+    "EVX",
+    "FDX",
+    "ILN",
+    "INX",
+    "IWA",
+    "LGX",
+    "LNX",
+    "LOT",
+    "MAX",
+    "MHX",
+    "SJT"
+   ]
+  },
+  {
+   "issue": 486166,
+   "lead": 37,
+   "sites": [
+    "ATX",
+    "BMX",
+    "DOX",
+    "DTX",
+    "DVN",
+    "ESX",
+    "FDR",
+    "FSX",
+    "HDX",
+    "ILN",
+    "LCH",
+    "MLB",
+    "MSX",
+    "MUX",
+    "RAX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 486166,
+   "lead": 46,
+   "sites": [
+    "BOX",
+    "CBX",
+    "GJX",
+    "GRR",
+    "GSP",
+    "HDC",
+    "HTX",
+    "LGX",
+    "OTX",
+    "PBZ",
+    "RAX",
+    "SJT",
+    "TLX",
+    "UEX",
+    "VAX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 486166,
+   "lead": 51,
+   "sites": [
+    "AKQ",
+    "ARX",
+    "BBX",
+    "CAE",
+    "CCX",
+    "DTX",
+    "DYX",
+    "GGW",
+    "LNX",
+    "MRX",
+    "MVX",
+    "OKX",
+    "TBW",
+    "TLH",
+    "TLX",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 486166,
+   "lead": 56,
+   "sites": [
+    "DMX",
+    "EAX",
+    "ENX",
+    "ESX",
+    "EVX",
+    "FSD",
+    "GRK",
+    "JGX",
+    "MBX",
+    "MKX",
+    "POE",
+    "PUX",
+    "RTX",
+    "SRX",
+    "TFX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 486550,
+   "lead": 16,
+   "sites": [
+    "ABX",
+    "BHX",
+    "ENX",
+    "EVX",
+    "FFC",
+    "FTG",
+    "HDC",
+    "IWA",
+    "IWX",
+    "LNX",
+    "LSX",
+    "LZK",
+    "MHX",
+    "MVX",
+    "NKX",
+    "SJT"
+   ]
+  },
+  {
+   "issue": 486550,
+   "lead": 22,
+   "sites": [
+    "BIS",
+    "BLX",
+    "CLE",
+    "FSD",
+    "GLD",
+    "GWX",
+    "HGX",
+    "ICT",
+    "IND",
+    "LBB",
+    "LWX",
+    "MRX",
+    "MUX",
+    "OKX",
+    "SHV",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 486550,
+   "lead": 30,
+   "sites": [
+    "BHX",
+    "CAE",
+    "DDC",
+    "DIX",
+    "EOX",
+    "FSX",
+    "FWS",
+    "GGW",
+    "HDC",
+    "HTX",
+    "INX",
+    "LOT",
+    "MAF",
+    "OAX",
+    "PUX",
+    "TBW"
+   ]
+  },
+  {
+   "issue": 486550,
+   "lead": 36,
+   "sites": [
+    "DDC",
+    "DOX",
+    "EAX",
+    "FCX",
+    "FWS",
+    "HDX",
+    "IWA",
+    "IWX",
+    "JAX",
+    "MAF",
+    "MXX",
+    "OTX",
+    "POE",
+    "RGX",
+    "SRX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 486550,
+   "lead": 44,
+   "sites": [
+    "ABR",
+    "ABX",
+    "BMX",
+    "CBX",
+    "CLX",
+    "DMX",
+    "EMX",
+    "ESX",
+    "HGX",
+    "ILX",
+    "MLB",
+    "MSX",
+    "NKX",
+    "OKX",
+    "RGX",
+    "SGF"
+   ]
+  },
+  {
+   "issue": 486550,
+   "lead": 49,
+   "sites": [
+    "AMX",
+    "BGM",
+    "BIS",
+    "BLX",
+    "DOX",
+    "FCX",
+    "FDX",
+    "FTG",
+    "LGX",
+    "LOT",
+    "LZK",
+    "PBZ",
+    "TLX",
+    "TWX",
+    "UDX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 486550,
+   "lead": 54,
+   "sites": [
+    "AMA",
+    "APX",
+    "ATX",
+    "CCX",
+    "CLE",
+    "DIX",
+    "DVN",
+    "FFC",
+    "GJX",
+    "GRK",
+    "GWX",
+    "JAX",
+    "LCH",
+    "LSX",
+    "MHX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 486886,
+   "lead": 13,
+   "sites": [
+    "ABR",
+    "APX",
+    "DYX",
+    "EOX",
+    "GLD",
+    "HGX",
+    "ILN",
+    "LGX",
+    "LSX",
+    "LWX",
+    "MKX",
+    "MLB",
+    "OAX",
+    "SHV",
+    "TLX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 486886,
+   "lead": 18,
+   "sites": [
+    "AKQ",
+    "ARX",
+    "CBX",
+    "CCX",
+    "DGX",
+    "DTX",
+    "FDR",
+    "ILN",
+    "INX",
+    "JGX",
+    "LZK",
+    "MAX",
+    "MBX",
+    "RTX",
+    "TFX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 486886,
+   "lead": 24,
+   "sites": [
+    "AKQ",
+    "BBX",
+    "BGM",
+    "BIS",
+    "ESX",
+    "FDX",
+    "FWS",
+    "GGW",
+    "GRR",
+    "GSP",
+    "ILX",
+    "MAF",
+    "SHV",
+    "TFX",
+    "TLH",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 486886,
+   "lead": 30,
+   "sites": [
+    "ABX",
+    "BGM",
+    "DGX",
+    "DOX",
+    "EVX",
+    "ICT",
+    "JGX",
+    "LBB",
+    "LNX",
+    "LOT",
+    "MAX",
+    "MBX",
+    "OAX",
+    "RTX",
+    "SGF",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 486886,
+   "lead": 40,
+   "sites": [
+    "BHX",
+    "CAE",
+    "CBX",
+    "CLE",
+    "DDC",
+    "EOX",
+    "ESX",
+    "FCX",
+    "GRR",
+    "INX",
+    "MHX",
+    "OTX",
+    "POE",
+    "RGX",
+    "TFX",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 486886,
+   "lead": 43,
+   "sites": [
+    "AKQ",
+    "FDR",
+    "GLD",
+    "GSP",
+    "HTX",
+    "IND",
+    "LCH",
+    "MKX",
+    "MSX",
+    "OAX",
+    "PBZ",
+    "RTX",
+    "SJT",
+    "SRX",
+    "TLH",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 486886,
+   "lead": 53,
+   "sites": [
+    "AMA",
+    "AMX",
+    "ARX",
+    "ATX",
+    "BBX",
+    "BOX",
+    "CLX",
+    "DIX",
+    "DTX",
+    "FSD",
+    "GRK",
+    "IWA",
+    "MRX",
+    "MVX",
+    "MXX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 487274,
+   "lead": 17,
+   "sites": [
+    "BLX",
+    "DMX",
+    "EAX",
+    "FFC",
+    "FSX",
+    "FTG",
+    "GJX",
+    "GWX",
+    "JAX",
+    "LBB",
+    "LWX",
+    "MUX",
+    "NKX",
+    "OKX",
+    "RAX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 487274,
+   "lead": 28,
+   "sites": [
+    "AMA",
+    "APX",
+    "BIS",
+    "DVN",
+    "DYX",
+    "ENX",
+    "FSX",
+    "GWX",
+    "HDC",
+    "HDX",
+    "INX",
+    "IWX",
+    "JAX",
+    "MSX",
+    "PUX",
+    "RAX"
+   ]
+  },
+  {
+   "issue": 487274,
+   "lead": 32,
+   "sites": [
+    "BHX",
+    "BLX",
+    "CLX",
+    "DIX",
+    "DTX",
+    "DVN",
+    "FDX",
+    "GJX",
+    "GLD",
+    "HGX",
+    "ICT",
+    "IWA",
+    "MXX",
+    "SGF",
+    "SJT",
+    "TBW"
+   ]
+  },
+  {
+   "issue": 487274,
+   "lead": 38,
+   "sites": [
+    "BBX",
+    "BMX",
+    "DMX",
+    "DOX",
+    "EMX",
+    "ENX",
+    "LCH",
+    "LSX",
+    "LZK",
+    "MAF",
+    "MKX",
+    "MRX",
+    "NKX",
+    "TBW",
+    "VAX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 487274,
+   "lead": 44,
+   "sites": [
+    "DDC",
+    "EAX",
+    "EMX",
+    "ENX",
+    "FCX",
+    "FDR",
+    "FTG",
+    "HGX",
+    "IWX",
+    "LNX",
+    "LZK",
+    "MUX",
+    "MXX",
+    "PBZ",
+    "RGX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 487274,
+   "lead": 50,
+   "sites": [
+    "BOX",
+    "CCX",
+    "DGX",
+    "DYX",
+    "HDX",
+    "HTX",
+    "MBX",
+    "MHX",
+    "MKX",
+    "PUX",
+    "RGX",
+    "SGF",
+    "TBW",
+    "TYX",
+    "UDX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 487274,
+   "lead": 57,
+   "sites": [
+    "ABR",
+    "ABX",
+    "DTX",
+    "EAX",
+    "EVX",
+    "FCX",
+    "FWS",
+    "GGW",
+    "ILN",
+    "LGX",
+    "LOT",
+    "MAX",
+    "OKX",
+    "OTX",
+    "POE",
+    "SRX"
+   ]
+  },
+  {
+   "issue": 487630,
+   "lead": 14,
+   "sites": [
+    "ABR",
+    "AMX",
+    "ATX",
+    "CLE",
+    "DOX",
+    "EVX",
+    "FFC",
+    "GRR",
+    "IND",
+    "LBB",
+    "LCH",
+    "LSX",
+    "MAX",
+    "NKX",
+    "TLX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 487630,
+   "lead": 19,
+   "sites": [
+    "ARX",
+    "BGM",
+    "BOX",
+    "DGX",
+    "FSD",
+    "GGW",
+    "GRK",
+    "ICT",
+    "ILX",
+    "JGX",
+    "LWX",
+    "MLB",
+    "MVX",
+    "SGF",
+    "SHV",
+    "TFX"
+   ]
+  },
+  {
+   "issue": 487630,
+   "lead": 28,
+   "sites": [
+    "AMX",
+    "APX",
+    "ARX",
+    "CCX",
+    "CLE",
+    "EMX",
+    "EOX",
+    "ESX",
+    "FDX",
+    "GSP",
+    "HDC",
+    "IWX",
+    "MAF",
+    "MSX",
+    "MVX",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 487630,
+   "lead": 38,
+   "sites": [
+    "CAE",
+    "CBX",
+    "FFC",
+    "GRR",
+    "HDC",
+    "ILN",
+    "LSX",
+    "MBX",
+    "MLB",
+    "MUX",
+    "OAX",
+    "OKX",
+    "TLH",
+    "TLX",
+    "UDX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 487630,
+   "lead": 42,
+   "sites": [
+    "ABX",
+    "AMA",
+    "BBX",
+    "BLX",
+    "BMX",
+    "CAE",
+    "DVN",
+    "FSD",
+    "GJX",
+    "MRX",
+    "PBZ",
+    "POE",
+    "PUX",
+    "SRX",
+    "UEX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 487630,
+   "lead": 47,
+   "sites": [
+    "BIS",
+    "CLX",
+    "ENX",
+    "FSD",
+    "FTG",
+    "FWS",
+    "GGW",
+    "INX",
+    "IWA",
+    "LGX",
+    "LNX",
+    "MHX",
+    "MXX",
+    "NKX",
+    "PBZ",
+    "SJT"
+   ]
+  },
+  {
+   "issue": 487630,
+   "lead": 52,
+   "sites": [
+    "BHX",
+    "BMX",
+    "DMX",
+    "DYX",
+    "FSX",
+    "GLD",
+    "GSP",
+    "HDX",
+    "IND",
+    "JAX",
+    "LWX",
+    "RAX",
+    "RTX",
+    "SHV",
+    "TWX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 488018,
+   "lead": 15,
+   "sites": [
+    "AKQ",
+    "ATX",
+    "BOX",
+    "CLX",
+    "DDC",
+    "DIX",
+    "EOX",
+    "FDR",
+    "FSX",
+    "GRK",
+    "GWX",
+    "ILX",
+    "MAF",
+    "OTX",
+    "POE",
+    "TBW"
+   ]
+  },
+  {
+   "issue": 488018,
+   "lead": 23,
+   "sites": [
+    "APX",
+    "CLX",
+    "DMX",
+    "DOX",
+    "FCX",
+    "FDR",
+    "HTX",
+    "ICT",
+    "ILX",
+    "IWX",
+    "MAX",
+    "MHX",
+    "MLB",
+    "MUX",
+    "SRX",
+    "TLH"
+   ]
+  },
+  {
+   "issue": 488018,
+   "lead": 32,
+   "sites": [
+    "ARX",
+    "BIS",
+    "CBX",
+    "DGX",
+    "EOX",
+    "GJX",
+    "ICT",
+    "LBB",
+    "LCH",
+    "LGX",
+    "LOT",
+    "OKX",
+    "PUX",
+    "RGX",
+    "TFX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 488018,
+   "lead": 42,
+   "sites": [
+    "ABR",
+    "CAE",
+    "CLE",
+    "DYX",
+    "EMX",
+    "ESX",
+    "FDX",
+    "FFC",
+    "GWX",
+    "LOT",
+    "LWX",
+    "SGF",
+    "UDX",
+    "UEX",
+    "VBX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 488018,
+   "lead": 45,
+   "sites": [
+    "AMX",
+    "BBX",
+    "BLX",
+    "BMX",
+    "DIX",
+    "DVN",
+    "GLD",
+    "HGX",
+    "ILN",
+    "IWA",
+    "JGX",
+    "MVX",
+    "OAX",
+    "OTX",
+    "SHV",
+    "SJT"
+   ]
+  },
+  {
+   "issue": 488018,
+   "lead": 51,
+   "sites": [
+    "ABX",
+    "ATX",
+    "BHX",
+    "BOX",
+    "FTG",
+    "GRK",
+    "GRR",
+    "HDC",
+    "HTX",
+    "ICT",
+    "IND",
+    "JGX",
+    "LNX",
+    "LWX",
+    "LZK",
+    "RAX"
+   ]
+  },
+  {
+   "issue": 488018,
+   "lead": 56,
+   "sites": [
+    "ABR",
+    "AMX",
+    "BLX",
+    "DDC",
+    "DMX",
+    "GSP",
+    "HDC",
+    "HDX",
+    "INX",
+    "IWX",
+    "MAF",
+    "MBX",
+    "MHX",
+    "MSX",
+    "MXX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 488354,
+   "lead": 17,
+   "sites": [
+    "AKQ",
+    "AMA",
+    "BGM",
+    "DGX",
+    "DTX",
+    "EMX",
+    "EVX",
+    "GLD",
+    "ILN",
+    "JAX",
+    "MKX",
+    "MRX",
+    "MUX",
+    "RTX",
+    "TLX",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 488354,
+   "lead": 25,
+   "sites": [
+    "CCX",
+    "DTX",
+    "EAX",
+    "EVX",
+    "FCX",
+    "FWS",
+    "GLD",
+    "HDX",
+    "JGX",
+    "LBB",
+    "LOT",
+    "LZK",
+    "MSX",
+    "MVX",
+    "RGX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 488354,
+   "lead": 30,
+   "sites": [
+    "AKQ",
+    "AMA",
+    "BHX",
+    "BMX",
+    "CLE",
+    "FSD",
+    "FSX",
+    "GRK",
+    "LGX",
+    "LSX",
+    "MKX",
+    "MRX",
+    "MSX",
+    "TLH",
+    "TWX",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 488354,
+   "lead": 40,
+   "sites": [
+    "ABX",
+    "AKQ",
+    "BGM",
+    "BHX",
+    "CBX",
+    "DVN",
+    "ESX",
+    "GJX",
+    "GSP",
+    "IND",
+    "IWA",
+    "LZK",
+    "OTX",
+    "RTX",
+    "TFX",
+    "TLH"
+   ]
+  },
+  {
+   "issue": 488354,
+   "lead": 46,
+   "sites": [
+    "APX",
+    "ATX",
+    "BBX",
+    "EAX",
+    "FDX",
+    "GRK",
+    "HTX",
+    "ILX",
+    "MBX",
+    "OKX",
+    "OTX",
+    "PUX",
+    "SHV",
+    "TBW",
+    "VAX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 488354,
+   "lead": 52,
+   "sites": [
+    "ARX",
+    "BIS",
+    "CAE",
+    "CCX",
+    "DDC",
+    "DIX",
+    "FWS",
+    "GGW",
+    "GRR",
+    "GWX",
+    "MAX",
+    "MLB",
+    "NKX",
+    "SJT",
+    "SRX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 488354,
+   "lead": 58,
+   "sites": [
+    "ABR",
+    "APX",
+    "DMX",
+    "DOX",
+    "ENX",
+    "FDR",
+    "FDX",
+    "FTG",
+    "ICT",
+    "ILX",
+    "JAX",
+    "LNX",
+    "MXX",
+    "PBZ",
+    "POE",
+    "SRX"
+   ]
+  },
+  {
+   "issue": 488738,
+   "lead": 18,
+   "sites": [
+    "ARX",
+    "BBX",
+    "BGM",
+    "BOX",
+    "FFC",
+    "HDX",
+    "HGX",
+    "IWX",
+    "LBB",
+    "MBX",
+    "OAX",
+    "RAX",
+    "SGF",
+    "TBW",
+    "TLX",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 488738,
+   "lead": 25,
+   "sites": [
+    "ABX",
+    "AKQ",
+    "AMX",
+    "BIS",
+    "FWS",
+    "GJX",
+    "GRR",
+    "HDC",
+    "HGX",
+    "INX",
+    "LGX",
+    "LNX",
+    "LZK",
+    "PUX",
+    "RGX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 488738,
+   "lead": 31,
+   "sites": [
+    "CLE",
+    "DOX",
+    "DVN",
+    "DYX",
+    "EVX",
+    "FSD",
+    "GGW",
+    "GLD",
+    "IWX",
+    "JGX",
+    "LCH",
+    "LGX",
+    "MLB",
+    "NKX",
+    "TYX",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 488738,
+   "lead": 39,
+   "sites": [
+    "CCX",
+    "CLX",
+    "DGX",
+    "DIX",
+    "EMX",
+    "EOX",
+    "FDR",
+    "GGW",
+    "LOT",
+    "LSX",
+    "MUX",
+    "MVX",
+    "PUX",
+    "RAX",
+    "TFX",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 488738,
+   "lead": 45,
+   "sites": [
+    "AMA",
+    "ATX",
+    "BLX",
+    "BMX",
+    "CBX",
+    "DTX",
+    "ENX",
+    "ESX",
+    "FCX",
+    "FTG",
+    "ILN",
+    "JAX",
+    "MAF",
+    "MAX",
+    "POE",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 488738,
+   "lead": 52,
+   "sites": [
+    "ARX",
+    "DYX",
+    "EAX",
+    "FSX",
+    "FTG",
+    "GSP",
+    "HDC",
+    "HTX",
+    "IND",
+    "LWX",
+    "MHX",
+    "MVX",
+    "TLH",
+    "UEX",
+    "VBX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 488738,
+   "lead": 58,
+   "sites": [
+    "CLX",
+    "DDC",
+    "FCX",
+    "GWX",
+    "IWA",
+    "LBB",
+    "LCH",
+    "LWX",
+    "MAX",
+    "MKX",
+    "OAX",
+    "OKX",
+    "RGX",
+    "RTX",
+    "TLX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 489090,
+   "lead": 16,
+   "sites": [
+    "AMA",
+    "BBX",
+    "BMX",
+    "CAE",
+    "DOX",
+    "ESX",
+    "FSD",
+    "GJX",
+    "INX",
+    "IWA",
+    "JAX",
+    "LSX",
+    "MRX",
+    "PBZ",
+    "SHV",
+    "SJT"
+   ]
+  },
+  {
+   "issue": 489090,
+   "lead": 21,
+   "sites": [
+    "BIS",
+    "CBX",
+    "DMX",
+    "ENX",
+    "EOX",
+    "FSX",
+    "GSP",
+    "GWX",
+    "HDX",
+    "ICT",
+    "LCH",
+    "LNX",
+    "LOT",
+    "RTX",
+    "SGF",
+    "SJT"
+   ]
+  },
+  {
+   "issue": 489090,
+   "lead": 28,
+   "sites": [
+    "ABR",
+    "BHX",
+    "BLX",
+    "DTX",
+    "FFC",
+    "FWS",
+    "GWX",
+    "ILN",
+    "LBB",
+    "MBX",
+    "MLB",
+    "MSX",
+    "OKX",
+    "RAX",
+    "SGF",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 489090,
+   "lead": 30,
+   "sites": [
+    "CAE",
+    "CLE",
+    "DVN",
+    "ENX",
+    "FDR",
+    "FSX",
+    "MAF",
+    "MHX",
+    "MRX",
+    "MUX",
+    "NKX",
+    "POE",
+    "TBW",
+    "TFX",
+    "TLH",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 489090,
+   "lead": 41,
+   "sites": [
+    "ABX",
+    "AMA",
+    "AMX",
+    "APX",
+    "BGM",
+    "DVN",
+    "DYX",
+    "EMX",
+    "EOX",
+    "GWX",
+    "ICT",
+    "LZK",
+    "OAX",
+    "PBZ",
+    "POE",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 489090,
+   "lead": 47,
+   "sites": [
+    "ATX",
+    "BMX",
+    "BOX",
+    "DDC",
+    "FDX",
+    "HDC",
+    "HGX",
+    "INX",
+    "LOT",
+    "LWX",
+    "MAF",
+    "MBX",
+    "MSX",
+    "RAX",
+    "SHV",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 489090,
+   "lead": 55,
+   "sites": [
+    "BHX",
+    "CCX",
+    "DGX",
+    "DIX",
+    "EAX",
+    "FDX",
+    "FSD",
+    "GJX",
+    "GRK",
+    "GRR",
+    "IND",
+    "MXX",
+    "OTX",
+    "TFX",
+    "TLX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 489502,
+   "lead": 13,
+   "sites": [
+    "BHX",
+    "BOX",
+    "DDC",
+    "EVX",
+    "FFC",
+    "GRR",
+    "ILN",
+    "ILX",
+    "LBB",
+    "LCH",
+    "MRX",
+    "MUX",
+    "RGX",
+    "RTX",
+    "SRX",
+    "TFX"
+   ]
+  },
+  {
+   "issue": 489502,
+   "lead": 22,
+   "sites": [
+    "AKQ",
+    "APX",
+    "DGX",
+    "DIX",
+    "DMX",
+    "EMX",
+    "FDR",
+    "HTX",
+    "IND",
+    "JGX",
+    "MKX",
+    "OTX",
+    "PBZ",
+    "PUX",
+    "SGF",
+    "SJT"
+   ]
+  },
+  {
+   "issue": 489502,
+   "lead": 30,
+   "sites": [
+    "ABX",
+    "CAE",
+    "FCX",
+    "FSD",
+    "FWS",
+    "GJX",
+    "IWA",
+    "LSX",
+    "MLB",
+    "MXX",
+    "OKX",
+    "SHV",
+    "TYX",
+    "UDX",
+    "UEX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 489502,
+   "lead": 36,
+   "sites": [
+    "AMX",
+    "ARX",
+    "BLX",
+    "CBX",
+    "CCX",
+    "FFC",
+    "GLD",
+    "GRK",
+    "IWX",
+    "LCH",
+    "LGX",
+    "MAX",
+    "NKX",
+    "TLH",
+    "TLX",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 489502,
+   "lead": 45,
+   "sites": [
+    "AMX",
+    "ARX",
+    "BBX",
+    "BIS",
+    "CBX",
+    "CLE",
+    "DYX",
+    "EAX",
+    "ESX",
+    "HDX",
+    "HTX",
+    "ILX",
+    "JGX",
+    "LNX",
+    "MHX",
+    "SRX"
+   ]
+  },
+  {
+   "issue": 489502,
+   "lead": 49,
+   "sites": [
+    "ABR",
+    "ATX",
+    "BGM",
+    "CLX",
+    "DOX",
+    "DTX",
+    "EOX",
+    "FTG",
+    "GGW",
+    "HGX",
+    "INX",
+    "MKX",
+    "OAX",
+    "TBW",
+    "VBX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 489502,
+   "lead": 54,
+   "sites": [
+    "ABX",
+    "BLX",
+    "DTX",
+    "EMX",
+    "EVX",
+    "FDR",
+    "GSP",
+    "HDC",
+    "INX",
+    "JAX",
+    "MVX",
+    "RAX",
+    "SHV",
+    "UDX",
+    "UEX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 489838,
+   "lead": 16,
+   "sites": [
+    "ABR",
+    "BGM",
+    "DOX",
+    "DYX",
+    "ESX",
+    "FTG",
+    "GSP",
+    "HDX",
+    "IWA",
+    "IWX",
+    "LGX",
+    "MLB",
+    "MXX",
+    "PBZ",
+    "RGX",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 489838,
+   "lead": 20,
+   "sites": [
+    "APX",
+    "BOX",
+    "CLX",
+    "DDC",
+    "FSX",
+    "GRK",
+    "IND",
+    "LSX",
+    "LWX",
+    "MAF",
+    "MHX",
+    "OAX",
+    "POE",
+    "PUX",
+    "TLX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 489838,
+   "lead": 24,
+   "sites": [
+    "DDC",
+    "DGX",
+    "ENX",
+    "GGW",
+    "HTX",
+    "JAX",
+    "LOT",
+    "MAX",
+    "MUX",
+    "MVX",
+    "NKX",
+    "PUX",
+    "RTX",
+    "SGF",
+    "SHV",
+    "TLX"
+   ]
+  },
+  {
+   "issue": 489838,
+   "lead": 28,
+   "sites": [
+    "AKQ",
+    "ATX",
+    "BOX",
+    "CLE",
+    "EVX",
+    "FWS",
+    "GGW",
+    "GLD",
+    "GRR",
+    "GSP",
+    "ILX",
+    "INX",
+    "LBB",
+    "LZK",
+    "OTX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 489838,
+   "lead": 37,
+   "sites": [
+    "CLE",
+    "DMX",
+    "EAX",
+    "FDX",
+    "FTG",
+    "LCH",
+    "MAX",
+    "MBX",
+    "MKX",
+    "MRX",
+    "MXX",
+    "NKX",
+    "SRX",
+    "TBW",
+    "TFX",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 489838,
+   "lead": 42,
+   "sites": [
+    "BBX",
+    "BIS",
+    "BOX",
+    "CBX",
+    "CCX",
+    "DIX",
+    "DVN",
+    "EMX",
+    "EOX",
+    "JAX",
+    "LBB",
+    "LNX",
+    "MSX",
+    "RAX",
+    "TWX",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 489838,
+   "lead": 53,
+   "sites": [
+    "AMA",
+    "BMX",
+    "FCX",
+    "FWS",
+    "GJX",
+    "HGX",
+    "ICT",
+    "ILN",
+    "IWA",
+    "JGX",
+    "LWX",
+    "MVX",
+    "OKX",
+    "RGX",
+    "SJT",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 490206,
+   "lead": 18,
+   "sites": [
+    "ABR",
+    "ABX",
+    "AMX",
+    "CAE",
+    "FFC",
+    "FWS",
+    "GJX",
+    "HGX",
+    "ILN",
+    "INX",
+    "LNX",
+    "MHX",
+    "PBZ",
+    "SHV",
+    "TLH",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 490206,
+   "lead": 26,
+   "sites": [
+    "AKQ",
+    "AMA",
+    "BIS",
+    "CAE",
+    "CCX",
+    "DMX",
+    "ESX",
+    "EVX",
+    "FFC",
+    "GWX",
+    "HDC",
+    "ICT",
+    "IND",
+    "MUX",
+    "RTX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 490206,
+   "lead": 31,
+   "sites": [
+    "AMA",
+    "ATX",
+    "BBX",
+    "CLX",
+    "DMX",
+    "DOX",
+    "FSD",
+    "GRK",
+    "GRR",
+    "GWX",
+    "MAF",
+    "MHX",
+    "MLB",
+    "MRX",
+    "SRX",
+    "TLH"
+   ]
+  },
+  {
+   "issue": 490206,
+   "lead": 37,
+   "sites": [
+    "BGM",
+    "BHX",
+    "BLX",
+    "DVN",
+    "EAX",
+    "FDR",
+    "FSX",
+    "HDX",
+    "HTX",
+    "IWX",
+    "JGX",
+    "LZK",
+    "MSX",
+    "OAX",
+    "SJT",
+    "TBW"
+   ]
+  },
+  {
+   "issue": 490206,
+   "lead": 43,
+   "sites": [
+    "APX",
+    "ARX",
+    "DGX",
+    "DYX",
+    "FCX",
+    "FDX",
+    "GLD",
+    "LGX",
+    "LOT",
+    "MBX",
+    "MXX",
+    "OKX",
+    "OTX",
+    "PBZ",
+    "SGF",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 490206,
+   "lead": 48,
+   "sites": [
+    "BLX",
+    "BMX",
+    "DIX",
+    "DTX",
+    "FDR",
+    "HDC",
+    "HDX",
+    "IND",
+    "JGX",
+    "LSX",
+    "MBX",
+    "MKX",
+    "MLB",
+    "OTX",
+    "PUX",
+    "TWX"
+   ]
+  },
+  {
+   "issue": 490206,
+   "lead": 50,
+   "sites": [
+    "ABX",
+    "ARX",
+    "BHX",
+    "CAE",
+    "CCX",
+    "CLE",
+    "DYX",
+    "ENX",
+    "EOX",
+    "FCX",
+    "ICT",
+    "ILX",
+    "IWX",
+    "MUX",
+    "POE",
+    "UDX"
+   ]
+  },
+  {
+   "issue": 490414,
+   "lead": 14,
+   "sites": [
+    "AKQ",
+    "CBX",
+    "EMX",
+    "ENX",
+    "EOX",
+    "ESX",
+    "FDX",
+    "HGX",
+    "HTX",
+    "ICT",
+    "ILN",
+    "MAF",
+    "OAX",
+    "SGF",
+    "TBW",
+    "YUX"
+   ]
+  },
+  {
+   "issue": 490414,
+   "lead": 21,
+   "sites": [
+    "DDC",
+    "DGX",
+    "DTX",
+    "EVX",
+    "GGW",
+    "GRK",
+    "ILX",
+    "JGX",
+    "LNX",
+    "MAX",
+    "MRX",
+    "RGX",
+    "RTX",
+    "TLX",
+    "TWX",
+    "TYX"
+   ]
+  },
+  {
+   "issue": 490414,
+   "lead": 27,
+   "sites": [
+    "AMX",
+    "APX",
+    "BBX",
+    "CLX",
+    "FFC",
+    "FSX",
+    "LCH",
+    "LGX",
+    "LOT",
+    "LSX",
+    "LZK",
+    "MSX",
+    "OKX",
+    "RAX",
+    "SJT",
+    "TLH"
+   ]
+  },
+  {
+   "issue": 490414,
+   "lead": 30,
+   "sites": [
+    "AMA",
+    "ATX",
+    "BIS",
+    "EAX",
+    "ENX",
+    "FFC",
+    "FSD",
+    "HDX",
+    "IND",
+    "JAX",
+    "LWX",
+    "MKX",
+    "MRX",
+    "NKX",
+    "SJT",
+    "UEX"
+   ]
+  },
+  {
+   "issue": 490414,
+   "lead": 36,
+   "sites": [
+    "ABR",
+    "BBX",
+    "BGM",
+    "EVX",
+    "GRR",
+    "GSP",
+    "HTX",
+    "ILX",
+    "JAX",
+    "LBB",
+    "LZK",
+    "MHX",
+    "POE",
+    "PUX",
+    "TFX",
+    "VBX"
+   ]
+  },
+  {
+   "issue": 490414,
+   "lead": 46,
+   "sites": [
+    "BOX",
+    "CCX",
+    "DDC",
+    "DIX",
+    "DTX",
+    "DVN",
+    "FTG",
+    "GWX",
+    "INX",
+    "IWA",
+    "MAF",
+    "MSX",
+    "MVX",
+    "RGX",
+    "SHV",
+    "VAX"
+   ]
+  },
+  {
+   "issue": 490414,
+   "lead": 56,
+   "sites": [
+    "APX",
+    "BMX",
+    "CAE",
+    "DMX",
+    "DOX",
+    "EAX",
+    "EMX",
+    "GLD",
+    "IWX",
+    "LCH",
+    "MLB",
+    "OTX",
+    "PBZ",
+    "SRX",
+    "TLH",
+    "TYX"
+   ]
+  }
+ ],
+ "centers": {
+  "ABR": [
+   277,
+   877
+  ],
+  "ABX": [
+   647,
+   612
+  ],
+  "AKQ": [
+   542,
+   1492
+  ],
+  "AMA": [
+   657,
+   767
+  ],
+  "AMX": [
+   972,
+   1462
+  ],
+  "APX": [
+   282,
+   1237
+  ],
+  "ARX": [
+   337,
+   1067
+  ],
+  "ATX": [
+   87,
+   287
+  ],
+  "BBX": [
+   402,
+   222
+  ],
+  "BGM": [
+   342,
+   1482
+  ],
+  "BHX": [
+   347,
+   157
+  ],
+  "BIS": [
+   227,
+   817
+  ],
+  "BLX": [
+   242,
+   612
+  ],
+  "BMX": [
+   722,
+   1222
+  ],
+  "BOX": [
+   322,
+   1612
+  ],
+  "CAE": [
+   672,
+   1392
+  ],
+  "CBX": [
+   297,
+   402
+  ],
+  "CCX": [
+   402,
+   1437
+  ],
+  "CLE": [
+   402,
+   1327
+  ],
+  "CLX": [
+   722,
+   1402
+  ],
+  "DDC": [
+   562,
+   822
+  ],
+  "DGX": [
+   767,
+   1127
+  ],
+  "DIX": [
+   417,
+   1542
+  ],
+  "DMX": [
+   417,
+   1002
+  ],
+  "DOX": [
+   462,
+   1522
+  ],
+  "DTX": [
+   357,
+   1277
+  ],
+  "DVN": [
+   417,
+   1087
+  ],
+  "DYX": [
+   757,
+   837
+  ],
+  "EAX": [
+   527,
+   987
+  ],
+  "EMX": [
+   752,
+   482
+  ],
+  "ENX": [
+   317,
+   1532
+  ],
+  "EOX": [
+   782,
+   1272
+  ],
+  "ESX": [
+   587,
+   377
+  ],
+  "EVX": [
+   817,
+   1262
+  ],
+  "FCX": [
+   557,
+   1397
+  ],
+  "FDR": [
+   692,
+   847
+  ],
+  "FDX": [
+   672,
+   707
+  ],
+  "FFC": [
+   707,
+   1292
+  ],
+  "FSD": [
+   347,
+   922
+  ],
+  "FSX": [
+   647,
+   482
+  ],
+  "FTG": [
+   482,
+   697
+  ],
+  "FWS": [
+   757,
+   897
+  ],
+  "GGW": [
+   162,
+   672
+  ],
+  "GJX": [
+   497,
+   592
+  ],
+  "GLD": [
+   502,
+   777
+  ],
+  "GRK": [
+   827,
+   897
+  ],
+  "GRR": [
+   357,
+   1222
+  ],
+  "GSP": [
+   642,
+   1352
+  ],
+  "GWX": [
+   702,
+   1172
+  ],
+  "HDC": [
+   832,
+   1117
+  ],
+  "HDX": [
+   722,
+   627
+  ],
+  "HGX": [
+   872,
+   967
+  ],
+  "HTX": [
+   657,
+   1237
+  ],
+  "ICT": [
+   572,
+   897
+  ],
+  "ILN": [
+   482,
+   1287
+  ],
+  "ILX": [
+   472,
+   1127
+  ],
+  "IND": [
+   477,
+   1212
+  ],
+  "INX": [
+   627,
+   952
+  ],
+  "IWA": [
+   692,
+   457
+  ],
+  "IWX": [
+   417,
+   1222
+  ],
+  "JAX": [
+   802,
+   1392
+  ],
+  "JGX": [
+   732,
+   1332
+  ],
+  "LBB": [
+   712,
+   762
+  ],
+  "LCH": [
+   847,
+   1027
+  ],
+  "LGX": [
+   112,
+   237
+  ],
+  "LNX": [
+   407,
+   812
+  ],
+  "LOT": [
+   412,
+   1157
+  ],
+  "LSX": [
+   527,
+   1092
+  ],
+  "LWX": [
+   467,
+   1467
+  ],
+  "LZK": [
+   672,
+   1052
+  ],
+  "MAF": [
+   777,
+   747
+  ],
+  "MAX": [
+   302,
+   217
+  ],
+  "MBX": [
+   167,
+   817
+  ],
+  "MHX": [
+   622,
+   1512
+  ],
+  "MKX": [
+   362,
+   1142
+  ],
+  "MLB": [
+   882,
+   1442
+  ],
+  "MRX": [
+   602,
+   1312
+  ],
+  "MSX": [
+   177,
+   482
+  ],
+  "MUX": [
+   487,
+   187
+  ],
+  "MVX": [
+   202,
+   907
+  ],
+  "MXX": [
+   742,
+   1257
+  ],
+  "NKX": [
+   677,
+   292
+  ],
+  "OAX": [
+   432,
+   927
+  ],
+  "OKX": [
+   372,
+   1577
+  ],
+  "OTX": [
+   137,
+   397
+  ],
+  "PBZ": [
+   427,
+   1377
+  ],
+  "POE": [
+   812,
+   1037
+  ],
+  "PUX": [
+   532,
+   702
+  ],
+  "RAX": [
+   597,
+   1462
+  ],
+  "RGX": [
+   412,
+   282
+  ],
+  "RTX": [
+   172,
+   247
+  ],
+  "SGF": [
+   587,
+   1017
+  ],
+  "SHV": [
+   762,
+   1007
+  ],
+  "SJT": [
+   802,
+   797
+  ],
+  "SRX": [
+   657,
+   987
+  ],
+  "TBW": [
+   907,
+   1387
+  ],
+  "TFX": [
+   172,
+   552
+  ],
+  "TLH": [
+   817,
+   1312
+  ],
+  "TLX": [
+   657,
+   902
+  ],
+  "TWX": [
+   522,
+   932
+  ],
+  "TYX": [
+   287,
+   1477
+  ],
+  "UDX": [
+   322,
+   757
+  ],
+  "UEX": [
+   472,
+   872
+  ],
+  "VAX": [
+   792,
+   1352
+  ],
+  "VBX": [
+   582,
+   212
+  ],
+  "YUX": [
+   707,
+   362
+  ]
+ },
+ "duration": 3,
+ "frames": 8064,
+ "group": "fit",
+ "prior": {
+  "initial_windows": 168,
+  "schedule": "f54bc418d67d1dd6e69c7579ea76d47a32090d47086a93e57a4661f2c571a646"
+ },
+ "r29a": "9ef280c7bd81b3769af742d161588aace04a8dd779cb82436a0be9dd7b8f2af2",
+ "seed": 601214
+}
