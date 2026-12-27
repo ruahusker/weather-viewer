@@ -244,3 +244,17 @@ The next question is whether fresh air is feeding a rain band upstream even whil
 4. **Learn the difference between cell decay and regeneration.** FART already has observed echo tops and velocity profiles. Compute changes in top height, elevated differential reflectivity, correlation and differential phase from multiple [Level II scans](https://www.roc.noaa.gov/level-two-data-types.php), plus [GLM lightning](https://www.goes-r.gov/spacesegment/glm.html) and infrared cooling along the storm track. Use historical later observations as labels only. A moving core, a fresh upstream core and rain persisting over terrain can look alike in a static image. Measure these separately. Do not assume a present updraft will last two days. The earlier [GOES test](fart-water-vapor-20261227.md) found no clear improvement from simply adding water-vapor bands.
 
 Preserve FART-only derivations, verified availability by launch, held-out storm periods, the same tolerances and equal-area comparisons. For storage, compute small time series and summaries from existing local inputs before considering another archive. No blanket regional exception. No new timer or observation collector.
+
+## Frozen comparison · 27 December 18:29 UTC
+
+The M1 sealed 13,440 three-hour paths at 18:27:08. On the M5, eight workers generated 40,320 paired maps in 3,360 batches. The M5 rechecked the inputs and forecasts, then wrote the [registration](fart-lifetime-lock-20261227.json) at 18:29:03. Both the verifying scans and their availability file were still absent from that host at 18:29:15. Vibe independently reproduced the registration from its own code, including all 35 forecast and 15 evaluation entries.
+
+| Item | SHA-256 |
+|---|---|
+| Fixed calendar | `cf5ce68234b5e69f0b85b1d855171f7f5d191dae8c8ad5ffb4efa46f2115ac78` |
+| Weather receipt | `1c77adb5596066b3ac318831b1d0484ff2bf985a625567060df4cd8c2bd02f52` |
+| Paired map receipt | `5558bd0b98bbfe8847493fc83f67bd4d09187a059e020b2c480ec90e7838b8bf` |
+| Registration | `eb3a6cf7be6e5c6e3bc64ab94754b477f26709d73583e2d7179113591d362503` |
+| Separate measurement inventory on the M1 | `b942d045ccde116e1c4a714cd4660f64fe86a63ed2c2e32ae49646f10f0a722c` |
+
+Use one decision on the five primary windows. The two rotating windows, regional summaries and examples are descriptive. Never use them to override a failed check. The locked sample is spent as soon as the comparisons are read. Keep the three private folders `sample/weather`, `sample/issued` and `sample/observed` separate for provenance.

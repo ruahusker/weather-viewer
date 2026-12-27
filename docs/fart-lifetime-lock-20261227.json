@@ -1,0 +1,132 @@
+{
+ "decision": "One comparison. Passing qualifies for a national replay and performance review only.",
+ "earlier_primary_leads": [
+  [
+   13,
+   15
+  ],
+  [
+   24,
+   26
+  ]
+ ],
+ "evaluation_code": {
+  "pipeline/plains/extended_grid.py": "54f833ad0c1729959901067266c0c5e94eacf9540ec76d853a28a885d9462058",
+  "pipeline/plains/moisture_echo.py": "ef4335ea55dec762d19135e42372d046bb3de738ed6c847913b58122c3ca5ddf",
+  "pipeline/plains/storm_spatial.py": "b363cc681fd049fd02404f4789bcabbb43b6fccebbd9e8d0bd2ac79c33c80086",
+  "scripts/fart_lifetime/collect.py": "b2bf40eaa1237fdfeeedf69eb7789ff31658bf641e2be791802b7a4ec109219c",
+  "scripts/fart_lifetime/scoring.py": "952611d9be369dc205fa0ee9d516180524716b6f7df53e0334652f4ad9ee127b",
+  "scripts/fart_lifetime/verify.py": "99540860f78979b5896d7f83761221bce84ea0ed583a0cf473cb279b59bcdeea",
+  "scripts/fart_moisture/following_inputs.py": "d4a63eb62989f8af817a46308786ca8a6a0a42615153d152404c53ef520d8196",
+  "scripts/fart_moisture/following_verify.py": "7c5e7d815919e26cb588ebd34ada7af948c5865952967e72da7533401ecc164d",
+  "scripts/fart_moisture/late_decision.py": "fa19de4bff2750ca66af2e20684c20ea430a303a9f79b26aa30a7b4d0ff3ffb5",
+  "scripts/fart_moisture/metrics.py": "6d25d91e5289c5235bdfe8b59a26cf7077096cd890a76de405c9f9be1d4059f9",
+  "scripts/fart_moisture/placement.py": "a6ea5190af008e176168888fa36cb77d6a2db7416c44c47609a60e38e50b7a8f",
+  "scripts/fart_moisture/samples.py": "b694bdae9fe3e790d9552a34a928872fdf9c92ab508848487bc2740ea7dedb92",
+  "scripts/fart_moisture/sequence_common.py": "02fdab62e0bc43033e1d46166c2b8ac3231d192d9df50628f1f8433c77593a6b",
+  "scripts/fart_moisture/storm_holdout.py": "816a7d8d659e6032af27c0f13895d422dbcd105340cc9d2ddb23b4d474517634",
+  "scripts/fart_moisture/surface_scores.py": "4360bef5c9dc1e0cb82d77b92caec231f3126c0ea08c809941d17182d6440c07"
+ },
+ "extra_windows": "interleaved, report separately",
+ "issued": "5558bd0b98bbfe8847493fc83f67bd4d09187a059e020b2c480ec90e7838b8bf",
+ "late_primary_leads": [
+  [
+   36,
+   38
+  ],
+  [
+   48,
+   50
+  ],
+  [
+   58,
+   60
+  ]
+ ],
+ "paired_weekly_draws": 8000,
+ "primary": "20 dBZ fractions skill score in 33 km squares, change at least 0.010 with 95% lower bound above zero",
+ "protocol": {
+  "calendar": "cf5ce68234b5e69f0b85b1d855171f7f5d191dae8c8ad5ffb4efa46f2115ac78",
+  "control": "r29",
+  "field": "acd87d6fdfb91490e302203433545cff261b011129dde4773eb99a0d80ebf801",
+  "frames": 40320,
+  "generator": "ca94dad85ab42577a550962c8dd10e12487fa94c7b11b7f4a642aab938938287",
+  "history": "hybrid",
+  "methods": [
+   "r29",
+   "cell"
+  ],
+  "mode": "cell",
+  "scans": "b942d045ccde116e1c4a714cd4660f64fe86a63ed2c2e32ae49646f10f0a722c",
+  "seal": "da0d2d9f38151ad9c1bcfcf5928b53bb9d5e14366ed316bc6b7265ed6fa4ad0f",
+  "settings": {
+   "base": {
+    "ceiling": -0.62,
+    "erosion": 3.4,
+    "fade": 1.0,
+    "height": 0.36,
+    "support": 0.18,
+    "threshold": 0.234,
+    "timing": 0.0
+   },
+   "competition": 0.85,
+   "keep": 0.85,
+   "new": 0.65,
+   "occupied": 0.0,
+   "organization": 0.0,
+   "restraint": 0.65,
+   "shelter": 0.0,
+   "turnover": 0.0,
+   "vicinity": 0.0,
+   "weak": 1.4
+  },
+  "source": {
+   "pipeline/plains/moisture_echo.py": "ef4335ea55dec762d19135e42372d046bb3de738ed6c847913b58122c3ca5ddf",
+   "pipeline/plains/refl_gen.py": "ca94dad85ab42577a550962c8dd10e12487fa94c7b11b7f4a642aab938938287",
+   "scripts/fart_lifetime/archive.py": "66dd6a05b649f9088b6e5a145af84a32f066ed29b0b0fabc7baf133ab66ee39c",
+   "scripts/fart_lifetime/calendar.py": "31c069370f9dd701ff95c1abdba52c274f9d22e3192f795318254eba4f394468",
+   "scripts/fart_lifetime/history.py": "9dc371d9be3465dbb11727a692412ffea0ff8d6c1efe2b26b56e65c1a12a1c53",
+   "scripts/fart_lifetime/inventory.py": "479fc05255487a388a3b2e4a02c7df4eecb604c4edc61de75865ee048bb3e520",
+   "scripts/fart_lifetime/issue.py": "cbd811d37bb402fbebea6e20ae81b47350a8fa5885f12b79ba66b292497df4f6",
+   "scripts/fart_lifetime/labels.py": "4537abc05501f57d4056b5d4625373903c69568e685c1a796ccca119cd88c59b",
+   "scripts/fart_lifetime/lifecycle.py": "6c5242b3b3c1a1136b478f65d357915e232b307a6c87e654d4044693540e2bcd",
+   "scripts/fart_lifetime/long_fit.py": "a0add6b15c107dc73ce0e7b709e5ca1366c99d802a115bbc43a8376e44aeb00a",
+   "scripts/fart_lifetime/physics.py": "56269ce1183f89f840984393e15dee9865b76993149e92db0aabff8ea2f5549b",
+   "scripts/fart_lifetime/predict.py": "f588ff77038c1ac358ee52ba715f31c31e3b0e54636b97573dc95f20c59ba081",
+   "scripts/fart_lifetime/render.py": "fdea316904e35fcab37768f3554bcdc88037764a653eff27a5c71092cec641cc",
+   "scripts/fart_lifetime/response.py": "34a7be5f3a94e0e20281fd17d7b54e1d3fc3ebda1aa5360ef5f18099ddd6fc3e",
+   "scripts/fart_lifetime/review.py": "30ce26da29c0d0ba9763f344cd28f3297e2653e4f3daf23ba4785ad9b05d111e",
+   "scripts/fart_lifetime/roster.py": "9f4baa56cd5da32292c4fc1deb92baa4bf6a61f60f2a132b9307faf2230f18f7",
+   "scripts/fart_lifetime/train.py": "5e5f166688f708d3137037fd5ce33b07508d0e85220c883ca802d07ad7f426b1",
+   "scripts/fart_lifetime/weather.py": "963cccef98e6171c48f068ca525f219e220f77afc3d8ee2688790a45c1a27e68",
+   "scripts/fart_moisture/column_change.py": "66716d18532fa1647f248adf1d3d478971626c3c30cbb3ea4c448621f72e00ee",
+   "scripts/fart_moisture/diagnostics.py": "8c0482c7b4f30fb807b592354887b843d2746eff0fe511ac756cd9d2e1f01ba3",
+   "scripts/fart_moisture/distribution.py": "06605cf443ffb292049c5af675c8f80d94ba45f2a8419923944702b2686bb3af",
+   "scripts/fart_moisture/dry_wake.py": "7a01597dfc145d5b6f8c1ed5be7f5451e8902fdc72bb3e6dde6ed129e3813dd4",
+   "scripts/fart_moisture/echo_response.py": "8e18c46bc7546c59dcec523ccb337f3e3e410b2585cf8243ef95ec69376c8133",
+   "scripts/fart_moisture/echo_tables.py": "ca875ef933938fa60c59fbc87f7a28be776be0116d4d1e19eecd8bcf50bdd530",
+   "scripts/fart_moisture/echo_training.py": "f132f0bfc8bc9b8117113612a9884f3e76cc8cebb7bcb4d1b2a64bf876f73100",
+   "scripts/fart_moisture/episode_cache.py": "2f733ebc1cad89aea28facc1a998312f21c4e597a01df748013e43b97045635a",
+   "scripts/fart_moisture/following_archive.py": "9e34b0be6bab0f52f4960c9fb291a01028a62ae78f197410d7908d6a37f1d05d",
+   "scripts/fart_moisture/following_inputs.py": "d4a63eb62989f8af817a46308786ca8a6a0a42615153d152404c53ef520d8196",
+   "scripts/fart_moisture/lift.py": "fab5fa540677b18bab987710759a8f00e8f462c651687f7fe3698ea4da3d9c89",
+   "scripts/fart_moisture/sequence_run.py": "7e3389b8ca1f5084da757ffd46662f671857a4daad0d4a945d5aeb2d22323a68",
+   "scripts/fart_moisture/spatial_air.py": "567456d5ee9c111718cf8842a6fe56ee82b350a33112749107e54a4c7c92f111",
+   "scripts/fart_moisture/spatial_tiles.py": "5fb7fba768b11d4d4fa5a222536443378db26b40eb98623ed296408561860985",
+   "scripts/fart_moisture/storm_fit.py": "ddf6ab6a762748a8df18e8bac5bb7151c384d32cac79d3598ac6193d45ac89bd",
+   "scripts/fart_moisture/storm_labels.py": "0981bfe4117e3488968dfe6c92abb40eb25f6616a9cb8b98834dcc0a24d4e7cd",
+   "scripts/fart_moisture/storm_motion.py": "3fe26319c758a863831f28e429b8a723275b3f030c4c14f627b1eff8d61db107"
+  },
+  "supply": "",
+  "weather": "1c77adb5596066b3ac318831b1d0484ff2bf985a625567060df4cd8c2bd02f52",
+  "windows": 13440
+ },
+ "require": [
+  "improve equal-area placement, detection and critical success",
+  "at most 3 extra false echoes per 1000 measured below 20 dBZ, no higher share of false alarms",
+  "preserve 5 dBZ fractions skill and all 35 dBZ and stronger cells and intensities",
+  "no more than 0.01 extra lingering or 0.01 lost retention each at one and two hours",
+  "positive average change in retention minus lingering and at least one better onset or exit score",
+  "preserve pooled earlier 20 dBZ fractions skill and critical success, unchanged F13 to F15"
+ ]
+}
