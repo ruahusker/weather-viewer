@@ -75,3 +75,26 @@ The saved learner ledger contained 65 compatible issues preceding the cutoff, st
 At F24 the final temperature forecast had a +0.43°F mean bias on 47,490 pairs. Its MAE was 3.064°F, compared with 3.086°F on the saved core. That difference includes several corrections. The 48-hour sea-level pressure bias was −4.40 hPa on 17,433 matched reports. These hours overlap, span less than four days and sample different weather at different leads. Pressure merits an independent check. Do not add a fixed offset from this event.
 
 The existing 28-day rolling learner held every field at its previous value. It needs at least 48 compatible issues before a four-day test block, 48 distinct training hours, 24 distinct test hours and 12 test issues in each lead group. There were zero issues before the split. The faster recent-error correction is a separate part of the forecast and precedes the saved baseline for the rolling test. Run `python -m scripts.fart_moisture.feedback_audit OUT.json --through 2026122702` in the extended national environment. The live label cache can change as late reports arrive.
+
+## Humidity after the 3 km projection
+
+Vibe and the M5 completed a larger paired test on a separate set of 24 dates, sampling all 24 issue hours on each date. Before reading the verification outcomes, [the selection](fart-orbit-lock-20261227.json) was committed in `36eaf36`. The study uses 88 forecast balloon locations, of which 77 are inside the map. The baseline includes the installed upper-air ensemble, its adjustment and spatial interpolation. The new fit receives direct ATMS channels 18–22 and uses the forecast 700 hPa wind to look upstream. Where that wind would be underground the test falls back to available above-ground levels. The paired control uses the same geometry, availability, environment and training procedure with the brightness measurements hidden. Each pressure level and flight was tested **separately**.
+
+The [scores and provenance](fart-orbit-results-20261227.json) give absolute errors in percentage points of relative humidity. The last column is a paired 95% interval for the reduction in error relative to original FART, resampling whole issue dates.
+
+| Layer and forecast hours | Pairs | FART | Matched control | ATMS | Gain interval |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **500 mb, F02–13** | **32,548** | **17.664** | **17.857** | **16.963** | **0.457 to 0.934** |
+| 500 mb, F14–25 | 32,455 | 19.182 | 19.279 | 19.016 | 0.042 to 0.289 |
+| 500 mb, F26–37 | 32,392 | 20.403 | 20.434 | 20.326 | −0.062 to 0.217 |
+| 700 mb, F02–13 | 32,559 | 15.924 | 16.117 | 15.857 | −0.067 to 0.200 |
+| 700 mb, F14–25 | 32,454 | 17.180 | 17.186 | 17.134 | −0.057 to 0.157 |
+| 700 mb, F26–37 | 32,378 | 18.360 | 18.403 | 18.412 | −0.158 to 0.052 |
+
+The primary comparison improved 22 of the 24 days, 11 months and every lead. Each of 3,885 distinct verifying flight and station pairs can appear more than once. There were 22,829 cases with local satellite support. Other locations can receive a small effect via ordinary spatial interpolation. The separately tuned control with no brightness measurements scored 17.813. The matched gain over the control was 0.894 with an interval of 0.692 to 1.103. Dew point MAE fell from 6.467°C to 6.239°C. The unperturbed projection reproduced humidity to within 0.0002 percentage point. The 6°C maximum change at a forecast balloon site became as much as 6.412°C at a grid cell. Some projection weights are negative. Check this separately from the input bound when considering an operational change.
+
+The largest drawback was a **0.931 point deterioration when observed humidity was under 25%**. Above 75%, error fell by 2.348 points. These categories describe verification. A forecast cannot use future humidity to decide when to turn the correction off. Only 500 mb at the next qualifying flight merits a larger replication now. Keep the other levels and times as controls. An improved humidity forecast does not establish more accurate rainfall or stronger storms.
+
+### Further test with realistic delivery delays
+
+The calendar in `scripts/fart_moisture/humidity_dates.py` reserves 46 additional 2026 dates, 24 issues each, separate from the earlier JPSS checks. F02–13 verification times are 00 or 12 UTC. On these issue dates, the targeted flights do not overlap either of the two preceding ATMS studies. A new estimator can account for dryness using only the prior forecast, available measurements and geometry. Train on 2023–24, select using 2025, require a direct comparison with unmodified FART, local sensor geometry without brightness, and the preceding frozen estimator. Adopt a 20-minute delay after the later public availability of the sensor and geometry files as the primary delivery assumption. Check a longer delay and audit actual Vibe receipts independently. Keep zero change for unavailable measurements. Report the day-paired improvement, dry and moist subgroups, dew point error, supersaturation, terrain masks and boundary changes. Do not use the new 2026 outcomes for selection. This remains a replay. Promotion needs a private trial on the live forecast inputs.
