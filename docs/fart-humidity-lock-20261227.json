@@ -1,0 +1,123 @@
+{
+ "calendar": [
+  "2026-01-06",
+  "2026-01-11",
+  "2026-01-14",
+  "2026-01-25",
+  "2026-02-06",
+  "2026-02-11",
+  "2026-02-14",
+  "2026-02-25",
+  "2026-03-06",
+  "2026-03-11",
+  "2026-03-14",
+  "2026-03-25",
+  "2026-04-06",
+  "2026-04-11",
+  "2026-04-14",
+  "2026-04-25",
+  "2026-05-06",
+  "2026-05-11",
+  "2026-05-14",
+  "2026-05-25",
+  "2026-06-06",
+  "2026-06-11",
+  "2026-06-14",
+  "2026-06-25",
+  "2026-07-06",
+  "2026-07-11",
+  "2026-07-14",
+  "2026-07-25",
+  "2026-08-06",
+  "2026-08-11",
+  "2026-08-14",
+  "2026-08-25",
+  "2026-09-06",
+  "2026-09-11",
+  "2026-09-14",
+  "2026-09-25",
+  "2026-10-06",
+  "2026-10-11",
+  "2026-10-14",
+  "2026-10-25",
+  "2026-11-06",
+  "2026-11-11",
+  "2026-11-14",
+  "2026-11-25",
+  "2026-12-17",
+  "2026-12-20"
+ ],
+ "choice": "wide",
+ "code": {
+  "humidity_dates": "68407890f5194aa14b3af788732ba8395af43769206ba788a070717e18b8d618",
+  "humidity_fit": "e921f1bddbd7c93420430411d1af8221f582db50d152563ae07cc434ff5b48ff",
+  "humidity_lock": "f0d200f0273da63e26d6e9c5d9729ba70550bdaa577435e295681159cb4059f8",
+  "humidity_swaths": "ab21d440bdc584a26ce3006be9333ab7a31da7ee2263f3467addedbbb42e23e2",
+  "humidity_weather": "360bbfb0efdb7fff87faa6b0d4b5307fad90c87a5f1c1b90f2573a1ffdd93be0",
+  "microwave_fit": "7713824c41ef70286638dc1e8764da6f44e46185fba0ea643d40d7679163c441",
+  "microwave_pairs": "6d5dc5327aa3569e1bf3b046e4a1564ffcaf4718e38b957b16461a99ff3fed78",
+  "microwave_swaths": "1cad5ff0c42e0e63c120ba9aef906ddf1f245ce0a131dfa0e5ef56aa5639870c",
+  "orbit_pairs": "029217b847d70e6ed266aa2c5a2c1e8029d8beec2de37055278db0c553e07976",
+  "orbit_projection": "e9d959e50db5f161b950c76878e0a5f38c7d4f188f4cb82d290e7d19d7406e1a",
+  "orbit_swaths": "d11fbb01d5b0c85b8f969bde745b2819281d199066896c44a77677958154f6f8"
+ },
+ "columns": [
+  "public",
+  "blind",
+  "atms"
+ ],
+ "development": "bb0d494fea49b2da7b88544c1bee3020a2a9810bc2f1cfab9e74178e1e05f336",
+ "fit": [
+  2023,
+  2024
+ ],
+ "gates": "both primary paired improvements with lower bounds above zero. Also lower point MAE in dry (<25%), moderate and moist (>=75%) subsets, better dewpoint MAE and RH MSE, and lower RH MAE at +60 and +120. Review lead and seasonal errors, actual delivery, continuity and behavior at terrain before any promotion",
+ "lags": [
+  20,
+  60,
+  120
+ ],
+ "leads": [
+  2,
+  13
+ ],
+ "method": "p700",
+ "models": {
+  "atms": "3fd78639489b4012d7464500be3f79097ee1b4223751020863865201118fb6ec",
+  "blind": "bb3d74c19afbffe32a277bfcccc8c1809ae4e12442bd2d0e639b38b81b7cb176"
+ },
+ "paired": "compare FART and matched channel-blind estimates, 8000 draws of the 46 issue dates, two-sided 97.5 percent intervals",
+ "predictions": {
+  "120": "b35189a7e5d5561e7a643828df031fcc599f96455c87df78db0d3ddb4dac750e",
+  "20": "47f5f25f0b5247ada81ab626654364aa7ab3a7c595e94352b8505dd23327c014",
+  "60": "a46aa063e7e390d3b47c8f482065c7fb77b549136c88aebc133c1d4e4b3dc037"
+ },
+ "primary": "500 hPa RH MAE on all valid measured support at F02-13, 20 min simulated delay after public receipt, by issue day",
+ "rule": {
+  "age_discount": 0.0,
+  "dry": 1.22,
+  "huber": 0.13,
+  "limit": 5.0,
+  "nonlinear": true,
+  "penalty": 0.04,
+  "positive": 1.0,
+  "weather": 1.0
+ },
+ "select": 2025,
+ "sites": 77,
+ "swaths": {
+  "120": "9c6886c4cbec82d451e5633b94ef337feb86fa22582af626d3aa1e2a81f38426",
+  "20": "286a379710b28a7d25545bb7afa40b9b4c93f3b361c213f0a5256f0c924a4605",
+  "60": "8c633723f3096b73591077616532a6c742060e03cc8557990bac3545832e99d1"
+ },
+ "test": 2026,
+ "training": {
+  "air-2023.npz": "b372470fb763070a91cd4fb49d5d1b091e8972fdfdbb460e5d38b7c1bbfe3284",
+  "air-2024.npz": "643a0e1ac6d1f3c713ace087a5dfe911d047b28416675e8acdece7e7f3739a50",
+  "air-2025.npz": "f3aee5f6f95ce48795f1cd1b3e9de31e96ecb793742c1748cfb67b70b56c9dbb",
+  "swaths-2023.npz": "09abf08be901ad9eae4b771e21d65d6aea1f4697c2e3f46648920d161759edaa",
+  "swaths-2024.npz": "d7e65be0a46569a862de4717ac8f38dfb2af39fff0fdb0c61941fc3c7d92f0cf",
+  "swaths-2025.npz": "d554e820daf179ac1b255f44639bb17d1155690095594c816d7cdc2e777af87d"
+ },
+ "weather": "c0705403dfd08451c5b38235a560889037afcf27d338069bb6fb98a7347207a4"
+}
