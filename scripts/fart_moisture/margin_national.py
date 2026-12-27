@@ -24,6 +24,8 @@ import torch
 from scripts.fart_moisture import (
     column_change,
     dry_wake,
+    storm_axis,
+    storm_bands,
     storm_motion,
     storm_refresh,
     storm_synthesis,
@@ -89,6 +91,7 @@ def run(
     hours: list[int],
     options: list[str],
     count: int = 3,
+    bands: bool = False,
 ) -> None:
     if (
         not hours
@@ -102,7 +105,8 @@ def run(
         or (output.resolve().parent != root.resolve() / "margin")
     ):
         raise ValueError("Fresh private output and valid forecast hours required")
-    chosen = {k: storm_refresh.designs()[k] for k in options}
+    source = storm_bands if bands else storm_refresh
+    chosen = {k: source.designs()[k] for k in options}
     src = f.Columns(root / "issued", stamp)
     sharp = f.gen.ReflGenCompanion(f.SHARP, f.check(f.SHARP), {}, seed=src.init)
     field = f.Field(root, src.init, count=count)
@@ -113,6 +117,7 @@ def run(
         "models": field.fits,
         "count": count,
         "hours": hours,
+        "family": source.__name__,
         "changes": {k: asdict(v) for k, v in chosen.items()},
         "code": {
             file.name: f.sha(file)
@@ -126,6 +131,8 @@ def run(
                         storm_motion,
                         dry_wake,
                         storm_refresh,
+                        storm_bands,
+                        storm_axis,
                         storm_synthesis,
                     )
                 ),
@@ -158,6 +165,10 @@ def run(
         t2 = time.process_time()
         state = context(field, fine, base, z, coarse)
         del fine, z
+        if bands:
+            axis = storm_axis.Axis.read(field.geo, field.history[-1], field.sample)
+            inputs = storm_bands.Band.build(state, base, axis)
+            del axis
         t3 = time.process_time()
         meta = {
             "issued": src.init,
@@ -171,12 +182,14 @@ def run(
         maps = {"public": np.rint(base[field.mask] * 100).astype("i2")}
         for name, rule in chosen.items():
             t = time.process_time()
-            rain = rule.apply(state, h, base)
+            rain = rule.apply(inputs, h) if bands else rule.apply(state, h, base)
             cost = time.process_time() - t
             maps[name] = check(rain, base, field.mask)
             meta[name] = {"cpu": cost, "coverage": f.coverage(rain[field.mask])}
             del rain
         del state
+        if bands:
+            del inputs
         meta.update(
             generated=datetime.now(UTC).isoformat(),
             peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
@@ -207,11 +220,18 @@ if __name__ == "__main__":
     p.add_argument("stamp")
     p.add_argument("output", type=Path)
     p.add_argument("--hours", type=int, nargs="+", required=True)
-    p.add_argument(
-        "--options", nargs="+", choices=tuple(storm_refresh.designs()), required=True
-    )
+    p.add_argument("--bands", action="store_true")
+    p.add_argument("--options", nargs="+", required=True)
     p.add_argument("--members", type=int, default=3)
     args = p.parse_args()
     cv2.setNumThreads(1)
     torch.set_num_threads(1)
-    run(args.root, args.stamp, args.output, args.hours, args.options, args.members)
+    run(
+        args.root,
+        args.stamp,
+        args.output,
+        args.hours,
+        args.options,
+        args.members,
+        args.bands,
+    )
