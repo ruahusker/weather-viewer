@@ -134,7 +134,7 @@ class Grid:
     def setup(self, release: Weights, raster: tuple[np.ndarray, np.ndarray]) -> None:
         self.release = release
         self.mask = inside(raster)
-        self.geometry = geometry(raster, self.mask)
+        self.geometry = geometry(raster, self.mask) if self.mask.ndim == 2 else None
         self.n = int(self.mask.sum())
         self.transition = None
         idx = tuple(
@@ -227,6 +227,31 @@ class Grid:
         return packed
 
 
+def station_launch(root: Path, job: dict) -> tuple:
+    """Restore the same ensemble anchors for a raster or scattered locations."""
+    st = restore(root, job["issue"])
+    with np.load(root / "stations" / f"{job['key']}.npz") as f:
+        times = f["times"]
+        if (
+            int(f["issue"]) != job["issue"]
+            or int(f["design"]) != DESIGN
+            or not np.array_equal(times, leads(job["lead"]))
+        ):
+            raise ValueError("Incorrect station record")
+        raw = interpolate_profiles(st, f["anchors"][None])[0, times]
+        air = interpolate_profiles(st, f["air"][None])[0, times]
+        surface = f["surface"]
+    init = int(st.hours[0])
+    if bridging(job):
+        start, end = bounds(init)
+        later = np.load(root / "bridge" / f"{init}.npy")
+        base = air[int(np.flatnonzero(times == start)[0])]
+        for i in np.flatnonzero(times > start):
+            weight = (int(times[i]) - start) / (end - start)
+            air[i] = base * (1 - weight) + later * weight
+    return st, init, times, surface, raw, air
+
+
 class Area:
     def __init__(self, weights: Weights, at: tuple[int, int]) -> None:
         self.at = at
@@ -234,26 +259,7 @@ class Area:
         self.air = Grid(weights, at, WIDTH, STRIDE)
 
     def forecast(self, root: Path, job: dict) -> dict:
-        st = restore(root, job["issue"])
-        with np.load(root / "stations" / f"{job['key']}.npz") as f:
-            times = f["times"]
-            if (
-                int(f["issue"]) != job["issue"]
-                or int(f["design"]) != DESIGN
-                or not np.array_equal(times, leads(job["lead"]))
-            ):
-                raise ValueError("Incorrect station record")
-            raw = interpolate_profiles(st, f["anchors"][None])[0, times]
-            air = interpolate_profiles(st, f["air"][None])[0, times]
-            surface = f["surface"]
-        init = int(st.hours[0])
-        if bridging(job):
-            start, end = bounds(init)
-            later = np.load(root / "bridge" / f"{init}.npy")
-            base = air[int(np.flatnonzero(times == start)[0])]
-            for i in np.flatnonzero(times > start):
-                weight = (int(times[i]) - start) / (end - start)
-                air[i] = base * (1 - weight) + later * weight
+        st, init, times, surface, raw, air = station_launch(root, job)
         coarse = self.air
         c0 = coarse.begin(st.surface[:, 0], init, times, surface, raw, air)
         history = []

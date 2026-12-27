@@ -1,0 +1,98 @@
+"""Case timing, direct sensor alignment, forecast windows and rainfall checks."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+
+from scripts.fart_moisture import points
+from scripts.fart_moisture.microwave import BANDS, dates, filename, load
+from scripts.fart_moisture.surface_pairs import COLUMNS, observed, projected
+
+
+class SurfaceTests(unittest.TestCase):
+    def test_partial_rain_windows_are_not_assumed_clear(self) -> None:
+        rows = np.zeros((12, 3, 16), "f")
+        rows[-1, :, 8] = 0.01
+        rows[0, 1, 8] = np.nan
+        gauge = np.ones((12, 3), bool)
+        gauge[-5, 2] = False
+        y = observed(rows, gauge)
+        np.testing.assert_array_equal(y[:, COLUMNS.index("pop")], 1)
+        np.testing.assert_allclose(y[:, COLUMNS.index("qpf6")], [0.01, 0.01, np.nan])
+        np.testing.assert_allclose(y[:, COLUMNS.index("qpf12")], [0.01, np.nan, np.nan])
+        np.testing.assert_allclose(y[:, COLUMNS.index("pop6")], [1, 1, np.nan])
+        rows[-1, :, 8] = np.nan
+        rows[-1, :, 5] = np.nan
+        y = observed(rows, gauge)
+        self.assertTrue(np.isnan(y[:, [7, 8, 11, 12, 13, 14]]).all())
+
+    def test_point_series_uses_public_probability_and_qpf_rules(self) -> None:
+        f = np.zeros((2, 18), "f")
+        series = np.zeros((12, 2, 3), "f")
+        series[-6:, :, 0] = np.arange(1, 7)[:, None] * 0.01
+        series[-6:, :, 1] = 0.12
+        f[:, 10] = 0.12
+        f[:, 17] = [0.01, 0.95]
+        p = projected(f, series)
+        np.testing.assert_allclose(p[:, 8], [0.12, 0.72], rtol=1.0e-6)
+        np.testing.assert_allclose(p[:, 12:15], [[0.06, 0.21, 0.21]] * 2, rtol=1.0e-6)
+        f[0, 10] = 0.5
+        with self.assertRaisesRegex(ValueError, "ending hour"):
+            projected(f, series)
+
+    def test_reference_fields_use_utc_header_geolocation(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(points, "STATES", ("IA",)),
+            patch.object(points, "pixel", return_value=(1, 2)),
+        ):
+            directory = Path(tmp)
+            for i in range(82):
+                (directory / f"CRNH0203-2026-IA_test_{i}.txt").write_text(
+                    f"{50000 + i} 20260101 0100 20251231 1900 2.3 -92.71 42.16\n"
+                )
+            result = points.reference_positions(directory)
+            self.assertEqual(len(result), 82)
+            self.assertEqual((result[0]["lon"], result[0]["lat"]), (-92.71, 42.16))
+
+    def test_late_microwave_records_are_unavailable(self) -> None:
+        issue = datetime(2024, 5, 8, 10, tzinfo=UTC)
+        self.assertIn(issue, dates(2024))
+        self.assertEqual(len(set(dates(2024))), 48)
+        files = []
+        for lag in (0, 1):
+            files.append(
+                {
+                    "begin": (issue - timedelta(hours=2)).isoformat(),
+                    "end": (issue - timedelta(hours=1)).isoformat(),
+                    "received": (issue + timedelta(seconds=lag)).isoformat(),
+                    "points": 1,
+                }
+            )
+        meta = {
+            "satellite": "n20",
+            "start": (issue - timedelta(hours=5)).isoformat(),
+            "end": issue.isoformat(),
+            "channels": BANDS,
+            "files": files,
+        }
+        data = np.array(
+            [[i, 1, 2, 43, -96, 50, 250, 250, 255, 240, 235] for i in range(2)], "f"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / filename("n20", issue)
+            np.savez(f, points=data, meta=json.dumps(meta))
+            selected, ages = load(f, "n20", issue)
+            np.testing.assert_array_equal(selected, data[:1])
+            np.testing.assert_array_equal(ages, [2])
+            data[-1, 0] = 0
+            np.savez(f, points=data, meta=json.dumps(meta))
+            with self.assertRaisesRegex(ValueError, "counts"):
+                load(f, "n20", issue)
