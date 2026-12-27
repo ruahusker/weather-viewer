@@ -42,3 +42,18 @@ The four-input fit clips to the maximum hourly probability and the sum of hourly
 **Keep the existing amount maps.** The selected mean reduced 24-hour squared error by 4.85% and 3.47% while increasing average absolute error by 12.15% and 11.45%. The rate of measurable predictions on dry reports nearly tripled. Absolute snow errors also increased on both networks, by 12.8–15.3% for Kuchera and 14.4–19.8% for 10 to 1. Replacing the amount with the median would reduce overall absolute error by 6.73% and 5.28%, yet increase mean absolute error on observed totals of at least an inch from 1.29 to 1.39 and 1.29 to 1.40 inches.
 
 Use `rain_confirm predict --source` with each network, then `rain_confirm score --source` with its recorded receipt, and `rain_evidence`. Keep the `amounts` directory as the first argument in all three commands. The `predictions.npz` receipts for `cooperative` and `daily` are `80c3b12fc22018ebb58142a778b31cbe45737a21e3e36f68c043ba0565826c83` and `3344c5b3db96f1bee5e8d89a6af2cd210b59c4a92d8862735ff7c9ac9b7083a1`. The 9,051 unmatched cooperative windows have missing water values and are excluded. No probability layer has been released on these checks alone.
+
+### Preparing the daily probability for a map · 10:16 UTC
+
+Placement on the viewer requires one probability per cell and trailing window. Leave the existing hourly and 6-hour probabilities and heavy-amount probabilities unchanged. A 24-hour measurable total must be at least as likely as any fully contained six-hour wet event and as a half-inch or greater total in the same 24 hours. Use the maximum of the frozen chance, the 19 contained six-hour forecasts and the half-inch probability. The operational half-inch event already bounds the 1-inch probability. Test the displayed values after 0.01 percentage point rounding. A preliminary 2025 check of the first 84 dates changed 5,720 of 91,191 forecasts by more than .000001 and reduced Brier loss from .11797 to .11790. These 2025 dates were available for development.
+
+The next checks reuse both 2026 samples above. They are **secondary consistency checks**. All 2026 raw scores above were already known when this procedure was specified. Do not refit or change any threshold. Require the two-sided 98.75% interval to remain below zero relative to fixed dependence on each network, no increase over fixed at any of the three leads, and no increase in pooled loss over the original fit greater than .0002 in either network. That tolerance is one tenth of the smaller original gain. Require exact forecast identities, matching support and counts, agreement within .000001 with the original raw probability, and no failures of the event hierarchy after packing. Require an end-to-end private check of memory, runtime, old-product parity, missing inputs, the web API and display before release. Monitor new cases separately. Do not extrapolate into F61–84.
+
+The checksums at this decision are SHA-256.
+
+| File | Digest |
+| --- | --- |
+| `pipeline/plains/wet_day.py` | `80c94faa984b54d046d4eaa4d19dcb80c3ff7b4e47ea77b24cf800cb8cb907b1` |
+| `scripts/fart_moisture/rain_nested.py` | `3d083bad03c1ade10e1cb8269505720ded5062bb5b7222c82e49c5373115b141` |
+| `scripts/fart_moisture/wet_day_check.py` | `6c9eab3a3a180fae3a7e1c56873848b8653396a689c5f351573cc62be09d82cd` |
+| `scripts/fart_moisture/rain_evidence.py` | `7548dd8ae9a31954d436d3bec6fe28c5819fb1e158f19a573ae61095474a428a` |
