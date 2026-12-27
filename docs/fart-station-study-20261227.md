@@ -39,3 +39,21 @@ The atmospheric checks use the future balloon launches directly at their sensor 
 ### Surface calibration experiment
 
 The M5 Pro ran three seeds each for the independent scalar, surface, above-ground profile and three-hour tendency methods in `0d9efd6`. At 1,080 sites, 339 valid 2025 hours and five forecast leads, the unmodified FART replay's temperature and dew point MAEs were 3.37 and 3.69 °F. Pressure MAE was 2.52 hPa. None of the full-strength correction methods improved those three errors. Improvements in the peak wind MAE were under 0.01 mph. The FART wet-hour probability averaged 4.84% versus 4.78% observed over 1,065,755 matched pairs. The unmodified fast hourly amount averaged 0.00255 inch versus 0.00331 observed. While the surface network raised that mean to 0.00331, the error on dry reports rose from 0.00197 to 0.00276 inch. Overall hourly amount MAE increased from 0.00476 to 0.00549 inch. Retain the operational fields and keep the 2026 station score sets unused for this candidate. Test more selective approaches to amounts, events and uncertainty separately.
+
+## Pilot confirmation · 03:03 UTC
+
+The frozen upstream calculation ran on all 96 satellite windows at 48 issues on 24 dates in 2026. A smaller error is better. The ranges below are paired 95% bootstrap intervals for the reduction in error from the unmodified FART replay, resampling the 24 days. The last two rows use absolute error in percentage points. Rain uses Brier score.
+
+| Target | Matched | With upstream data | FART | Control | Microwave | Reduction vs FART |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| F02 rain | 30,271 | 28,546 | 0.026862 | 0.026970 | 0.026848 | 0.000015 [−0.000124, 0.000127] |
+| F06 rain | 30,227 | 28,320 | 0.029113 | 0.029079 | 0.028981 | 0.000132 [−0.000012, 0.000280] |
+| F12 rain | 30,218 | 27,943 | 0.034003 | 0.033961 | 0.033974 | 0.000029 [−0.000172, 0.000207] |
+| F02 700 hPa RH | 3,190 | 2,766 | 16.05 | 16.37 | 15.76 | 0.29 [0.05, 0.53] |
+| F02 500 hPa RH | 3,183 | 2,760 | 17.91 | 17.77 | 15.19 | 2.72 [2.28, 3.19] |
+
+**Decision.** Keep public precipitation probabilities unchanged. The F06 advantage over the masked control was 0.000098 [−0.000001, 0.000199]. Rain was the primary test and remains inconclusive. At 500 hPa the microwave measurement reduced mean absolute humidity error by about 15% relative to FART at F02, and by 2.59 percentage points [2.23, 2.98] versus the matched control. That is enough to justify a separate humidity trial. The target is an archived balloon launch. This result alone says little about rainfall, accuracy at longer leads, or whether a field interpolated away from a balloon will improve. The archive is on Vibe under `data/performance/fart-moisture-20261227/microwave` and the M5 under `results/microwave`.
+
+## Independent all-hour humidity study
+
+Use all 24 UTC issues on the 3rd and 17th of each month, except the 3rd and 11th in December, starting May 2023. These issue dates differ from the pilot. The fit period ends in 2024. Use 2025 for design, with 2026 held for a frozen confirmation. Look back a maximum of eight hours at each launch. Reject observations created, measured or published too late. No future reports can change the brightness temperatures or viewing support at an earlier launch. Include issues with no satellite data. Learn at the FART balloon anchors and evaluate both at the station and after the actual spatial projection. Compare the FART reference, the same fit using only forecast and geometry and the fit with microwave observations. Keep the forecast unchanged where measurements are unavailable. The primary outcome is 500 hPa relative humidity mean absolute error against the next above-ground balloon measurement at leads 2–13 hours. Resample entire issue dates and inspect the signs by month, forecast lead and sensor age. Examine 700 hPa, the next two launch times, dew point errors and the downstream thermodynamic consequences separately. Require both controls to be beaten and inspect terrain, extremes and spatial continuity before any decision. These are archived observations with simulated launch-time availability of FART inputs. A real-time launch still needs its own receipt-time checks.
