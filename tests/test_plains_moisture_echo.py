@@ -159,6 +159,18 @@ class EchoTests(unittest.TestCase):
         self.assertTrue((draw[:, 1, 1, 0] > draw[:, 0, 1, 0]).all())
         self.assertEqual(point[0, 1, SCORES.index("bias")], 1.0)
 
+    def test_equal_area_can_reward_position_but_not_blanket_coverage(self) -> None:
+        from scripts.fart_moisture.placement import matched
+
+        obs = np.zeros((48, 48), "f")
+        obs[20:28, 10:18] = 40
+        old = np.roll(obs, 20, axis=1)
+        trial = np.maximum(obs, 25.0)
+        m = matched(Match(obs, old), np.stack([old, trial, np.zeros_like(obs)]))
+        np.testing.assert_array_equal(m[0, :, :3], [[64, 0, 64], [64, 0, 64]])
+        np.testing.assert_array_equal(m[1], 0)
+        np.testing.assert_allclose(m[0, :, 4] / m[0, :, 6], 1.0)
+
     def test_no_skill_credit_when_both_fields_clear(self) -> None:
         y = np.full((80, 80), -32.0, np.float32)
         self.assertTrue(np.isnan(scores(Match(y, y).score(y))[1, :6]).all())

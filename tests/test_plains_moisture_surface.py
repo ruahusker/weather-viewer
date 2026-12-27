@@ -14,9 +14,23 @@ import numpy as np
 from scripts.fart_moisture import points
 from scripts.fart_moisture.microwave import BANDS, dates, filename, load
 from scripts.fart_moisture.surface_pairs import COLUMNS, observed, projected
+from scripts.fart_moisture.surface_scores import records, single
 
 
 class SurfaceTests(unittest.TestCase):
+    def test_paired_gain_keeps_stations_and_leads_together(self) -> None:
+        blocks = records(np.array([100, 100, 102, 268, 268]), draws=100)
+        self.assertEqual(blocks[1].shape, (100, 2))
+        target = np.array([[0.0, 1.0, np.nan]] * 5)
+        x = {"base": np.full_like(target, 0.5), "better": target.copy()}
+        a = single("pop", x, target, blocks, ["base"])
+        self.assertEqual(a["n"], 10)
+        gain = a["forecasts"]["better"]["gain"]["base"]
+        np.testing.assert_allclose([gain[0], *gain[1]], 0.25)
+        x["better"][0, 0] = np.nan
+        with self.assertRaisesRegex(ValueError, "Unmatched support"):
+            single("pop", x, target, blocks, ["base"])
+
     def test_partial_rain_windows_are_not_assumed_clear(self) -> None:
         rows = np.zeros((12, 3, 16), "f")
         rows[-1, :, 8] = 0.01

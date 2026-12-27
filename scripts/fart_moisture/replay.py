@@ -37,6 +37,7 @@ from scripts.fart_moisture.metrics import (
     reliability,
     report,
 )
+from scripts.fart_moisture.placement import matched
 from scripts.fart_moisture.samples import PLAN_HASH, forecast, observed, plan
 
 LOG = logging.getLogger(__name__)
@@ -178,6 +179,7 @@ def evaluate(a: argparse.Namespace) -> None:
     model = Generator(a.device)
     start = time.monotonic()
     vals = []
+    alignment = []
     budgets = []
     area_scores = []
     validation_bins, largest, locations = [], [], []
@@ -223,6 +225,7 @@ def evaluate(a: argparse.Namespace) -> None:
             locations.append(positions[i])
             largest.append(largest_echo(truth))
             vals.append(np.stack([pair.score(v) for v in results[i]]))
+            alignment.append(matched(pair, results[i]))
             validation_bins.append(
                 np.stack(
                     [
@@ -276,6 +279,7 @@ def evaluate(a: argparse.Namespace) -> None:
             f,
             methods=methods,
             scores=np.stack(vals),
+            placement=np.stack(alignment),
             levels=THRESHOLDS,
             columns=TOTALS,
             valid=[j["valid"] for j, s in records],
