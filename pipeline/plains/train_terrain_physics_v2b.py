@@ -25,6 +25,7 @@ import argparse
 import hashlib
 import json
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -87,7 +88,10 @@ def _collect_cwop_with_dist(
     surface_all: np.ndarray,
     surf_start: int,
     max_files: int = 120,
+    *,
+    sample_static: Callable[[np.ndarray, np.ndarray], dict[str, np.ndarray]] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Share station QC across terrain trials. Keep historical sampling reproducible."""
     sites = catalog()["surface"]
     ids = target_ids(sites)
     coords = coordinates(sites)[ids]
@@ -154,7 +158,10 @@ def _collect_cwop_with_dist(
         good = (den[:, 0] > 0.75) & np.isfinite(err_t) & (np.abs(err_t) < 10.0)
         if good.sum() < 10:
             continue
-        static = _sample_static(desc, slon[good], slat[good])
+        if sample_static is None:
+            static = _sample_static(desc, slon[good], slat[good])
+        else:
+            static = sample_static(slon[good], slat[good])
         X = _physics_basis(t_arr[good], slon[good], base[good, 2], base[good, 3], static)
         xs.append(X)
         ys_t.append(err_t[good].astype(np.float32))
