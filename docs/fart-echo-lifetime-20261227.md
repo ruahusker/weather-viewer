@@ -195,3 +195,28 @@ The M5 ran independent national replays, the two opened radar studies, and size 
 The first operational r29a run completed on 27 December at 18:08:59 UTC. The publisher reported 3,162.4 seconds for 17Z. Its wrapper took 3,169 seconds of the 3,450 second allowance. Checked all 11,283 map paths against the inventory, 85 times through F84, 154 parameters, 61 reflectivity hours and 12 public downloads byte for byte. Rotation retired 09Z and preserved six full runs, with 177 GiB available shortly afterwards. The scheduling and mounted-release checks passed. A single run cannot isolate the effect of concurrent system load.
 
 A separate [private timing test](../scripts/fart_lifetime/budget.py) ran the fast ceiling companion concurrently with hour products, then computed ranges. Vibe at 65,976 cells took .1703, .1620 and .1750 seconds in series at F13, F36 and F60. Concurrently it took .1311, .1323 and .1322 seconds, saving 18.3–24.5% of that step. At 129,080 cells on the M5 the two sets were .1682, .1762, .1769 seconds and .1222, .1254, .1298 seconds. Three repetitions per mode. All 79, 83 and 83 field hashes matched on each host. Prior values were repeated to fill history buffers. No full-run speedup is implied and this second optimization has **not** been enabled. Keep `runtime/budget-{m5,vibe}.json` for timing review.
+
+## Selection before the independent comparison
+
+**Select one rule, `cell` with `--history hybrid`.** Use the code at `1035fe8`, the compact weights `acd87d6fdfb91490e302203433545cff261b011129dde4773eb99a0d80ebf801` and the physical weights above. The choice was made before any reserved radar transfer. All tests of disabled components use previously opened weather only. They explain the selected rule and cannot change it. The [three-hour illustrations](../scripts/fart_lifetime/examples.py) are selected only after an independent recount. Use cases at the 10th, 50th and 90th percentiles of the change in pooled three-hour skill among late, visible and edited events. A visible event has at least one hour with a contiguous observed echo of 100 or more pixels and at least 100 forecast pixels in each version at 20 dBZ. The gallery shows only the common radar footprint.
+
+| On the two opened samples | 2025 | Earlier 2026 study |
+|---|---:|---:|
+| r29 late 20 dBZ fractions score | .12969 | .10937 |
+| Selected late score | .14122 | .12455 |
+| Change, equal forecast area | +.0070 | +.0091 |
+| Change in detection, points | +.392 | +.543 |
+| Change in false share, points | −.793 | −.468 |
+| Extra false echoes per 1,000 below 20 dBZ | .238 | .755 |
+| Lingering at one hour, points | −.637 | −1.134 |
+| Retained at one hour, points | −.334 | −.479 |
+| Lingering and retained at two hours, points | unavailable | +.867 and +.870 |
+| Exclude one week and keep the desired directions | 48 of 49 | 45 of 47 |
+
+The stricter neighborhood adjustment (`occupied`) reduced two-hour lingering to +.790 points but also lost detection, western placement and retention. Increasing protection for echoes with high predicted survival (`shelter`) turned the western placement change positive and improved 2025 retention by .367 points. It left 1.545 points more two-hour stale echoes on the earlier 2026 cases. Pairing it with the additional neighborhood limit still left 1.471 points more lingering. Both exceed the one-point allowance. The compact rule keeps gains on both sets of dates, with simpler area accounting. Repeating the 2026 development run reproduced 18 arrays exactly. Compared with a linear survival fit and the 2025 growth fit (`five/cell`), the hybrid retained more storms in both years and held up better when omitting 2025 weeks. Its two-hour lingering margin is smaller. Treat these results as selection evidence only.
+
+The [regional review](../scripts/fart_lifetime/subgroups.py) splits by radar longitude at 110°W and 90°W. On the 622 earlier western scans, placement changed by −.0017 and one-hour retention fell by 4.51 points. In the center and east, placement rose by .0162 and .0186. In the central band, two-hour lingering increased 2.86 points. In cases with an observed contiguous feature of at least 400 cells, there were 3.53 extra false cells per 1,000 below 20 dBZ. Avoid regional corrections fitted to those discrepancies. Report the differences on the new weather independently, without changing the agreed decision rules.
+
+The 14Z national stress test repeated all 48 saved maps exactly with the final source on each processor. M5 receipts for CPU and GPU weather were `d85aa3e30dcfc0817d3d64a9eaf447e6282cb224f6ea606c21f7d5443c3f9ad0` and `e2fc81a1b266fc7bf7a2f26d0083f311288e16befb9b13efab7d9a438fc4d221`. The longest axis-aligned interior edges went from 17 to 20 cells at 5 dBZ and stayed 17 at 20 dBZ. The fraction left in the previous position after wind displacement fell from 10.43% to 10.26% at 20 dBZ. Wind-adjusted overlap declined from .7441 to .7339. During F49–60, 20 dBZ area increased 6.9%, new pixels increased 15.8% and clearing pixels increased 17.4%. In the western stress case the trial sometimes filled part of the offshore gap with extra small weak returns. No verifying surface radar was available in that offshore gap.
+
+At 18:20 UTC, M1, M5 and Vibe each passed the same 9,219 training-scan checksums, 741,294,144 bytes. Removed only the temporary relay on Vibe. The two original Mac copies and all three manifests remain. See `lifetime/receipts/relay-verified.json`.

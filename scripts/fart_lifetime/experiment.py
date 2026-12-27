@@ -6,7 +6,7 @@ import argparse
 import json
 import logging
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import cv2
@@ -26,6 +26,16 @@ from scripts.fart_moisture import episode_pairs, sequence_run
 from scripts.fart_moisture.forecasts import sha
 
 LOG = logging.getLogger(__name__)
+
+
+def controls() -> dict[str, lifecycle.Rule]:
+    """Isolate timing effects on opened data. These cannot be issued."""
+    chosen = lifecycle.options()["cell"]
+    return {
+        "no_growth": replace(chosen, new=0),
+        "no_survival": replace(chosen, keep=0),
+        "neither": replace(chosen, new=0, keep=0),
+    }
 
 
 def pairs(
@@ -112,7 +122,10 @@ def run(
     limit: int,
 ) -> None:
     dev = split == "pairs"
-    rules = {k: lifecycle.options()[k] for k in names}
+    catalog = lifecycle.options()
+    if history == "hybrid":
+        catalog.update(controls())
+    rules = {k: catalog[k] for k in names}
     if (
         folder.exists()
         or len(rules) != len(names)
