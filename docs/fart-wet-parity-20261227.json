@@ -1,0 +1,26 @@
+{
+  "conditions": "17e41f0a5b0673c3ad07c4e7cea8f624ddb735f45cb29ef6d901a3059f09a596",
+  "hourly_qpf_changes": 0,
+  "leads": [
+    1,
+    2,
+    3,
+    6,
+    9,
+    12,
+    18,
+    24,
+    30,
+    36,
+    42,
+    48,
+    54,
+    60
+  ],
+  "max_auxiliary_error_in": 9.313225746154785e-10,
+  "method": "80c94faa984b54d046d4eaa4d19dcb80c3ff7b4e47ea77b24cf800cb8cb907b1",
+  "rows": 4343154,
+  "seconds_existing": 3.2917139999999976,
+  "seconds_joint": 3.4185199999999973,
+  "source": "5b3f52ba2d3385609031c656e704b59d7f3b3ca31743da2fda894c4b87d04175"
+}

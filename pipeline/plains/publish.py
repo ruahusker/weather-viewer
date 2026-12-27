@@ -52,6 +52,7 @@ from .products import (
     MODEL,
     PARAMETERS,
     SURFACE,
+    WET_DAY,
     WINTER,
     Derive,
     first_hour,
@@ -687,6 +688,20 @@ def stage(
         snow_fast=snow_companion,
     )
     conditions.start(now, window.surface[0], depths)
+    wet_cfg = configured("wet_day", release.path, now)
+    wet_history = None
+    if wet_cfg is not None:
+        from .wet_release import open_history
+
+        wet_history = open_history(
+            wet_cfg[0], workspace, manifest, core_cfg, qpf_fast_cfg, residual_fast_cfg, terrain_cfg
+        )
+        conditions.wet_day_enabled = True
+        geometry["wet_day"] = {
+            "version": wet_cfg[1]["version"], "field": WET_DAY, "first": 24,
+            "last": 60, "period_hours": 24, "threshold_in": 0.01,
+        }
+        LOG.info("Loaded 24-hour precipitation probabilities %s", wet_cfg[1]["version"])
     check, issued, unmodified = [], [], []
     writer = Writer(updating.grid if updating else workspace / "grids", horizon=horizon)
     velocity, wind_sites = None, []
@@ -813,6 +828,7 @@ def stage(
                 *(("efhl",) if inflow else ()),
                 *manifest.get("ceiling", []),
                 *manifest.get("daily", []),
+                *((WET_DAY,) if wet_cfg is not None else ()),
                 *conditions.snow,
                 *conditions.intensity,
                 *manifest.get("strength", []),
@@ -918,6 +934,8 @@ def stage(
         }
         if humidity_cfg is not None:
             provenance["humidity500"] = {**observations, "extension": humidity_cfg[1]}
+        if wet_cfg is not None:
+            provenance["wet_day"] = wet_cfg[1]
         if continuation:
             provenance["extension"] = continuation.manifest
             if not (render / "extension.json").exists():
@@ -1092,6 +1110,15 @@ def stage(
             frame.fields.update(totals)
             frame.fields.update(local_products)
             frame.fields.update(conditions.probabilities(weather))
+            if wet_history is not None and h:
+                probability = wet_history.append(
+                    h, weather[:, 10], conditions.wet_input(h, weather), frame.fields
+                )
+                if probability is not None:
+                    frame.fields[WET_DAY] = probability
+                if h == 60:
+                    wet_history = None
+                del probability
             if h:
                 risk = release.calibration.temperature_events(weather, h)
                 frame.fields.update(prob_freeze=risk[:, 0] * 100, prob_heat=risk[:, 1] * 100)

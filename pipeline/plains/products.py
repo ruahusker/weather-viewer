@@ -79,6 +79,7 @@ FLASH_ACTIVITY = "lightning"
 FLASH_LEADS = (1, 2, 3)
 FLASH_PALETTE = "plains_flash_activity"
 DAILY = ("new_snow_24h", "new_snow_ge1", "new_snow_ge3", "liquid_ge05", "liquid_ge1")
+WET_DAY = "pop_24h"
 INTENSITY = ("prob_ice", "rain_ge010", "rain_ge050")
 SNOWPACK = ("snow_depth", "snow_depth_ge1")
 SNOW_6H = ("snow_6h_ge01", "snow_6h_ge05")
@@ -140,6 +141,7 @@ PARAMETERS = (
     LIGHTNING,
     FLASH_ACTIVITY,
     *DAILY,
+    WET_DAY,
     *INTENSITY,
     *SNOWPACK,
     *SNOW_6H,
@@ -178,6 +180,7 @@ LABELS = {
     "visibility": "Visibility up to 10 mi",
     "pop_1h": "Chance of at least 0.01 in in one hour (%)",
     "pop_6h": "Chance of a measurable hour in 6 h (%)",
+    WET_DAY: "Chance of at least 0.01 in of precipitation in 24 h (%)",
     "prob_snow": "Chance of reported snow (%)",
     "thunder_1h": "Chance of reported thunder (%)",
     "ceiling_lt1000": "Chance of ceiling below 1,000 ft (%)",
@@ -367,6 +370,7 @@ def register_scales(scales: dict) -> None:
         *GUSTS[2:],
         LIGHTNING,
         *DAILY[1:],
+        WET_DAY,
         *INTENSITY,
         *SNOWPACK[1:],
         *SNOW_6H,
@@ -422,7 +426,7 @@ def first_hour(name: str) -> int:
         return ACCUMULATIONS[name]
     if name in ("pressure_change_6h", "pop_6h", "temp_max_6h", "temp_min_6h", *SNOW_6H, *ECHO_WINDOW):
         return 6
-    if name in ("temp_change_24h", "temp_max_24h", "temp_min_24h", *DAILY):
+    if name in ("temp_change_24h", "temp_max_24h", "temp_min_24h", *DAILY, WET_DAY):
         return 24
     if name in (
         "precip_phase",

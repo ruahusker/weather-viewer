@@ -57,3 +57,26 @@ The checksums at this decision are SHA-256.
 | `scripts/fart_moisture/rain_nested.py` | `3d083bad03c1ade10e1cb8269505720ded5062bb5b7222c82e49c5373115b141` |
 | `scripts/fart_moisture/wet_day_check.py` | `6c9eab3a3a180fae3a7e1c56873848b8653396a689c5f351573cc62be09d82cd` |
 | `scripts/fart_moisture/rain_evidence.py` | `7548dd8ae9a31954d436d3bec6fe28c5819fb1e158f19a573ae61095474a428a` |
+
+### Display consistency and precipitation checks · 10:59 UTC
+
+The secondary consistency test passed on each network. These are the same 2026 samples used in the original probability study. No additional fit or threshold changes were made. Negative changes in Brier loss favor the new map.
+
+| Network | Windows | Fixed | Original fit | Nested map | 98.75% paired interval vs fixed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Cooperative](fart-wet-cooperative-20261227.json) | 328,617 | .129640 | .127621 | .127519 | −.003202 to −.001106 |
+| [CoCoRaHS](fart-wet-daily-20261227.json) | 402,063 | .128438 | .125163 | .124974 | −.004762 to −.002318 |
+
+Each network provided 50 weekly blocks. Nesting raised 15,046 and 17,993 forecasts respectively, with zero hierarchical failures. The maximum absolute discrepancy from the original probabilities was 0.00000012 in fractions. The relative reductions against the fixed control are 1.64% and 2.70%. The probability of precipitation was measured over 24-hour windows ending at F24, F42 and F60. Intervening hours are within the fitted range. No controls or results here come from another model.
+
+| Lead | Cooperative fixed → map | CoCoRaHS fixed → map |
+| --- | ---: | ---: |
+| F24 | .108849 → .105312 | .106373 → .100804 |
+| F42 | .128817 → .126841 | .127257 → .123685 |
+| F60 | .151254 → .150406 | .151684 → .150432 |
+
+The cooperative F60 interval includes zero. Across all leads, at 50% the new map detected 51.2% and 53.8% of wet windows. It also called 8.3% and 7.4% of dry windows wet. A probability threshold is a user decision, and the map shows the full chance. Average chances were 25.3% and 25.7% against frequencies of 25.1% and 27.5%. Do not interpret a lower mean squared probability error as better amounts or a guarantee for an individual event.
+
+An [M1 check](fart-wet-parity-20261227.json) of all 4,343,154 eligible historical station-hours at the 14 stored leads found zero differences in existing QPF from sharing the distribution calculation. The alternative auxiliary depth differed from the test calculation by at most 9.4 × 10⁻¹⁰ inch. It is internal to the new probability calculation. The public rain, snow, phase and hourly probability formulas stay intact.
+
+For replication use `wet_parity` with the local training path, amounts directory and output file. The site evidence covers the 14 archived leads. `wet_national` exercises all 60 on cached observations. `wet_package` verifies both network records, the fitted calibration, predictor hashes and time separation, then stages the optional companion `fart-wet-day-v1` with manifest SHA-256 `7c298907287452861fe356fea2e3c4fb8ddee7957ba9479bf57a375fe78c0139`. Staging does not enable it. An opt-in service release and viewer checks are separate.

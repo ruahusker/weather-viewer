@@ -7,6 +7,7 @@ import base64
 import hashlib
 import json
 import logging
+from collections import deque
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -41,6 +42,7 @@ from .products import (
     SENSORS,
     SHADED,
     SURFACE,
+    WET_DAY,
     WINDS,
     WINTER,
     first_hour,
@@ -89,6 +91,21 @@ def provenance(directory: Path, meta: dict, preview: bool, grid: Reader) -> None
     require(manifest["preview"] == run["preview"], "Wrong release type")
     require(run["horizon"] == grid.horizon, "Grid and published forecast length disagree")
     require(("extension" in run) == (grid.horizon == 84), "Wrong forecast extension")
+    require(
+        ("wet_day" in run) == (WET_DAY in grid.hours) == ("wet_day" in source),
+        "Inconsistent 24-hour wet probability inventory",
+    )
+    if WET_DAY in grid.hours:
+        config = run["wet_day"]
+        require(
+            config["field"] == WET_DAY and config["first"] == 24
+            and config["last"] == 60 and config["period_hours"] == 24
+            and config["threshold_in"] == 0.01
+            and config["version"] == source["wet_day"]["version"]
+            and source["wet_day"]["kind"] == "wet_day"
+            and {"liquid_ge05", "liquid_ge1", "pop_6h"} <= grid.hours.keys(),
+            "Invalid 24-hour wet probability",
+        )
     simulation = "echo_domain" in run
     refl_ext = "refl_gen" in run
     if simulation:
@@ -468,6 +485,7 @@ def _numerical_part(grid: Reader, first: int, stop: int, simulation: bool = Fals
     totals = [np.zeros(end - start, np.float32)]
     last_temp = last_wind = None
     previous_snow = {}
+    six_windows: deque[np.ndarray] = deque(maxlen=19)
     phase_data = None
     if "precip_phase" in grid.hours:
         file = grid.folder / phase.FILE
@@ -648,6 +666,12 @@ def _numerical_part(grid: Reader, first: int, stop: int, simulation: bool = Fals
                 )
         if h >= 6:
             check(values["pop_6h"] >= values["pop_1h"], "wet-hour union")
+            if WET_DAY in grid.hours and h <= 60:
+                six_windows.append(values["pop_6h"])
+                if h >= 24:
+                    require(len(six_windows) == 19, "Incomplete six-hour windows")
+                    for six in six_windows:
+                        check(values[WET_DAY] >= six, "wet-day subset")
         if phase_data is not None and "precip_phase" in values:
             check(phase_data[h - 1].sum(1) <= 1000, "precipitation phase sum")
             check(
@@ -661,7 +685,7 @@ def _numerical_part(grid: Reader, first: int, stop: int, simulation: bool = Fals
             ("gust_ge40", "gust_ge50"),
             ("new_snow_ge1", "new_snow_ge3"),
             ("snow_6h_ge01", "snow_6h_ge05"),
-            ("liquid_ge05", "liquid_ge1"),
+            (WET_DAY, "liquid_ge05", "liquid_ge1"),
         ):
             previous = 100.0
             for name in keys:
@@ -791,6 +815,8 @@ def audit_pair(
         "Doppler wind adjustment missing or unexpected",
     )
     required = set(SURFACE + ALOFT + DIAGNOSTICS)
+    if "wet_day" in info:
+        required.add(WET_DAY)
     required.update(info.get("comparisons", ()))
     required.update(info.get("winter", ()))
     required.update(info.get("ceiling", ()))

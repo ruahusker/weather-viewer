@@ -310,7 +310,7 @@ class Reader:
             point["text"] = f"{PHASE_TYPES[int(val)]} · {total:g}% precip" if val else f"{total:g}% precip"
         if name in ACCUMULATIONS or name == "precip_total":
             point["period_hours"] = ACCUMULATIONS.get(name, h)
-        if name in DAILY or name in ("temp_max_24h", "temp_min_24h"):
+        if name in DAILY or name in ("temp_max_24h", "temp_min_24h", "pop_24h"):
             point["period_hours"] = 24
         if name in ("temp_max_6h", "temp_min_6h", "pop_6h", *SNOW_6H):
             point["period_hours"] = 6

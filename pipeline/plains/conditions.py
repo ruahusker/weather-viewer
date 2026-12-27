@@ -534,6 +534,16 @@ class QPFFastCompanion:
             x, prior, soft_lo=self.soft_lo, soft_hi=self.soft_hi, scale_factor=self.scale_factor
         )
 
+    def distribution(self, x: np.ndarray, prior: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Compute public QPF and three inputs for the wet-day fit in one network pass."""
+        from .qpf_dist import reconstruct_amount_v2
+
+        dist, depth = self.student.predict_dist(x, prior)
+        original = reconstruct_amount_v2(dist, depth, self.soft_lo, self.soft_hi, self.scale_factor)
+        rate = np.where(np.isfinite(original), np.clip(original, 0.0, 8.0), 0.0).astype(np.float32)
+        lower = reconstruct_amount_v2(dist, depth, 0.0, 0.0, 1.0)
+        return rate, np.column_stack((dist[:, 3], dist[:, 6], lower))
+
 
 class GustFastCompanion:
     """Zero-PyTorch pure-NumPy distilled GustNet-v2.1 across all leads F1-F60."""
@@ -1472,7 +1482,7 @@ class Conditions:
 
     def __init__(
         self, release: Release, points: np.ndarray, reference: np.ndarray, elevation: np.ndarray,
-        *, block_size: int = 65536, qpf: QPFCompanion | None = None,
+        *, block_size: int = 65536, qpf: QPFCompanion | QPFFastCompanion | None = None,
         gusts: GustCompanion | None = None, residual: SurfaceResponseCompanion | None = None,
         snow_fast: SnowFast | None = None,
     ) -> None:
@@ -1483,6 +1493,9 @@ class Conditions:
         self.block_size = block_size
         self.qpf = qpf
         self.qpf_rate: np.ndarray | None = None
+        self.wet_day_enabled = False
+        self.wet_distribution: np.ndarray | None = None
+        self.wet_lead: int | None = None
         self.gusts = gusts
         self.residual = residual
         self.snow_fast = snow_fast
@@ -1491,6 +1504,8 @@ class Conditions:
         self.now = now
         self.echo_counts: dict[str, int] = {}
         self.predicted = self.initial = self.qpf_rate = None
+        self.wet_distribution = None
+        self.wet_lead = None
         self.snow = []
         r = self.release
         self.intensity = r.precip.info["products"] if r.precip else []
@@ -1526,6 +1541,8 @@ class Conditions:
         r = self.release
         self.predicted = None
         self.qpf_rate = None
+        self.wet_distribution = None
+        self.wet_lead = None
         self.phase = None
         if h == 0:
             self.initial = core
@@ -1541,6 +1558,11 @@ class Conditions:
             self.predicted = np.empty((n, 8), np.float32)
         if use_qpf:
             self.qpf_rate = np.empty(n, np.float32)
+            if self.wet_day_enabled:
+                if not isinstance(self.qpf, QPFFastCompanion):
+                    raise ValueError("24-hour probabilities need the fast FART precipitation distribution")
+                self.wet_distribution = np.empty((n, 3), np.float32)
+                self.wet_lead = h
         if h and r.phase:
             predicted = np.empty((n, 3), np.float32)
         if self.snow:
@@ -1582,7 +1604,10 @@ class Conditions:
                     prior_a = core[a, precip.PRIOR]
                     self.predicted[a] = r.precip.predict(x, prior_a)
                     if use_qpf and self.qpf_rate is not None and self.qpf is not None:
-                        self.qpf_rate[a] = self.qpf.predict(x, prior_a)
+                        if self.wet_distribution is not None and isinstance(self.qpf, QPFFastCompanion):
+                            self.qpf_rate[a], self.wet_distribution[a] = self.qpf.distribution(x, prior_a)
+                        else:
+                            self.qpf_rate[a] = self.qpf.predict(x, prior_a)
                     adjusted, _ = r.precip.update(h, adjusted, self.predicted[a])
                 del x
             if result is not core:
@@ -1606,3 +1631,22 @@ class Conditions:
             return {}
         p = precip.Precipitation.probabilities(final[:, 10], final[:, 11], self.predicted)
         return {key: p[:, i] * 100 for i, key in enumerate(precip.DIRECT) if key in self.intensity}
+
+    def wet_input(self, h: int, final: np.ndarray) -> np.ndarray:
+        """Use final hourly probabilities after all FART-specific surface updates."""
+        from .wet_day import water
+
+        if (
+            self.wet_lead != h or self.wet_distribution is None
+            or self.predicted is None or len(final) != len(self.predicted)
+        ):
+            raise ValueError("Missing wet-day distribution")
+        out = np.empty(len(final), np.float32)
+        for i in range(0, len(final), self.block_size):
+            a = slice(i, i + self.block_size)
+            wet = final[a, 10]
+            tails = precip.Precipitation.probabilities(wet, final[a, 11], self.predicted[a])
+            out[a] = water(h, wet, tails[:, 1], tails[:, 2], *self.wet_distribution[a].T)
+        self.wet_distribution = None
+        self.wet_lead = None
+        return out

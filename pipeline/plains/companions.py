@@ -16,6 +16,7 @@ from tempfile import TemporaryDirectory
 from .coverage import EXTENDED, HORIZON, ROOT
 
 EXTRA_FILES = {
+    "wet_day": ("fit.json", "cooperative.json", "daily.json"),
     "humidity": ("atms.npz", "holdout.json"),
     "long": (
         "member-1.pt",
@@ -104,6 +105,10 @@ def check(
     if report["approved"] is not True or not 0 < report["last_valid"] < now:
         raise ValueError(f"{kind} verification is ineligible at this issue time")
     hashes = info["files"]
+    if kind == "wet_day":
+        from .wet_release import validate
+
+        validate(folder, report, info["parent"], hashes)
     if kind == "humidity":
         from .atms_adjust import validate
 
