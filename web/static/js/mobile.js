@@ -2447,6 +2447,7 @@ function buildSatSheet() {
     <div class="sheet-note-text">${regional ? `${regionLabel} imagery auto-uses ${sourceLabel}.` : `${sourceLabel} national imagery with recent products from the desktop site.`}</div>
   </div>`;
 
+  html += '<a class="atms-entry" href="/wx/static/atms.html" target="_blank" rel="noopener" aria-label="Microwave satellite, NOAA-20 and NOAA-21 ATMS. Opens in a new tab."><span><strong>Microwave satellite</strong><small>NOAA-20 &amp; NOAA-21 · ATMS</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>';
   html += '<div class="sheet-section"><div class="sheet-section-title">Coverage</div><div class="sheet-chips">';
   html += `<button type="button" class="chip${regional ? '' : ' active'}" data-sat-scope="national">National</button>`;
   html += `<button type="button" class="chip${regional ? ' active' : ''}" data-sat-scope="regional">Regional</button>`;

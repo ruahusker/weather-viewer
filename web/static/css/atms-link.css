@@ -1,0 +1,27 @@
+/* Entry point to the separate polar-orbit microwave map in both themes. */
+a.atms-entry {
+  display:flex;
+  gap:10px;
+  align-items:center;
+  justify-content:space-between;
+  min-height:51px;
+  padding:10px 12px;
+  margin:8px 0 14px;
+  border-radius:10px;
+  background:rgba(32,104,144,.14);
+  border:1px solid rgba(119,204,248,.24);
+  color:#e5f6ff;
+  font-family:inherit;
+  font-size:13px;
+  text-decoration:none;
+  line-height:1.32;
+  cursor:pointer;
+}
+a.atms-entry strong { font-weight:600 }
+a.atms-entry small { display:block; margin-top:2px; font-size:11px; color:#adc3d2 }
+a.atms-entry svg { width:17px; height:17px; color:#8fd6fd; flex-shrink:0 }
+a.atms-entry:hover, a.atms-entry:focus-visible {
+  border-color:#80c9ee;
+  background:rgba(43,123,162,.25);
+  color:#fff;
+}
