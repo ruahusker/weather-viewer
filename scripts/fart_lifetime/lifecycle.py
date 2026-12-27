@@ -155,6 +155,10 @@ def options() -> dict[str, Rule]:
     moderate = replace(default, erosion=4.2, support=0.18, height=0.60)
     compact = replace(moderate, ceiling=-0.62, height=0.36, erosion=3.4)
     mild = replace(compact, erosion=2.1, height=0.16)
+    # Grouping reduces the number of local peaks. Compare a broader
+    # initiation area to relaxing the cap in the more certain air alone.
+    organized = replace(mild, ceiling=-0.42, threshold=0.223)
+    confident = replace(mild, ceiling=-0.31)
     return {
         "area": Rule(default, 0.0, 0.0),
         "growth": Rule(default, 1.0, 0.0),
@@ -172,6 +176,12 @@ def options() -> dict[str, Rule]:
         "gentle": Rule(mild, 0.65, 0.0, 0.85, 1.40, restraint=0.65),
         "cluster": Rule(mild, 0.65, 0.0, 0.85, 1.40, restraint=0.65, organization=0.5),
         "band": Rule(mild, 0.65, 0.0, 0.85, 1.40, restraint=0.65, organization=0.8),
+        "organized": Rule(
+            organized, 0.65, 0.0, 0.85, 1.40, restraint=0.65, organization=0.7
+        ),
+        "confident": Rule(
+            confident, 0.65, 0.0, 0.85, 1.40, restraint=0.65, organization=0.7
+        ),
         "no_loss": Rule(
             replace(compact, erosion=0.0, height=0.0), 0.65, 0.0, 0.85, 1.40
         ),
