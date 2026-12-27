@@ -88,4 +88,6 @@ class LiftTests(unittest.TestCase):
                 a[:, len(CORE_FIELDS) : len(INPUT_NAMES)].any(),
                 mode not in ("profiles", "lifting"),
             )
-            self.assertEqual(a[:, state:].any(), mode not in ("profiles", "moving"))
+            self.assertEqual(
+                a[:, state:].any(), mode not in ("profiles", "fixed", "moving")
+            )

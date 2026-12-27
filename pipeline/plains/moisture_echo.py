@@ -22,7 +22,7 @@ from .observations import instant
 THRESHOLDS = (5, 20, 35, 45)
 BASE_MODES = ("environment", "column", "transport")
 SIMPLE_MODES = ("weather", "soundings")
-PROFILE_MODES = ("profiles", "moving", "lifting", "isolated", "coupled")
+PROFILE_MODES = ("profiles", "fixed", "moving", "lifting", "isolated", "coupled")
 DRY_MODES = ("parcel", "thermal")
 AREA_MODES = tuple(f"area_{mode}" for mode in PROFILE_MODES + DRY_MODES)
 ADIABATIC = DRY_MODES + tuple(f"area_{mode}" for mode in DRY_MODES)
@@ -35,7 +35,7 @@ NO_WATER = SIMPLE_MODES + (
     "area_profiles",
     "area_lifting",
 )
-NO_TRANSPORT = ("column", "isolated", "area_isolated")
+NO_TRANSPORT = ("column", "fixed", "area_fixed", "isolated", "area_isolated")
 CORE_FIELDS = (
     "lead",
     "season_sin",
@@ -123,7 +123,7 @@ def restrict(x: np.ndarray, mode: str) -> np.ndarray:
         x[..., len(CORE_FIELDS) : len(INPUT_NAMES)] = 0.0
         if mode in AREA_MODES:
             x[..., -len(moisture_area.PRECIP_FIELDS) :] = 0.0
-    if mode.removeprefix("area_") in ("profiles", "moving", "parcel"):
+    if mode.removeprefix("area_") in ("profiles", "fixed", "moving", "parcel"):
         x[..., len(INPUT_NAMES) + len(POINT) : len(INPUT_NAMES) + len(LIFT_FIELDS)] = (
             0.0
         )

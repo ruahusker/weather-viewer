@@ -9,9 +9,12 @@ import numpy as np
 from pipeline.plains.moisture import HISTORY_NAMES, NAMES
 from pipeline.plains.moisture_echo import (
     CORE_FIELDS,
+    NO_TRANSPORT,
     Conditioning,
     Interpolation,
     inputs,
+    names,
+    restrict,
 )
 from scripts.fart_moisture.metrics import (
     SCORES,
@@ -41,6 +44,18 @@ class EchoTests(unittest.TestCase):
         image[5:10, 6:12] = 20
         image[11:13, 8:12] = 50
         self.assertEqual(largest_echo(image), 30)
+
+    def test_still_and_moving_air_see_identical_feature_groups(self) -> None:
+        for prefix in ("", "area_"):
+            fixed, moving = prefix + "fixed", prefix + "moving"
+            self.assertIn(fixed, NO_TRANSPORT)
+            self.assertNotIn(moving, NO_TRANSPORT)
+            self.assertEqual(names(fixed), names(moving))
+            x = np.ones((4, len(names(fixed))), np.float32)
+            a = restrict(x.copy(), fixed)
+            np.testing.assert_array_equal(a, restrict(x.copy(), moving))
+            self.assertTrue(a[:, len(CORE_FIELDS)].all())
+            self.assertFalse(a.all())
 
     def test_control_does_not_consume_condensate(self) -> None:
         x = np.zeros((6, 14), np.float32)

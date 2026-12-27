@@ -146,7 +146,8 @@ class SpatialTests(unittest.TestCase):
                     or name in area.PRECIP_FIELDS
                 )
                 skip |= (
-                    mode in ("area_profiles", "area_moving", "area_parcel")
+                    mode
+                    in ("area_profiles", "area_fixed", "area_moving", "area_parcel")
                     and name in FORCING
                 )
                 self.assertEqual(result[i], 0 if skip else common[i], (mode, name))
