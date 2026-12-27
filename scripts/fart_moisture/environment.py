@@ -321,7 +321,13 @@ def environment_file(root: Path, name: str, job: dict) -> Path:
 
 
 def generate(
-    root: Path, years: list[int], group: str, shard: int, shards: int, limit: int
+    root: Path,
+    years: list[int],
+    group: str,
+    shard: int,
+    shards: int,
+    limit: int,
+    bridge_only: bool = False,
 ) -> None:
     model = Weights()
     start = time.monotonic()
@@ -330,7 +336,10 @@ def generate(
         if i % shards != shard:
             continue
         missing = [
-            (j, s) for j, s in items if not environment_file(root, name, j).exists()
+            (j, s)
+            for j, s in items
+            if (not bridge_only or bridging(j))
+            and not environment_file(root, name, j).exists()
         ]
         if not missing:
             continue
@@ -375,11 +384,12 @@ def main() -> None:
     p.add_argument("--shard", type=int, default=0)
     p.add_argument("--shards", type=int, default=1)
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--bridge-only", action="store_true")
     a = p.parse_args()
     if not 0 <= a.shard < a.shards:
         p.error("Invalid shard")
     torch.set_num_threads(1)
-    generate(a.root, a.years, a.group, a.shard, a.shards, a.limit)
+    generate(a.root, a.years, a.group, a.shard, a.shards, a.limit, a.bridge_only)
 
 
 if __name__ == "__main__":

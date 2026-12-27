@@ -71,6 +71,7 @@ def process(
     shards: int,
     library: Path,
     limit: int,
+    bridge_only: bool = False,
 ) -> None:
     kernel = Kernel(library)
     start = time.monotonic()
@@ -78,7 +79,12 @@ def process(
     for i, (name, items) in enumerate(work(root, years, group).items()):
         if i % shards != shard:
             continue
-        todo = [j for j, _ in items if not diagnostic_file(root, name, j).is_file()]
+        todo = [
+            j
+            for j, _ in items
+            if (not bridge_only or bridging(j))
+            and not diagnostic_file(root, name, j).is_file()
+        ]
         if not todo:
             continue
         domain = None
@@ -146,10 +152,13 @@ def main() -> None:
     p.add_argument("--shards", type=int, default=1)
     p.add_argument("--library", type=Path, default=Path("results/build/moisture.so"))
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--bridge-only", action="store_true")
     a = p.parse_args()
     if not 0 <= a.shard < a.shards:
         p.error("Invalid shard")
-    process(a.root, a.years, a.group, a.shard, a.shards, a.library, a.limit)
+    process(
+        a.root, a.years, a.group, a.shard, a.shards, a.library, a.limit, a.bridge_only
+    )
 
 
 if __name__ == "__main__":
