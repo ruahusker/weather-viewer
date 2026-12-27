@@ -12,6 +12,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Resolution, guidance and growth](fart-wind-moisture-20261227.md#grid-spacing-feedback-and-transfer) | Tightening the solver alone changed only 71 of 8.93 million 20 dBZ decisions after downstream 15 km sampling. All six initial growth choices increased the false fraction on an older archive. | Evaluate new fine-scale mechanisms at native resolution. Require gains on both calendars and sealed radar. |
 | [Forcing additional echoes in active storms](fart-wind-moisture-20261227.md#selective-growth-screen) | Reject. Added 3.8–3.9 percentage points of lingering at one hour without a check for existing echoes. | Keep a local estimate of coverage and a test of both one- and two-hour clearing. |
 | [First pressure and wind projection](fart-wind-moisture-20261227.md#m1-resolution-and-physics-timings) | Reject. Near-perfect column closure hid a 95th-percentile pressure tendency change above 25 hPa/h. | Give pressure a much stronger constraint and allow horizontal flow through the outer faces. |
 | [Raise rain occurrence and rate from echo fractions](fart-wind-moisture-20261227.md#first-three-radar-tests) | Reject. F36–60 FSS rose .0540 to .1760 but false coverage increased by 38.09 per 1,000 clear cells. | A separate forecast of the rain band can restrict growth to places with more evidence. |
@@ -22,6 +23,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**27 December 20:42 UTC · One later-hour forecast registered.** [The new growth and decay comparison](fart-wind-moisture-20261227.md#one-chosen-forecast-before-radar-access) selected `withdraw.near` on two already-seen 2025 development calendars. Record earlier-hour trail and false coverage risks. [Registration](fart-analysis-lock-20261227.json) binds 13,824 pairs and both programs. All forecasts are on the M5, radar on M1 pending verification. A pass would only justify a private national test. M1 ran the guided six-level 3 km atmosphere through F60 in 299 and 304 seconds with parallel preparation, matching the original 473-second test on all saved diagnostics. No live scientific change. Separately verify the F04–07 handoff and test outflow-driven cell locations on existing FART inputs.
 
 **27 December 20:17 UTC · Development only.** The 19Z r29a release completed through F84. [Seven growth tests](fart-wind-moisture-20261227.md#selective-growth-screen) found two promising cases at F36–60. With pressure and humidity, FSS rose .11273 to .13713 and false coverage increased by 2.44 per thousand. The simpler rain-trend version reached .13904 with 2.73 extra false. Both still miss most echoes. Check other 2025 weather and weak false echoes. No release or 2026 radar evaluation yet.
 

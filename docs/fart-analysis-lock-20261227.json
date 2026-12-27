@@ -1,0 +1,71 @@
+{
+ "manifest": "6dd646dbb11c66bd1cbee17e58823016aeebe591f35b79c99e35a2a9309556e9",
+ "protocol": {
+  "arms": [
+   "unchanged r29 replay",
+   "withdraw.near"
+  ],
+  "code": {
+   "confirm.py": "09210a7aaf355b47a49dc3305ce43ce9fc8b2a1a4e0cf2890f3c8307827d5b53",
+   "locked.py": "b4df90e205910a38fc96e1d84870683ec2c33d942b5900c27756b9ea9cbdea8b",
+   "scripts.fart_analysis.calendar": "811a30c6a3bc62c7ba7235c7e46857b7547a9a3493302342cfa58e5168447f44",
+   "scripts.fart_analysis.column_replay": "71bec8e3d383326759e358f78605277056ed5be52e3f511dda19c1585c7055e7",
+   "scripts.fart_analysis.development": "6e62791e08a79bbb6eaced8f10d8291ce288f2a402efeb1c4c01601872d7c6c8",
+   "scripts.fart_analysis.growth": "ec1f9fa58a23a6b2553278d276ba43fe991f25e46c0ab2813f711be5d0c2c353",
+   "scripts.fart_analysis.ingredients": "fc64051013705a08a15c92e0be4ac3e91852a5b046618e0f4481bd37798f3b7c",
+   "scripts.fart_analysis.radar_archive": "e0ff0a2f2903acbff00b3f8e2b7d1874a2f6db82d6e7a62ebde126c7db38fd54",
+   "scripts.fart_analysis.radar_plan": "756dca0c917cb8d6cf0758db6f3d9c9687023c23d588ed956bf2978d1706994c",
+   "scripts.fart_analysis.saturation": "b3c2d284582c4bfab578043f09744dc89d5c56ec8ada213138191b49322b1e40",
+   "scripts.fart_analysis.screen": "b011d0d8853c5a8d451078b3aa73d26f121b8a53c793b767b76d00af26e0a203",
+   "scripts.fart_analysis.withdraw": "e562ddc77ef6985d932cd7d4591e905b8a6b199976e4c595afc4725f1f305460",
+   "scripts.fart_lifetime.render": "fdea316904e35fcab37768f3554bcdc88037764a653eff27a5c71092cec641cc",
+   "scripts.fart_lifetime.scoring": "952611d9be369dc205fa0ee9d516180524716b6f7df53e0334652f4ad9ee127b",
+   "scripts.fart_moisture.following_inputs": "d4a63eb62989f8af817a46308786ca8a6a0a42615153d152404c53ef520d8196",
+   "scripts.fart_moisture.following_verify": "7c5e7d815919e26cb588ebd34ada7af948c5865952967e72da7533401ecc164d",
+   "scripts.fart_moisture.late_decision": "fa19de4bff2750ca66af2e20684c20ea430a303a9f79b26aa30a7b4d0ff3ffb5",
+   "scripts.fart_moisture.metrics": "6d25d91e5289c5235bdfe8b59a26cf7077096cd890a76de405c9f9be1d4059f9",
+   "scripts.fart_moisture.placement": "a6ea5190af008e176168888fa36cb77d6a2db7416c44c47609a60e38e50b7a8f",
+   "scripts.fart_moisture.samples": "b694bdae9fe3e790d9552a34a928872fdf9c92ab508848487bc2740ea7dedb92",
+   "scripts.fart_moisture.sequence_common": "02fdab62e0bc43033e1d46166c2b8ac3231d192d9df50628f1f8433c77593a6b",
+   "scripts.fart_moisture.storm_holdout": "816a7d8d659e6032af27c0f13895d422dbcd105340cc9d2ddb23b4d474517634",
+   "scripts.fart_moisture.surface_scores": "4360bef5c9dc1e0cb82d77b92caec231f3126c0ea08c809941d17182d6440c07"
+  },
+  "development": {
+   "extended-dev/trials/withdraw/report.json": "3bb99abb33a85329986b2d5013a996749427aa43676bb284fc22a7c20238b081",
+   "repeat/trial-withdraw/report.json": "7f05f53b384f684c569be9239b0a5b62b389c1e482a0896c8ce06a203108304e"
+  },
+  "forecasts": 13824,
+  "gates": [
+   "Use the complete lifetime.scoring.card independent decision. One attempt, no refit.",
+   "Earlier F13-35 CSI and FSS cannot fall. Preserve F13-15 and every core >=35 dBZ exactly.",
+   "Late CSI, detection and equal-area FSS must improve. No late 5 dBZ FSS loss.",
+   "No larger false fraction at 20 dBZ late. At most 3 extra false per 1000 below 20 dBZ in each lead group.",
+   "Late stale increase and retention loss each <=1 percentage point at 1 and 2 hours.",
+   "Require improved total separation of continued from cleared, and a positive onset or exit CSI change.",
+   "Also require positive lower FSS gain limit using launch clusters merged across overlapping observation dates.",
+   "At least 90% of planned frames in both lead groups and all planned lead hours represented.",
+   "A pass qualifies only for a private full-domain trial. Review earlier onset, trails and false fraction separately before live use."
+  ],
+  "humidity": "f74a050b5d80a918b8dcbe3d8b363441bcc735cdfcb3130c17f406a27380d5e7",
+  "inputs": "eb058b250aad54381a1f4e15ce2228269a73a87483c315dea97514c4fc5da3ab",
+  "issues": 288,
+  "observation_requests": 12280,
+  "observations": "NEXRAD Level II only. Measured cells within the validated scan mask.",
+  "plan": "84ee02a963b0f4cc0e4e3f505c7addd75c15a38f5f9cebde6331a541087efa1c",
+  "primary": "F36-60, 20 dBZ 33 km FSS delta >= 0.010. Lower paired 95% limit > 0 in 8000 weather-week draws.",
+  "risk": "Early F13-35 stale fraction rose in development. Older early false coverage also increased by 3.27 per 1000.",
+  "rule": {
+   "convection": 2.5,
+   "dry": 4,
+   "light": 0.58,
+   "supply": 0,
+   "surrounding": 0.039,
+   "threshold": 0.125
+  },
+  "secondary": "F13-15, F16-24, F25-35, F36-47, F48-60. Report all, including null outcomes.",
+  "sites_per_window": 8,
+  "windows": 4608,
+  "year": 2026
+ },
+ "receipt": "dc937a9bd6f6ab5100d1153c2bc1c941a5e311e061642ec6e7400d3bf4ef4ff5"
+}

@@ -100,7 +100,7 @@ def part(key: str) -> dict:
             k: {**scoring.pack(scores[k]), **scoring.pack(timing[k], "pair_")}
             for k in rules
         }
-        if scores["storm"]
+        if any(scores.values())
         else {}
     )
 
