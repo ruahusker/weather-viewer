@@ -24,6 +24,9 @@ import torch
 from scripts.fart_moisture import (
     column_change,
     dry_wake,
+    echo_evolution,
+    echo_extent,
+    echo_tables,
     storm_axis,
     storm_bands,
     storm_motion,
@@ -92,6 +95,8 @@ def run(
     options: list[str],
     count: int = 3,
     bands: bool = False,
+    evolution: str | None = None,
+    extent: bool = False,
 ) -> None:
     if (
         not hours
@@ -100,12 +105,21 @@ def run(
         or len(set(hours)) != len(hours)
         or not options
         or len(set(options)) != len(options)
+        or (evolution and (bands or evolution not in echo_evolution.FITS))
+        or (extent and not evolution)
         or output.exists()
         or root.resolve() not in output.resolve().parents
         or (output.resolve().parent != root.resolve() / "margin")
     ):
         raise ValueError("Fresh private output and valid forecast hours required")
+    fit = None
     source = storm_bands if bands else storm_refresh
+    if evolution:
+        source = echo_extent if extent else echo_evolution
+        path = root / "episodes" / "thermal" / f"{evolution}-0-1.npz"
+        fit = echo_tables.Tables.load(path, final=True)
+        if fit.tag != echo_evolution.FITS[evolution]:
+            raise ValueError("Unexpected final transition fit")
     chosen = {k: source.designs()[k] for k in options}
     src = f.Columns(root / "issued", stamp)
     sharp = f.gen.ReflGenCompanion(f.SHARP, f.check(f.SHARP), {}, seed=src.init)
@@ -118,6 +132,7 @@ def run(
         "count": count,
         "hours": hours,
         "family": source.__name__,
+        "transition_fit": fit.tag if fit is not None else None,
         "changes": {k: asdict(v) for k, v in chosen.items()},
         "code": {
             file.name: f.sha(file)
@@ -134,6 +149,9 @@ def run(
                         storm_bands,
                         storm_axis,
                         storm_synthesis,
+                        echo_tables,
+                        echo_evolution,
+                        echo_extent,
                     )
                 ),
             ]
@@ -164,11 +182,18 @@ def run(
         del unused
         t2 = time.process_time()
         state = context(field, fine, base, z, coarse)
+        if fit is not None:
+            predictors = echo_tables.national(field, fine, coarse, h)
+            timing = fit.grid(predictors, field.sample, -1)
+            del predictors
         del fine, z
-        if bands:
+        if bands or fit is not None:
             axis = storm_axis.Axis.read(field.geo, field.history[-1], field.sample)
             inputs = storm_bands.Band.build(state, base, axis)
             del axis
+            if fit is not None:
+                inputs = echo_evolution.Context.build(inputs, timing)
+                del timing
         t3 = time.process_time()
         meta = {
             "issued": src.init,
@@ -182,13 +207,17 @@ def run(
         maps = {"public": np.rint(base[field.mask] * 100).astype("i2")}
         for name, rule in chosen.items():
             t = time.process_time()
-            rain = rule.apply(inputs, h) if bands else rule.apply(state, h, base)
+            rain = (
+                rule.apply(inputs, h)
+                if bands or fit is not None
+                else rule.apply(state, h, base)
+            )
             cost = time.process_time() - t
             maps[name] = check(rain, base, field.mask)
             meta[name] = {"cpu": cost, "coverage": f.coverage(rain[field.mask])}
             del rain
         del state
-        if bands:
+        if bands or fit is not None:
             del inputs
         meta.update(
             generated=datetime.now(UTC).isoformat(),
@@ -220,7 +249,14 @@ if __name__ == "__main__":
     p.add_argument("stamp")
     p.add_argument("output", type=Path)
     p.add_argument("--hours", type=int, nargs="+", required=True)
-    p.add_argument("--bands", action="store_true")
+    method = p.add_mutually_exclusive_group()
+    method.add_argument("--bands", action="store_true")
+    method.add_argument("--evolution", choices=tuple(echo_evolution.FITS))
+    p.add_argument(
+        "--extent",
+        action="store_true",
+        help="Apply the postprocessing rule to the transition model",
+    )
     p.add_argument("--options", nargs="+", required=True)
     p.add_argument("--members", type=int, default=3)
     args = p.parse_args()
@@ -234,4 +270,6 @@ if __name__ == "__main__":
         args.options,
         args.members,
         args.bands,
+        args.evolution,
+        args.extent,
     )

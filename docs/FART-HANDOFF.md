@@ -6,6 +6,12 @@
 
 ## Start here
 
+**Current focus · 27 December 13:09 UTC.** The owner agreed on [five priorities](fart-plan-20261227.md#agreed-priorities). Focus only on [the F13–60 composite reflectivity comparison](fart-reflectivity-decision.md) against direct NEXRAD observations. Keep the existing r29 hourly forecasts and routine learning in place. The previous open-ended schedule and other research remain paused.
+
+**Pause · 27 December 12:37 UTC.** The owner requested a pause to agree on the roadmap. This superseded the earlier 24-hour instructions and sampling schedule below.
+
+Both active development comparisons (32 and 33) stopped on Vibe. Neither wrote a final score file. No private study was running on the M1 at the check. No work was assigned to the M5 after the earlier thermal incident. The separate 2026 radar comparison is unopened. Its unfinished issuance changes were set aside in `data/performance/fart-moisture-20261227/following/issuance-review.patch`. Previously saved radar and flight forecasts remain available. The last manual radar observation was 12 UTC, with gauges through 11 UTC. Mark any missing hours explicitly if testing resumes. The three private snapshots from 07Z, 09Z and 10Z still shared their large files with public runs during inspection. The 12:37 check showed 83% used and 171 GiB free. No public runs were deleted.
+
 **Checkpoint · 27 December 12:12 UTC.** The first r29 forecast (11Z) published through F84 in 3,147.0 seconds. It has 85 forecast times, 154 parameters and 11,283 rendered maps. External checks passed on all six runs. The [daily precipitation layer](fart-water-20261227.md#first-public-issue--1201-utc) passed both layouts, 37 public images and all 69,098,240 grid values. The early 11Z reflectivity sample matched the final public issue. No changes to live reflectivity or humidity.
 
 Vibe's [disk audit](fart-storage-20261227.md) found normal six-and-two retention. Releasing obsolete private test inputs recovered 17.9 GiB, with 107 archived forecasts checked afterward. The 05Z public issue expired normally when 11Z completed. Vibe was at 81% used shortly after completion. Monitor now counts hard links once across categories and shows FART experiments separately. Keep the private 07Z, 09Z and 10Z input grids only while needed. The other eleven issued working sets have only the verification fields and metadata needed going forward. Their sealed forecasts, radar measurements and receipts are intact.

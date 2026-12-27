@@ -189,3 +189,21 @@ The M1 trained [paired classifiers](../scripts/fart_moisture/echo_joint_fit.py) 
 | Column and transport | 12 | −1.04% | −2.17% | −0.63% | +0.18% |
 
 Use the simpler point adjustment as the first [map experiment](../scripts/fart_moisture/echo_evolution.py). Its inputs already include coverage calculated from full FART atmospheric profiles and their spatial gradients. The additional explicit columns in the bottom three rows provide new inputs only to the final adjustment. In `$D/episodes/thermal`, `point-0-1.npz` and `path-0-1.npz` are the seven-epoch linear fits and the three files with 12 hidden units use nine epochs. Each contains 4 out-of-period fits and one fit to the entire development sample. Only the latter is eligible for new dates. Keep verification data for the [2026 study](fart-following-dates-20261227.json) closed.
+
+## Learned onset and clearing · 12:30 UTC
+
+The [joint transition trial](../scripts/fart_moisture/echo_evolution.py) uses estimates of the probability of rain at adjacent hours, new echoes given a previously dry location and survival given an echo. These are unconditional on future radar. Only the current FART issue supplies predictors. All variants leave every pixel at or above 35 dBZ in the public forecast unchanged. They cannot create a new 35 dBZ return.
+
+Development sample of 4,932 pairs at F36, F48 and F60, using all four time splits. FSS uses 33 km neighborhoods. “False count” gives the **number of false cells divided by the original number**. The false alarm ratio can fall at the same time the number of false forecasts rises. Retained and lingering changes are in percentage points at 20 dBZ.
+
+| Version | 5 dBZ FSS | 20 dBZ FSS | 20 dBZ CSI | 20 dBZ false alarm ratio | 5 dBZ false count | 20 dBZ false count | Retained | Lingering |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| r27e | .157 | .130 | .041 | .811 | 1.00 | 1.00 | 0 | 0 |
+| First private candidate | .324 | .258 | .081 | .833 | 2.16 | 3.19 | +18.6 | +17.9 |
+| `fast` | .496 | .176 | .054 | .799 | 2.95 | 1.28 | +3.0 | +2.2 |
+| `middle` | .500 | .178 | .054 | .803 | 3.01 | 1.32 | +2.0 | +1.5 |
+| `lean` | .464 | .170 | .051 | .800 | 2.62 | 1.22 | +1.2 | +0.5 |
+
+A matched block interval for the FSS difference at 20 dBZ for `lean` was +.019 to +.062 at 95%. Its false alarm ratio difference interval was −.029 to +.006. These are exploratory since the parameter choices used the same dates. The archive is `storm27.npz`, SHA-256 `023e48c9267aab0f14486fe642f12ef18d955f69fff9a982820bf6faf03e1801`. Public forecasts were unchanged.
+
+[National replay](../scripts/fart_moisture/margin_national.py) using `--evolution point` on 10Z F13–15, 24, 36, 47–49, 59 and 60 averaged 2.22 added CPU seconds per hour for `middle` including field prediction. Maximum process memory reached 2,931 MiB. The images still had too much fine-scale rain off the Atlantic coast. Private archive `$D/margin/ev-1`. At F13, the number of national cells at 5 dBZ went from 197,613 to 229,284, and at 20 dBZ from 94,663 to 115,058. The 10,558 cells at 35 dBZ and 569 cells at 45 dBZ were identical to the original. Forecast area alone is insufficient to judge accuracy.
