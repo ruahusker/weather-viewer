@@ -6,6 +6,10 @@
 
 ## Start here
 
+**Checkpoint · 27 December 11:09 UTC.** Switched the publisher to r29 between cycles at 11:08:50 UTC. This enables [24-hour precipitation chance](fart-water-20261227.md#publisher-release--1109-utc) for new runs from F24 to F60. Both viewer layouts and the point API passed on a private national replay. Check the first public issue starting at 11Z. Existing precipitation amounts, snow, simulated radar and training stay unchanged. The experimental satellite adjustment to 500 hPa humidity is disabled pending the [12 UTC balloon comparison](fart-humidity-flight-lock-20261227.json). The [water-vapor study](fart-water-vapor-20261227.md) explains the current limit on Band 9.
+
+The 10Z r28b forecast published through F84 in 3,138.0 seconds. External checks passed for six issues, 85 hours, 153 products and 11,246 maps. The private F13 forecast was sealed at 11:09:24 UTC. This completes the forecast side of the late-echo comparison. Keep scoring against independent Level II scans through 23 UTC. Short-range private trials also need the 11Z to 19Z issues. M1 is replaying earlier FART pressure forecasts. Keep M5 out of research while the last confirmed state is thermally constrained.
+
 **Checkpoint · 27 December 10:12 UTC.** The public forecast is r28b. Vibe published 09Z through F84 at 10:10:44 UTC after 3,262.4 seconds in the pipeline. The external check passed for all 85 hours, 153 products, 11,246 maps and six cycles. The early reflectivity recording matched the final publication. The private national F13 and F14 comparisons were sealed at 10:11:54 UTC, ahead of the verifying radar. Keep today's [primary comparison](fart-moisture-test-plan-20261227.md) independent of subsequent experiments.
 
 The [daily precipitation tests](fart-water-20261227.md#daily-verification--1002-utc) favor a new 24-hour probability product on both networks. The existing totals remain in force. The next test checks that the new probability will agree with the shorter and heavier events already on the map. Four [radar learning trials](fart-sequences-20261227.md#learning-motion-and-clearing-from-pairs--1000-utc) failed the 2025 comparison. The M1 is available for training. At 10:08 UTC the M5 still did not answer SSH. Leave it idle until it can be checked for safe thermals after its earlier power event.
@@ -191,6 +195,7 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | Offshore marine forecast | `fart-marine-v1/manifest.json` | `5e4696de2eb2de4ee95475a14afdfff621bd56e349320d80e369fa9b861f5bfc` |
 | Sharp reflectivity F01–F60 | `fart-refl-gen-v1/manifest.json` | `d3ad24690ac30c43cf2027ea09fc125f20fd6c86149476b87e832bd80ee934cf` |
 | Liquid precipitation | `fart-qpf-fast-v1/manifest.json` | `197ac931901809ac8b82d8cf0696bf6813059c711f07d4c0be7e74e718575118` |
+| Chance of ≥0.01 inch in 24 hours | `fart-wet-day-v1/manifest.json` | `7c298907287452861fe356fea2e3c4fb8ddee7957ba9479bf57a375fe78c0139` |
 | Surface response | `fart-response-fast-v1/manifest.json` | `c270e078d5c9efe264dd1aa83807e37e0f05866e5f79d20b9f93418d6b77dcab` |
 | Ceiling | `fart-ceiling-fast-v1/manifest.json` | `ec65595045e684d0e71b1b596a228c8e63a195a5c049d83a6693f801772aa270` |
 | Ranges | `fart-ranges-fast-v1/manifest.json` | `9ee310b6704d402279e59e41ee75426bcd7d39f5f6fdf75d8be3e204429380bc` |
@@ -201,7 +206,9 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | F61–84 continuation | `fart-long-84-v1/manifest.json` | `ef4bd918b3c3983e0b6af90efbb402b1300816d398468c98aece066997bffabe` |
 | Wider geography | `extended/geometry.json` | `9ee7f678d95c1f53e6407c341e0d7de2c52f62d8970377a9a3bda94fd37cec9d` |
 
-**Live snapshot · 27 December 2026 at 07:09 UTC**. Vibe uses `data/plains/conus/promotion/r28b/` with 233 files and 14 companions. The SHA-256 of `snapshot.sha256` is `c12525804381671e2b7b8cea4cf5f0a6202a4b2a63079a60078909489a418c30`. Source `e797419`. See the [private sampling and rollback record](fart-short-echo-20261227.md).
+**Live snapshot · 27 December 2026 at 11:09 UTC.** Vibe uses `data/plains/conus/promotion/r29/` with 240 files and 15 companions. The SHA-256 of `snapshot.sha256` is `2ecbcfc25f034b7bd19e6a85e87bc00ba45e9f10f98fcc39732505cbf10ea742`. Publisher code through `bb0fc46`, viewer through `2bb1c34`. See the [release and rollback record](fart-water-20261227.md#publisher-release--1109-utc).
+
+**Previous snapshot · 27 December 2026 at 07:09 UTC**. Vibe used `data/plains/conus/promotion/r28b/` with 233 files and 14 companions. The SHA-256 of `snapshot.sha256` is `c12525804381671e2b7b8cea4cf5f0a6202a4b2a63079a60078909489a418c30`. Source `e797419`. See the [private sampling and rollback record](fart-short-echo-20261227.md).
 
 **Previous snapshot · 27 December 2026 at 05:12 UTC**. Vibe used `data/plains/conus/promotion/r28a/` with 233 files and 14 companions. Its `snapshot.sha256` digest is `763111383de46a4efa07c151a1e51f462463981dd572255645fda427b94d6679`. Source `7c43a0b`. See the [paired accuracy and timing checks](fart-columns-20261227.md).
 
