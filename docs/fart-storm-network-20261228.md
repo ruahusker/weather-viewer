@@ -85,3 +85,21 @@ The first M5-only [sanity check](../scripts/fart_storm/sanity.py) used 334 avail
 - With a **synthetic uniform signal** over 36 actual development maps, the default [generator conditioning](../scripts/fart_storm/render.py) was unchanged at P20=.10. Raising P20 to .25 yielded 20 dBZ echoes over 18.1% of formerly prohibited pixels. This is a response test only. It shows why calibration against the forecast false coverage allowance matters.
 - The [training path](../scripts/fart_storm/fit.py) rejects 2026. Use temporally separated, seasonally interleaved folds of complete 2025 launches, with optional 2024 supplementation. The [inference path](../scripts/fart_storm/predict.py) checks the train and validation days of every weight file. Only final fits covering all 36 training launches can reach the comparison group.
 - Occurrence and intensity drive a new local prior, chance, rate and support **before** the unchanged 3 km generator samples the common advected noise. A post-sampling safety blend restores isolated unaffected areas and original strong cores, smoothly limiting newly intensified returns under 35 dBZ. The [product checks](../scripts/fart_storm/product.py) cover every predicted pixel, including outside radar coverage. Actual weak and strong classifications still require separate scoring.
+
+## Verification protocol
+
+[Paired scoring](../scripts/fart_storm/score.py) computes the [existing lifetime tests](../scripts/fart_lifetime/scoring.py) for each candidate against r29a. For a matched three-arm test it also compares the full model against the weather-only and displaced controls. The primary direction is always candidate minus reference. Weekly resampling uses launch times so that all sites and leads from one storm launch remain paired. A transition belongs to the lead where it ends. Fine sub-bands exclude transitions crossing their lower boundary. Measure same-area FSS at 20 dBZ on the smaller shared forecast area per map. Include a missed wet map in the main score even when same-area comparison is unavailable.
+
+[Atmosphere and maps](../scripts/fart_storm/evaluation.py) separate probability quality from generated coverage. The radar-weighted Brier score covers P5, P20 and P35 plus transition probabilities given each previous state at a fixed position and along wind. Smaller is better. The probability histograms store measured area, observed wet area and predicted wet area. Count hits, misses and false alarms separately in the region the r29a weather support prohibited and in the region it allowed. Scene diagnostics use the largest contiguous observed 20 dBZ feature, with 121 grid cells as the split between small and organized echoes.
+
+Independent scoring requires the fixed method, model, map, control, sample and raw radar digests. Write `storm/reserve/locked/receipt.json` with `score --seal` before creating `reserve/labels`. The label command verifies that digest. The score command rechecks the binding and rejects any change to the decision or code. A quick developmental screen can use 500 draws. The reserve always uses 8,000.
+
+### Checkpoint at 23:53 UTC
+
+The M5 completed 22,176 control maps and all their weather histories. M1 native physics and M5 radar processing were still running. The Vibe test command `data/plains/env/bin/python -B -m unittest -q tests/test_plains_{analysis*,lifetime*,moisture*,echo*,storm*}.py` passed 474 tests in 13.94 s. It emitted the existing NumPy ndarray size warning during import. No production library changed. Log in `J/storm/logs/tests-initial.log`.
+
+| Group | 3 km weather receipt | r29a map receipt |
+|---|---|---|
+| fit | `d76ac3e705c641e8295bac7c5bb761742ca68dfc68fe89337e354c63b7c5ce6f` | `623d538ac912b630aeb60aa21fdea773e0ce5ca704b51ad0e771ce1a2ba610c5` |
+| extra | `e2b4e8c48e36ac11af9f8ca79186ab02c71d50c9a6e8c73edd7b3c6322ca8ce4` | `87e3144565d9bbc345ab5b6b81edccc1bd322635667282a8933934a563149a62` |
+| reserve | `234567466b4c97ab859133befc0a568fbc51eb9b53250a6ab9bd8e7545247182` | `011f566ba586e743c3936c9954b301cae1c786465244449544d67b00813d9389` |

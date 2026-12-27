@@ -18,6 +18,7 @@ from scripts.fart_storm import (
     archive,
     cases,
     dataset,
+    evaluation,
     examples,
     fit,
     network,
@@ -28,6 +29,7 @@ from scripts.fart_storm import (
     reference,
     render,
     reserve,
+    score,
     signals,
     targets,
     weather,
@@ -431,3 +433,90 @@ class ConditioningTest(unittest.TestCase):
         fixed = render.forcing(m, mask, 43, render.Recipe(trend=0))[0]
         self.assertGreater(wet[0, 0], wet[-1, 0])
         self.assertEqual(fixed[0, 0], fixed[-1, 0])
+
+
+class RadarComparison(unittest.TestCase):
+    @staticmethod
+    def trial(h: int, t: int, missing: bool = False) -> tuple:
+        truth = np.full((3, 128, 128), -32.0, "f")
+        truth[:, :4] = np.nan
+        for i in range(3):
+            truth[i, 35:54, 31 + 6 * i : 47 + 6 * i] = 25.0
+            truth[i, 36:45, 34 + 6 * i : 40 + 6 * i] = 46.0
+        base = np.nan_to_num(truth, nan=-32.0)
+        new = base.copy()
+        if h > 15:
+            base[:, 48:54, 31:59] = -32.0
+        if missing:
+            truth[1] = np.nan
+        return evaluation.compare(
+            truth,
+            np.stack((base, new), axis=1),
+            h,
+            t,
+            "DDC",
+            np.array([55, 41]),
+            np.ones((128, 128), bool),
+            base < 5,
+        )
+
+    def test_matched_maps_paired_blocks_and_zero_support(self) -> None:
+        series = [
+            self.trial(h, t) for h in (13, 26, 35, 45, 58) for t in (482202, 482450)
+        ]
+        data = evaluation.aggregate(
+            [r for f, _ in series for r in f], [r for _, p in series for r in p]
+        )
+        report = evaluation.decision(data, False, 80)
+        self.assertEqual(report["late"]["weeks"], 2)
+        self.assertEqual(report["late"]["frames"], 16)
+        self.assertEqual(report["earlier"]["frames"], 14)
+        self.assertAlmostEqual(
+            report["late"]["thresholds"]["20"]["fss33"]["candidate"], 1.0
+        )
+        self.assertAlmostEqual(
+            report["late"]["thresholds"]["20"]["false_per_1000"]["change"], 0.0
+        )
+        counts = report["late"]["weather_support"]["zero"]
+        self.assertEqual(counts["extra_hits"], counts["wet"])
+        self.assertGreater(counts["extra_hits"], 0)
+        self.assertEqual(report["per_lead"]["14"]["fss33"], [1.0, 1.0])
+        self.assertNotEqual(report["summary"]["decision"], "national trial only")
+        with self.assertRaises(ValueError):
+            evaluation.decision(data, True, 80)
+
+    def test_missing_frame_skips_adjacent_pairs(self) -> None:
+        frames, steps = self.trial(44, 482202, True)
+        self.assertEqual(len(frames), 2)
+        self.assertEqual(len(steps), 1)
+        self.assertEqual(steps[0]["span"], 2)
+        self.assertEqual(steps[0]["start"], 482202)
+        self.assertEqual(steps[0]["base"], 46)
+
+    def test_correct_direction_of_attribution(self) -> None:
+        arms = score.selected(["alone", "opposite", "physics"])
+        self.assertEqual(arms["physics"], (0, 3))
+        self.assertEqual(arms["versus_opposite"], (2, 3))
+        self.assertEqual(arms["versus_alone"], (1, 3))
+
+    def test_native_brier_fractions(self) -> None:
+        raw = np.full((3, 128, 128), np.nan, "f")
+        raw[:, 10:110, 12:112] = -32.0
+        raw[:, 20:100, 40:80] = 25.0
+        y = targets.make(raw, np.zeros((3, 64, 64, 2), "f"), (10, 22))[1]
+        p = np.full((3, 64, 64, len(network.NAMES)), 0.5, "f")
+        p[1, :, :, 1] = 0.32
+        val, hist = evaluation.probabilistic(y, p)
+        self.assertEqual(val.shape, (3, len(evaluation.PRED), 4))
+        self.assertAlmostEqual(val[0, 1, 3] / val[0, 1, 0], 0.25)
+        self.assertAlmostEqual(val[1, 1, 3] / val[1, 1, 0], 0.32 * 0.68, places=6)
+        self.assertEqual(val[0, 1, 1] * 4, 3200)
+        self.assertEqual(hist[0].sum(axis=0)[1] * 4, 3200)
+        vals = {
+            "lead": np.array([22, 44]),
+            "issue": np.array([482582, 482902]),
+            "probability": np.stack([val, val]),
+            "histogram": np.stack([hist, hist]),
+        }
+        r = evaluation.risk_report(vals, 50)
+        self.assertLess(r["late"]["p20"]["physics_minus_alone"]["change"], 0)
