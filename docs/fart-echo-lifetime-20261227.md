@@ -28,3 +28,37 @@ The [labels](../scripts/fart_lifetime/labels.py) use 6,576 pairs from 1,644 rada
 The [neural network](../scripts/fart_lifetime/response.py) predicts two overall chances, for 5 and 20 dBZ, and six chances of exceeding or reaching 20 dBZ an hour after each of three prior states in the two coordinate systems. The states are below 5, 5 to below 20 and at least 20 dBZ. Each cell contributes only to tasks whose conditioning event was actually measured. At issue time all eight chances come from FART's own weather. No verifying radar or prior measured class is supplied. Compare a compact specification with a second one that also includes pressure-column moisture, winds, terrain and their changes. Both use the same training settings. Hold out four-week groups with adjacent weeks excluded from fitting. Refit on all 2025 cases only for later weather.
 
 The reference launch reconstruction completed on the M1 for all 1,120 launches. A mismatch check stopped generation before writing the first map when a directory with a different set of experimental probability weights was selected. The M1's `results/challenge/fits` matches all three original training and reference hashes. Use `--fits results/challenge` there. On Vibe these same files are in `context/fits`. The r29 image generator weights and source also have to match. Code and tests are isolated from the live publisher.
+
+## First 2025 fit and decision to add more storm histories
+
+Both networks completed seven epochs on the M1 GPU with four buffered validation splits and a fifth fit using all 2025 training data. The compact `field.npz` file is `acd87d6fdfb91490e302203433545cff261b011129dde4773eb99a0d80ebf801`. The additional predictors in `supply.npz` produced `a3f6c0e94dfa3957f16a462397579e60e567512704f9a905c4a38fa3bcd26a84`. On weeks omitted from training, compare mean squared probability error against each fold's training event rate. A value below zero here is worse than the constant rate. The final two columns use a location upwind of the predicted echo, displaced by the steering forecast.
+
+| 2025 test, F36–60 | Local formation from clear | Local growth from weak | Local continuation | Growth from weak along wind | Continuation along wind |
+|---|---:|---:|---:|---:|---:|
+| Compact, Brier skill | .0141 | .0327 | .0034 | .0285 | .0273 |
+| All weather predictors, Brier skill | .0138 | .0312 | −.0140 | .0258 | .0229 |
+
+The compact fit improved predicted intensification more than persistence. Local continuation was barely better than using a constant rate and the larger predictor set made it worse. At F36–60 neither network improved the marginal 20 dBZ probability over the existing spatial network. Do not assume a more complex specification is better.
+
+Next, train a separate conditional response using the 9,253 site and launch combinations from 1,630 weather hours in 2020–2024 and newly matched earlier scans. Keep full-year 2025 development scores separate. The available air profiles, forecast winds and surface conditions come directly from FART's own archived station replays. Exclude the spatial network's estimate from this training since that network already fitted marginal occurrence on these dates. Compare the probability of keeping a storm along the wind to its probability of staying at a fixed location. Continue to use the same screened spatial probability estimate for the ordinary area comparison. Require evidence on the actual maps before opening the independent sample.
+
+## Operational timing
+
+The 15Z r29 issue timed out at 16:13:41 UTC after 76 finished hours. The supervisor withdrew the partial issue. The website correctly returned to the complete 14Z issue through F84. All six completed cycles from 09Z to 14Z remained present. The 16Z run started at 16:16:01 UTC. The new echo code has no connection to the running publisher. The server was busy with overlapping workloads and paging, and the cause of the slowdown has not been isolated. Research calculations moved to the Macs. Preserve the cutoff and publication checks. A new procedure that cannot fit in time is ineligible for release.
+
+## Development comparison on 2025 weather
+
+The [development replay](../scripts/fart_lifetime/pilot.py) reproduced all 6,576 sets of r29 scores exactly. The new 3 km renderer gradually introduces changes after F15, keeps the original motion texture and protects all echoes at 35 dBZ or higher. It uses only predicted conditions for the hour. It never copies a wet pixel ahead from the last map. The earlier pair in this development set ends at F24, so this comparison alone cannot verify the F13–15 transition.
+
+| F36–60 development measure | r29 | Coverage only | Coverage and timing | More selective timing |
+|---|---:|---:|---:|---:|
+| 20 dBZ, 33 km fractions skill | .12969 | .15298 | .15052 | .14962 |
+| Equal-area gain over r29 | 0 | .0147 | .0144 | .0163 |
+| Added false cells per 1,000 below 20 dBZ | 0 | .956 | 1.070 | .965 |
+| Change in share false, percentage points | 0 | −.95 | −.63 | −.64 |
+| Change in lingering after an hour, points | 0 | +.55 | +.92 | +.60 |
+| Change in retention after an hour, points | 0 | +.86 | +1.22 | +1.20 |
+
+Adding the simple conditional timing adjustment improved retention but did not clearly improve placement compared with coverage alone. The file `lifetime/dev/pilot.npz` has SHA-256 `8efa66350b333a539ce3ef974fe251f19ed35b78bd019a0b8722ec05e3af84d5`. The [independent feature extraction](../scripts/fart_lifetime/physics.py) for the longer training period matched all 6,576 2025 cases with a maximum steering difference of 0.0144 fine cells (about 43 m) relative to unquantized fields. Its 2025 archive receipt is `10919e8a9a4c4eb1fa5991963e5cef20038e4fedaa1c9a85111d1b45732f5e32`.
+
+Before choosing a rule, repeat the checks on the already opened 2026 dates from the [previous trial](fart-reflectivity-decision.md). They include one- and two-hour changes. These scores can reveal failure modes and test code. They cannot justify deployment. For the reserved test, calculate the change in retention minus lingering for each interval and require the mean of the two differences to be positive. Require improvement in at least one of the one- and two-hour onset or exit critical success scores. Also report retention and lingering starting from **all** prior r29 hits so that erasing an initially correct echo cannot silently take it out of every diagnostic.
