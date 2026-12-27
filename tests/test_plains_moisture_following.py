@@ -95,6 +95,11 @@ class Following(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             issuance.recipe("mixed")
+        with self.assertRaises(ValueError):
+            issuance.recipe("point-light")
+        self.assertEqual(
+            issuance.recipe("point-narrow"), issuance.echo_extent.designs()["narrow"]
+        )
 
     def test_grouped_replay_symmetric(self) -> None:
         import json
@@ -147,6 +152,21 @@ class Following(unittest.TestCase):
             self.assertEqual(m["pairs"], 6)
             self.assertEqual(m["methods"]["candidate"]["onset_csi"], 1.0)
             self.assertEqual(m["common"]["20"]["r27e"]["cleared"]["candidate"], 0.0)
+            h = x["lead"] - x["offset"]
+            p = x["pair_lead"] - x["pair_offset"]
+            card = report.scorecard(x, h, p, 3)
+            self.assertEqual(card["summary"]["decision"], "hold")
+            self.assertEqual(card["late"]["movement20"]["pairs"], 6)
+            self.assertEqual(card["late"]["two_hour20"]["pairs"], 3)
+            self.assertEqual(card["late"]["equal_area20"]["change"], 0.0)
+            # The original placement arrays are candidate first. The
+            # decision card always reports a candidate minus reference.
+            x["placed"][:, 0, 0, 3:7] = [9, 3, 10, 10]
+            shifted = report.decision_group(x, h >= 36, p >= 36)
+            self.assertAlmostEqual(shifted["equal_area20"]["change"], 0.6)
+            self.assertEqual(shifted["equal_area20"]["reference"], 0.3)
+            self.assertEqual(shifted["equal_area20"]["candidate"], 0.9)
+            json.dumps(card, allow_nan=False)
             json.dumps((m, g), allow_nan=False)
         x["pair_span"][-1] = 4
         with self.assertRaises(ValueError):

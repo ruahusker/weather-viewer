@@ -7,7 +7,7 @@ import json
 import logging
 import shutil
 import time
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from pathlib import Path
 
 import cv2
@@ -16,13 +16,14 @@ import numpy as np
 from pipeline.plains import refl_gen as gen
 from scripts.fart_moisture import (
     dry_wake,
+    echo_evolution,
+    echo_extent,
+    echo_tables,
     field_national,
     metrics,
     sequence_run,
-    storm_labels,
-    storm_limits,
+    storm_bands,
     storm_motion,
-    storm_response,
     storm_synthesis,
 )
 from scripts.fart_moisture import following_archive as af
@@ -30,15 +31,27 @@ from scripts.fart_moisture.forecasts import sha
 
 LOG = logging.getLogger(__name__)
 SEAL = "4a7a381ae69f3f298740c377a489a4277ea60e5e01042a85b08317734c81e6ca"
-NAMES = (*storm_synthesis.BASE, "previous", "steady", "still", "candidate")
-PROB = ("soundings", "field_path", "point")
+NAMES = (*storm_synthesis.BASE, "previous", "candidate")
+PROB = ("soundings", "field_path", "transition")
 CODE = (
     "following_archive",
     "following_issue",
-    "storm_limits",
-    "storm_concentration",
-    "storm_flux",
-    "storm_response",
+    "late_decision",
+    "late_replay",
+    "episode_cache",
+    "surface_scores",
+    "echo_joint",
+    "echo_joint_fit",
+    "echo_fit",
+    "echo_response",
+    "echo_training",
+    "echo_tables",
+    "echo_evolution",
+    "echo_extent",
+    "storm_bands",
+    "storm_axis",
+    "spatial_air",
+    "lift",
     "storm_motion",
     "storm_labels",
     "storm_fit",
@@ -57,71 +70,60 @@ TILE = 128
 
 
 def matrix(
-    setting: storm_limits.Gaps, prior: storm_synthesis.Response, model: dict, row: dict
+    setting: echo_extent.Extent,
+    prior: storm_synthesis.Response,
+    model: echo_tables.Tables,
+    row: dict,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Attribution with a stationary gradient and then a fixed moisture signal.
-
-    The network forecast stays identical in all arms. Only the additional
-    meteorological adjustments to the displayed reflectivity are neutralized.
-    """
+    """Only precomputed FART predictors are read, even for the controls."""
     state = storm_synthesis.State.from_patch(row)
     wind = storm_motion.Wind.from_patch(row)
-    coarse = row["coarse"]
-    channels = storm_response.channels(
-        storm_labels.extract(row), coarse, wind.sampler, model[setting.rule.mode, -1]
-    )
-    frozen = replace(state, flow=np.zeros_like(state.flow))
-    air = state.air.copy()
-    air[..., 1:] = 0.0
-    steady = replace(frozen, air=air, forcing=np.zeros_like(state.forcing))
-    modified = [setting.predict(s, channels, None) for s in (steady, frozen, state)]
-    new = np.stack([prior.predict(state), *modified])
-    maps = np.concatenate([row["reference"], new])
+    ribbon = storm_bands.Band.patch(row, state)
+    posterior = model.patch(row, final=True)
+    context = echo_evolution.Context.build(ribbon, posterior)
+    lead = int(row["lead"])
+    result = setting.apply(context, lead)
+    maps = np.stack([*row["reference"], prior.predict(state), result])
     prob = np.stack(
         [
             wind.sampler.interpolate(row["forecast"][0].astype("f"))[..., 1].clip(
                 0.0, 1.0
             ),
             state.cover[..., 1],
-            channels[..., 0],
+            posterior[..., 1],
         ]
     )
+    core = maps[0] >= 35
     if (
         maps.shape != (len(NAMES), TILE, TILE)
         or not np.isfinite(maps).all()
         or maps.max() > gen.MAX_DBZ
         or np.any((maps < gen.MIN_DBZ) & (maps != gen.CLEAR_DBZ))
+        or np.any((maps[4:] >= 35) != core)
+        or np.any(maps[4:, core] != maps[0, core])
+        or np.any((maps[4:] >= 5) & ~state.support)
         or prob.shape != (len(PROB), TILE, TILE)
         or not np.isfinite(prob).all()
         or np.any((prob < 0) | (prob > 1))
     ):
-        raise ValueError("Invalid forecast")
+        raise ValueError("Invalid forecast or changed intense echoes")
     return maps, prob
 
 
-def recipe(option: str) -> storm_limits.Gaps:
-    setting = storm_limits.designs()[option]
+def recipe(option: str) -> echo_extent.Extent:
+    group, _, name = option.partition("-")
     if (
-        not isinstance(setting, storm_limits.Gaps)
-        or setting.rule.mode != "point"
-        or any(
-            (
-                setting.motion,
-                setting.organize,
-                setting.feed,
-                setting.variation,
-                setting.dry,
-                setting.fragment,
-                setting.memory,
-                setting.survival,
-            )
-        )
+        option != "point-narrow"
+        or group not in echo_evolution.FITS
+        or name not in echo_extent.designs()
     ):
-        raise ValueError("Expected a forecast-local storm response")
-    return setting
+        raise ValueError("Unregistered table or area response")
+    return echo_extent.designs()[name]
 
 
 def spec(option: str) -> dict:
+    choice = recipe(option)
+    fit = option.partition("-")[0]
     files = {s: sha(Path(__file__).with_name(s + ".py")) for s in CODE}
     if sha(field_national.LOCK) != dry_wake.SEAL:
         raise ValueError("First study changed")
@@ -129,7 +131,7 @@ def spec(option: str) -> dict:
         "calendar": af.following_inputs.CALENDAR,
         "forecasts": SEAL,
         "weather": af.IDENTITY,
-        "study_version": 1,
+        "study_version": 2,
         "years": {"spatial": "2020–2024", "development": 2025, "test": 2026},
         "scheduled": {
             "sequences": af.SIZE,
@@ -142,20 +144,27 @@ def spec(option: str) -> dict:
         "code": files,
         "original": sequence_run.methods(),
         "earlier": dry_wake.SEAL,
-        "transition_fit": storm_response.RECEIPT,
-        "transitions": storm_response.COHORT,
+        "fit_group": fit,
+        "transition_fit": echo_evolution.FITS[fit],
+        "transitions": echo_tables.echo_fit.RECEIPT,
         "methods": list(NAMES),
         "probabilities": list(PROB),
         "levels": metrics.LEVELS.tolist(),
         "previous": asdict(storm_synthesis.designs()["selected"]),
         "candidate": option,
-        "method": asdict(recipe(option)),
+        "method": asdict(choice),
     }
 
 
-def source(root: Path) -> tuple[af.Archive, dict]:
+def source(root: Path, option: str) -> tuple[af.Archive, echo_tables.Tables]:
     data = af.Archive.open(root, SEAL)
-    fits = storm_response.models(root / "episodes/fitted-1.npz", final=True)
+    recipe(option)
+    fit = option.partition("-")[0]
+    fits = echo_tables.Tables.load(
+        root / "episodes" / "thermal" / f"{fit}-0-1.npz", final=True
+    )
+    if fits.tag != echo_evolution.FITS[fit] or fits.group != fit:
+        raise ValueError("Unexpected transition weights")
     return data, fits
 
 
@@ -191,9 +200,9 @@ def validate(payload: dict, roster: list, key: str) -> None:
 
 def pack(
     rows: list[dict],
-    method: storm_limits.Gaps,
+    method: echo_extent.Extent,
     old: storm_synthesis.Response,
-    model: dict,
+    model: echo_tables.Tables,
     key: str,
 ) -> dict:
     frames = [matrix(method, old, model, row) for row in rows]
@@ -220,7 +229,7 @@ def contract(path: Path, key: str) -> dict:
 
 def issue(root: Path, path: Path, key: str) -> None:
     record = contract(path, key)
-    data, fits = source(root)
+    data, fits = source(root, record["candidate"])
     method = recipe(record["candidate"])
     old = previous()
     folder = root / "following" / "issued"
@@ -265,6 +274,7 @@ def issue(root: Path, path: Path, key: str) -> None:
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     cv2.setNumThreads(1)
+    echo_tables.torch.set_num_threads(1)
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("lock", type=Path)

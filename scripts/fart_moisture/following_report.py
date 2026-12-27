@@ -11,14 +11,20 @@ import numpy as np
 
 from scripts.fart_moisture import following_issue as issue
 from scripts.fart_moisture import following_verify as verify
-from scripts.fart_moisture import metrics, placement, sequence_common, sequence_run
+from scripts.fart_moisture import (
+    late_decision,
+    metrics,
+    placement,
+    sequence_common,
+    sequence_run,
+)
 from scripts.fart_moisture.forecasts import sha
 from scripts.fart_moisture.surface_scores import records
 
 LOG = logging.getLogger(__name__)
 DRAWS = 8000
 REFERENCES = (verify.REFERENCE, verify.PREVIOUS)
-COMPARE = (*REFERENCES, issue.NAMES.index("steady"), issue.NAMES.index("still"))
+COMPARE = REFERENCES
 C = verify.CANDIDATE
 
 
@@ -27,13 +33,13 @@ def number(v: float) -> float | None:
 
 
 def interval(x: np.ndarray) -> list:
-    """First value is the full-sample contrast. Bounds are 97.5% paired."""
+    """First value is the full-sample contrast. Bounds are 95% paired."""
     if x.shape != (DRAWS + 1,):
         raise ValueError("Unexpected bootstrap length")
     a = x[1:][np.isfinite(x[1:])]
     if len(a) < 0.95 * DRAWS:
         return [number(x[0]), None, None]
-    return [number(x[0]), *(number(q) for q in np.quantile(a, [0.0125, 0.9875]))]
+    return [number(x[0]), *(number(q) for q in np.quantile(a, [0.025, 0.975]))]
 
 
 class Weather:
@@ -238,6 +244,56 @@ def validate(x: dict, info: dict, record: dict) -> None:
                 raise ValueError("Incomplete paired verification")
 
 
+def decision_group(x: dict, mask: np.ndarray, paired: np.ndarray) -> dict:
+    """Use the same order and measures as the development card.
+
+    Placement from following_verify is challenger first. Switch its
+    two columns back to control first before evaluating the difference.
+    """
+    control = verify.REFERENCE
+    pair = [control, C]
+    w = Weather(x["valid"][mask] - x["offset"][mask])
+    data = x["scores"][mask][:, pair]
+    area = x["placed"][mask, control, 0]
+    result = {
+        "thresholds": {
+            str(int(v)): late_decision.measures(w.pool(data[:, :, k]))
+            for k, v in enumerate(metrics.LEVELS)
+        },
+        "equal_area20": {
+            **late_decision.paired(placement.compute(w.pool(area))[:, ::-1]),
+            "pairs": int((area[:, 0] > 0).sum()),
+            "cells_per_method": int(area[:, 0].sum()),
+        },
+        "sites": len(np.unique(x["name"][mask])),
+        "frames": int(mask.sum()),
+        "weeks": w.draw.shape[1],
+    }
+    for span, key in ((1, "movement20"), (2, "two_hour20")):
+        sel = paired & (x["pair_span"] == span)
+        win = Weather(x["pair_valid"][sel] - x["pair_offset"][sel])
+        result[key] = late_decision.rates(
+            win.pool(x["pair_transition"][sel][:, pair]),
+            win.pool(x["pair_matched"][sel, 1, 0]),
+        )
+        result[key]["pairs"] = int(sel.sum())
+    return result
+
+
+def scorecard(x: dict, h: np.ndarray, p: np.ndarray, allowance: float) -> dict:
+    earlier = decision_group(x, h < 36, p < 36)
+    late = decision_group(x, h >= 36, p >= 36)
+    decision = late_decision.screen(late, earlier, allowance, independent=True)
+    for k, sign in (("stale", 1), ("retained", -1)):
+        change = late["two_hour20"][k]["change"]
+        label = "two_hour_" + k
+        decision["checks"][label] = change is not None and change * sign <= 0.01
+        if not decision["checks"][label]:
+            decision["failed"].append(label)
+            decision["decision"] = "hold"
+    return {"summary": decision, "late": late, "earlier": earlier}
+
+
 def present(root: Path, source: Path, lock: Path, key: str, digest: str) -> dict:
     record = issue.contract(lock, key)
     if (
@@ -262,7 +318,8 @@ def present(root: Path, source: Path, lock: Path, key: str, digest: str) -> dict
         "scores": sha(source),
         "code": sha(Path(__file__)),
         "draws": DRAWS,
-        "interval": 0.975,
+        "interval": 0.95,
+        "decision_card": scorecard(x, h, p, record["limits"]["false_per_1000"]),
         "valid_time_groups": "seven days from the first opening hour in group",
         "contrast": "candidate minus named comparison",
         "choice": record["candidate"],
