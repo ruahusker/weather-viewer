@@ -1,0 +1,198 @@
+{
+ "anchors": {
+  "candidate": "P170",
+  "field": "field170",
+  "path": "path170",
+  "point": "point170",
+  "profile": "profile170",
+  "round": "P170"
+ },
+ "calendar": "8dbc6dd9083a82c25123f937457bb1120d36d120797e223c334936db93fbd634",
+ "cases": 10590,
+ "code": {
+  "distribution.py": "06605cf443ffb292049c5af675c8f80d94ba45f2a8419923944702b2686bb3af",
+  "environment.py": "2dd4d4e4535eed735d0167fe50911fbc695bcc36fba83ed87f0363283a0b2614",
+  "forecasts.py": "c1437d90059f0864fe4f5b0a8847bb18b9f5dec49b3f574e498902ce6a7d60db",
+  "kinematics.py": "8a70b204c221a560fc487a72c9746ebd2e96701a3d5e935017ceb7f27a09428f",
+  "lift.py": "fab5fa540677b18bab987710759a8f00e8f462c651687f7fe3698ea4da3d9c89",
+  "metrics.py": "6d25d91e5289c5235bdfe8b59a26cf7077096cd890a76de405c9f9be1d4059f9",
+  "moisture_echo.py": "ef4335ea55dec762d19135e42372d046bb3de738ed6c847913b58122c3ca5ddf",
+  "moisture_lift.py": "59280d438f75f1d093353225af21c058e23e831fbddb5e75c0622d4fb2c875b2",
+  "placement.py": "a6ea5190af008e176168888fa36cb77d6a2db7416c44c47609a60e38e50b7a8f",
+  "refl_gen.py": "ca94dad85ab42577a550962c8dd10e12487fa94c7b11b7f4a642aab938938287",
+  "replay.py": "463d315731543288ac5063cea4c7007e8973b0737516237226bd01f2c6a9f642",
+  "samples.py": "b694bdae9fe3e790d9552a34a928872fdf9c92ab508848487bc2740ea7dedb92",
+  "score_live.py": "f11ef56fbeb20794530246a2cf0b307cf21c2075826e247cdbb7d23cc3f178c2",
+  "sequence_inputs.py": "edd053ad8f2e3006be5b0c0409e7fd32d682a04a9ac30a0818c057f0d23d4b83",
+  "sequence_run.py": "7e3389b8ca1f5084da757ffd46662f671857a4daad0d4a945d5aeb2d22323a68",
+  "sequence_verify.py": "09894e2d5abec85c520bce6a6cfef412bf2dfe889c1b93d805a00545061b05d9",
+  "spatial_air.py": "567456d5ee9c111718cf8842a6fe56ee82b350a33112749107e54a4c7c92f111",
+  "spatial_fit.py": "f4ddfc288aa06cebbbeb071749f324de5d464e33fdc3b96508da33dfbd941669",
+  "spatial_maps.py": "fe1c78c89c8a39f8468466c0f78fe78eaa3e9d529a1c12ec008ba3be2f6440d8",
+  "spatial_net.py": "b044a07e62e9a226c89e2b740e2412f5d4b1e29e89ff9201fe8bf9f6c8a9c78e",
+  "spatial_score.py": "397e8475554e23fea22ec8b23eb9b6fb6a9f028967a2ffda655bd894ccb44e37",
+  "spatial_tiles.py": "5fb7fba768b11d4d4fa5a222536443378db26b40eb98623ed296408561860985"
+ },
+ "consecutive_pairs": 7005,
+ "fits": {
+  "field-17691.pt": "d2beeece67f3dd2e153b9f070794f60eb07b18454bb3942a978d7fecb69a23e0",
+  "field-2801.pt": "52164953d93c4a7d37ab07fdfb97e624b716c8cbaab0077c0c4069e57ad29549",
+  "field-538.pt": "34aaea6dafa51acb13c20a05ac14cab7d9ad0f78024c7247cfc2d71d88e2ca12",
+  "field_path-17691.pt": "91ddb0987a097a30539ca35d01f60738598f8ee3eb55cc4861294679e6a44eda",
+  "field_path-2801.pt": "5338e4f42eb77a482ee5a71e946ba6179fb213c1fadea2eaa7966f147dbdc7a9",
+  "field_path-538.pt": "93a94e63b263baa4aa465edaa15cad5b6eebac4f53eb6e267e0346c205a32dab",
+  "path-17691.pt": "f90e7f05f3c86bb57586b741a756fc5ca4817cfe9d8f625fb1077aaf01fa61bf",
+  "path-2801.pt": "b35d68eb39968dc1fd30fde1ac7e748a6eaf36d9be44bf370f992fa884d49b91",
+  "path-538.pt": "8e375c72a788fff18cd0963f7f1686fa13438879c065e46383166dde52ca963a",
+  "point-17691.pt": "88c843ccd0d09bfb1884b2d28427cf552da28cf323567156faf06ff2f160fb07",
+  "point-2801.pt": "57ff9ca0dbd7e64704b332beea60d15a71c248b6a171559a903d420f24749f5d",
+  "point-538.pt": "093b12d45dbcc7adff96b33edc8b5f2fb77d843be150661358327c8912048561"
+ },
+ "forecast_ids": "d79b492d789357c4a300dc75d3870f6165ae543d4d640d9cbbbc43aa26447f53",
+ "group_size": 3,
+ "observed_ids": "6ae2ef012f2b6529dc30460f78ca39e6cf2d9c02fd3276359cee4cf3b1ef3cd1",
+ "order": [
+  "r27e",
+  "soundings",
+  "P170",
+  "profile170",
+  "point170",
+  "path170",
+  "field170",
+  "candidate",
+  "round",
+  "profile",
+  "point",
+  "path",
+  "field"
+ ],
+ "primary": {
+  "from": 36,
+  "interval": 0.975,
+  "method": "candidate",
+  "references": [
+   "r27e",
+   "soundings"
+  ],
+  "square_km": 33,
+  "threshold": 20,
+  "through": 60,
+  "week_draws": 8000
+ },
+ "priors": {
+  "P170": [
+   "field_path",
+   {
+    "center": 0.17,
+    "context": 0.29,
+    "convective": 16,
+    "cores": 4,
+    "slope": 32,
+    "stratiform": 25,
+    "weak": 12,
+    "weight": 0.88
+   }
+  ],
+  "field170": [
+   "field",
+   {
+    "center": 0.17,
+    "context": 0.29,
+    "convective": 16,
+    "cores": 4,
+    "slope": 32,
+    "stratiform": 25,
+    "weak": 12,
+    "weight": 0.88
+   }
+  ],
+  "path170": [
+   "path",
+   {
+    "center": 0.17,
+    "context": 0.29,
+    "convective": 16,
+    "cores": 4,
+    "slope": 32,
+    "stratiform": 25,
+    "weak": 12,
+    "weight": 0.88
+   }
+  ],
+  "point170": [
+   "point",
+   {
+    "center": 0.17,
+    "context": 0.29,
+    "convective": 16,
+    "cores": 4,
+    "slope": 32,
+    "stratiform": 25,
+    "weak": 12,
+    "weight": 0.88
+   }
+  ],
+  "profile170": [
+   "soundings",
+   {
+    "center": 0.17,
+    "context": 0.29,
+    "convective": 16,
+    "cores": 4,
+    "slope": 32,
+    "stratiform": 25,
+    "weak": 12,
+    "weight": 0.88
+   }
+  ],
+  "soundings": [
+   "soundings",
+   {
+    "center": 0.235,
+    "context": 0.29,
+    "convective": 16,
+    "cores": 4,
+    "slope": 32,
+    "stratiform": 25,
+    "weak": 12,
+    "weight": 0.88
+   }
+  ]
+ },
+ "profiles": "dad501985fc10044020432788ff1096be54b7656a81003ed3fda87a0de850b65",
+ "releases": {
+  "fart-air-v3": "377a3977bbcedfe1df10c893ab73f2a20823e85893c35c3fe66cfb4535ce3f59",
+  "fart-conus-v2a": "3337194ed3b0501c5163734d33525f615b1de90c05abffa7cbc0e190d6b1fc71",
+  "fart-core12-v1": "08b0b9116155e4ccd74cc857b981e3e8fda42dd66f0702ce4c97fb11125ef68d",
+  "fart-qpf-fast-v1": "197ac931901809ac8b82d8cf0696bf6813059c711f07d4c0be7e74e718575118",
+  "fart-refl-gen-v1": "d3ad24690ac30c43cf2027ea09fc125f20fd6c86149476b87e832bd80ee934cf",
+  "fart-response-fast-v1": "c270e078d5c9efe264dd1aa83807e37e0f05866e5f79d20b9f93418d6b77dcab",
+  "fart-terrain-v2b": "e795051edd3eb3deb7772c3bb6fb111c0b958ae78cdf0e2a9dfce25122622a7c"
+ },
+ "scans": 2118,
+ "seed": 438,
+ "synthesis": {
+  "align": 0.65,
+  "boost": 1.0,
+  "broad": 0.1,
+  "cap": 24,
+  "core_anchor": 1,
+  "cores": 0.54,
+  "cutoff": 0.162,
+  "dry": 0.74,
+  "extreme": 0.3,
+  "forcing": 0.42,
+  "fringe": 1.8,
+  "guidance": 0.0,
+  "hotspot": 1.65,
+  "occurrence": 0.04,
+  "power": 0.96,
+  "preserve": 0.35,
+  "slope": 7.5,
+  "small": 0.64,
+  "texture": 0.2,
+  "transition": 0.48,
+  "weak": 1.35
+ },
+ "version": 1
+}
