@@ -19,11 +19,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 from xml.etree import ElementTree as ET
 
-import h5py
 import numpy as np
 import requests
+
+if TYPE_CHECKING:
+    import h5py
 
 LOG = logging.getLogger(__name__)
 MONIKER = {"n20": "j01", "n21": "j02"}
@@ -152,6 +155,8 @@ def file_string(f: h5py.Group, field: str) -> str:
 
 
 def decode(sdr: Path, geo: Path, source: Source) -> np.ndarray:
+    import h5py
+
     with h5py.File(geo, "r") as g, h5py.File(sdr, "r") as s:
         a = g["All_Data/ATMS-SDR-GEO_All"]
         b = s["All_Data/ATMS-SDR_All"]
@@ -184,6 +189,8 @@ def decode(sdr: Path, geo: Path, source: Source) -> np.ndarray:
 
 
 def observe(root: Path, sat: str, start: datetime, end: datetime, workers: int) -> dict:
+    import h5py
+
     records = []
     day = start.replace(hour=0, minute=0, second=0, microsecond=0)
     while day < end:
