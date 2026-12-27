@@ -2329,11 +2329,15 @@ class SatelliteScheduler:
 
     def run_continuous(self, interval_seconds: int = 30):
         """Run scheduler continuously - 30 second cycles for fresh data."""
+        from .atms_task import MicrowaveTask
+
+        microwave = MicrowaveTask(DATA_DIR)
         logger.info(f"Starting satellite scheduler (CURRENT DATA ONLY, {interval_seconds}s interval)")
         
         while True:
             try:
                 started = time.monotonic()
+                microwave.advance(started)
                 self.run_cycle()
                 time.sleep(max(1, interval_seconds - (time.monotonic() - started)))
             except Exception as e:
