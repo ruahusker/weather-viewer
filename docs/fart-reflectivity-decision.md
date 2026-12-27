@@ -45,3 +45,40 @@ The preliminary screen uses the [2025 paired development archive](../scripts/far
 ### Publication decision
 
 Report a clear **hold** or **eligible for a national trial**. A positive test is followed by a separate national check of the F12–13 handoff, motion and false boundaries, unchanged stronger cores, runtime, memory, disk rotation and the ability to finish the normal 84-hour release on schedule. Never deploy on an attractive example map or on a single score alone.
+
+## Development result · 27 December 13:19 UTC
+
+**Eligible for an independent check only.** These 2025 dates informed the choice, including the pilot and the earlier development work. The new pass matched all 940 pilot comparisons. The reference score components on all 6,576 pairs also matched the previous FART replay. The r27e and r29 snapshots and the research copy of `refl_gen.py` shared SHA-256 `ca94dad85ab42577a550962c8dd10e12487fa94c7b11b7f4a642aab938938287`. Both snapshots used the same `fart-refl-gen-v1` weights.
+
+The late group has 4,932 site and forecast pairs from 339 valid times, 106 radar sites and 49 weekly blocks. This is a composite reflectivity test at 20 dBZ. Equal area is a separate comparison restricted to the 490 pairs with some forecast echo in both maps. All 4,932 pairs count toward the main score, including dry periods. Values in the final column compare forecasts on the same earlier hits where radar then cleared. Negative values mean fewer lingering echoes.
+
+| End hour | Current FSS | Trial FSS | Change | Equal-area FSS change | Extra false per 1,000 | Lingering change, points |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| F24 | .2341 | .2599 | +.0258 | +.0194 | −.322 | −4.09 |
+| F36 | .1865 | .2100 | +.0235 | +.0208 | +.565 | −.62 |
+| F48 | .1315 | .1667 | +.0352 | +.0143 | +.713 | −2.39 |
+| F60 | .0594 | .0676 | +.0081 | +.0135 | −.450 | −3.07 |
+| F36, F48, F60 pooled | .1297 | .1526 | +.0229 | +.0171 | +.276 | −1.41 |
+
+The trial gained 11,145 hits (72,583 to 83,728) and added 9,324 false cells (311,854 to 321,178). It still missed 1,387,352 of 1,471,080 observed echo cells. The false alarm ratio decreased from 81.12% to 79.32%. The share retained when the radar stayed active decreased from 52.47% to 51.91%. The weak 5 dBZ threshold had 149,396 more false cells and 369,680 more hits. The owner’s false coverage limit applies to 20 dBZ. The 35 and 45 dBZ values were unchanged. The development check shows no improvement in those strong echoes.
+
+The descriptive paired interval for the primary change was +.0034 to +.0439. Equal-area change was +.0107 to +.0227. The F60 interval crossed zero. Selection on this same sample prevents treating these as independent confirmation.
+
+### Reproduction
+
+Use the project root on Vibe, the national Python environment and single-thread scientific libraries. The development score table has SHA-256 `959891f3fd576b4415b3c6ef666ec672d3e44ba5d5cdcdc14605dc8a6bba076f`. Its [scorecard](../scripts/fart_moisture/late_decision.py) has SHA-256 `94064ad4dd7b4b710f7ebfe7cfb076b6b564ceef3244fc4b8139a335388a513d` for the JSON output.
+
+```sh
+D=data/performance/fart-moisture-20261227
+P=data/plains/env/bin/python
+export WX_PLAINS_DOMAIN=conus WX_PLAINS_EXTENDED=1
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+"$P" -m scripts.fart_moisture.late_decision "$D/episodes/decision-2025.npz" "$D/episodes/decision-check.json" --allowance 3
+cmp "$D/episodes/decision-2025-card.json" "$D/episodes/decision-check.json"
+```
+
+The [independent comparison](fart-following-lock-20261227.json) was registered on GitHub at `b4a8081` before generating forecasts for verification. Its single eligible upgrade is `point-narrow`. The archived earlier approaches are included as diagnostics only. Both the one-hour and two-hour clearing comparisons use the stated one-point tolerance.
+
+### Reading the map examples
+
+For the [map examples](../scripts/fart_moisture/following_examples.py), use the 10th, 50th and 90th percentile of the change in 33 km FSS measured on a single radar site, valid time and lead. Fix this selection before scoring. Show organized late cases with at least 112 connected radar cells at 20 dBZ or more and at least 100 cells at that threshold in each forecast. Each cell spans 3 km on a side. The example selection favors cases with something to see in both forecasts. It has no role in the overall decision. A site may contribute more than once to the comparison. Gray areas in each panel are outside the usable measurements, including the center near the radar.
