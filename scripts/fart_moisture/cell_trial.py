@@ -16,6 +16,7 @@ from scripts.fart_moisture import (
     episode_pairs,
     metrics,
     storm_cells,
+    storm_layers,
     storm_scores,
     storm_synthesis,
 )
@@ -93,9 +94,15 @@ def run(root: Path, dest: Path, step: int, limit: int, variants: dict) -> None:
         )
         if n == 0 or (n + 1) % 200 == 0:
             LOG.info("%d pairs %.1fs", n + 1, time.monotonic() - start)
+    module = (
+        storm_layers
+        if isinstance(next(iter(variants.values())), storm_layers.Rain)
+        else storm_cells
+    )
     info = {
         "code": sha(Path(__file__)),
-        "model": sha(Path(storm_cells.__file__)),
+        "model": sha(Path(module.__file__)),
+        "module": module.__name__,
         "control": sha(Path(storm_synthesis.__file__)),
         "scores": sha(Path(storm_scores.__file__)),
         "forecast": episode_pairs.FORECAST,
@@ -125,10 +132,11 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("--step", type=int, default=1)
     p.add_argument("--limit", type=int, default=0)
-    p.add_argument("--options", nargs="+", choices=tuple(storm_cells.designs()))
+    p.add_argument("--layers", action="store_true")
+    p.add_argument("--options", nargs="+")
     a = p.parse_args()
     cv2.setNumThreads(1)
-    choices = storm_cells.designs()
+    choices = storm_layers.designs() if a.layers else storm_cells.designs()
     if a.options:
         choices = {k: choices[k] for k in a.options}
     run(a.root, a.output, a.step, a.limit, choices)

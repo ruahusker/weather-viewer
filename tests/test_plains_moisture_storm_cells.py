@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from scripts.fart_moisture import cell_trial, storm_cells, storm_synthesis
+from scripts.fart_moisture import cell_trial, storm_cells, storm_layers, storm_synthesis
 
 
 class Cells(unittest.TestCase):
@@ -31,7 +31,10 @@ class Cells(unittest.TestCase):
         state = storm_synthesis.State.compute(
             support, wx, noise, old[2], coverage, air, wind
         )
-        for member in storm_cells.designs().values():
+        for member in [
+            *storm_cells.designs().values(),
+            *storm_layers.designs().values(),
+        ]:
             experiment = member.predict(state, 37, old[:3], old[3])
             reference = old[member.anchor]
             threshold = 20 if member.edge else 35
