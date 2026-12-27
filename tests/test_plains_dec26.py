@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import numpy as np
 import torch
@@ -27,7 +27,7 @@ class TestUpperAir(unittest.TestCase):
         release = SimpleNamespace(air=Mock(), path=Path("pinned"))
         window, anchors = Mock(), Mock()
         detail = {}
-        config = (Path("other"), {"version": "test-air"}, {})
+        config = (Path("other"), {"version": "test-air", "kind": "air_v3"}, {})
         with (
             patch.object(publish, "configured", return_value=config) as lookup,
             patch.object(conditions, "AirEnsembleCompanion") as companion,
@@ -37,12 +37,31 @@ class TestUpperAir(unittest.TestCase):
             blend.models = [Mock()] * 4
             blend.channel_weights = np.array([0.7, 0.7, 0.4, 0.4, 0.4], np.float32)
             self.assertIs(publish.air_profiles(release, window, anchors, 100, detail), profiles)
-            lookup.assert_called_once_with("air_v2", release.path, 100)
+            lookup.assert_called_once_with("air_v3", release.path, 100)
             companion.assert_called_once_with(*config)
             blend.predict.assert_called_once_with(window, anchors, release.air)
             interp.assert_called_once_with(window, blend.predict.return_value)
             self.assertEqual(detail["air_v2"]["members"], 4)
+            self.assertEqual(detail["air_v2"]["kind"], "air_v3")
             self.assertEqual(detail["air_v2"]["channel_weights"][0], 0.7)
+
+    def test_legacy_upper_air_fallback(self) -> None:
+        release = SimpleNamespace(air=Mock(), path=Path("pinned"))
+        config = (Path("legacy"), {"version": "earlier-air", "kind": "air_v2"}, {})
+        detail = {}
+        with (
+            patch.object(publish, "configured", side_effect=[None, config]) as lookup,
+            patch.object(conditions, "AirEnsembleCompanion") as companion,
+            patch.object(publish, "interpolate_profiles", return_value=["profile"]),
+        ):
+            companion.return_value.models = [Mock()]
+            companion.return_value.channel_weights = np.full(5, 0.5)
+            self.assertEqual(publish.air_profiles(release, 1, 2, 3, detail), "profile")
+            self.assertEqual(lookup.call_args_list, [
+                call("air_v3", release.path, 3), call("air_v2", release.path, 3)
+            ])
+            companion.assert_called_once_with(*config)
+            self.assertEqual(detail["air_v2"]["kind"], "air_v2")
 
     def test_base_air_without_companion(self) -> None:
         release = SimpleNamespace(air=Mock(), path=Path("base"))
