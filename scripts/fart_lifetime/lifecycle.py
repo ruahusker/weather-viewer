@@ -127,6 +127,7 @@ def options() -> dict[str, Rule]:
     default = render.options()["area"]
     moderate = replace(default, erosion=4.2, support=0.18, height=0.60)
     compact = replace(moderate, ceiling=-0.62, height=0.36, erosion=3.4)
+    mild = replace(compact, erosion=2.1, height=0.16)
     return {
         "area": Rule(default, 0.0, 0.0),
         "growth": Rule(default, 1.0, 0.0),
@@ -135,6 +136,14 @@ def options() -> dict[str, Rule]:
         "select": Rule(moderate, 0.75, 0.6, 0.85, 1.35),
         "activate": Rule(moderate, 0.75, 0.0, 0.85, 1.35),
         "small": Rule(compact, 0.65, 0.0, 0.85, 1.40),
+        "steady": Rule(compact, 0.0, 0.0, 0.85, 1.40),
+        "mild": Rule(mild, 0.65, 0.0, 0.85, 1.40),
+        "no_loss": Rule(
+            replace(compact, erosion=0.0, height=0.0), 0.65, 0.0, 0.85, 1.40
+        ),
+        "no_timing": Rule(
+            replace(compact, erosion=0.0, height=0.0), 0.0, 0.0, 0.85, 1.40
+        ),
         "break": Rule(moderate, 0.65, 0.0, 0.55, 1.35, 0.75),
         "shield": Rule(compact, 0.65, 0.0, 0.55, 1.40, 0.75),
         "plain": Rule(compact, 0.0, 0.0, 0.55, 1.40, 0.75),
