@@ -25,3 +25,20 @@ The decision and fit were published to GitHub at `515d8b5` before the M1 evaluat
 
 * The selected expected amount reduced mean squared error by 0.99%, from .00108625 to .00107547 square inches. The 98.75% paired interval for the change was [−.00001403, −.00000791]. It won in 48 of 51 weeks. The mean was .003291 inch, much closer to the measured .003383 than the existing .002679. The selected amount passed every threshold check, including after packing. The old calculation failed the rounded lower bound on 1,014,822 of these eligible hours.
 * **Do not replace the operational rain map on this evidence.** Absolute error increased by 14.2% (.004605 to .005259 inch), with increases in 50 of 51 weeks. The fraction of dry reports showing at least .01 inch rose from 5.51% to 6.99%. On the 38,990 hours with at least .10 inch observed, absolute error rose by .00245 inch, or 1.1%. Hourly probability scores at .10 and .50 inch did not improve. The new fit addresses expected amounts while leaving a serious visibility and detection tradeoff.
+
+## Daily verification · 10:02 UTC
+
+The M1 ran 2026 forecasts through the calibrated FART atmosphere. Each selected gauge has three windows of 24 consecutive hours ending at F24, F42 and F60, with the same valid time. Replays omit transient real-time corrections. Station networks can include nearby observers and the same storms. The 98.75% intervals below use paired resampling of 50 weeks in each network, with locations and lead times kept together.
+
+| 2026 gauge reports | Valid forecast windows | Fixed probability Brier | Fitted Brier | Paired change, 98.75% interval | Weeks better |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cooperative, 342 dates | 328,617 | .129640 | .127621 | −.00202 [−.00310, −.00102] | 37 / 50 |
+| CoCoRaHS, 340 dates | 402,063 | .128438 | .125163 | −.00327 [−.00455, −.00213] | 41 / 50 |
+
+The event is **at least 0.01 inch of water in 24 hours**, including melted snow. The control combines FART hourly probabilities using fixed dependence. WX Viewer did not already have this daily probability for FART. Relative reductions in Brier loss were 1.56% and 2.55%. Both improved at each lead, with smaller gains at F60. With 50% as the dividing line, detection improved from 43.9% to 51.0% on cooperative reports and 46.6% to 53.6% on CoCoRaHS. False alarms on dry reports also increased from 6.4% to 8.3% and 5.7% to 7.4%. Average forecasts were 25.2% and 25.6% versus event frequencies of 25.1% and 27.5%. At F60, areas assigned 70–80% had rain only 62% and 69% of the time. Show probabilities with calibration limits, particularly late in the period.
+
+The four-input fit clips to the maximum hourly probability and the sum of hourly probabilities capped at one. These bounds are exact for the union of hourly events. For a total, several subthreshold hours could add up to a measurable day. Its upper clip is an empirical modeling choice. Verify consistency with existing six-hour and heavy-rain products before release.
+
+**Keep the existing amount maps.** The selected mean reduced 24-hour squared error by 4.85% and 3.47% while increasing average absolute error by 12.15% and 11.45%. The rate of measurable predictions on dry reports nearly tripled. Absolute snow errors also increased on both networks, by 12.8–15.3% for Kuchera and 14.4–19.8% for 10 to 1. Replacing the amount with the median would reduce overall absolute error by 6.73% and 5.28%, yet increase mean absolute error on observed totals of at least an inch from 1.29 to 1.39 and 1.29 to 1.40 inches.
+
+Use `rain_confirm predict --source` with each network, then `rain_confirm score --source` with its recorded receipt, and `rain_evidence`. Keep the `amounts` directory as the first argument in all three commands. The `predictions.npz` receipts for `cooperative` and `daily` are `80c3b12fc22018ebb58142a778b31cbe45737a21e3e36f68c043ba0565826c83` and `3344c5b3db96f1bee5e8d89a6af2cd210b59c4a92d8862735ff7c9ac9b7083a1`. The 9,051 unmatched cooperative windows have missing water values and are excluded. No probability layer has been released on these checks alone.

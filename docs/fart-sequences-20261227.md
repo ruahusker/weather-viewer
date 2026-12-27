@@ -144,3 +144,5 @@ The first five-epoch fit, `lifetime-1`, lifted the 5 dBZ FSS from .324 to .531. 
 "$P" -m scripts.fart_moisture.echo_fit "$D/episodes/tensor-1" "$D/episodes/nets/lifetime-1" lifetime --epochs 5
 "$P" -m scripts.fart_moisture.echo_validate "$D/episodes/tensor-1" "$D/episodes/nets/lifetime-1" "$D/episodes/storm11.npz"
 ```
+
+The M1 repeated the 2025 out-of-fold study with a stronger false alarm cost, `focused`. On F36–60 the linear version reached .2483 FSS and .8465 false alarm ratio. Adding 12 hidden units and two epochs yielded .2400 and .8485. Restricting the linear variant to local predictors (`--context point`) gave .2541 and .8398. The first candidate scored .2581 and .8333 on those same pairs. None of the three outperformed it. False alarm cost alone does not discriminate enough between clearing and continued precipitation. The 2026 verification windows remain unopened.
