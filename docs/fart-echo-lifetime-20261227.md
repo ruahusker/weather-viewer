@@ -258,3 +258,40 @@ The M1 sealed 13,440 three-hour paths at 18:27:08. On the M5, eight workers gene
 | Separate measurement inventory on the M1 | `b942d045ccde116e1c4a714cd4660f64fe86a63ed2c2e32ae49646f10f0a722c` |
 
 Use one decision on the five primary windows. The two rotating windows, regional summaries and examples are descriptive. Never use them to override a failed check. The locked sample is spent as soon as the comparisons are read. Keep the three private folders `sample/weather`, `sample/issued` and `sample/observed` separate for provenance.
+
+## Decision on reserved weather · 18:31 UTC
+
+**Hold.** Keep r29 operational on the faster r29a runtime. The lifetime rule cleared stale echoes more often but dropped too many returns that were still there. The forecast placement gain was below the specified 0.010, with a weekly 95% interval crossing zero. Do not retune and present this calendar as fresh evidence.
+
+GitHub main carried the registration in `b10b108` before the M5 received the verifying data. The M5 wrote the decision at 18:30:55 UTC. Of 5,760 requested radar scans, 5,564 were usable and 196 were missing. Each usable scan verified seven pairs of forecasts, giving 38,948 comparisons and 38,661 successive transitions. The main late sample had 16,692 comparisons at 106 sites in 49 weeks. Reusing the same radar scan across leads does not create independent weather. A separate replay of the scoring passed at 18:31:48. All 43 lifetime tests passed on Vibe and the M5.
+
+| F36–38, F48–50 and F58–60 pooled | r29 | Trial | Paired change, 95% weekly interval |
+|---|---:|---:|---:|
+| 20 dBZ placement within a 33 km neighborhood (FSS) | .113689 | .120549 | +.006859 [−.001466, +.014909] |
+| Same forecast area | .245376 | .249553 | +.004178 [+.001528, +.007024] |
+| Critical success index | .036349 | .038197 | +.001849 [−.000851, +.004531] |
+| Detection | 4.22% | 4.44% | +0.22 pp [−0.12, +0.55] |
+| False alarms among forecast echoes | 79.33% | 78.55% | −0.78 pp [−1.51, +0.07] |
+| False echoes per 1,000 cells below 20 dBZ | 8.853 | 8.879 | +.025 [−.424, +.501] |
+| Still predicted after clearing, one hour | 44.99% | 42.60% | −2.39 pp [−3.58, −1.08] |
+| Still predicted during continued rain, one hour | 47.31% | 45.92% | −1.40 pp [−3.48, −0.10] |
+| Still predicted after clearing, two hours | 30.63% | 30.26% | −0.36 pp [−1.84, +1.18] |
+| Still predicted during continued rain, two hours | 34.87% | 34.94% | +0.07 pp [−2.15, +1.35] |
+
+The one-hour difference between retention and lingering improved 1.00 percentage point with an interval of −0.60 to +2.27 points. The second hour was also inconclusive. Exit CSI improved .00116 and onset CSI improved .00071 at one hour. FSS at 5 dBZ rose from .1390 to .3052, with substantial additional faint texture. The two forecasts agreed at 35 and 45 dBZ.
+
+| Three-hour window | Change in 20 dBZ FSS | Change in one-hour lingering | Change in one-hour retention |
+|---|---:|---:|---:|
+| F13–15 | 0 | 0 | 0 |
+| F24–26 | +.00957 | −1.54 pp | −.23 pp |
+| F36–38 | +.00465 | −2.45 pp | −1.69 pp |
+| F48–50 | +.00927 | −1.83 pp | −.83 pp |
+| F58–60 | +.00753 | −3.17 pp | −1.46 pp |
+
+The rotating later hours had a smaller placement gain (+.00152) and lost 2.08 points of retention. In the main late windows the West lost .0152 FSS and 4.65 points of retention. Central and eastern sites improved placement but still lost 2.70 and .88 points of retention respectively. These are exploratory summaries. Do not make a regional exception.
+
+**Reproduction.** Read the [decision](fart-lifetime-results-20261227.json), [independent recount](fart-lifetime-audit-20261227.json) and [subgroups](fart-lifetime-groups-20261227.json). The first two files have SHA-256 `904df48d7d672621ddf0ddfd0746097eb91c01b3035f67ca972e12d76636df21` and `f34b670390a68e698bfbd69a164b1f6ae2c5ac0980f893cf0737ec57e00adf2d`. M5 private files are under `results/lifetime/decision`. The examples show fixed quantiles of the placement change across 310 organized three-hour cases. Each panel has the same measurement footprint. The dark area outside coverage was excluded.
+
+- [10th percentile · GLD](fart-lifetime-10-20261227.png) lost .06337 FSS.
+- [Median · DVN](fart-lifetime-50-20261227.png) gained .00117 and still missed the line.
+- [90th percentile · FSD](fart-lifetime-90-20261227.png) gained .08353 and still missed much of the dense band.

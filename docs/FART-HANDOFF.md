@@ -6,6 +6,8 @@
 
 ## Start here
 
+**27 December 18:36 UTC · Keep r29.** The [new lifetime experiment](fart-echo-lifetime-20261227.md#decision-on-reserved-weather--1831-utc) failed the predeclared placement and retention requirements. The independent recount agrees. The reserved 160-start calendar has now been used. No change was promoted. The owner approved a separate private test of a shared starting atmosphere for humidity and winds. Use the M5 for the heavy replay. Keep other priorities paused and keep the live publisher and existing learning running.
+
 **27 December 18:09 UTC · 17Z reached F84 on r29a.** The release finished with 281 seconds left. The viewer had six complete cycles (10–14Z and 17Z), and 09Z maps and grids retired normally. Verified the 11,283 entries for 17Z and 12 public downloads. The mounted release and scheduling check passed. See [parallel development and timing](fart-echo-lifetime-20261227.md#parallel-development-runs-and-public-timing). M5 GPU fitting on 2,478,511 historical blocks is complete. Comparisons are private. The operating forecast still uses r29 reflectivity and routine learning continues.
 
 **27 December 17:14 UTC · Runtime r29a live, echo algorithm still r29.** The 16Z run reached F79 before timing out at 17:13:41. Its partial was withdrawn at 17:14:01. The public runs endpoint showed six complete 09–14Z cycles. The publisher was idle, without children or an update lease, when the switch ran at 17:14:09. The mounted check passed, including the separate scheduling override and the unchanged 15 companion pins. The API reported v2a · r29a. Check the 17Z cycle for a complete F84 release. No change to the forecast window or accuracy tests.

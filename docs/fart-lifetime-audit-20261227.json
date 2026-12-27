@@ -1,0 +1,12 @@
+{
+ "code": "c55a6a402a9859d7a76db60eb45ed49be0c2370ff1bb86334231f607795f3fc8",
+ "decision": "904df48d7d672621ddf0ddfd0746097eb91c01b3035f67ca972e12d76636df21",
+ "late_fss33": [
+  0.11368927205013991,
+  0.12054857190316205
+ ],
+ "maps": 38948,
+ "max_total_error": 5.0429867769707926e-05,
+ "scans": 5564,
+ "transitions": 38661
+}
