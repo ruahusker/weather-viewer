@@ -6,6 +6,23 @@
 
 ## Start here
 
+### Reflectivity decisions
+
+Use this list before spending compute. Each row compares paired forecasts within a single experiment. Scores from different calendars are not interchangeable. FSS below means 20 dBZ in 33 km squares. The [release criteria](fart-echo-lifetime-20261227.md#release-criteria) and the owner’s false-coverage limit remain in force. Previously scored 2026 weather is for development only.
+
+| Experiment | Result and decision | Reason to revisit |
+|---|---|---|
+| [Raise rain occurrence and rate from echo fractions](fart-wind-moisture-20261227.md#first-three-radar-tests) | Reject. F36–60 FSS rose .0540 to .1760 but false coverage increased by 38.09 per 1,000 clear cells. | A separate forecast of the rain band can restrict growth to places with more evidence. |
+| [Joint wind and moisture analysis](fart-wind-moisture-20261227.md#development-results) | Humidity MAE improved .124 points. The existing generator gained about .000001 late FSS in the initial replay. Keep atmospheric and radar decisions separate. | A new link from column moisture to storm development. Retain a weighting-only control. |
+| [Condensation, terrain lift and evaporation](fart-wind-moisture-20261227.md#first-three-radar-tests) | Hold. Late Brier error improved .000014, pooled error rose .000026. | More independent measurements of saturation or storm motion. |
+| [Learned survival, formation and decay](fart-echo-lifetime-20261227.md#decision-on-reserved-weather--1831-utc) | Reject. Late FSS gain .00686 with an interval crossing zero. One-hour retention lost 1.40 percentage points. | Test additional evidence of motion or moisture supply and preserve supported existing echoes. |
+| [Area correction from column changes](fart-reflectivity-decision.md#decision-on-reserved-radar) | Reject. Late FSS gained .0172 but F13–15 lost .0169. Earlier critical success and continuing echoes also failed. | Preserve earlier hours and add a way to discriminate ongoing rain from a dissipating system. |
+| [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
+
+### Chronological updates
+
+**27 December 19:30 UTC · Reflectivity work log.** Keep r29 on the r29a runtime. [Three new tests, scores and exact replay instructions](fart-wind-moisture-20261227.md#first-three-radar-tests) cover the M5 water-budget networks, changed upper-air analysis and wet generator trial. Late probability error barely changed. Simply activating more precipitation added 38.09 false echoes per 1,000 clear cells on a small 2025 sample. The owner’s limit is three. The M5 is building a larger 2025 development replay. The M1 keeps the independent 2026 radar separate. Next try predicting the broad rain band directly from observed station and balloon histories, then test initiation and clearing. No new production code, settings, weights or site changes. An HRRR score is reporting only after the FART decision. The owner asked that each attempt, including failures and live changes, be logged here.
+
 **27 December 19:11 UTC · 18Z published.** r29a finished in 3,010.8 seconds with about seven minutes left on the wrapper. Verified all 11,283 maps, 61 reflectivity hours, 12 public images, six complete runs and the mounted digest. Retired 10Z. Disk fell to 81%. [2025 development](fart-wind-moisture-20261227.md#development-results) found a small improvement in humidity and a very small wind improvement. Direct coupling added little. The M5 and M1 are running separate private weather and radar work. The owner wants a clear radar decision by about 4–5 PM Central. HRRR may be used for a separate scorecard after the independent FART decision only.
 
 **27 December 18:45 UTC · Private analysis test.** The [wind and moisture study](fart-wind-moisture-20261227.md) fixes 672 historical issues, four sources, r29 controls and the release criteria. The M5 is collecting the compact measurements. No new production reader or timer. Keep the 2026 results separate until the method is frozen.

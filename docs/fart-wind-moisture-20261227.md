@@ -54,3 +54,48 @@ The owner requested HRRR parity as the long-range goal. After sealing the FART d
 Most of the gain came from observation weighting. The added coupling changed late humidity MAE by +.00056 pp versus independent transport. Late humidity improved .291 pp at 500 hPa and .154 pp at 700 hPa. Changes at 925 and 850 hPa were uncertain. The next test measures whether the improved columns provide actionable rainfall information using parcel cooling, vertical moisture supply and evaporation. Measure radar skill directly.
 
 The [NOAA product schedule](https://www.nco.ncep.noaa.gov/pmb/products/hrrr/) gives a maximum of 4,584 like-for-like forecast maps for reporting after the FART decision. The study samples 06/18 UTC extended cycles and 02/10/14/22 UTC short cycles. Compare F49–60 only with radar and r29. Read the [handoff](FART-HANDOFF.md) for the separation of scoring from research inputs.
+
+## First three radar tests
+
+At 19:29 UTC the following were private development results on the M5. All comparisons here use FART forecasts and measured radar. Results from the small overlapping sample must not be spliced into the previous scores. No scientific change was released.
+
+1. [Parcel supply](../scripts/fart_analysis/supply.py) estimates horizontal vapor transport, pressure-weighted convergence, slope lift, adiabatic cooling, condensation limited by latent heat, and the drying capacity of lower air. The 42 added inputs are diagnostic estimates. Five observed-atmosphere pressure levels above terrain contribute. No lower-level map extrapolation enters the forecast.
+2. [Controlled fit](../scripts/fart_analysis/supply_net.py) used the M5 GPU, three matched seeds per method and 14 epochs on 9,253 forecasts from 2020–24. The control receives zeros for the 42 terms. Both see the same surface, pressure columns, local precipitation and one-hour paths. In 8,230 development forecasts from 2025 (339 valid hours, shared across leads), 20 dBZ Brier score on the radar-covered grid changed from .036232 to .036317 at F13–35 and .038567 to .038553 at F36–60. Lower is better. The pooled score went from .037633 to .037659. This gives no reason to ship the extra predictors on their own.
+3. [Matched launch](../scripts/fart_analysis/column_replay.py) uses the operational r29 weather networks, a common six-hour noise initialization driven by the FART 700 hPa winds, and a second set of above-terrain pressure columns with the joint increments. At F13–60 r29's direct Doppler correction has expired. [Generator comparison](../scripts/fart_analysis/rain_fields.py) keeps the seed and the trained generator constant. The diagnostic wet run lets radar fractions forecast by the two new nets raise precipitation occurrence and rate. This tests the upper extent that could develop. It has no strong-core or area protections and is ineligible for deployment.
+
+| Overlapping 2025 forecasts at 20 dBZ | 33 km FSS | CSI | Detection | False fraction | False per 1,000 clear |
+|---|---:|---:|---:|---:|---:|
+| F13–35 r29 | .141279 | .045331 | 6.87% | 88.24% | 18.061 |
+| F13–35 joint columns | .141166 | .045279 | 6.86% | 88.26% | 18.074 |
+| F13–35 wet diagnostic | .174183 | .061804 | 15.24% | 90.58% | 51.369 |
+| F36–60 r29 | .053986 | .016935 | 1.88% | 85.53% | 4.280 |
+| F36–60 joint columns | .053987 | .016937 | 1.88% | 85.53% | 4.282 |
+| F36–60 wet diagnostic | .175992 | .055860 | 11.74% | 90.37% | 42.367 |
+
+These 1,279 two-hour paths compare 2,558 maps on only 319 distinct site and verification pairs. Group by individual lead here. The extreme sensitivity of the tail to a handful of forecasts is why we are collecting the [larger development set](../scripts/fart_analysis/expanded.py). The wet run added 38.09 false cells per 1,000 clear at late hours, far above the allowed three. Do not adopt it. The direct correction to humidity and wind barely affected the existing generator. RH and vertical motion only enter its narrow transition.
+
+### Reproduction and status
+
+On the M5, use the private Python environment and the variables in the handoff. Set `J=results/analysis-20261227` and `PYTHONPATH="$J/modules:results/lifetime/national/modules:."`. The private ARM Py-ART decoder is loaded by `winds.initialize` in the additional 2025 radar workers. An initial test tried to import optional netCDF support. The corrected worker loads just the same pinned Level II decoder. No changes to the operational environment.
+
+```bash
+"$P" -m scripts.fart_analysis.supply "$J" --workers 5
+"$P" -m scripts.fart_analysis.supply_net "$J"
+"$P" -m scripts.fart_analysis.column_replay "$J" --year 2025 --workers 6
+"$P" -m scripts.fart_analysis.rain_fields "$J" --year 2025
+"$P" -m scripts.fart_analysis.expanded "$J" radar --workers 3
+"$P" -m scripts.fart_analysis.expanded "$J" model --workers 5
+```
+
+Archive identities under `$J` on the M5
+
+| File | SHA-256 |
+|---|---|
+| `supply/scores.json` | `ac64e2e480b3a59aeb9c2883e668ee136aef31ae6e8ca582d45f7a78ee735c11` |
+| `columns/2025/receipt.json` | `668318f401095d64332143276759cb8efcf5e17c9cbbaaef0f44e022014877b4` |
+| `rain/2025/receipt.json` | `5e96ddc5a19aba8edc9cf7729afe9783fbf7af85f4b12ff0c704416d5febd76d` |
+| `extended-dev/plan.json` | `f54bc418d67d1dd6e69c7579ea76d47a32090d47086a93e57a4661f2c571a646` |
+
+`$J/study_pcal.py` generated `table-dev.npz` on the M5 using `metrics.Match` on the fixed measured coverage. Use `metrics.scores` on the saved totals. The larger experiment selects 3,888 three-hour forecast sequences in 2025, sharing 3,888 requested observations among launches. Its files live under `extended-dev`. The M1 holds the separate 12,280-scan 2026 request. Do not mix these directories or treat a missing scan as a clear sky.
+
+Next, try a separate forecast of the broad rain band from the raw station and sounding histories. Use it to ask whether areas supported by both the incoming environment and the evolving FART profile can grow echoes with much fewer false starts. Check both one- and two-hour clearing on moving systems. The owner requested a decision around 22 UTC with a verification window through 23 UTC. An independent score against HRRR is for reporting after the selection is locked.
