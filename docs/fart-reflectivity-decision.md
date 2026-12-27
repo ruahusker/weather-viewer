@@ -82,3 +82,15 @@ The [independent comparison](fart-following-lock-20261227.json) was registered o
 ### Reading the map examples
 
 For the [map examples](../scripts/fart_moisture/following_examples.py), use the 10th, 50th and 90th percentile of the change in 33 km FSS measured on a single radar site, valid time and lead. Fix this selection before scoring. Show organized late cases with at least 112 connected radar cells at 20 dBZ or more and at least 100 cells at that threshold in each forecast. Each cell spans 3 km on a side. The example selection favors cases with something to see in both forecasts. It has no role in the overall decision. A site may contribute more than once to the comparison. Gray areas in each panel are outside the usable measurements, including the center near the radar.
+
+## Reserved radar comparison · 27 December
+
+**One change.** The [trial](../scripts/fart_moisture/echo_extent.py) uses FART’s own forecast of the changing air column to adjust where weaker returns form, persist and fade. It trims weak fringes where the forecast environment is losing support. It preserves every existing echo of 35 dBZ and higher and cannot introduce a new one. Any measured gain will apply to lighter echoes.
+
+**Calendar check before scoring.** On the M1 the [dates and radar sites](../scripts/fart_moisture/following_dates.py) reproduced exactly from the earlier calendars and seed. The 360 target hours share no hours with the 1,682 earlier ones. The closest separation is four hours. The 120 windows include all twelve months, with just two December windows. Each of the 106 sites appears 11 or 12 times. The closest two radars in a window are 351.6 km apart. Dates can still share a storm. Uncertainty is grouped by week.
+
+This is a historical comparison controlled for forecast inputs. It tests the change to the reflectivity generator. Some of the same areas and seasons occur in training. A win here cannot establish the performance of the entire hourly national system, and counts of cells, forecast fields and radar scans are different denominators.
+
+**Radar processing.** The [composite calculation](../pipeline/plains/storm_archive.py) takes the strongest return across valid elevations above terrain. It requires two or more measured levels with the lowest no higher than 4.5 km above ground. A small speckle filter rejects isolated hits with fewer than three active cells in a 3 × 3 square. The coverage and timing checks above then apply. Proportions of false alarms refer to locations below 20 dBZ, which can include light echoes.
+
+**Forecast receipt.** At 13:32:41 UTC all 18,000 site and forecast hours had been generated, before the radar outcomes were copied to the verification directory on Vibe. The 1,500 forecast files are listed in `$D/following/issued/complete.json` with receipt SHA-256 `05d527e438684ec4b6df94c7d08db94d5cf5a503907e6151ea97810e64888cfe`. The [comparison rules](fart-following-lock-20261227.json) have SHA-256 `1631a7a85b422136e14be78409d5fe448441f4524def3082af9608bcfff4f6ce`. The site selection and map ranks were recorded in `d1abf80` or earlier.
