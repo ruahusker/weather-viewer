@@ -15,7 +15,13 @@ from pathlib import Path
 import numpy as np
 from scipy.special import expit
 
-from pipeline.plains.moisture_echo import AREA_MODES, MODES, WITH_HISTORY, Calibration
+from pipeline.plains.moisture_echo import (
+    ADIABATIC,
+    AREA_MODES,
+    MODES,
+    WITH_HISTORY,
+    Calibration,
+)
 from scripts.fart_moisture.forecasts import sha
 from scripts.fart_moisture.learn import Matrix, evaluate, load
 
@@ -125,6 +131,7 @@ def main() -> None:
         a.sample,
         lifting=bool(set(a.mode) & set(WITH_HISTORY)),
         area=bool(set(a.mode) & set(AREA_MODES)),
+        thermal=bool(set(a.mode) & set(ADIABATIC)),
     )
     train = d.year <= (2023 if a.early else 2024)
     for mode in a.mode:

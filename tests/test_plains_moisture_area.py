@@ -13,16 +13,66 @@ from pipeline.plains.moisture_echo import (
     AREA_MODES,
     CORE_FIELDS,
     INPUT_NAMES,
+    LIFT_FIELDS,
     NO_WATER,
+    WATER_FIELDS,
     Calibration,
     names,
     restrict,
 )
 from pipeline.plains.moisture_lift import FORCING
+from scripts.fart_moisture.learn import Matrix
 from tests.test_plains_moisture import profiles
 
 
 class SpatialTests(unittest.TestCase):
+    def test_training_and_inference_use_the_same_transport_state(self) -> None:
+        data = np.concatenate(
+            [
+                np.full((2, len(field)), value, dtype="f")
+                for value, field in enumerate(
+                    (
+                        CORE_FIELDS,
+                        WATER_FIELDS,
+                        WATER_FIELDS,
+                        LIFT_FIELDS,
+                        area.FIELDS,
+                        area.FIELDS,
+                        WATER_FIELDS,
+                        area.FIELDS,
+                    ),
+                    start=1,
+                )
+            ],
+            axis=1,
+        )
+        src = Matrix(
+            data,
+            np.empty((2, 8)),
+            np.ones(2),
+            np.zeros(2),
+            np.zeros(2),
+            {"thermal": True},
+        )
+        sel = np.array([True, False])
+        for mode, water, around in [
+            ("area_isolated", 3, 6),
+            ("area_coupled", 2, 5),
+            ("area_thermal", 7, 8),
+        ]:
+            x = src.features(mode, sel)
+            self.assertEqual(x.shape, (1, len(names(mode))))
+            for label, value in [
+                ("temp", 1),
+                ("cloud", water),
+                ("dew_850", 4),
+                ("neighborhood_fall", around),
+            ]:
+                self.assertEqual(x[0, names(mode).index(label)], value)
+        src.report["thermal"] = False
+        with self.assertRaises(ValueError):
+            src.features("parcel", sel)
+
     def setUp(self) -> None:
         self.active = np.ones((51, 51), bool)
         self.raw = profiles(*self.active.shape, u=10.0)
@@ -95,7 +145,10 @@ class SpatialTests(unittest.TestCase):
                     len(CORE_FIELDS) <= i < len(INPUT_NAMES)
                     or name in area.PRECIP_FIELDS
                 )
-                skip |= mode in ("area_profiles", "area_moving") and name in FORCING
+                skip |= (
+                    mode in ("area_profiles", "area_moving", "area_parcel")
+                    and name in FORCING
+                )
                 self.assertEqual(result[i], 0 if skip else common[i], (mode, name))
 
     def test_saved_calibration_cannot_change_control(self) -> None:

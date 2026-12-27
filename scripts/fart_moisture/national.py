@@ -20,7 +20,14 @@ import torch
 
 from pipeline.plains import extended_grid as grid
 from pipeline.plains import refl_gen as gen
-from pipeline.plains.moisture_echo import NO_TRANSPORT, THRESHOLDS, Calibration, Driver
+from pipeline.plains.moisture_echo import (
+    ADIABATIC,
+    NO_TRANSPORT,
+    NO_WATER,
+    THRESHOLDS,
+    Calibration,
+    Driver,
+)
 from pipeline.plains.observations import instant
 from pipeline.plains.products import rh
 from scripts.fart_moisture.forecasts import SHARP, check, sha
@@ -152,8 +159,11 @@ def issued(
     else:
         source = Columns(folder / "issued", stamp)
         reader = source.reader
-    domain = Driver(folder / "build" / "moisture.so", source.init)
     modes = sorted({mode for mode, c in configs.values()})
+    thermal = bool(set(modes).intersection(ADIABATIC))
+    if thermal and set(modes) - set(ADIABATIC) - set(NO_WATER):
+        raise ValueError("Use a separate integration for the two thermal schemes")
+    domain = Driver(folder / "build" / "moisture.so", source.init, adiabatic=thermal)
     if set(modes).intersection(NO_TRANSPORT):
         raise ValueError("Use the untransported control in the local replay")
     nets = {}

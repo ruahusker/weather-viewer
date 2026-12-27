@@ -47,22 +47,35 @@ def area_file(root: Path, name: str, job: dict) -> Path:
     return root / "neighborhood" / name / f"{job['key']}.npz"
 
 
+def thermal_file(root: Path, name: str, job: dict) -> Path:
+    return root / "adiabatic" / name / f"{job['key']}.npz"
+
+
 def simulate(
-    domain: Domain, hours: np.ndarray, levels: np.ndarray, area: bool = False
+    domain: Domain,
+    hours: np.ndarray,
+    levels: np.ndarray,
+    area: bool = False,
+    thermal: bool = False,
 ) -> dict:
     frames = [domain.prepare(a, int(h)) for h, a in zip(hours, levels, strict=True)]
     report = {}
     budget = []
-    for key, options in [
-        ("transport", Options()),
-        ("column", Options(transport=False)),
-    ]:
+    arms = (
+        [("thermal", Options(adiabatic=True))]
+        if thermal
+        else [
+            ("transport", Options()),
+            ("column", Options(transport=False)),
+        ]
+    )
+    for key, options in arms:
         seq = Sequence(domain, int(hours[0]), frames[0], options)
         for i in range(1, len(hours)):
             item = seq.chunk(int(hours[i]), frames[i])
         state = seq.readout(item)
         values = state[AREA].astype(np.float16)
-        if area:
+        if area or thermal:
             fields = moisture_area.diagnose(
                 levels[-1], domain.metric, domain.mask, state
             )
@@ -87,9 +100,10 @@ def process(
     limit: int,
     bridge_only: bool = False,
     area: bool = False,
+    thermal: bool = False,
 ) -> None:
     kernel = Kernel(library)
-    path = area_file if area else diagnostic_file
+    path = thermal_file if thermal else (area_file if area else diagnostic_file)
     start = time.monotonic()
     count = 0
     for i, (name, items) in enumerate(work(root, years, group).items()):
@@ -127,7 +141,16 @@ def process(
                     raise ValueError("Misaligned forecast grids")
                 raw = f["levels"].astype(np.float32)
                 raw[..., 0] += 925.0
-                results = simulate(domain, times, raw, area)
+                results = simulate(domain, times, raw, area, thermal)
+            if thermal:
+                results["names"] = moisture_area.FIELDS
+                with np.load(diagnostic_file(root, name, job)) as prev:
+                    # Even with potential temperature carried through the
+                    # column the forcing and environmental control must agree.
+                    if not np.array_equal(
+                        results["thermal"][..., 11:18], prev["transport"][..., 11:18]
+                    ):
+                        raise ValueError("Changed thermal control")
             if area:
                 with np.load(diagnostic_file(root, name, job)) as prev:
                     for mode in ("transport", "column"):
@@ -176,7 +199,9 @@ def main() -> None:
     p.add_argument("--library", type=Path, default=Path("results/build/moisture.so"))
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--bridge-only", action="store_true")
-    p.add_argument("--area-only", action="store_true")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--area-only", action="store_true")
+    group.add_argument("--thermal-only", action="store_true")
     a = p.parse_args()
     cv2.setNumThreads(1)
     if not 0 <= a.shard < a.shards:
@@ -191,6 +216,7 @@ def main() -> None:
         a.limit,
         a.bridge_only,
         a.area_only,
+        a.thermal_only,
     )
 
 

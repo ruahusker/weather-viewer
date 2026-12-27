@@ -13,6 +13,7 @@ import numpy as np
 
 from pipeline.plains.kinematics import Geometry
 from pipeline.plains.moisture_area import FIELDS as AREA_FIELDS
+from pipeline.plains.moisture_echo import CORE_FIELDS, INPUT_NAMES, WATER_FIELDS
 from pipeline.plains.moisture_lift import FEATURES, diagnose
 from scripts.fart_moisture.diagnostics import AREA, area_file
 from scripts.fart_moisture.environment import (
@@ -24,7 +25,7 @@ from scripts.fart_moisture.environment import (
     inside,
 )
 from scripts.fart_moisture.forecasts import sha
-from scripts.fart_moisture.samples import aggregate, observed, plan
+from scripts.fart_moisture.samples import aggregate, forecast, observed, plan
 
 LOG = logging.getLogger(__name__)
 
@@ -54,13 +55,15 @@ def neighborhood(root: Path, name: str, job: dict) -> tuple[np.ndarray, np.ndarr
         return f["at"], np.concatenate((f["transport_area"], f["column_area"]), axis=-1)
 
 
-def matched(root: Path, split: str, area: bool = False) -> None:
+def matched(root: Path, split: str, area: bool = False, thermal: bool = False) -> None:
     if split not in ("train", "dev"):
         raise ValueError("No fitting on final tests")
     count = 0
     start = time.monotonic()
-    out = root / ("areal" if area else "lifting") / split
-    fields = AREA_FIELDS if area else FEATURES
+    out = root / ("parcel" if thermal else "areal" if area else "lifting") / split
+    fields = (
+        WATER_FIELDS + AREA_FIELDS if thermal else AREA_FIELDS if area else FEATURES
+    )
     out.mkdir(exist_ok=True, parents=True)
     for name, items in plan(root, split).items():
         dest = out / f"{name}.npz"
@@ -76,7 +79,17 @@ def matched(root: Path, split: str, area: bool = False) -> None:
         for (job, site), (valid, lead, length) in zip(items, meta, strict=True):
             if lead != job["lead"] or valid != job["valid"]:
                 raise ValueError("Incorrect atmospheric timing")
-            if area:
+            if thermal:
+                at, _, matrix, _ = forecast(root, job, name, ("area_thermal",))
+                row = matrix["area_thermal"]
+                x = np.concatenate(
+                    (
+                        row[..., len(CORE_FIELDS) : len(INPUT_NAMES)],
+                        row[..., -len(AREA_FIELDS) :],
+                    ),
+                    axis=-1,
+                )
+            elif area:
                 at, x = neighborhood(root, name, job)
             else:
                 with np.load(environment_file(root, name, job)) as f:
@@ -107,7 +120,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
     p.add_argument("split", choices=("train", "dev"))
-    p.add_argument("--area", action="store_true")
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--area", action="store_true")
+    modes.add_argument("--thermal", action="store_true")
     args = p.parse_args()
     cv2.setNumThreads(1)
-    matched(args.root, args.split, args.area)
+    matched(args.root, args.split, args.area, args.thermal)

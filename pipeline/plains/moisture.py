@@ -20,7 +20,7 @@ import numpy as np
 
 from .kinematics import Geometry
 
-VERSION = 1
+VERSION = 2
 LAYERS = 5
 FORCING = 48
 NAMES = (
@@ -77,6 +77,7 @@ class Options:
     transport: bool = True
     microphysics: bool = True
     periodic: bool = False
+    adiabatic: bool = False
 
     def array(self) -> np.ndarray:
         values = np.asarray(astuple(self), np.float32)
@@ -84,6 +85,7 @@ class Options:
             not np.isfinite(values).all()
             or np.any(values < 0)
             or np.any(values[[0, 3, 4, 5]] > 5)
+            or (self.adiabatic and not self.transport)
         ):
             raise ValueError("Invalid moisture parameters")
         return values

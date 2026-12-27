@@ -140,6 +140,7 @@ struct Flux {
     float incoming[4]; // left, right, north, south
     float outgoing;
     float outside; // signed total lateral water exchange computed separately
+    float theta0, dtheta, exner0, dexner;
 };
 
 struct Column {
@@ -177,7 +178,7 @@ static_assert(Frozen + 1 == diagnostics);
 
 struct Parameters {
     float width, nudge_seconds, heat_seconds, convection, conversion, evaporation;
-    bool transport, physics, periodic;
+    bool transport, physics, periodic, adiabatic;
 };
 
 struct Budget {
@@ -257,6 +258,16 @@ float fluxes(int ny, int nx, const std::uint8_t *active, const float *a, const f
                 Flux &s = c.layer[k];
                 s.dx = .5f * (a[idx + Mass] * a[idx + U] + b[idx + Mass] * b[idx + U]);
                 s.dy = .5f * (a[idx + Mass] * a[idx + V] + b[idx + Mass] * b[idx + V]);
+                if (par.adiabatic) {
+                    // Carry potential temperature relative to 300 K to avoid
+                    // cancellation. The base state follows the forecast
+                    // exactly at both ends of the forcing interval.
+                    s.exner0 = std::pow(a[idx + P] * .001f, rd / cp);
+                    const float exner1 = std::pow(b[idx + P] * .001f, rd / cp);
+                    s.dexner = exner1 - s.exner0;
+                    s.theta0 = (273.15f + a[idx + T]) / s.exner0 - 300.f;
+                    s.dtheta = (273.15f + b[idx + T]) / exner1 - 300.f - s.theta0;
+                }
             }
         }
     float max_rate = 0;
@@ -307,7 +318,7 @@ float fluxes(int ny, int nx, const std::uint8_t *active, const float *a, const f
 inline const float *cell(const float *state, int i, int k) { return state + 4 * (i * layers + k); }
 
 Water move(int i, int k, const Column &col, const float *src, float target, float m0, float m1,
-           float dt, bool transport, Budget &budget, float *out) {
+           float dt, bool transport, Budget &budget, float *out, float incoming_theta) {
     const float *old = cell(src, i, k);
     const float total = old[0] + old[1] + old[2];
     Water q{};
@@ -328,6 +339,7 @@ Water move(int i, int k, const Column &col, const float *src, float target, floa
     // Incoming boundary air uses the forecast vapor with no incoming
     // condensate or perturbation temperature. Outflow carries all tracers.
     q.vapor += dt * external * target / m1;
+    q.heat += dt * external * incoming_theta / m1;
     budget.sides += double(dt) * (external * target - flux.outside * total);
     if (k > 0) {
         const float below = col.layer[k - 1].above;
@@ -340,8 +352,10 @@ Water move(int i, int k, const Column &col, const float *src, float target, floa
             q.add(dt * col.layer[j].exchange / m1, cell(src, i, j));
     }
     if (k == layers - 1) {
-        if (flux.above < 0.f)
+        if (flux.above < 0.f) {
             q.vapor -= dt * flux.above * target / m1;
+            q.heat -= dt * flux.above * incoming_theta / m1;
+        }
         budget.top -= double(dt) * flux.above * (flux.above < 0.f ? target : total);
     } else if (flux.above < 0.f) {
         q.add(-dt * flux.above / m1, cell(src, i, k + 1));
@@ -418,6 +432,18 @@ int advance(int ny, int nx, const std::uint8_t *active, const float *a, const fl
     std::vector<float> scratch(n * layers * 4);
     float *src = state;
     float *dst = scratch.data();
+    // In the adiabatic experiment the fourth transported tracer is
+    // potential temperature. Boundaries supply unperturbed local air.
+    // The external state is always expressed as a T anomaly in kelvin.
+    if (par.adiabatic) {
+        for (int i = 0; i < n; ++i)
+            if (active[i])
+                for (int k = 0; k < layers; ++k) {
+                    const Flux &s = op[i].layer[k];
+                    float &d = src[(i * layers + k) * 4 + 3];
+                    d = s.theta0 + d / s.exner0;
+                }
+    }
     for (int step = 0; step < steps; ++step) {
         const float before = float(step) / steps, after = float(step + 1) / steps;
         for (int i = 0; i < n; ++i)
@@ -435,7 +461,15 @@ int advance(int ny, int nx, const std::uint8_t *active, const float *a, const fl
                         const float *start = cell(src, i, k);
                         budget.before += double(m0) * (start[0] + start[1] + start[2]);
                     }
-                    Water q = move(i, k, col, src, target, m0, m, dt, par.transport, budget, out);
+                    const Flux &s = col.layer[k];
+                    const float theta = par.adiabatic ? s.theta0 + after * s.dtheta : 0.f;
+                    const float exner = par.adiabatic ? s.exner0 + after * s.dexner : 1.f;
+                    Water q = move(i, k, col, src, target, m0, m, dt, par.transport, budget, out,
+                                   par.adiabatic ? s.theta0 + before * s.dtheta : 0.f);
+                    // Subtract the prescribed change. If FART already gave
+                    // the parcel its adiabatic cooling, this residual is zero.
+                    if (par.adiabatic)
+                        q.heat = (q.heat - theta) * exner;
                     const float source = relax * (target - q.vapor);
                     q.vapor += source;
                     q.heat *= damping;
@@ -460,7 +494,7 @@ int advance(int ny, int nx, const std::uint8_t *active, const float *a, const fl
                     next[0] = q.vapor;
                     next[1] = q.cloud;
                     next[2] = q.rain;
-                    next[3] = q.heat;
+                    next[3] = par.adiabatic && step + 1 < steps ? theta + q.heat / exner : q.heat;
                 }
                 out[Deep] += std::sqrt(low * mid) / steps;
                 out[Peak] += peak / steps;
@@ -511,7 +545,7 @@ int advance(int ny, int nx, const std::uint8_t *active, const float *a, const fl
 }
 } // namespace
 
-extern "C" int moisture_version() noexcept { return 1; }
+extern "C" int moisture_version() noexcept { return 2; }
 
 extern "C" int moisture_prepare(int n, const std::uint8_t *active, const float *raw,
                                 const float *metric, float hour, float *output) noexcept {
@@ -527,8 +561,9 @@ extern "C" int moisture_prepare(int n, const std::uint8_t *active, const float *
 extern "C" int moisture_advance(int ny, int nx, const std::uint8_t *active, const float *a,
                                 const float *b, float seconds, const float *options, float *state,
                                 float *output, double *stats) noexcept {
-    const Parameters p{options[0], options[1],      options[2],      options[3],     options[4],
-                       options[5], options[6] != 0, options[7] != 0, options[8] != 0};
+    const Parameters p{options[0],      options[1],     options[2],      options[3],
+                       options[4],      options[5],     options[6] != 0, options[7] != 0,
+                       options[8] != 0, options[9] != 0};
     try {
         return advance(ny, nx, active, a, b, seconds, p, state, output, stats);
     } catch (...) {

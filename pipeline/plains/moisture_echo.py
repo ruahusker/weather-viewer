@@ -23,8 +23,10 @@ THRESHOLDS = (5, 20, 35, 45)
 BASE_MODES = ("environment", "column", "transport")
 SIMPLE_MODES = ("weather", "soundings")
 PROFILE_MODES = ("profiles", "moving", "lifting", "isolated", "coupled")
-AREA_MODES = tuple(f"area_{mode}" for mode in PROFILE_MODES)
-WITH_HISTORY = SIMPLE_MODES + PROFILE_MODES + AREA_MODES
+DRY_MODES = ("parcel", "thermal")
+AREA_MODES = tuple(f"area_{mode}" for mode in PROFILE_MODES + DRY_MODES)
+ADIABATIC = DRY_MODES + tuple(f"area_{mode}" for mode in DRY_MODES)
+WITH_HISTORY = SIMPLE_MODES + PROFILE_MODES + DRY_MODES + AREA_MODES
 MODES = BASE_MODES + WITH_HISTORY
 NO_WATER = SIMPLE_MODES + (
     "environment",
@@ -121,7 +123,7 @@ def restrict(x: np.ndarray, mode: str) -> np.ndarray:
         x[..., len(CORE_FIELDS) : len(INPUT_NAMES)] = 0.0
         if mode in AREA_MODES:
             x[..., -len(moisture_area.PRECIP_FIELDS) :] = 0.0
-    if mode.removeprefix("area_") in ("profiles", "moving"):
+    if mode.removeprefix("area_") in ("profiles", "moving", "parcel"):
         x[..., len(INPUT_NAMES) + len(POINT) : len(INPUT_NAMES) + len(LIFT_FIELDS)] = (
             0.0
         )
@@ -336,6 +338,7 @@ class Conditioning:
     context: float = 0.50
     stratiform: float | None = None
     convective: float = 12.0
+    weak: float = 0.0
 
     def __post_init__(self) -> None:
         if (
@@ -346,6 +349,7 @@ class Conditioning:
             or not 0 <= self.context <= 1
             or (self.stratiform is not None and not 14.0 <= self.stratiform <= 36.0)
             or not 0 <= self.convective <= 24.0
+            or not 0 <= self.weak <= 16.0
         ):
             raise ValueError("Invalid conditioning parameters")
 
@@ -377,6 +381,20 @@ class Conditioning:
         signal = np.log((p20 + 0.012) / (center + 0.012))
         strength = np.log((p35 + 0.006) / (0.14 * p20 + 0.006))
         value = np.clip(20.0 + self.slope * signal + self.cores * strength, 0.0, 50.0)
+        if self.weak:
+            # A broad area of weak returns can surround stronger cells.
+            # The 5 dBZ head needs corroboration from the 20 dBZ head so
+            # common small clutter returns cannot seed an entire region.
+            def smooth(y: np.ndarray) -> np.ndarray:
+                a = y.clip(0.0, 1.0)
+                return a * a * (3.0 - 2.0 * a)
+
+            weak = (
+                self.weak
+                * smooth((coverage[..., 0] - 0.18) / 0.32)
+                * smooth((p20 - 0.03) / 0.08)
+            )
+            value = np.maximum(value, weak)
         if self.stratiform is not None:
             # A large area over 20 dBZ need not contain intense cores. SharpNet
             # already has a long positive tail around its input. Let the 35
@@ -462,6 +480,7 @@ class Driver:
         *,
         digest: str | None = None,
         transport: bool = True,
+        adiabatic: bool = False,
     ) -> None:
         from . import extended_grid as grid
         from .kinematics import Geometry
@@ -473,7 +492,8 @@ class Driver:
         self.site = grid.indices()[sl][self.active]
         self.geo = Geometry.from_centers(*(x[sl] for x in grid.grid()), self.active)
         self.domain = Domain(Kernel(library, digest), self.geo)
-        self.options = Options(transport=transport)
+        self.options = Options(transport=transport, adiabatic=adiabatic)
+        self.options.array()
         self.sample = Interpolation(self.active, grid.mask().shape, 2)
         self.sequence = None
         self.evidence = None
@@ -543,6 +563,11 @@ class Driver:
             model.mode in NO_TRANSPORT
         ) == self.options.transport and model.mode not in NO_WATER:
             raise ValueError("Water mode and calibration disagree")
+        if (
+            model.mode not in NO_WATER
+            and (model.mode in ADIABATIC) != self.options.adiabatic
+        ):
+            raise ValueError("Thermal calculation and calibration disagree")
         h = self.sequence.hour
         if model.mode in WITH_HISTORY and self.lifting is None:
             self.lifting = diagnose(

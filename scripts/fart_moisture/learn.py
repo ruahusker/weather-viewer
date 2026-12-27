@@ -22,6 +22,7 @@ from torch.nn import functional as F
 
 from pipeline.plains.moisture_area import FIELDS as AREA_FIELDS
 from pipeline.plains.moisture_echo import (
+    ADIABATIC,
     AREA_MODES,
     BASE_MODES,
     CORE_FIELDS,
@@ -57,6 +58,12 @@ class Matrix:
         offset = len(INPUT_NAMES) + len(WATER_FIELDS)
         if mode in NO_TRANSPORT:
             x[:, core:] = self.x[mask, len(INPUT_NAMES) : offset]
+        if mode in ADIABATIC:
+            if not self.report.get("thermal"):
+                raise ValueError("Missing thermal predictors")
+            x[:, core:] = self.x[
+                mask, -(len(AREA_FIELDS) + len(WATER_FIELDS)) : -len(AREA_FIELDS)
+            ]
         if mode in WITH_HISTORY:
             stop = offset + len(LIFT_FIELDS)
             x = np.column_stack((x, self.x[mask, offset:stop])).astype(
@@ -65,7 +72,12 @@ class Matrix:
             if mode in AREA_MODES:
                 if mode in NO_TRANSPORT:
                     stop += len(AREA_FIELDS)
-                x = np.column_stack((x, self.x[mask, stop : stop + len(AREA_FIELDS)]))
+                extra = (
+                    self.x[mask, -len(AREA_FIELDS) :]
+                    if mode in ADIABATIC
+                    else self.x[mask, stop : stop + len(AREA_FIELDS)]
+                )
+                x = np.column_stack((x, extra))
         return restrict(x, mode)
 
 
@@ -76,6 +88,7 @@ def load(
     *,
     lifting: bool = False,
     area: bool = False,
+    thermal: bool = False,
 ) -> Matrix:
     """Draw independently of intensities, stratified by launch and radar."""
     if split not in ("train", "dev"):
@@ -131,6 +144,8 @@ def load(
                 variants.append(("lifting", LIFT_FIELDS, 1))
             if area:
                 variants.append(("areal", AREA_FIELDS, 2))
+            if thermal:
+                variants.append(("parcel", WATER_FIELDS + AREA_FIELDS, 1))
             for key, fields, width in variants:
                 extra = root / key / split / f"{name}.npz"
                 digest.update(bytes.fromhex(sha(extra)))
@@ -153,6 +168,7 @@ def load(
     a, b, c, yr, h = [np.concatenate(col) for col in zip(*batches, strict=True)]
     report = {
         "split": split,
+        "thermal": thermal,
         "hash": digest.hexdigest(),
         "roster": PLAN_HASH["main"],
         "sites": len(batches),
@@ -306,8 +322,9 @@ def main() -> None:
     torch.set_num_threads(2)
     lifting = bool(set(a.mode).intersection(WITH_HISTORY))
     area = bool(set(a.mode).intersection(AREA_MODES))
+    thermal = bool(set(a.mode).intersection(ADIABATIC))
     if a.score:
-        matrix = load(a.root, "dev", lifting=lifting, area=area)
+        matrix = load(a.root, "dev", lifting=lifting, area=area, thermal=thermal)
         report = {"source": matrix.report}
         for key in a.mode:
             model = Calibration.load(a.out / f"{key}.npz", key)
@@ -316,7 +333,7 @@ def main() -> None:
             LOG.info("%s development %s", key, result["all"])
         (a.out / "dev.json").write_text(json.dumps(report, indent=2, allow_nan=False))
         return
-    data = load(a.root, "train", a.sample, lifting=lifting, area=area)
+    data = load(a.root, "train", a.sample, lifting=lifting, area=area, thermal=thermal)
     train = data.year <= (2023 if a.early else 2024)
     for key in a.mode:
         dest = a.out / f"{key}.npz"

@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -104,6 +105,48 @@ class MoistureTests(unittest.TestCase):
         self.assertLess(result.budget.top, 0)
         self.assertGreater(result["lift"].min(), 0.0)
         self.assertLess(abs(result.budget.relative), 1e-6)
+
+    def test_adiabatic_expansion_and_no_double_counting(self) -> None:
+        # Move an isolated test layer up in pressure coordinates without
+        # a lateral mass source. Hold the prescribed temperature constant
+        # first and then give it the exact dry parcel temperature.
+        a = self.domain.prepare(profiles(*self.mask.shape), 30)
+        b = a.copy()
+        b[..., 1:45:9] *= 0.94
+        temp = a[..., 2:45:9]
+        expected = (temp + 273.15) * (0.94 ** (287.05 / 1004.0) - 1.0)
+        cfg = replace(self.no_sources, adiabatic=True)
+        result = self.domain.advance(a, b, self.domain.initial(a), cfg)
+        np.testing.assert_allclose(result.state[..., 3], expected, atol=1.0e-4)
+        b[..., 2:45:9] += expected
+        given = self.domain.advance(a, b, self.domain.initial(a), cfg)
+        np.testing.assert_allclose(given.state[..., 3], 0.0, atol=1.0e-4)
+        with self.assertRaises(ValueError):
+            replace(cfg, transport=False).array()
+
+    def test_warm_advection_moves_temperature_without_creating_water(self) -> None:
+        a = self.domain.prepare(profiles(*self.mask.shape, u=12.5), 30)
+        a[:, 6, 2:45:9] += 5.0
+        q = self.domain.initial(a)
+        cfg = replace(self.no_sources, adiabatic=True)
+        result = self.domain.advance(a, a, q, cfg)
+        delta = result.state[..., 3]
+        self.assertTrue(np.all(delta[:, 6] < 0.0))
+        self.assertTrue(np.all(delta[:, 9] > 0.0))
+        np.testing.assert_allclose(delta.sum(axis=1), 0.0, atol=0.0004)
+        self.assertLess(abs(result.budget.relative), 1e-6)
+        self.assertFalse(q[..., 3].any())
+
+    def test_open_domain_uniform_theta_and_converging_air(self) -> None:
+        raw = profiles(*self.mask.shape)
+        raw[..., 3::5] = (12 - np.arange(25)[None, :, None]) * 1.5
+        f = self.domain.prepare(raw, 24)
+        cfg = replace(self.no_sources, adiabatic=True, periodic=False)
+        cool = self.domain.advance(f, f, self.domain.initial(f), cfg)
+        self.assertLess(cool.state[6, 12, 2, 3], 0.0)
+        f[..., 2:45:9] = 305.0 * (f[..., 1:45:9] * 0.001) ** (287.05 / 1004.0) - 273.15
+        neutral = self.domain.advance(f, f, self.domain.initial(f), cfg)
+        np.testing.assert_allclose(neutral.state[..., 3], 0.0, atol=0.0002)
 
     def test_convergence_lifts_a_vapor_marker(self) -> None:
         raw = profiles(*self.mask.shape)

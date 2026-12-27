@@ -20,6 +20,7 @@ import numpy as np
 
 from pipeline.plains import extended_grid as grid
 from pipeline.plains.moisture_echo import (
+    ADIABATIC,
     AREA_MODES,
     CORE_FIELDS,
     NO_TRANSPORT,
@@ -29,7 +30,13 @@ from pipeline.plains.moisture_echo import (
 )
 from pipeline.plains.observations import instant
 from scripts.fart_moisture.archive import RADAR
-from scripts.fart_moisture.diagnostics import AREA, SUBSET, VERSION, diagnostic_file
+from scripts.fart_moisture.diagnostics import (
+    AREA,
+    SUBSET,
+    VERSION,
+    diagnostic_file,
+    thermal_file,
+)
 from scripts.fart_moisture.environment import GRID_VERSION, TILE, environment_file, work
 
 LOG = logging.getLogger(__name__)
@@ -152,7 +159,7 @@ def forecast(
 
             lifting = calculate(at, f["times"], profile)[valid]
         surroundings = {}
-        if set(modes).intersection(AREA_MODES):
+        if (set(modes) - set(ADIABATIC)).intersection(AREA_MODES):
             from scripts.fart_moisture.lift import neighborhood
 
             coord, area = neighborhood(root, name, job)
@@ -161,9 +168,36 @@ def forecast(
             surroundings[False], surroundings[True] = np.split(
                 area[valid].astype("f"), 2, axis=-1
             )
+        adiabatic = thermal_area = None
+        budgets = [float(d[k]) for k in ("max_error", "max_cfl", "minimum")]
+        if set(modes).intersection(ADIABATIC):
+            from pipeline.plains.moisture_area import FIELDS
+
+            with np.load(thermal_file(root, name, job)) as extra:
+                if (
+                    tuple(extra["names"]) != FIELDS
+                    or int(extra["version"]) != VERSION
+                    or not np.array_equal(extra["at"], at)
+                    or int(extra["lead"]) != job["lead"]
+                    or int(extra["issue"]) != job["issue"]
+                ):
+                    raise ValueError("Wrong adiabatic grid")
+                adiabatic = extra["thermal"].astype("f")
+                thermal_area = extra["thermal_area"][valid].astype("f")
+                budgets = [
+                    op(a, float(extra[k]))
+                    for a, k, op in zip(
+                        budgets,
+                        ("max_error", "max_cfl", "minimum"),
+                        (max, max, min),
+                        strict=True,
+                    )
+                ]
         for mode in modes:
-            state = d["column" if mode in NO_TRANSPORT else "transport"].astype(
-                np.float32
+            state = (
+                d["column" if mode in NO_TRANSPORT else "transport"].astype(np.float32)
+                if mode not in ADIABATIC
+                else adiabatic
             )
             x = inputs(
                 fine[SUBSET][valid],
@@ -174,7 +208,9 @@ def forecast(
                 job["lead"],
                 mode,
                 lifting,
-                surroundings.get(mode in NO_TRANSPORT),
+                thermal_area
+                if mode in ADIABATIC
+                else surroundings.get(mode in NO_TRANSPORT),
             )
             full = np.zeros((*valid.shape, x.shape[-1]), np.float32)
             full[valid] = x
@@ -187,7 +223,7 @@ def forecast(
             at,
             fine,
             features,
-            [float(d[k]) for k in ("max_error", "max_cfl", "minimum")],
+            budgets,
         )
 
 

@@ -103,6 +103,17 @@ class EchoTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             control.change(36, dry, dry, dry, chance)
 
+    def test_weak_margin_needs_both_probability_heads(self) -> None:
+        cfg = Conditioning(center=0.23, slope=35, weight=1.0, weak=14.0)
+        dry = np.zeros(3, dtype="f")
+        p = np.array(
+            [[0.56, 0.02, 0.0, 0.0], [0.15, 0.11, 0.0, 0.0], [0.55, 0.11, 0.0, 0.0]],
+            dtype="f",
+        )
+        prior = cfg.change(24, dry, dry, dry, p)[0]
+        np.testing.assert_array_equal(prior, [-32.0, -32.0, 14.0])
+        self.assertIs(cfg.change(12, dry, dry, dry, p)[0], dry)
+
     def test_neighborhood_denominator_and_missing_data(self) -> None:
         y = np.full((70, 70), -32.0, np.float32)
         y[:15] = np.nan
