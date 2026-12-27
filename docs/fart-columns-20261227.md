@@ -34,3 +34,9 @@ Private Vibe files under `data/performance/fart-moisture-20261227/` include `cos
 ## Activation
 
 Vibe published the 04Z r27e cycle at 05:12:23 UTC in 3,374.3 seconds. The site returned six complete cycles, 153 parameters and 11,246 maps. F60, F61 and F84 temperature files and point values were checked over HTTPS. At 05:12:33 UTC the publisher was idle, held no update lease and had no children. The exclusive write lock was available. Only the publisher was restarted. Its new mounted snapshot passed `scripts/check_fart_release.py` and the public model status endpoint returned `v2a · r28a`. The first eligible r28a observation cutoff is 05Z.
+
+## First completed cycle
+
+The 05Z r28a cycle published at 06:07:53 UTC on 27 December in 3,097.1 seconds, with 349.9 seconds left on its clock. The previous 04Z cycle took 3,374.3 seconds. Machine load and atmospheric inputs differ between launches. The controlled calculation benchmark above is better evidence for a causal speedup. F60 finished at 06:00:33. The tail still waited for memory at F71 and F77.
+
+The public status showed r28a and updated during rendering. After publication the six listed complete runs were 00Z through 05Z. The advertised hours agreed with the grid index for all 153 parameters, and all 11,246 WebP files were nonempty. F60, F61 and F84 temperature maps matched the served bytes and decoded at 3,328 by 1,976 pixels. The three point queries returned 37.98, 42.22 and 41.38 °F at 41.26° N, 95.94° W. The reflectivity and precipitation type products go through F60, 1 km reflectivity through F12. The verification receipt is `logs/public-2026122705.log`.

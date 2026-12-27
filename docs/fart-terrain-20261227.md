@@ -15,7 +15,7 @@ FART's terrain height and vertical masks already use the extended national grid.
 | --- | ---: | ---: | ---: |
 | Development MAE | 1.934 | 1.931 | 1.920 |
 | Remaining 2025 MAE | 1.963 | 1.961 | 1.949 |
-| Remaining 2025 bias | −0.259 | −0.234 | −0.079 |
+| Remaining 2025 bias, estimate minus station | +0.259 | +0.234 | +0.079 |
 | At 50 km or more, remaining 2025 MAE | 2.313 | 2.312 | 2.289 |
 
 ## Forecast verification plan recorded before 2026 scoring
@@ -29,3 +29,26 @@ The primary result is the change in pooled temperature MAE on direct NOAA USCRN 
 The research directory on Vibe is `data/performance/fart-moisture-20261227/topo/`. The M1 counterpart is `~/plains-ai/research/fart-moisture-20261227/results/topo/`. The candidate record SHA-256 is `493e9b3452002156ec68b1cf99d0bd1f8d7083d5aca7251b760909ecdfa14a7d` and the input grid SHA-256 is `71c47bfd2e278ee5c5717c236df3b579ddd2dcab99c4049431f2c461b9cdb3f6`.
 
 Run with the extended national research environment. Start with an empty trial directory. Run `scripts.fart_moisture.terrain_static` on Vibe with the original DEM. Copy its static file to the M1 and run `terrain_fit` then `terrain_transfer`, passing the trial directory and original CWOP folder to each. For `positions.json`, serialize `points.locations(True)` using sorted JSON keys and a trailing newline on Vibe. It contains only locations and station identifiers. Run `terrain_trials` with the trial directory on the M1. Check the resulting SHA-256 independently before joining the predictions with observations using `terrain_score` on Vibe. Numerical libraries can change coefficients or file bytes. Investigate any unexpected digest instead of weakening the checks.
+
+## Decision after evaluating the 2026 forecasts
+
+**Retain r28a for now.** The alignment fix helped CWOP interpolation but did not clearly improve the main forecast measure over the installed correction. Independent NOAA station bias improved, and conditions close to freezing improved. Hot days and remote stations became worse. Airport forecasts showed a small but consistent loss. Keep the aligned terrain for subsequent experiments. Do not pair the corrected grid with the old weights.
+
+The [station and lead breakdown](fart-terrain-results-20261227.json) uses 682 issues. USCRN supplied 126 reporting sites from the 132 locations in the roster. Temperature and dew point use °F. Bias is estimate minus instrument. The earlier CWOP fitting code stores the residual with the opposite sign. Hourly expected rain uses inches.
+
+| Network and metric | Installed | Omitted | Registered |
+| --- | ---: | ---: | ---: |
+| USCRN temperature MAE, 765,404 pairs | 3.54451 | 3.54843 | 3.54417 |
+| USCRN temperature RMSE | 4.94811 | 4.95234 | 4.95060 |
+| USCRN temperature bias | +0.31931 | +0.33478 | +0.20786 |
+| ASOS temperature MAE, 6,327,334 pairs | 2.82625 | 2.82382 | 2.83510 |
+| ASOS temperature bias | −0.06777 | −0.04841 | −0.14684 |
+| ASOS dew point MAE | 3.01670 | 3.01640 | 3.01720 |
+| ASOS wet-hour Brier score | 0.0333020 | 0.0333020 | 0.0333024 |
+| ASOS hourly rain MAE | 0.0045711 | 0.0045707 | 0.0045710 |
+
+The registered correction saved 0.00034 °F of USCRN MAE relative to the installed one. Its 95% interval runs from −0.00232 to +0.00293 °F saved, with improvement at 71 sites and deterioration at 55. Relative to omitting the correction, the saving was 0.00425 °F [0.00123, 0.00726]. At ASOS the increase in error over the installed correction was 0.00886 °F [0.00706, 0.01063].
+
+At USCRN, error fell 0.017 °F near freezing, rose 0.050 °F at or above 90 °F, and rose 0.018 °F more than 50 km from the nearest ASOS. The registered change helped most often at short range. Confidence intervals for individual months are omitted when any resampled year lacks the month. Some instruments and times appear repeatedly at different leads. Do not interpret the pair counts as independent samples.
+
+The M1 saved forecasts under `topo/predictions.npz`. Vibe verified SHA-256 `7f1d6cc6b0e8bb280d060d3a39ed664c38b6c1bef106669bd4bfffbf2a684d24` before joining observations. The next useful alternative is to learn on errors of actual multi-hour forecasts, separating station, seasonal and terrain effects. Fresh verification would need measurements outside the selection data.
