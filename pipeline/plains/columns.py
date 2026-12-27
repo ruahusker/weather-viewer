@@ -97,6 +97,34 @@ def linear(ground: np.ndarray, upper: np.ndarray) -> tuple[np.ndarray, np.ndarra
     return state, 4 * f[:, MIDDLE] * (1 - f[:, MIDDLE])
 
 
+def _block_profile(
+    ground: np.ndarray, upper: np.ndarray, correction: np.ndarray
+) -> np.ndarray:
+    """Interpolate a map block in pressure order, keeping adjacent cells contiguous.
+
+    This evaluates the same log-pressure ramp as linear(). The parcel
+    integrators read one level at a time. Avoid expanding both bounding
+    profiles to all 23 levels and calculating corrections for the anchors.
+    """
+    state = np.empty((len(PRESSURES), 5, len(ground)), dtype=np.float32)
+    state[MANDATORY] = upper.transpose(1, 2, 0)
+    surface, local = ground[:, 0], ground[:, 1:].T
+    bottom = (1100, *LEVELS)
+    for i, j in enumerate(MIDDLE):
+        k = ABOVE[j]
+        high = state[MANDATORY[k]]
+        low_p = np.minimum(surface, np.float32(bottom[k]))
+        low = np.where(low_p == surface, local, state[MANDATORY[LOWER[j]]])
+        span = np.maximum(np.log(low_p / np.float32(LEVELS[k])), 0.00001)
+        f = (np.log(low_p / PRESSURES[j]) / span).clip(0, 1)
+        state[j] = low + f * (high - low)
+        state[j, :4] += correction[:, i].T * (4 * f * (1 - f))
+    state[:, 1] = np.minimum(state[:, 1], state[:, 0])
+    result = state.transpose(2, 0, 1)
+    result[surface[:, None] <= PRESSURES] = np.nan
+    return result
+
+
 @dataclass
 class Interpolator:
     """Compact network portable to API workers with no ML runtime."""
@@ -143,8 +171,10 @@ class Interpolator:
         return u.reshape(-1, len(MIDDLE), 4).clip(-4, 4) * SCALES * self.mix
 
     def profile(self, ground: np.ndarray, upper: np.ndarray, valid: np.ndarray) -> np.ndarray:
-        baseline, ramp = linear(ground, upper)
         y = self.estimate(predictors(ground, upper, valid))
+        if len(ground) >= 512 and ground.dtype == upper.dtype == y.dtype == np.float32:
+            return _block_profile(ground, upper, y)
+        baseline, ramp = linear(ground, upper)
         baseline[:, MIDDLE, :4] += y * ramp[..., None]
         baseline[..., 1] = np.minimum(baseline[..., 1], baseline[..., 0])
         return baseline

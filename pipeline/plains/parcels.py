@@ -115,14 +115,18 @@ def extended(ground: np.ndarray, levels: np.ndarray) -> dict[str, np.ndarray]:
     step can lose the inhibition or miss a shallow positive buoyancy layer.
     """
     mixed, unstable, down = starters(ground, levels)
-    p0 = ground[:, :1]
-    first = np.argmax(PRESSURES < p0 - 100, axis=1)
-    upper = levels[np.arange(len(first)), first, :2]
-    ratio = np.log(p0 / PRESSURES) / np.log(p0 / PRESSURES[first, None])
-    start = mixed[:, None, 1:3] - K
-    sub = start + ratio[..., None] * (upper[:, None] - start)
-    environment = np.where((PRESSURES >= p0 - 100)[..., None], sub, levels[:, :, :2])
-    ml = lift(*mixed.T, environment)
+    # Keep each pressure and variable contiguous across all the columns,
+    # matching the order in which lift consumes the mixed layer.
+    p0 = ground[:, 0]
+    first = np.argmax(PRESSURES[:, None] < p0 - 100, axis=0)
+    upper = levels[np.arange(len(first)), first, :2].T
+    ratio = np.log(p0 / PRESSURES[:, None]) / np.log(p0 / PRESSURES[first])
+    start = mixed[:, 1:3].T - K
+    sub = start + ratio[:, None, :] * (upper - start)
+    environment = np.where(
+        PRESSURES[:, None, None] >= p0 - 100, sub, levels[:, :, :2].transpose(1, 2, 0)
+    )
+    ml = lift(*mixed.T, environment.transpose(2, 0, 1))
     mu = lift(*unstable.T, levels)
     return {
         "mlcape": ml["cape"],
