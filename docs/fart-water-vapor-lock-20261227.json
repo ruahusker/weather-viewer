@@ -1,0 +1,29 @@
+{
+  "block": "7 days",
+  "contrasts": [
+    "radar-middle versus radar-infrared",
+    "radar-all versus radar-middle"
+  ],
+  "development": "b638b7ed3bc0b5ba5d14496da40ded433d6ced9c28529befc7feaaf47fddd236",
+  "paired_interval": 0.975,
+  "receipts": {
+    "code": {
+      "water_channels.py": "001348a7e19fb4bc012c37b2024a83e2fe5ed8db754e66e8c9c68107e93241e0",
+      "water_fit.py": "d6f82f731c7de7767cac232a1860536c0f5fce4d862d9df163ff424ddb161836",
+      "water_matrix.py": "572b6eaa19178f34994f17ee42f17e81ebca05e95100d25fd5ecc18758b544a2",
+      "water_score.py": "38cb8b27c0d170a879ae442fb8276b8999875671850b3c85b2a7226f1194222a"
+    },
+    "models": {
+      "open-all": "ce37be4521d06838e8358cf91ed0527b71d2abf2d4ef819c646d965b20463134",
+      "open-infrared": "6f3c42ce4b0289e0680f937ba5bd19ef2c2ce395ab1b2d392008c851d0114022",
+      "open-middle": "88191b93346edae4b9c6eee383a7e708e7e9a4b8b8b6ce8fe9b7a6ad20b1097d",
+      "open-weather": "a7de6051a81cbb8ca6cb951e9dfdffd40fe7d5ef5997dc8feb9f791005454d42",
+      "radar-all": "2b56147264bea3ad9433ad769662f78a635b01baf4d907aa4fb5f4c6725f3153",
+      "radar-infrared": "8fe8da28d5c9bf615a5effec04517cbb36c5e6d75a2b5cbc163b00b160d4bec9",
+      "radar-middle": "05fde183ee073266fe5d895e803a6e410fa4534c77190b3732b9b178687b50bc",
+      "radar-weather": "10ae29c78042588c5230b9ac10cf6589f2e7f8abb7394ddc6cfb0741ef363599"
+    },
+    "training": "700e061a3898f7a66d1078368cb78dc7b8a6cf24b45dab0939d124f49c1cd83a"
+  },
+  "target": "Brier 20 dBZ"
+}

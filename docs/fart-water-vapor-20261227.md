@@ -19,3 +19,14 @@ NOAA describes the [upper](https://www.star.nesdis.noaa.gov/GOES/documents/ABIQu
 Code in [water_channels.py](../scripts/fart_moisture/water_channels.py) collects the additional observations. [water_matrix.py](../scripts/fart_moisture/water_matrix.py) checks the observation and weather archives and constructs matched inputs. No observations are added to the hourly job by these scripts.
 
 NOAA’s [GOES-R data guide](https://www.goes-r.gov/downloads/resources/documents/Beginners_Guide_to_GOES-R_Series_Data.pdf) explains how calibrated thermal measurements become brightness temperatures. The experiment reads only the corresponding thermal bands, with no retrieved atmospheric profiles from satellite products.
+
+## Development check and selection
+
+At 04:20 UTC the M5 completed the 2025 comparison. These 753,690 sampled locations on 357 dates cover 92 sites, 52 weekly groups and 31,231 events at 20 dBZ. Scores below are mean squared probability errors at 20 dBZ. A smaller value is better.
+
+| Radar inputs | Base | Add infrared | Infrared with Band 9 | All four channels |
+| --- | ---: | ---: | ---: | ---: |
+| Available | 0.032418 | 0.031951 | 0.032240 | 0.032592 |
+| Hidden | 0.033917 | 0.033443 | 0.033456 | 0.033490 |
+
+The middle channel increased mean error by 0.90% when radar was present. The change was +0.000289 with a paired interval of −0.000049 to +0.000659. Adding the upper and lower channels increased it by another 1.09%, with a difference of +0.000352 and interval of −0.000145 to +0.000928. Both intervals include zero. The change with hidden radar was very small. Keep every prespecified comparison for 2026. See the [locked weights, code and development record](fart-water-vapor-lock-20261227.json). This test alone does not establish whether removing a channel from the operational system would help.
