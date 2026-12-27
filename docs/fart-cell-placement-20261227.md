@@ -91,3 +91,25 @@ For the combined F04–09 sample the 95% paired weather-week interval on the CSI
 The light-recovery control alone achieved .47467 FSS20. The extra increase from the learned method was .00480 [−.00025,.01047]. The simpler environment network had more matching cores than the history network in the same comparison. The test provides no grounds to select it retrospectively. The explicit gust response also failed to add convincing value. No method was substituted after inspection. This test uses different cases from the HRRR comparison above.
 
 **Hold the public release.** F10–12 lost matches. The sample does not establish national motion, clean decay across consecutive scans, or treatment of the F09/F10 and F12/F13 transitions. Capture complete issue-time inputs and hourly consecutive site sequences for a new evaluation. Do not use the F10–12 outcomes to choose a new transition and then call those same outcomes independent. The 13–60 hour [upstream physics experiment](fart-moist-precursor-20261227.md) is separate.
+
+## Three-way comparison on the additional storm sample
+
+**27 December, after locking the FART decision.** Compare the public replay, the preselected history-soft candidate and HRRR on the **same** 3,215 site and valid-time pairs, 515 issue/lead combinations, 106 sites and 50 verification weeks. All original measured cells were retained. Use the nearest HRRR grid center, matching initialization and valid time, and Level II as the verification target. Each peak at 35 dBZ can match one other peak within 24 km. Higher 33 km fractions skill at 20 dBZ is better. [Full scores with paired intervals](fart-placement-benchmark-20261227.json).
+
+| Hours | Maps | Observed cores | Matches, public / history / HRRR | FSS20, public / history / HRRR |
+|---|---:|---:|---|---|
+| F04–09 | 2,160 | 4,428 | 810 / 893 / 1,319 | .4550 / .4795 / .5879 |
+| F06 alone | 360 | 879 | 238 / 270 / 254 | .5042 / .5483 / .5977 |
+| F10–12 | 1,055 | 2,176 | 360 / 341 / 618 | .4202 / .4350 / .6264 |
+| F04–12 | 3,215 | 6,604 | 1,170 / 1,234 / 1,937 | .4435 / .4653 / .6014 |
+
+The F06 subset is already included in F04–09. On F04–09 HRRR issued 3,224 cores compared with 2,416 for history-soft. Its advantage in core critical success index was .0582 with a 95% paired week interval [.0240, .0902]. Its 20 dBZ FSS advantage was .1085 [.0653, .1476]. The single-hour reversal in core hits is inconclusive. At F06 the CSI difference interval [−.0821, .0515] includes both outcomes. Do not claim parity or extrapolate to F13–60. Only additional verification of history-soft was authorized by its original criteria.
+
+The [isolated comparison](../scripts/fart_scorecard/placement.py) exports fixed FART and radar cases after the decision. Run on the M5 from the same research environment. Set `B` to the sibling directory `~/plains-m5/research/fart-scorecard-20261227/placement-v2` and `J` to the FART analysis root.
+
+```bash
+"$P" -m scripts.fart_scorecard.placement "$B" --export "$J"
+"$P" -m scripts.fart_scorecard.placement "$B" --compare a39653b792aad0115ae2a63c68f7c375627c61344bc69c7ce14c8fec01427ee3
+```
+
+The initial comparison stopped because switching the reference forecast changed the recovery counts. Version 2 computes all three scores using the same r29 reference and measured mask. The completed report SHA-256 is `479664bc960bd594a00a024044ed40df2553b18bb9f240763c7bf63f4ef32121`. The only data returned to the project are aggregate scores and audit identifiers. HRRR has no role in feature generation, fitting, weights, selection or verification truth.
