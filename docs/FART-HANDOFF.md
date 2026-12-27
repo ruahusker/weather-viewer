@@ -6,6 +6,8 @@
 
 ## Start here
 
+**27 December 18:45 UTC · Private analysis test.** The [wind and moisture study](fart-wind-moisture-20261227.md) fixes 672 historical issues, four sources, r29 controls and the release criteria. The M5 is collecting the compact measurements. No new production reader or timer. Keep the 2026 results separate until the method is frozen.
+
 **27 December 18:36 UTC · Keep r29.** The [new lifetime experiment](fart-echo-lifetime-20261227.md#decision-on-reserved-weather--1831-utc) failed the predeclared placement and retention requirements. The independent recount agrees. The reserved 160-start calendar has now been used. No change was promoted. The owner approved a separate private test of a shared starting atmosphere for humidity and winds. Use the M5 for the heavy replay. Keep other priorities paused and keep the live publisher and existing learning running.
 
 **27 December 18:09 UTC · 17Z reached F84 on r29a.** The release finished with 281 seconds left. The viewer had six complete cycles (10–14Z and 17Z), and 09Z maps and grids retired normally. Verified the 11,283 entries for 17Z and 12 public downloads. The mounted release and scheduling check passed. See [parallel development and timing](fart-echo-lifetime-20261227.md#parallel-development-runs-and-public-timing). M5 GPU fitting on 2,478,511 historical blocks is complete. Comparisons are private. The operating forecast still uses r29 reflectivity and routine learning continues.

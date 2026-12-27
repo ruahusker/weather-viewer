@@ -1,0 +1,5889 @@
+{
+ "balloon_lag_hours": 2,
+ "measurements": "ATMS 18-22, ASOS, FART balloon catalog and Level II velocity",
+ "neighboring_sondes": {
+  "KABR": "KABR",
+  "KABX": "KABQ",
+  "KAMA": "KAMA",
+  "KAMX": "KMFL",
+  "KAPX": "KAPX",
+  "KBIS": "KBIS",
+  "KBMX": "KBMX",
+  "KCBX": "KBOI",
+  "KCLX": "KCHS",
+  "KDDC": "KDDC",
+  "KDGX": "KJAN",
+  "KDOX": "KWAL",
+  "KDTX": "KDTX",
+  "KDVN": "KDVN",
+  "KEMX": "KTUS",
+  "KENX": "KALB",
+  "KESX": "KVEF",
+  "KFCX": "KRNK",
+  "KFFC": "KFFC",
+  "KFSX": "KFGZ",
+  "KFWS": "KFWD",
+  "KGGW": "KGGW",
+  "KGJX": "KGJT",
+  "KHDC": "KLIX",
+  "KILN": "KILN",
+  "KILX": "KILX",
+  "KIWA": "KPSR",
+  "KJAX": "KJAX",
+  "KLCH": "KLCH",
+  "KLGX": "KUIL",
+  "KLNX": "KLBF",
+  "KLWX": "KIAD",
+  "KLZK": "KLZK",
+  "KMAF": "KMAF",
+  "KMAX": "KMFR",
+  "KMHX": "KMHX",
+  "KMLB": "KXMR",
+  "KMUX": "KOAK",
+  "KNKX": "KNKX",
+  "KOAX": "KOAX",
+  "KOKX": "KOKX",
+  "KOTX": "KOTX",
+  "KPBZ": "KPIT",
+  "KRGX": "KREV",
+  "KRTX": "KSLE",
+  "KSGF": "KSGF",
+  "KSHV": "KSHV",
+  "KTBW": "KTBW",
+  "KTFX": "KTFX",
+  "KTLH": "KTLH",
+  "KTLX": "KOUN",
+  "KTWX": "KTOP",
+  "KUDX": "KUNR",
+  "KYUX": "K1Y7"
+ },
+ "radar_maximum_age_minutes": 20,
+ "radar_minimum_delay_minutes": 3,
+ "satellite_delay_minutes": 20,
+ "sites": {
+  "2023050302": [
+   "KHDC",
+   "KOKX",
+   "KLNX",
+   "KBIS",
+   "KTWX"
+  ],
+  "2023050306": [
+   "KSGF",
+   "KYUX",
+   "KBMX",
+   "KAPX",
+   "KMAF"
+  ],
+  "2023050310": [
+   "KTLH",
+   "KTBW",
+   "KMHX",
+   "KDVN",
+   "KJAX",
+   "KMLB",
+   "KGJX",
+   "KNKX",
+   "KUDX",
+   "KRGX"
+  ],
+  "2023050314": [
+   "KAMX",
+   "KPBZ",
+   "KFSX",
+   "KTFX",
+   "KAMA"
+  ],
+  "2023050318": [
+   "KMAX",
+   "KSHV",
+   "KIWA",
+   "KABR",
+   "KFFC"
+  ],
+  "2023050322": [
+   "KDDC",
+   "KESX",
+   "KILN",
+   "KLWX",
+   "KLZK",
+   "KCLX",
+   "KRTX",
+   "KLGX",
+   "KENX",
+   "KMUX"
+  ],
+  "2023051702": [
+   "KLCH",
+   "KFCX",
+   "KDGX",
+   "KTLX",
+   "KOAX"
+  ],
+  "2023051706": [
+   "KEMX",
+   "KFWS",
+   "KILX",
+   "KGGW",
+   "KABX"
+  ],
+  "2023051710": [
+   "KDOX",
+   "KDTX",
+   "KCBX",
+   "KOTX",
+   "KCLX",
+   "KUDX",
+   "KLGX",
+   "KRTX",
+   "KSGF",
+   "KMUX"
+  ],
+  "2023051714": [
+   "KTBW",
+   "KTFX",
+   "KABR",
+   "KPBZ",
+   "KAPX"
+  ],
+  "2023051718": [
+   "KAMA",
+   "KLZK",
+   "KMAX",
+   "KBMX",
+   "KDVN"
+  ],
+  "2023051722": [
+   "KTWX",
+   "KHDC",
+   "KIWA",
+   "KOKX",
+   "KAMX",
+   "KMAF",
+   "KMLB",
+   "KGJX",
+   "KBIS",
+   "KILN"
+  ],
+  "2023060302": [
+   "KILX",
+   "KNKX",
+   "KTLX",
+   "KCBX",
+   "KLNX"
+  ],
+  "2023060306": [
+   "KDGX",
+   "KDDC",
+   "KOTX",
+   "KFSX",
+   "KYUX"
+  ],
+  "2023060310": [
+   "KLWX",
+   "KENX",
+   "KESX",
+   "KEMX",
+   "KFWS",
+   "KRGX",
+   "KLCH",
+   "KTLH",
+   "KJAX",
+   "KOAX"
+  ],
+  "2023060314": [
+   "KGGW",
+   "KABX",
+   "KFCX",
+   "KFFC",
+   "KDOX"
+  ],
+  "2023060318": [
+   "KSHV",
+   "KDTX",
+   "KMHX",
+   "KGJX",
+   "KDVN"
+  ],
+  "2023060322": [
+   "KAPX",
+   "KTFX",
+   "KRTX",
+   "KIWA",
+   "KSGF",
+   "KPBZ",
+   "KBIS",
+   "KTBW",
+   "KLZK",
+   "KTWX"
+  ],
+  "2023061702": [
+   "KENX",
+   "KESX",
+   "KTLX",
+   "KFWS",
+   "KFFC"
+  ],
+  "2023061706": [
+   "KABR",
+   "KAMX",
+   "KNKX",
+   "KMHX",
+   "KLNX"
+  ],
+  "2023061710": [
+   "KABX",
+   "KDDC",
+   "KUDX",
+   "KTLH",
+   "KDOX",
+   "KHDC",
+   "KGGW",
+   "KYUX",
+   "KAMA",
+   "KCBX"
+  ],
+  "2023061714": [
+   "KMAX",
+   "KEMX",
+   "KFCX",
+   "KMUX",
+   "KFSX"
+  ],
+  "2023061718": [
+   "KBMX",
+   "KOKX",
+   "KOAX",
+   "KRGX",
+   "KOTX"
+  ],
+  "2023061722": [
+   "KLWX",
+   "KLCH",
+   "KILN",
+   "KJAX",
+   "KILX",
+   "KCLX",
+   "KMAF",
+   "KDTX",
+   "KSHV",
+   "KLGX"
+  ],
+  "2023070302": [
+   "KDGX",
+   "KMLB",
+   "KAMX",
+   "KUDX",
+   "KTLH"
+  ],
+  "2023070306": [
+   "KMAX",
+   "KILN",
+   "KLWX",
+   "KLZK",
+   "KFCX"
+  ],
+  "2023070310": [
+   "KIWA",
+   "KFSX",
+   "KILX",
+   "KTBW",
+   "KFWS",
+   "KAMA",
+   "KLNX",
+   "KTWX",
+   "KEMX",
+   "KOTX"
+  ],
+  "2023070314": [
+   "KMUX",
+   "KOKX",
+   "KBMX",
+   "KDVN",
+   "KTLX"
+  ],
+  "2023070318": [
+   "KPBZ",
+   "KOAX",
+   "KDDC",
+   "KDTX",
+   "KBIS"
+  ],
+  "2023070322": [
+   "KDOX",
+   "KABX",
+   "KMAF",
+   "KCLX",
+   "KABR",
+   "KLGX",
+   "KGJX",
+   "KMHX",
+   "KGGW",
+   "KAPX"
+  ],
+  "2023071702": [
+   "KJAX",
+   "KYUX",
+   "KENX",
+   "KRGX",
+   "KNKX"
+  ],
+  "2023071706": [
+   "KESX",
+   "KDGX",
+   "KHDC",
+   "KRTX",
+   "KLCH"
+  ],
+  "2023071710": [
+   "KSGF",
+   "KFFC",
+   "KCBX",
+   "KSHV",
+   "KMLB",
+   "KTFX",
+   "KUDX",
+   "KTBW",
+   "KCLX",
+   "KTLX"
+  ],
+  "2023071714": [
+   "KDDC",
+   "KAMA",
+   "KGGW",
+   "KABR",
+   "KDVN"
+  ],
+  "2023071718": [
+   "KMHX",
+   "KFCX",
+   "KOKX",
+   "KDTX",
+   "KAPX"
+  ],
+  "2023071722": [
+   "KMAX",
+   "KLNX",
+   "KIWA",
+   "KTLH",
+   "KMAF",
+   "KPBZ",
+   "KLWX",
+   "KOTX",
+   "KOAX",
+   "KILX"
+  ],
+  "2023080302": [
+   "KDGX",
+   "KLGX",
+   "KSGF",
+   "KDOX",
+   "KRGX"
+  ],
+  "2023080306": [
+   "KEMX",
+   "KRTX",
+   "KMLB",
+   "KFSX",
+   "KESX"
+  ],
+  "2023080310": [
+   "KBMX",
+   "KTWX",
+   "KBIS",
+   "KNKX",
+   "KABX",
+   "KLCH",
+   "KAMX",
+   "KLZK",
+   "KENX",
+   "KGJX"
+  ],
+  "2023080314": [
+   "KFWS",
+   "KILN",
+   "KSHV",
+   "KFFC",
+   "KHDC"
+  ],
+  "2023080318": [
+   "KYUX",
+   "KMUX",
+   "KTFX",
+   "KCBX",
+   "KJAX"
+  ],
+  "2023080322": [
+   "KOKX",
+   "KOTX",
+   "KTLH",
+   "KAMA",
+   "KGGW",
+   "KABR",
+   "KAPX",
+   "KCLX",
+   "KTBW",
+   "KMAF"
+  ],
+  "2023081702": [
+   "KDOX",
+   "KMHX",
+   "KHDC",
+   "KLGX",
+   "KMUX"
+  ],
+  "2023081706": [
+   "KFFC",
+   "KSGF",
+   "KGJX",
+   "KNKX",
+   "KCBX"
+  ],
+  "2023081710": [
+   "KLZK",
+   "KBIS",
+   "KTLX",
+   "KOAX",
+   "KLCH",
+   "KRTX",
+   "KENX",
+   "KDDC",
+   "KJAX",
+   "KDTX"
+  ],
+  "2023081714": [
+   "KRGX",
+   "KESX",
+   "KMAX",
+   "KPBZ",
+   "KFWS"
+  ],
+  "2023081718": [
+   "KBMX",
+   "KTWX",
+   "KDGX",
+   "KTFX",
+   "KIWA"
+  ],
+  "2023081722": [
+   "KLWX",
+   "KFCX",
+   "KAMX",
+   "KDVN",
+   "KABX",
+   "KSHV",
+   "KUDX",
+   "KLNX",
+   "KMLB",
+   "KILN"
+  ],
+  "2023090302": [
+   "KEMX",
+   "KFSX",
+   "KYUX",
+   "KILX",
+   "KOTX"
+  ],
+  "2023090306": [
+   "KFCX",
+   "KBMX",
+   "KSHV",
+   "KSGF",
+   "KTWX"
+  ],
+  "2023090310": [
+   "KILN",
+   "KFFC",
+   "KHDC",
+   "KLGX",
+   "KCBX",
+   "KMLB",
+   "KTLX",
+   "KPBZ",
+   "KLWX",
+   "KTLH"
+  ],
+  "2023090314": [
+   "KAPX",
+   "KGGW",
+   "KESX",
+   "KDGX",
+   "KMAX"
+  ],
+  "2023090318": [
+   "KGJX",
+   "KENX",
+   "KLZK",
+   "KAMA",
+   "KBIS"
+  ],
+  "2023090322": [
+   "KDOX",
+   "KAMX",
+   "KDTX",
+   "KOKX",
+   "KTBW",
+   "KDDC",
+   "KCLX",
+   "KABR",
+   "KMAF",
+   "KRGX"
+  ],
+  "2023091702": [
+   "KFSX",
+   "KTFX",
+   "KLCH",
+   "KFWS",
+   "KABX"
+  ],
+  "2023091706": [
+   "KIWA",
+   "KEMX",
+   "KLNX",
+   "KMUX",
+   "KOAX"
+  ],
+  "2023091710": [
+   "KILX",
+   "KJAX",
+   "KNKX",
+   "KMHX",
+   "KRTX",
+   "KDVN",
+   "KYUX",
+   "KUDX",
+   "KLWX",
+   "KMAF"
+  ],
+  "2023091714": [
+   "KILN",
+   "KMLB",
+   "KTWX",
+   "KSGF",
+   "KGGW"
+  ],
+  "2023091718": [
+   "KABR",
+   "KDGX",
+   "KSHV",
+   "KRGX",
+   "KCLX"
+  ],
+  "2023091722": [
+   "KESX",
+   "KAMA",
+   "KLGX",
+   "KFCX",
+   "KTBW",
+   "KPBZ",
+   "KLZK",
+   "KOTX",
+   "KTLX",
+   "KDOX"
+  ],
+  "2023100302": [
+   "KBMX",
+   "KLNX",
+   "KDVN",
+   "KOAX",
+   "KAMX"
+  ],
+  "2023100306": [
+   "KUDX",
+   "KIWA",
+   "KJAX",
+   "KYUX",
+   "KRTX"
+  ],
+  "2023100310": [
+   "KHDC",
+   "KTLH",
+   "KOKX",
+   "KDTX",
+   "KMAX",
+   "KABX",
+   "KFSX",
+   "KLCH",
+   "KAPX",
+   "KMHX"
+  ],
+  "2023100314": [
+   "KEMX",
+   "KILX",
+   "KBIS",
+   "KDDC",
+   "KTFX"
+  ],
+  "2023100318": [
+   "KGJX",
+   "KNKX",
+   "KENX",
+   "KFFC",
+   "KFWS"
+  ],
+  "2023100322": [
+   "KCBX",
+   "KMUX",
+   "KLWX",
+   "KLGX",
+   "KDGX",
+   "KOTX",
+   "KPBZ",
+   "KTLX",
+   "KRGX",
+   "KDOX"
+  ],
+  "2023101702": [
+   "KCLX",
+   "KMAX",
+   "KOAX",
+   "KFFC",
+   "KFCX"
+  ],
+  "2023101706": [
+   "KNKX",
+   "KSHV",
+   "KYUX",
+   "KAMA",
+   "KMHX"
+  ],
+  "2023101710": [
+   "KFSX",
+   "KAPX",
+   "KBIS",
+   "KABR",
+   "KJAX",
+   "KGGW",
+   "KLNX",
+   "KMLB",
+   "KBMX",
+   "KSGF"
+  ],
+  "2023101714": [
+   "KLCH",
+   "KCBX",
+   "KABX",
+   "KDVN",
+   "KMUX"
+  ],
+  "2023101718": [
+   "KGJX",
+   "KMAF",
+   "KHDC",
+   "KFWS",
+   "KILN"
+  ],
+  "2023101722": [
+   "KRTX",
+   "KIWA",
+   "KTBW",
+   "KDDC",
+   "KAMX",
+   "KEMX",
+   "KUDX",
+   "KOKX",
+   "KTFX",
+   "KTLH"
+  ],
+  "2023110302": [
+   "KENX",
+   "KTWX",
+   "KILX",
+   "KDTX",
+   "KLZK"
+  ],
+  "2023110306": [
+   "KESX",
+   "KOAX",
+   "KSGF",
+   "KFFC",
+   "KOTX"
+  ],
+  "2023110310": [
+   "KAMA",
+   "KJAX",
+   "KGGW",
+   "KMUX",
+   "KIWA",
+   "KFSX",
+   "KCBX",
+   "KYUX",
+   "KRGX",
+   "KTFX"
+  ],
+  "2023110314": [
+   "KILN",
+   "KLGX",
+   "KMHX",
+   "KPBZ",
+   "KBIS"
+  ],
+  "2023110318": [
+   "KGJX",
+   "KUDX",
+   "KDGX",
+   "KTLH",
+   "KAMX"
+  ],
+  "2023110322": [
+   "KDDC",
+   "KABX",
+   "KEMX",
+   "KTBW",
+   "KNKX",
+   "KRTX",
+   "KBMX",
+   "KCLX",
+   "KFCX",
+   "KTLX"
+  ],
+  "2023111702": [
+   "KDVN",
+   "KDTX",
+   "KILX",
+   "KENX",
+   "KHDC"
+  ],
+  "2023111706": [
+   "KAPX",
+   "KMAX",
+   "KFWS",
+   "KDOX",
+   "KABR"
+  ],
+  "2023111710": [
+   "KESX",
+   "KMAF",
+   "KLNX",
+   "KTWX",
+   "KMLB",
+   "KLCH",
+   "KSHV",
+   "KLZK",
+   "KOKX",
+   "KLWX"
+  ],
+  "2023111714": [
+   "KTLH",
+   "KCBX",
+   "KFFC",
+   "KYUX",
+   "KGGW"
+  ],
+  "2023111718": [
+   "KOTX",
+   "KJAX",
+   "KCLX",
+   "KAMA",
+   "KABX"
+  ],
+  "2023111722": [
+   "KAMX",
+   "KMUX",
+   "KFSX",
+   "KSGF",
+   "KILN",
+   "KBIS",
+   "KEMX",
+   "KMHX",
+   "KOAX",
+   "KPBZ"
+  ],
+  "2023120302": [
+   "KRTX",
+   "KIWA",
+   "KABR",
+   "KSHV",
+   "KLWX"
+  ],
+  "2023120306": [
+   "KNKX",
+   "KTWX",
+   "KGJX",
+   "KLCH",
+   "KBMX"
+  ],
+  "2023120310": [
+   "KLZK",
+   "KLNX",
+   "KOKX",
+   "KLGX",
+   "KDTX",
+   "KMAF",
+   "KTFX",
+   "KUDX",
+   "KRGX",
+   "KMAX"
+  ],
+  "2023120314": [
+   "KENX",
+   "KDGX",
+   "KFWS",
+   "KESX",
+   "KDDC"
+  ],
+  "2023120318": [
+   "KMLB",
+   "KDOX",
+   "KAPX",
+   "KTBW",
+   "KDVN"
+  ],
+  "2023120322": [
+   "KILX",
+   "KHDC",
+   "KFCX",
+   "KTLX",
+   "KOTX",
+   "KOAX",
+   "KFSX",
+   "KAMA",
+   "KPBZ",
+   "KCBX"
+  ],
+  "2023121102": [
+   "KTWX",
+   "KBIS",
+   "KGGW",
+   "KMLB",
+   "KTLH"
+  ],
+  "2023121106": [
+   "KMAF",
+   "KFFC",
+   "KTLX",
+   "KABX",
+   "KUDX"
+  ],
+  "2023121110": [
+   "KLGX",
+   "KESX",
+   "KTFX",
+   "KMHX",
+   "KOKX",
+   "KRTX",
+   "KGJX",
+   "KDGX",
+   "KSHV",
+   "KRGX"
+  ],
+  "2023121114": [
+   "KDOX",
+   "KMUX",
+   "KILX",
+   "KILN",
+   "KTBW"
+  ],
+  "2023121118": [
+   "KLNX",
+   "KNKX",
+   "KFCX",
+   "KFWS",
+   "KDVN"
+  ],
+  "2023121122": [
+   "KAPX",
+   "KABR",
+   "KLCH",
+   "KEMX",
+   "KIWA",
+   "KAMX",
+   "KDDC",
+   "KSGF",
+   "KBMX",
+   "KLZK"
+  ],
+  "2024010302": [
+   "KILX",
+   "KMAX",
+   "KDVN",
+   "KOAX",
+   "KTLX"
+  ],
+  "2024010306": [
+   "KNKX",
+   "KPBZ",
+   "KUDX",
+   "KHDC",
+   "KTLH"
+  ],
+  "2024010310": [
+   "KOTX",
+   "KDTX",
+   "KCBX",
+   "KSGF",
+   "KTWX",
+   "KMAF",
+   "KILN",
+   "KBIS",
+   "KGJX",
+   "KLGX"
+  ],
+  "2024010314": [
+   "KJAX",
+   "KEMX",
+   "KABR",
+   "KDGX",
+   "KFFC"
+  ],
+  "2024010318": [
+   "KLNX",
+   "KOKX",
+   "KMLB",
+   "KFCX",
+   "KGGW"
+  ],
+  "2024010322": [
+   "KCLX",
+   "KIWA",
+   "KRGX",
+   "KAMX",
+   "KLWX",
+   "KDDC",
+   "KENX",
+   "KLZK",
+   "KSHV",
+   "KAPX"
+  ],
+  "2024011702": [
+   "KRTX",
+   "KABX",
+   "KMHX",
+   "KYUX",
+   "KTBW"
+  ],
+  "2024011706": [
+   "KLCH",
+   "KFSX",
+   "KAMA",
+   "KDOX",
+   "KTFX"
+  ],
+  "2024011710": [
+   "KESX",
+   "KFWS",
+   "KMUX",
+   "KBMX",
+   "KTLX",
+   "KMLB",
+   "KPBZ",
+   "KLNX",
+   "KSGF",
+   "KOKX"
+  ],
+  "2024011714": [
+   "KEMX",
+   "KDVN",
+   "KHDC",
+   "KCLX",
+   "KBIS"
+  ],
+  "2024011718": [
+   "KAMX",
+   "KDTX",
+   "KJAX",
+   "KDGX",
+   "KLZK"
+  ],
+  "2024011722": [
+   "KAPX",
+   "KTLH",
+   "KOTX",
+   "KFCX",
+   "KRGX",
+   "KNKX",
+   "KIWA",
+   "KILX",
+   "KMAX",
+   "KGJX"
+  ],
+  "2024020302": [
+   "KAMA",
+   "KABX",
+   "KABR",
+   "KCBX",
+   "KTFX"
+  ],
+  "2024020306": [
+   "KDOX",
+   "KLWX",
+   "KSHV",
+   "KGGW",
+   "KFFC"
+  ],
+  "2024020310": [
+   "KFSX",
+   "KTBW",
+   "KFWS",
+   "KESX",
+   "KMAF",
+   "KENX",
+   "KMUX",
+   "KTWX",
+   "KMHX",
+   "KLCH"
+  ],
+  "2024020314": [
+   "KDDC",
+   "KYUX",
+   "KOAX",
+   "KLGX",
+   "KBMX"
+  ],
+  "2024020318": [
+   "KUDX",
+   "KRTX",
+   "KILN",
+   "KRGX",
+   "KEMX"
+  ],
+  "2024020322": [
+   "KOTX",
+   "KAPX",
+   "KOKX",
+   "KILX",
+   "KCLX",
+   "KJAX",
+   "KIWA",
+   "KFCX",
+   "KSGF",
+   "KLZK"
+  ],
+  "2024021702": [
+   "KYUX",
+   "KSHV",
+   "KUDX",
+   "KGGW",
+   "KDOX"
+  ],
+  "2024021706": [
+   "KCBX",
+   "KDVN",
+   "KABR",
+   "KFSX",
+   "KABX"
+  ],
+  "2024021710": [
+   "KTLH",
+   "KHDC",
+   "KPBZ",
+   "KMUX",
+   "KGJX",
+   "KLWX",
+   "KDDC",
+   "KTLX",
+   "KOAX",
+   "KLCH"
+  ],
+  "2024021714": [
+   "KTFX",
+   "KLGX",
+   "KDTX",
+   "KESX",
+   "KTWX"
+  ],
+  "2024021718": [
+   "KILN",
+   "KNKX",
+   "KFFC",
+   "KTBW",
+   "KBIS"
+  ],
+  "2024021722": [
+   "KLNX",
+   "KAMX",
+   "KENX",
+   "KBMX",
+   "KMAX",
+   "KRTX",
+   "KMAF",
+   "KMLB",
+   "KAMA",
+   "KDGX"
+  ],
+  "2024030302": [
+   "KMHX",
+   "KFWS",
+   "KAMX",
+   "KYUX",
+   "KSGF"
+  ],
+  "2024030306": [
+   "KOKX",
+   "KFCX",
+   "KLCH",
+   "KDOX",
+   "KABX"
+  ],
+  "2024030310": [
+   "KBMX",
+   "KJAX",
+   "KFFC",
+   "KRTX",
+   "KLZK",
+   "KCBX",
+   "KFSX",
+   "KMAX",
+   "KSHV",
+   "KTWX"
+  ],
+  "2024030314": [
+   "KHDC",
+   "KENX",
+   "KMLB",
+   "KDGX",
+   "KAMA"
+  ],
+  "2024030318": [
+   "KGGW",
+   "KILX",
+   "KBIS",
+   "KDTX",
+   "KTLH"
+  ],
+  "2024030322": [
+   "KMUX",
+   "KILN",
+   "KPBZ",
+   "KEMX",
+   "KAPX",
+   "KTBW",
+   "KESX",
+   "KLGX",
+   "KRGX",
+   "KUDX"
+  ],
+  "2024031702": [
+   "KCLX",
+   "KMAF",
+   "KOAX",
+   "KFWS",
+   "KDVN"
+  ],
+  "2024031706": [
+   "KIWA",
+   "KMHX",
+   "KABR",
+   "KDDC",
+   "KTLX"
+  ],
+  "2024031710": [
+   "KLWX",
+   "KLNX",
+   "KGJX",
+   "KOTX",
+   "KTFX",
+   "KNKX",
+   "KDTX",
+   "KTLH",
+   "KCBX",
+   "KILN"
+  ],
+  "2024031714": [
+   "KEMX",
+   "KENX",
+   "KMLB",
+   "KTBW",
+   "KFFC"
+  ],
+  "2024031718": [
+   "KJAX",
+   "KPBZ",
+   "KLGX",
+   "KAMX",
+   "KBIS"
+  ],
+  "2024031722": [
+   "KRTX",
+   "KYUX",
+   "KILX",
+   "KDOX",
+   "KAPX",
+   "KBMX",
+   "KSHV",
+   "KOKX",
+   "KDGX",
+   "KAMA"
+  ],
+  "2024040302": [
+   "KABX",
+   "KMAX",
+   "KLWX",
+   "KFSX",
+   "KGGW"
+  ],
+  "2024040306": [
+   "KMHX",
+   "KHDC",
+   "KSGF",
+   "KABR",
+   "KMUX"
+  ],
+  "2024040310": [
+   "KLCH",
+   "KESX",
+   "KGJX",
+   "KMAF",
+   "KRGX",
+   "KIWA",
+   "KOTX",
+   "KDDC",
+   "KCLX",
+   "KDVN"
+  ],
+  "2024040314": [
+   "KTFX",
+   "KTLX",
+   "KUDX",
+   "KLNX",
+   "KFWS"
+  ],
+  "2024040318": [
+   "KOAX",
+   "KNKX",
+   "KLZK",
+   "KTWX",
+   "KFCX"
+  ],
+  "2024040322": [
+   "KMLB",
+   "KCBX",
+   "KJAX",
+   "KAPX",
+   "KENX",
+   "KTBW",
+   "KAMX",
+   "KFFC",
+   "KTLH",
+   "KAMA"
+  ],
+  "2024041702": [
+   "KLWX",
+   "KFCX",
+   "KDGX",
+   "KUDX",
+   "KHDC"
+  ],
+  "2024041706": [
+   "KLCH",
+   "KMUX",
+   "KILX",
+   "KLGX",
+   "KDDC"
+  ],
+  "2024041710": [
+   "KESX",
+   "KNKX",
+   "KDOX",
+   "KBIS",
+   "KRGX",
+   "KIWA",
+   "KABR",
+   "KMAX",
+   "KTLX",
+   "KFSX"
+  ],
+  "2024041714": [
+   "KCLX",
+   "KPBZ",
+   "KFWS",
+   "KMAF",
+   "KDVN"
+  ],
+  "2024041718": [
+   "KBMX",
+   "KEMX",
+   "KTWX",
+   "KTFX",
+   "KYUX"
+  ],
+  "2024041722": [
+   "KLZK",
+   "KILN",
+   "KSHV",
+   "KLNX",
+   "KOAX",
+   "KDTX",
+   "KGJX",
+   "KSGF",
+   "KOTX",
+   "KGGW"
+  ],
+  "2024050302": [
+   "KOKX",
+   "KRTX",
+   "KABX",
+   "KMHX",
+   "KAMX"
+  ],
+  "2024050306": [
+   "KDVN",
+   "KESX",
+   "KRGX",
+   "KTFX",
+   "KTLH"
+  ],
+  "2024050310": [
+   "KPBZ",
+   "KSGF",
+   "KEMX",
+   "KMUX",
+   "KILN",
+   "KLWX",
+   "KJAX",
+   "KILX",
+   "KYUX",
+   "KTWX"
+  ],
+  "2024050314": [
+   "KABR",
+   "KUDX",
+   "KDDC",
+   "KOTX",
+   "KMAX"
+  ],
+  "2024050318": [
+   "KOAX",
+   "KFSX",
+   "KBIS",
+   "KBMX",
+   "KTBW"
+  ],
+  "2024050322": [
+   "KDOX",
+   "KSHV",
+   "KNKX",
+   "KFWS",
+   "KLZK",
+   "KIWA",
+   "KAMA",
+   "KCLX",
+   "KFCX",
+   "KDGX"
+  ],
+  "2024051702": [
+   "KHDC",
+   "KGGW",
+   "KMLB",
+   "KTLX",
+   "KLCH"
+  ],
+  "2024051706": [
+   "KLNX",
+   "KENX",
+   "KMHX",
+   "KLGX",
+   "KAPX"
+  ],
+  "2024051710": [
+   "KFFC",
+   "KMAF",
+   "KGJX",
+   "KRTX",
+   "KDTX",
+   "KCBX",
+   "KABX",
+   "KOKX",
+   "KTBW",
+   "KFCX"
+  ],
+  "2024051714": [
+   "KYUX",
+   "KESX",
+   "KDOX",
+   "KAMX",
+   "KFWS"
+  ],
+  "2024051718": [
+   "KTLH",
+   "KSHV",
+   "KILN",
+   "KOAX",
+   "KTWX"
+  ],
+  "2024051722": [
+   "KBIS",
+   "KMAX",
+   "KNKX",
+   "KEMX",
+   "KDDC",
+   "KBMX",
+   "KRGX",
+   "KOTX",
+   "KMUX",
+   "KTFX"
+  ],
+  "2024060302": [
+   "KABX",
+   "KPBZ",
+   "KFSX",
+   "KDVN",
+   "KENX"
+  ],
+  "2024060306": [
+   "KGGW",
+   "KJAX",
+   "KTLX",
+   "KCLX",
+   "KMLB"
+  ],
+  "2024060310": [
+   "KLCH",
+   "KABR",
+   "KLGX",
+   "KAMA",
+   "KOKX",
+   "KSGF",
+   "KFFC",
+   "KRTX",
+   "KHDC",
+   "KDGX"
+  ],
+  "2024060314": [
+   "KDTX",
+   "KAPX",
+   "KMAF",
+   "KUDX",
+   "KLNX"
+  ],
+  "2024060318": [
+   "KGJX",
+   "KMHX",
+   "KILX",
+   "KIWA",
+   "KCBX"
+  ],
+  "2024060322": [
+   "KLZK",
+   "KLWX",
+   "KSHV",
+   "KOTX",
+   "KDOX",
+   "KBMX",
+   "KYUX",
+   "KAMX",
+   "KTFX",
+   "KMAX"
+  ],
+  "2024061702": [
+   "KLZK",
+   "KLNX",
+   "KTLH",
+   "KABR",
+   "KDGX"
+  ],
+  "2024061706": [
+   "KFFC",
+   "KJAX",
+   "KENX",
+   "KPBZ",
+   "KDTX"
+  ],
+  "2024061710": [
+   "KFWS",
+   "KHDC",
+   "KOKX",
+   "KOAX",
+   "KAPX",
+   "KTLX",
+   "KCLX",
+   "KTWX",
+   "KMUX",
+   "KRTX"
+  ],
+  "2024061714": [
+   "KSGF",
+   "KESX",
+   "KGGW",
+   "KDVN",
+   "KABX"
+  ],
+  "2024061718": [
+   "KFCX",
+   "KLGX",
+   "KDDC",
+   "KBIS",
+   "KILX"
+  ],
+  "2024061722": [
+   "KRGX",
+   "KMAF",
+   "KEMX",
+   "KAMA",
+   "KCBX",
+   "KNKX",
+   "KMHX",
+   "KGJX",
+   "KLCH",
+   "KILN"
+  ],
+  "2024070302": [
+   "KFSX",
+   "KIWA",
+   "KUDX",
+   "KTBW",
+   "KMLB"
+  ],
+  "2024070306": [
+   "KLWX",
+   "KBIS",
+   "KABX",
+   "KDVN",
+   "KCLX"
+  ],
+  "2024070310": [
+   "KOKX",
+   "KDGX",
+   "KOAX",
+   "KMAX",
+   "KESX",
+   "KBMX",
+   "KJAX",
+   "KLZK",
+   "KGJX",
+   "KMHX"
+  ],
+  "2024070314": [
+   "KOTX",
+   "KEMX",
+   "KLCH",
+   "KGGW",
+   "KRGX"
+  ],
+  "2024070318": [
+   "KDTX",
+   "KSGF",
+   "KFFC",
+   "KMAF",
+   "KNKX"
+  ],
+  "2024070322": [
+   "KABR",
+   "KMUX",
+   "KILX",
+   "KRTX",
+   "KILN",
+   "KDOX",
+   "KFCX",
+   "KTFX",
+   "KFWS",
+   "KLNX"
+  ],
+  "2024071702": [
+   "KFSX",
+   "KHDC",
+   "KAMX",
+   "KTLH",
+   "KDDC"
+  ],
+  "2024071706": [
+   "KTLX",
+   "KSHV",
+   "KLGX",
+   "KTWX",
+   "KAMA"
+  ],
+  "2024071710": [
+   "KIWA",
+   "KTBW",
+   "KPBZ",
+   "KMLB",
+   "KCBX",
+   "KYUX",
+   "KLWX",
+   "KAPX",
+   "KUDX",
+   "KENX"
+  ],
+  "2024071714": [
+   "KDTX",
+   "KESX",
+   "KBMX",
+   "KFFC",
+   "KSGF"
+  ],
+  "2024071718": [
+   "KMUX",
+   "KFCX",
+   "KMHX",
+   "KLNX",
+   "KMAF"
+  ],
+  "2024071722": [
+   "KABX",
+   "KBIS",
+   "KLZK",
+   "KDVN",
+   "KFWS",
+   "KNKX",
+   "KTFX",
+   "KOTX",
+   "KGGW",
+   "KLCH"
+  ],
+  "2024080302": [
+   "KAMX",
+   "KAMA",
+   "KJAX",
+   "KIWA",
+   "KOAX"
+  ],
+  "2024080306": [
+   "KDOX",
+   "KRGX",
+   "KCBX",
+   "KPBZ",
+   "KTLH"
+  ],
+  "2024080310": [
+   "KTWX",
+   "KLGX",
+   "KEMX",
+   "KMLB",
+   "KMAX",
+   "KYUX",
+   "KUDX",
+   "KRTX",
+   "KENX",
+   "KABR"
+  ],
+  "2024080314": [
+   "KTBW",
+   "KCLX",
+   "KOKX",
+   "KILN",
+   "KDGX"
+  ],
+  "2024080318": [
+   "KAPX",
+   "KGJX",
+   "KFSX",
+   "KHDC",
+   "KTLX"
+  ],
+  "2024080322": [
+   "KSHV",
+   "KLWX",
+   "KILX",
+   "KDDC",
+   "KESX",
+   "KFCX",
+   "KMHX",
+   "KOTX",
+   "KGGW",
+   "KBIS"
+  ],
+  "2024081702": [
+   "KLGX",
+   "KGJX",
+   "KABR",
+   "KJAX",
+   "KOKX"
+  ],
+  "2024081706": [
+   "KMLB",
+   "KPBZ",
+   "KFFC",
+   "KRTX",
+   "KIWA"
+  ],
+  "2024081710": [
+   "KMAX",
+   "KSGF",
+   "KDGX",
+   "KTLX",
+   "KCBX",
+   "KTWX",
+   "KSHV",
+   "KABX",
+   "KEMX",
+   "KILX"
+  ],
+  "2024081714": [
+   "KAMX",
+   "KYUX",
+   "KTBW",
+   "KBMX",
+   "KILN"
+  ],
+  "2024081718": [
+   "KCLX",
+   "KLZK",
+   "KHDC",
+   "KFSX",
+   "KENX"
+  ],
+  "2024081722": [
+   "KNKX",
+   "KDDC",
+   "KDVN",
+   "KLCH",
+   "KMUX",
+   "KMAF",
+   "KAPX",
+   "KLNX",
+   "KRGX",
+   "KDTX"
+  ],
+  "2024090302": [
+   "KOAX",
+   "KAMA",
+   "KUDX",
+   "KFWS",
+   "KLWX"
+  ],
+  "2024090306": [
+   "KTLH",
+   "KDOX",
+   "KTFX",
+   "KTLX",
+   "KJAX"
+  ],
+  "2024090310": [
+   "KNKX",
+   "KSGF",
+   "KTWX",
+   "KMHX",
+   "KAMX",
+   "KRTX",
+   "KABX",
+   "KTBW",
+   "KABR",
+   "KCBX"
+  ],
+  "2024090314": [
+   "KLZK",
+   "KESX",
+   "KPBZ",
+   "KCLX",
+   "KRGX"
+  ],
+  "2024090318": [
+   "KLCH",
+   "KFCX",
+   "KFSX",
+   "KOKX",
+   "KFFC"
+  ],
+  "2024090322": [
+   "KGGW",
+   "KMUX",
+   "KDVN",
+   "KYUX",
+   "KDGX",
+   "KMAX",
+   "KGJX",
+   "KLGX",
+   "KHDC",
+   "KMLB"
+  ],
+  "2024091702": [
+   "KOAX",
+   "KILX",
+   "KEMX",
+   "KBIS",
+   "KTFX"
+  ],
+  "2024091706": [
+   "KDTX",
+   "KENX",
+   "KAMA",
+   "KIWA",
+   "KMAF"
+  ],
+  "2024091710": [
+   "KSHV",
+   "KFWS",
+   "KBMX",
+   "KLWX",
+   "KTLH",
+   "KILN",
+   "KOTX",
+   "KDOX",
+   "KDDC",
+   "KUDX"
+  ],
+  "2024091714": [
+   "KAPX",
+   "KLNX",
+   "KSGF",
+   "KCBX",
+   "KMHX"
+  ],
+  "2024091718": [
+   "KTWX",
+   "KMLB",
+   "KNKX",
+   "KABR",
+   "KGGW"
+  ],
+  "2024091722": [
+   "KMAX",
+   "KAMX",
+   "KDGX",
+   "KGJX",
+   "KFCX",
+   "KYUX",
+   "KABX",
+   "KESX",
+   "KRTX",
+   "KHDC"
+  ],
+  "2024100302": [
+   "KOTX",
+   "KRGX",
+   "KOAX",
+   "KAPX",
+   "KLGX"
+  ],
+  "2024100306": [
+   "KDVN",
+   "KILN",
+   "KAMA",
+   "KDDC",
+   "KLCH"
+  ],
+  "2024100310": [
+   "KSHV",
+   "KIWA",
+   "KLNX",
+   "KFFC",
+   "KBIS",
+   "KFWS",
+   "KJAX",
+   "KDOX",
+   "KMUX",
+   "KCLX"
+  ],
+  "2024100314": [
+   "KTBW",
+   "KDTX",
+   "KLZK",
+   "KTLH",
+   "KUDX"
+  ],
+  "2024100318": [
+   "KFSX",
+   "KEMX",
+   "KPBZ",
+   "KOKX",
+   "KTLX"
+  ],
+  "2024100322": [
+   "KLWX",
+   "KMAF",
+   "KBMX",
+   "KILX",
+   "KENX",
+   "KTFX",
+   "KRTX",
+   "KFCX",
+   "KMLB",
+   "KCBX"
+  ],
+  "2024101702": [
+   "KDVN",
+   "KDTX",
+   "KDGX",
+   "KTLX",
+   "KAMX"
+  ],
+  "2024101706": [
+   "KLWX",
+   "KHDC",
+   "KTBW",
+   "KBIS",
+   "KMUX"
+  ],
+  "2024101710": [
+   "KCLX",
+   "KFSX",
+   "KFWS",
+   "KESX",
+   "KUDX",
+   "KBMX",
+   "KAPX",
+   "KOKX",
+   "KIWA",
+   "KSHV"
+  ],
+  "2024101714": [
+   "KILX",
+   "KPBZ",
+   "KSGF",
+   "KMHX",
+   "KLGX"
+  ],
+  "2024101718": [
+   "KGJX",
+   "KTFX",
+   "KILN",
+   "KAMA",
+   "KENX"
+  ],
+  "2024101722": [
+   "KABX",
+   "KEMX",
+   "KLZK",
+   "KOTX",
+   "KJAX",
+   "KMAX",
+   "KABR",
+   "KYUX",
+   "KOAX",
+   "KDOX"
+  ],
+  "2024110302": [
+   "KNKX",
+   "KGGW",
+   "KRGX",
+   "KTLH",
+   "KLCH"
+  ],
+  "2024110306": [
+   "KTWX",
+   "KLNX",
+   "KMAF",
+   "KFFC",
+   "KDDC"
+  ],
+  "2024110310": [
+   "KESX",
+   "KAPX",
+   "KFWS",
+   "KIWA",
+   "KDGX",
+   "KGJX",
+   "KCBX",
+   "KMLB",
+   "KMHX",
+   "KDVN"
+  ],
+  "2024110314": [
+   "KABX",
+   "KTFX",
+   "KILN",
+   "KBMX",
+   "KYUX"
+  ],
+  "2024110318": [
+   "KDOX",
+   "KBIS",
+   "KAMX",
+   "KFCX",
+   "KFSX"
+  ],
+  "2024110322": [
+   "KOTX",
+   "KHDC",
+   "KOKX",
+   "KLWX",
+   "KMUX",
+   "KEMX",
+   "KUDX",
+   "KPBZ",
+   "KCLX",
+   "KLGX"
+  ],
+  "2024111702": [
+   "KILX",
+   "KLCH",
+   "KOAX",
+   "KSHV",
+   "KTLX"
+  ],
+  "2024111706": [
+   "KRGX",
+   "KTBW",
+   "KMAX",
+   "KGGW",
+   "KDTX"
+  ],
+  "2024111710": [
+   "KMAF",
+   "KJAX",
+   "KFFC",
+   "KLNX",
+   "KENX",
+   "KRTX",
+   "KSGF",
+   "KNKX",
+   "KABR",
+   "KTWX"
+  ],
+  "2024111714": [
+   "KTLH",
+   "KAMA",
+   "KLZK",
+   "KDDC",
+   "KPBZ"
+  ],
+  "2024111718": [
+   "KOKX",
+   "KABX",
+   "KUDX",
+   "KILN",
+   "KCBX"
+  ],
+  "2024111722": [
+   "KDGX",
+   "KLWX",
+   "KAPX",
+   "KTFX",
+   "KBMX",
+   "KEMX",
+   "KYUX",
+   "KFWS",
+   "KCLX",
+   "KBIS"
+  ],
+  "2024120302": [
+   "KRGX",
+   "KLZK",
+   "KLGX",
+   "KLCH",
+   "KMAX"
+  ],
+  "2024120306": [
+   "KNKX",
+   "KTLH",
+   "KTLX",
+   "KDVN",
+   "KLNX"
+  ],
+  "2024120310": [
+   "KIWA",
+   "KGGW",
+   "KDDC",
+   "KTBW",
+   "KHDC",
+   "KGJX",
+   "KDTX",
+   "KMHX",
+   "KFFC",
+   "KRTX"
+  ],
+  "2024120314": [
+   "KOTX",
+   "KOAX",
+   "KJAX",
+   "KFCX",
+   "KFSX"
+  ],
+  "2024120318": [
+   "KMAF",
+   "KMUX",
+   "KABR",
+   "KAMX",
+   "KDOX"
+  ],
+  "2024120322": [
+   "KSGF",
+   "KENX",
+   "KILX",
+   "KAMA",
+   "KSHV",
+   "KESX",
+   "KMLB",
+   "KTWX",
+   "KCBX",
+   "KTFX"
+  ],
+  "2024121102": [
+   "KABR",
+   "KABX",
+   "KFFC",
+   "KTLX",
+   "KILN"
+  ],
+  "2024121106": [
+   "KMLB",
+   "KPBZ",
+   "KAMX",
+   "KAPX",
+   "KMUX"
+  ],
+  "2024121110": [
+   "KCLX",
+   "KTLH",
+   "KBIS",
+   "KMAF",
+   "KDTX",
+   "KOTX",
+   "KIWA",
+   "KAMA",
+   "KJAX",
+   "KYUX"
+  ],
+  "2024121114": [
+   "KNKX",
+   "KLNX",
+   "KSGF",
+   "KTWX",
+   "KUDX"
+  ],
+  "2024121118": [
+   "KDDC",
+   "KBMX",
+   "KGJX",
+   "KTBW",
+   "KEMX"
+  ],
+  "2024121122": [
+   "KLWX",
+   "KFSX",
+   "KDGX",
+   "KDOX",
+   "KGGW",
+   "KLCH",
+   "KOAX",
+   "KLZK",
+   "KMHX",
+   "KILX"
+  ],
+  "2025010302": [
+   "KENX",
+   "KDVN",
+   "KPBZ",
+   "KCBX",
+   "KLWX"
+  ],
+  "2025010306": [
+   "KTFX",
+   "KSHV",
+   "KEMX",
+   "KLGX",
+   "KMHX"
+  ],
+  "2025010310": [
+   "KJAX",
+   "KOTX",
+   "KABX",
+   "KRGX",
+   "KSGF",
+   "KAMA",
+   "KTBW",
+   "KMAF",
+   "KLZK",
+   "KBIS"
+  ],
+  "2025010314": [
+   "KGGW",
+   "KDTX",
+   "KMUX",
+   "KMAX",
+   "KUDX"
+  ],
+  "2025010318": [
+   "KIWA",
+   "KTLH",
+   "KHDC",
+   "KILN",
+   "KILX"
+  ],
+  "2025010322": [
+   "KFCX",
+   "KDOX",
+   "KBMX",
+   "KRTX",
+   "KGJX",
+   "KTWX",
+   "KFWS",
+   "KAMX",
+   "KFSX",
+   "KDGX"
+  ],
+  "2025011702": [
+   "KLNX",
+   "KFFC",
+   "KNKX",
+   "KMLB",
+   "KDDC"
+  ],
+  "2025011706": [
+   "KESX",
+   "KOAX",
+   "KYUX",
+   "KAPX",
+   "KABR"
+  ],
+  "2025011710": [
+   "KLCH",
+   "KOKX",
+   "KTLX",
+   "KCLX",
+   "KJAX",
+   "KMAF",
+   "KTWX",
+   "KABX",
+   "KFSX",
+   "KRTX"
+  ],
+  "2025011714": [
+   "KTFX",
+   "KEMX",
+   "KFCX",
+   "KDVN",
+   "KLWX"
+  ],
+  "2025011718": [
+   "KMAX",
+   "KLGX",
+   "KHDC",
+   "KCBX",
+   "KDTX"
+  ],
+  "2025011722": [
+   "KRGX",
+   "KBMX",
+   "KDOX",
+   "KOTX",
+   "KMHX",
+   "KGJX",
+   "KBIS",
+   "KFWS",
+   "KMUX",
+   "KILN"
+  ],
+  "2025020302": [
+   "KMLB",
+   "KTLH",
+   "KYUX",
+   "KAMA",
+   "KOAX"
+  ],
+  "2025020306": [
+   "KSGF",
+   "KLZK",
+   "KTLX",
+   "KUDX",
+   "KLNX"
+  ],
+  "2025020310": [
+   "KCLX",
+   "KDDC",
+   "KAMX",
+   "KAPX",
+   "KENX",
+   "KABR",
+   "KFFC",
+   "KLCH",
+   "KESX",
+   "KTBW"
+  ],
+  "2025020314": [
+   "KNKX",
+   "KOKX",
+   "KDGX",
+   "KSHV",
+   "KGGW"
+  ],
+  "2025020318": [
+   "KPBZ",
+   "KILX",
+   "KIWA",
+   "KGJX",
+   "KDVN"
+  ],
+  "2025020322": [
+   "KMAF",
+   "KTWX",
+   "KFWS",
+   "KRTX",
+   "KFCX",
+   "KLWX",
+   "KTFX",
+   "KILN",
+   "KLGX",
+   "KBIS"
+  ],
+  "2025021702": [
+   "KFFC",
+   "KAMX",
+   "KMHX",
+   "KDOX",
+   "KDGX"
+  ],
+  "2025021706": [
+   "KEMX",
+   "KCLX",
+   "KABX",
+   "KDDC",
+   "KBMX"
+  ],
+  "2025021710": [
+   "KHDC",
+   "KYUX",
+   "KMLB",
+   "KNKX",
+   "KSHV",
+   "KDTX",
+   "KTBW",
+   "KCBX",
+   "KTLH",
+   "KOKX"
+  ],
+  "2025021714": [
+   "KLNX",
+   "KAMA",
+   "KTLX",
+   "KGGW",
+   "KLCH"
+  ],
+  "2025021718": [
+   "KOAX",
+   "KABR",
+   "KRGX",
+   "KENX",
+   "KUDX"
+  ],
+  "2025021722": [
+   "KLZK",
+   "KAPX",
+   "KESX",
+   "KOTX",
+   "KIWA",
+   "KILX",
+   "KMAX",
+   "KPBZ",
+   "KFSX",
+   "KMUX"
+  ],
+  "2025030302": [
+   "KSGF",
+   "KJAX",
+   "KLWX",
+   "KMAF",
+   "KDVN"
+  ],
+  "2025030306": [
+   "KENX",
+   "KOTX",
+   "KESX",
+   "KMLB",
+   "KTLH"
+  ],
+  "2025030310": [
+   "KLCH",
+   "KUDX",
+   "KSHV",
+   "KHDC",
+   "KAMX",
+   "KFCX",
+   "KGJX",
+   "KTWX",
+   "KEMX",
+   "KAPX"
+  ],
+  "2025030314": [
+   "KTFX",
+   "KFWS",
+   "KTBW",
+   "KOKX",
+   "KFSX"
+  ],
+  "2025030318": [
+   "KAMA",
+   "KCBX",
+   "KMAX",
+   "KTLX",
+   "KGGW"
+  ],
+  "2025030322": [
+   "KIWA",
+   "KDDC",
+   "KPBZ",
+   "KDGX",
+   "KILN",
+   "KABR",
+   "KYUX",
+   "KFFC",
+   "KNKX",
+   "KILX"
+  ],
+  "2025031702": [
+   "KOAX",
+   "KLZK",
+   "KMUX",
+   "KRTX",
+   "KDOX"
+  ],
+  "2025031706": [
+   "KLGX",
+   "KABX",
+   "KRGX",
+   "KJAX",
+   "KBIS"
+  ],
+  "2025031710": [
+   "KBMX",
+   "KLNX",
+   "KMHX",
+   "KCLX",
+   "KSGF",
+   "KDTX",
+   "KILX",
+   "KLWX",
+   "KGGW",
+   "KMAX"
+  ],
+  "2025031714": [
+   "KSHV",
+   "KHDC",
+   "KUDX",
+   "KAMX",
+   "KDVN"
+  ],
+  "2025031718": [
+   "KABR",
+   "KESX",
+   "KTFX",
+   "KDDC",
+   "KTBW"
+  ],
+  "2025031722": [
+   "KDGX",
+   "KIWA",
+   "KOKX",
+   "KCBX",
+   "KFCX",
+   "KFSX",
+   "KENX",
+   "KYUX",
+   "KOTX",
+   "KMAF"
+  ],
+  "2025040302": [
+   "KAPX",
+   "KMLB",
+   "KCLX",
+   "KNKX",
+   "KABX"
+  ],
+  "2025040306": [
+   "KFWS",
+   "KMUX",
+   "KILN",
+   "KLZK",
+   "KTLX"
+  ],
+  "2025040310": [
+   "KAMA",
+   "KPBZ",
+   "KFFC",
+   "KOAX",
+   "KMHX",
+   "KEMX",
+   "KJAX",
+   "KLNX",
+   "KRTX",
+   "KBMX"
+  ],
+  "2025040314": [
+   "KDOX",
+   "KGJX",
+   "KLGX",
+   "KRGX",
+   "KBIS"
+  ],
+  "2025040318": [
+   "KSGF",
+   "KTWX",
+   "KLCH",
+   "KDTX",
+   "KTLH"
+  ],
+  "2025040322": [
+   "KENX",
+   "KSHV",
+   "KOTX",
+   "KLWX",
+   "KYUX",
+   "KABR",
+   "KMAF",
+   "KDVN",
+   "KTFX",
+   "KFSX"
+  ],
+  "2025041702": [
+   "KRTX",
+   "KLZK",
+   "KTBW",
+   "KMHX",
+   "KLCH"
+  ],
+  "2025041706": [
+   "KDGX",
+   "KMAX",
+   "KDOX",
+   "KLGX",
+   "KTLX"
+  ],
+  "2025041710": [
+   "KTLH",
+   "KGGW",
+   "KTWX",
+   "KJAX",
+   "KAPX",
+   "KUDX",
+   "KEMX",
+   "KILX",
+   "KRGX",
+   "KILN"
+  ],
+  "2025041714": [
+   "KHDC",
+   "KOAX",
+   "KLNX",
+   "KCBX",
+   "KABX"
+  ],
+  "2025041718": [
+   "KPBZ",
+   "KBMX",
+   "KFCX",
+   "KCLX",
+   "KIWA"
+  ],
+  "2025041722": [
+   "KNKX",
+   "KESX",
+   "KDTX",
+   "KMLB",
+   "KFWS",
+   "KGJX",
+   "KAMA",
+   "KSGF",
+   "KBIS",
+   "KAMX"
+  ],
+  "2025050302": [
+   "KFFC",
+   "KMUX",
+   "KDDC",
+   "KOKX",
+   "KLZK"
+  ],
+  "2025050306": [
+   "KTBW",
+   "KAPX",
+   "KMAF",
+   "KILX",
+   "KTFX"
+  ],
+  "2025050310": [
+   "KGGW",
+   "KRTX",
+   "KDGX",
+   "KAMA",
+   "KDOX",
+   "KOTX",
+   "KYUX",
+   "KFCX",
+   "KABX",
+   "KAMX"
+  ],
+  "2025050314": [
+   "KBMX",
+   "KJAX",
+   "KUDX",
+   "KTWX",
+   "KPBZ"
+  ],
+  "2025050318": [
+   "KFWS",
+   "KLGX",
+   "KLCH",
+   "KMLB",
+   "KTLX"
+  ],
+  "2025050322": [
+   "KCBX",
+   "KBIS",
+   "KABR",
+   "KDVN",
+   "KMHX",
+   "KOAX",
+   "KFSX",
+   "KRGX",
+   "KNKX",
+   "KLNX"
+  ],
+  "2025051702": [
+   "KSHV",
+   "KDDC",
+   "KHDC",
+   "KLWX",
+   "KCLX"
+  ],
+  "2025051706": [
+   "KFFC",
+   "KIWA",
+   "KILN",
+   "KESX",
+   "KDTX"
+  ],
+  "2025051710": [
+   "KEMX",
+   "KMAX",
+   "KENX",
+   "KMUX",
+   "KGJX",
+   "KOKX",
+   "KTLH",
+   "KSGF",
+   "KJAX",
+   "KOTX"
+  ],
+  "2025051714": [
+   "KABR",
+   "KTWX",
+   "KFCX",
+   "KLZK",
+   "KFSX"
+  ],
+  "2025051718": [
+   "KGGW",
+   "KDGX",
+   "KPBZ",
+   "KYUX",
+   "KUDX"
+  ],
+  "2025051722": [
+   "KTBW",
+   "KDVN",
+   "KOAX",
+   "KABX",
+   "KTLX",
+   "KMAF",
+   "KRGX",
+   "KILX",
+   "KAPX",
+   "KNKX"
+  ],
+  "2025060302": [
+   "KCBX",
+   "KAMX",
+   "KIWA",
+   "KBMX",
+   "KAMA"
+  ],
+  "2025060306": [
+   "KDTX",
+   "KDDC",
+   "KTFX",
+   "KTLH",
+   "KHDC"
+  ],
+  "2025060310": [
+   "KMLB",
+   "KEMX",
+   "KLNX",
+   "KSHV",
+   "KDOX",
+   "KMAX",
+   "KGJX",
+   "KCLX",
+   "KILN",
+   "KSGF"
+  ],
+  "2025060314": [
+   "KFFC",
+   "KOKX",
+   "KBIS",
+   "KLCH",
+   "KRTX"
+  ],
+  "2025060318": [
+   "KESX",
+   "KMHX",
+   "KFWS",
+   "KMUX",
+   "KLGX"
+  ],
+  "2025060322": [
+   "KENX",
+   "KLWX",
+   "KILX",
+   "KGGW",
+   "KOTX",
+   "KTLX",
+   "KMAF",
+   "KAPX",
+   "KJAX",
+   "KRGX"
+  ],
+  "2025061702": [
+   "KLGX",
+   "KDTX",
+   "KEMX",
+   "KTBW",
+   "KMHX"
+  ],
+  "2025061706": [
+   "KDOX",
+   "KIWA",
+   "KSGF",
+   "KPBZ",
+   "KTWX"
+  ],
+  "2025061710": [
+   "KAMX",
+   "KOKX",
+   "KLZK",
+   "KMLB",
+   "KUDX",
+   "KABR",
+   "KLWX",
+   "KABX",
+   "KILN",
+   "KLNX"
+  ],
+  "2025061714": [
+   "KENX",
+   "KFFC",
+   "KSHV",
+   "KFCX",
+   "KOAX"
+  ],
+  "2025061718": [
+   "KTLH",
+   "KFSX",
+   "KNKX",
+   "KDDC",
+   "KLCH"
+  ],
+  "2025061722": [
+   "KAMA",
+   "KDGX",
+   "KGJX",
+   "KYUX",
+   "KCLX",
+   "KESX",
+   "KCBX",
+   "KBIS",
+   "KDVN",
+   "KMUX"
+  ],
+  "2025070302": [
+   "KHDC",
+   "KTFX",
+   "KBMX",
+   "KFWS",
+   "KRTX"
+  ],
+  "2025070306": [
+   "KMAX",
+   "KOKX",
+   "KNKX",
+   "KRGX",
+   "KBIS"
+  ],
+  "2025070310": [
+   "KFFC",
+   "KDGX",
+   "KDTX",
+   "KCLX",
+   "KDOX",
+   "KGJX",
+   "KDVN",
+   "KILN",
+   "KJAX",
+   "KOTX"
+  ],
+  "2025070314": [
+   "KILX",
+   "KSGF",
+   "KABX",
+   "KMAF",
+   "KUDX"
+  ],
+  "2025070318": [
+   "KYUX",
+   "KSHV",
+   "KAMX",
+   "KTLH",
+   "KLZK"
+  ],
+  "2025070322": [
+   "KGGW",
+   "KESX",
+   "KMLB",
+   "KMUX",
+   "KLCH",
+   "KAPX",
+   "KLWX",
+   "KFCX",
+   "KTWX",
+   "KLNX"
+  ],
+  "2025071702": [
+   "KDDC",
+   "KTLX",
+   "KFWS",
+   "KENX",
+   "KEMX"
+  ],
+  "2025071706": [
+   "KOAX",
+   "KCBX",
+   "KAMA",
+   "KRTX",
+   "KABR"
+  ],
+  "2025071710": [
+   "KBMX",
+   "KTBW",
+   "KLGX",
+   "KPBZ",
+   "KTFX",
+   "KFSX",
+   "KHDC",
+   "KMAX",
+   "KMHX",
+   "KIWA"
+  ],
+  "2025071714": [
+   "KJAX",
+   "KDGX",
+   "KDVN",
+   "KSGF",
+   "KGGW"
+  ],
+  "2025071718": [
+   "KMAF",
+   "KLNX",
+   "KCLX",
+   "KRGX",
+   "KMLB"
+  ],
+  "2025071722": [
+   "KILN",
+   "KDOX",
+   "KTWX",
+   "KYUX",
+   "KLCH",
+   "KLWX",
+   "KLZK",
+   "KAMX",
+   "KOTX",
+   "KESX"
+  ],
+  "2025080302": [
+   "KILX",
+   "KFCX",
+   "KENX",
+   "KHDC",
+   "KBIS"
+  ],
+  "2025080306": [
+   "KGJX",
+   "KMAX",
+   "KNKX",
+   "KEMX",
+   "KTBW"
+  ],
+  "2025080310": [
+   "KSHV",
+   "KIWA",
+   "KCBX",
+   "KTLX",
+   "KFSX",
+   "KLGX",
+   "KDTX",
+   "KOKX",
+   "KAPX",
+   "KTFX"
+  ],
+  "2025080314": [
+   "KPBZ",
+   "KBMX",
+   "KUDX",
+   "KAMA",
+   "KFFC"
+  ],
+  "2025080318": [
+   "KRTX",
+   "KABX",
+   "KOAX",
+   "KMHX",
+   "KTLH"
+  ],
+  "2025080322": [
+   "KDDC",
+   "KABR",
+   "KFWS",
+   "KMUX",
+   "KMAF",
+   "KDGX",
+   "KOTX",
+   "KMLB",
+   "KDVN",
+   "KSGF"
+  ],
+  "2025081702": [
+   "KLGX",
+   "KTWX",
+   "KRTX",
+   "KDDC",
+   "KEMX"
+  ],
+  "2025081706": [
+   "KTBW",
+   "KILX",
+   "KLWX",
+   "KBIS",
+   "KDTX"
+  ],
+  "2025081710": [
+   "KAPX",
+   "KILN",
+   "KPBZ",
+   "KLZK",
+   "KCBX",
+   "KYUX",
+   "KFSX",
+   "KUDX",
+   "KMUX",
+   "KABX"
+  ],
+  "2025081714": [
+   "KJAX",
+   "KESX",
+   "KBMX",
+   "KLNX",
+   "KAMX"
+  ],
+  "2025081718": [
+   "KTLH",
+   "KGGW",
+   "KNKX",
+   "KSHV",
+   "KTFX"
+  ],
+  "2025081722": [
+   "KCLX",
+   "KFCX",
+   "KRGX",
+   "KMHX",
+   "KAMA",
+   "KABR",
+   "KFFC",
+   "KLCH",
+   "KGJX",
+   "KIWA"
+  ],
+  "2025090302": [
+   "KHDC",
+   "KOAX",
+   "KOKX",
+   "KTLX",
+   "KMAX"
+  ],
+  "2025090306": [
+   "KENX",
+   "KFWS",
+   "KDOX",
+   "KCLX",
+   "KFFC"
+  ],
+  "2025090310": [
+   "KMLB",
+   "KRTX",
+   "KABX",
+   "KTFX",
+   "KBIS",
+   "KEMX",
+   "KDVN",
+   "KGGW",
+   "KIWA",
+   "KAMX"
+  ],
+  "2025090314": [
+   "KBMX",
+   "KILX",
+   "KMHX",
+   "KILN",
+   "KPBZ"
+  ],
+  "2025090318": [
+   "KLGX",
+   "KOTX",
+   "KTWX",
+   "KRGX",
+   "KLWX"
+  ],
+  "2025090322": [
+   "KAPX",
+   "KUDX",
+   "KLZK",
+   "KABR",
+   "KFCX",
+   "KJAX",
+   "KMUX",
+   "KNKX",
+   "KAMA",
+   "KTLH"
+  ],
+  "2025091702": [
+   "KOAX",
+   "KMAX",
+   "KSHV",
+   "KFSX",
+   "KOKX"
+  ],
+  "2025091706": [
+   "KTLX",
+   "KENX",
+   "KCBX",
+   "KFWS",
+   "KMAF"
+  ],
+  "2025091710": [
+   "KHDC",
+   "KDTX",
+   "KLCH",
+   "KYUX",
+   "KTBW",
+   "KSGF",
+   "KDDC",
+   "KDOX",
+   "KDGX",
+   "KESX"
+  ],
+  "2025091714": [
+   "KLNX",
+   "KGJX",
+   "KTFX",
+   "KMUX",
+   "KTLH"
+  ],
+  "2025091718": [
+   "KILN",
+   "KCLX",
+   "KBIS",
+   "KMHX",
+   "KABR"
+  ],
+  "2025091722": [
+   "KILX",
+   "KTWX",
+   "KAPX",
+   "KGGW",
+   "KNKX",
+   "KJAX",
+   "KFFC",
+   "KIWA",
+   "KABX",
+   "KDVN"
+  ],
+  "2025100302": [
+   "KRTX",
+   "KMLB",
+   "KUDX",
+   "KCBX",
+   "KEMX"
+  ],
+  "2025100306": [
+   "KDDC",
+   "KLZK",
+   "KTLX",
+   "KHDC",
+   "KDOX"
+  ],
+  "2025100310": [
+   "KOTX",
+   "KLWX",
+   "KDTX",
+   "KFSX",
+   "KMAF",
+   "KLGX",
+   "KOAX",
+   "KFCX",
+   "KTBW",
+   "KPBZ"
+  ],
+  "2025100314": [
+   "KAMX",
+   "KESX",
+   "KFWS",
+   "KLNX",
+   "KAMA"
+  ],
+  "2025100318": [
+   "KYUX",
+   "KDGX",
+   "KSHV",
+   "KENX",
+   "KBMX"
+  ],
+  "2025100322": [
+   "KRGX",
+   "KMAX",
+   "KSGF",
+   "KGJX",
+   "KOKX",
+   "KLCH",
+   "KABR",
+   "KABX",
+   "KTFX",
+   "KTLH"
+  ],
+  "2025101702": [
+   "KFFC",
+   "KMLB",
+   "KLWX",
+   "KDVN",
+   "KMUX"
+  ],
+  "2025101706": [
+   "KFSX",
+   "KPBZ",
+   "KSHV",
+   "KDTX",
+   "KILX"
+  ],
+  "2025101710": [
+   "KJAX",
+   "KCLX",
+   "KTWX",
+   "KFWS",
+   "KGGW",
+   "KAPX",
+   "KNKX",
+   "KTLX",
+   "KBIS",
+   "KHDC"
+  ],
+  "2025101714": [
+   "KMAF",
+   "KMAX",
+   "KEMX",
+   "KFCX",
+   "KCBX"
+  ],
+  "2025101718": [
+   "KSGF",
+   "KLNX",
+   "KIWA",
+   "KENX",
+   "KYUX"
+  ],
+  "2025101722": [
+   "KTBW",
+   "KLZK",
+   "KILN",
+   "KUDX",
+   "KOTX",
+   "KOKX",
+   "KDDC",
+   "KRTX",
+   "KESX",
+   "KGJX"
+  ],
+  "2025110302": [
+   "KRGX",
+   "KDOX",
+   "KLCH",
+   "KLGX",
+   "KBMX"
+  ],
+  "2025110306": [
+   "KOAX",
+   "KAMX",
+   "KDGX",
+   "KAMA",
+   "KMHX"
+  ],
+  "2025110310": [
+   "KTFX",
+   "KAPX",
+   "KFCX",
+   "KABR",
+   "KTLH",
+   "KSGF",
+   "KMUX",
+   "KHDC",
+   "KLWX",
+   "KILX"
+  ],
+  "2025110314": [
+   "KUDX",
+   "KPBZ",
+   "KILN",
+   "KFWS",
+   "KOTX"
+  ],
+  "2025110318": [
+   "KJAX",
+   "KGGW",
+   "KLZK",
+   "KGJX",
+   "KSHV"
+  ],
+  "2025110322": [
+   "KFFC",
+   "KMAX",
+   "KIWA",
+   "KEMX",
+   "KMAF",
+   "KABX",
+   "KBIS",
+   "KFSX",
+   "KDTX",
+   "KESX"
+  ],
+  "2025111702": [
+   "KDOX",
+   "KNKX",
+   "KTLX",
+   "KAMA",
+   "KLNX"
+  ],
+  "2025111706": [
+   "KDDC",
+   "KLCH",
+   "KENX",
+   "KOAX",
+   "KYUX"
+  ],
+  "2025111710": [
+   "KDVN",
+   "KDGX",
+   "KTWX",
+   "KBMX",
+   "KTBW",
+   "KLGX",
+   "KMHX",
+   "KRGX",
+   "KRTX",
+   "KAMX"
+  ],
+  "2025111714": [
+   "KCLX",
+   "KMLB",
+   "KCBX",
+   "KOKX",
+   "KFSX"
+  ],
+  "2025111718": [
+   "KSHV",
+   "KHDC",
+   "KILN",
+   "KUDX",
+   "KJAX"
+  ],
+  "2025111722": [
+   "KSGF",
+   "KESX",
+   "KOTX",
+   "KDTX",
+   "KTLH",
+   "KAPX",
+   "KGJX",
+   "KIWA",
+   "KABX",
+   "KMAF"
+  ],
+  "2025120302": [
+   "KRTX",
+   "KLZK",
+   "KFCX",
+   "KDGX",
+   "KMLB"
+  ],
+  "2025120306": [
+   "KLNX",
+   "KCLX",
+   "KCBX",
+   "KABR",
+   "KOKX"
+  ],
+  "2025120310": [
+   "KEMX",
+   "KPBZ",
+   "KMAX",
+   "KAMX",
+   "KGGW",
+   "KLCH",
+   "KTWX",
+   "KOAX",
+   "KFFC",
+   "KTLX"
+  ],
+  "2025120314": [
+   "KILX",
+   "KLGX",
+   "KTFX",
+   "KYUX",
+   "KDVN"
+  ],
+  "2025120318": [
+   "KLWX",
+   "KTBW",
+   "KDOX",
+   "KMUX",
+   "KFWS"
+  ],
+  "2025120322": [
+   "KRGX",
+   "KENX",
+   "KNKX",
+   "KMHX",
+   "KDDC",
+   "KAMA",
+   "KBIS",
+   "KBMX",
+   "KMAF",
+   "KABX"
+  ],
+  "2025121102": [
+   "KILN",
+   "KABR",
+   "KOTX",
+   "KAMX",
+   "KLGX"
+  ],
+  "2025121106": [
+   "KBMX",
+   "KILX",
+   "KAPX",
+   "KJAX",
+   "KTBW"
+  ],
+  "2025121110": [
+   "KAMA",
+   "KGJX",
+   "KLZK",
+   "KNKX",
+   "KGGW",
+   "KOAX",
+   "KYUX",
+   "KUDX",
+   "KRGX",
+   "KENX"
+  ],
+  "2025121114": [
+   "KMUX",
+   "KTFX",
+   "KBIS",
+   "KHDC",
+   "KOKX"
+  ],
+  "2025121118": [
+   "KTLH",
+   "KSGF",
+   "KFWS",
+   "KMHX",
+   "KCBX"
+  ],
+  "2025121122": [
+   "KFFC",
+   "KRTX",
+   "KFSX",
+   "KDVN",
+   "KDOX",
+   "KPBZ",
+   "KDGX",
+   "KCLX",
+   "KSHV",
+   "KMAX"
+  ],
+  "2026010102": [
+   "KGJX",
+   "KMAF",
+   "KBIS",
+   "KFWS",
+   "KSGF"
+  ],
+  "2026010106": [
+   "KENX",
+   "KFFC",
+   "KBMX",
+   "KMAX",
+   "KABX"
+  ],
+  "2026010110": [
+   "KAMA",
+   "KDDC",
+   "KABR",
+   "KOAX",
+   "KLWX",
+   "KTBW",
+   "KMHX",
+   "KYUX",
+   "KDVN",
+   "KLCH"
+  ],
+  "2026010114": [
+   "KMUX",
+   "KUDX",
+   "KSHV",
+   "KCBX",
+   "KOTX"
+  ],
+  "2026010118": [
+   "KCLX",
+   "KLNX",
+   "KPBZ",
+   "KJAX",
+   "KDGX"
+  ],
+  "2026010122": [
+   "KRGX",
+   "KAPX",
+   "KDTX",
+   "KFSX",
+   "KRTX",
+   "KILN",
+   "KEMX",
+   "KTFX",
+   "KTWX",
+   "KFCX"
+  ],
+  "2026011002": [
+   "KESX",
+   "KTLX",
+   "KDOX",
+   "KHDC",
+   "KGGW"
+  ],
+  "2026011006": [
+   "KOKX",
+   "KIWA",
+   "KLGX",
+   "KNKX",
+   "KLZK"
+  ],
+  "2026011010": [
+   "KTLH",
+   "KAMX",
+   "KILX",
+   "KMLB",
+   "KPBZ",
+   "KMHX",
+   "KSHV",
+   "KDTX",
+   "KILN",
+   "KABX"
+  ],
+  "2026011014": [
+   "KJAX",
+   "KGJX",
+   "KLNX",
+   "KEMX",
+   "KRTX"
+  ],
+  "2026011018": [
+   "KFWS",
+   "KTWX",
+   "KFSX",
+   "KDDC",
+   "KAMA"
+  ],
+  "2026011022": [
+   "KBIS",
+   "KDVN",
+   "KTBW",
+   "KABR",
+   "KOTX",
+   "KUDX",
+   "KMUX",
+   "KENX",
+   "KLCH",
+   "KLWX"
+  ],
+  "2026011902": [
+   "KMLB",
+   "KYUX",
+   "KILX",
+   "KOAX",
+   "KFFC"
+  ],
+  "2026011906": [
+   "KAMX",
+   "KTLH",
+   "KSGF",
+   "KCLX",
+   "KAPX"
+  ],
+  "2026011910": [
+   "KOKX",
+   "KHDC",
+   "KGGW",
+   "KMAF",
+   "KNKX",
+   "KDGX",
+   "KDOX",
+   "KTLX",
+   "KBMX",
+   "KCBX"
+  ],
+  "2026011914": [
+   "KFCX",
+   "KMAX",
+   "KRGX",
+   "KLGX",
+   "KLZK"
+  ],
+  "2026011918": [
+   "KESX",
+   "KTFX",
+   "KIWA",
+   "KTBW",
+   "KAMA"
+  ],
+  "2026011922": [
+   "KLWX",
+   "KDVN",
+   "KLCH",
+   "KDTX",
+   "KLNX",
+   "KSHV",
+   "KTWX",
+   "KABR",
+   "KUDX",
+   "KBIS"
+  ],
+  "2026012802": [
+   "KMAF",
+   "KESX",
+   "KDGX",
+   "KNKX",
+   "KTLH"
+  ],
+  "2026012806": [
+   "KCBX",
+   "KSGF",
+   "KILN",
+   "KHDC",
+   "KTLX"
+  ],
+  "2026012810": [
+   "KJAX",
+   "KOTX",
+   "KAPX",
+   "KOAX",
+   "KFWS",
+   "KMUX",
+   "KMAX",
+   "KRTX",
+   "KFSX",
+   "KFCX"
+  ],
+  "2026012814": [
+   "KIWA",
+   "KDDC",
+   "KTFX",
+   "KPBZ",
+   "KCLX"
+  ],
+  "2026012818": [
+   "KGGW",
+   "KOKX",
+   "KLGX",
+   "KGJX",
+   "KMLB"
+  ],
+  "2026012822": [
+   "KENX",
+   "KFFC",
+   "KAMX",
+   "KYUX",
+   "KILX",
+   "KRGX",
+   "KABX",
+   "KBMX",
+   "KLZK",
+   "KMHX"
+  ],
+  "2026020102": [
+   "KEMX",
+   "KDOX",
+   "KDGX",
+   "KRTX",
+   "KLGX"
+  ],
+  "2026020106": [
+   "KTFX",
+   "KPBZ",
+   "KSGF",
+   "KABX",
+   "KGJX"
+  ],
+  "2026020110": [
+   "KSHV",
+   "KBIS",
+   "KGGW",
+   "KILN",
+   "KDTX",
+   "KABR",
+   "KMHX",
+   "KYUX",
+   "KLZK",
+   "KENX"
+  ],
+  "2026020114": [
+   "KRGX",
+   "KMAF",
+   "KMLB",
+   "KAPX",
+   "KTWX"
+  ],
+  "2026020118": [
+   "KAMX",
+   "KFFC",
+   "KMUX",
+   "KESX",
+   "KLCH"
+  ],
+  "2026020122": [
+   "KBMX",
+   "KFWS",
+   "KCBX",
+   "KOKX",
+   "KTBW",
+   "KLNX",
+   "KCLX",
+   "KTLH",
+   "KTLX",
+   "KFSX"
+  ],
+  "2026021002": [
+   "KNKX",
+   "KDVN",
+   "KOTX",
+   "KMAX",
+   "KILX"
+  ],
+  "2026021006": [
+   "KUDX",
+   "KHDC",
+   "KOAX",
+   "KJAX",
+   "KAMA"
+  ],
+  "2026021010": [
+   "KDDC",
+   "KDOX",
+   "KFCX",
+   "KEMX",
+   "KIWA",
+   "KLWX",
+   "KFWS",
+   "KAMX",
+   "KMHX",
+   "KABX"
+  ],
+  "2026021014": [
+   "KLGX",
+   "KBMX",
+   "KENX",
+   "KGGW",
+   "KAPX"
+  ],
+  "2026021018": [
+   "KMLB",
+   "KOKX",
+   "KTLX",
+   "KESX",
+   "KRTX"
+  ],
+  "2026021022": [
+   "KSGF",
+   "KCBX",
+   "KTLH",
+   "KRGX",
+   "KBIS",
+   "KYUX",
+   "KTWX",
+   "KLZK",
+   "KSHV",
+   "KDGX"
+  ],
+  "2026021902": [
+   "KMAX",
+   "KABR",
+   "KJAX",
+   "KHDC",
+   "KDTX"
+  ],
+  "2026021906": [
+   "KFCX",
+   "KDDC",
+   "KOAX",
+   "KTBW",
+   "KDOX"
+  ],
+  "2026021910": [
+   "KOTX",
+   "KTFX",
+   "KMUX",
+   "KILX",
+   "KDVN",
+   "KNKX",
+   "KFFC",
+   "KCLX",
+   "KMAF",
+   "KGJX"
+  ],
+  "2026021914": [
+   "KLNX",
+   "KPBZ",
+   "KILN",
+   "KLWX",
+   "KIWA"
+  ],
+  "2026021918": [
+   "KUDX",
+   "KFSX",
+   "KLCH",
+   "KEMX",
+   "KAMA"
+  ],
+  "2026021922": [
+   "KTLH",
+   "KTLX",
+   "KSHV",
+   "KGGW",
+   "KCBX",
+   "KAMX",
+   "KAPX",
+   "KBIS",
+   "KTWX",
+   "KSGF"
+  ],
+  "2026022802": [
+   "KRTX",
+   "KCLX",
+   "KMAF",
+   "KABX",
+   "KDVN"
+  ],
+  "2026022806": [
+   "KFSX",
+   "KOAX",
+   "KIWA",
+   "KYUX",
+   "KMUX"
+  ],
+  "2026022810": [
+   "KLWX",
+   "KILX",
+   "KMLB",
+   "KLZK",
+   "KDDC",
+   "KJAX",
+   "KLGX",
+   "KNKX",
+   "KGJX",
+   "KUDX"
+  ],
+  "2026022814": [
+   "KOKX",
+   "KMHX",
+   "KOTX",
+   "KFCX",
+   "KMAX"
+  ],
+  "2026022818": [
+   "KEMX",
+   "KDOX",
+   "KFFC",
+   "KDTX",
+   "KENX"
+  ],
+  "2026022822": [
+   "KLNX",
+   "KRGX",
+   "KESX",
+   "KTBW",
+   "KHDC",
+   "KTFX",
+   "KAMA",
+   "KFWS",
+   "KBMX",
+   "KPBZ"
+  ],
+  "2026030102": [
+   "KILN",
+   "KLCH",
+   "KDGX",
+   "KABR",
+   "KFWS"
+  ],
+  "2026030106": [
+   "KDVN",
+   "KRTX",
+   "KTFX",
+   "KGGW",
+   "KTLX"
+  ],
+  "2026030110": [
+   "KMAF",
+   "KLZK",
+   "KFFC",
+   "KTLH",
+   "KAMA",
+   "KMAX",
+   "KFSX",
+   "KDDC",
+   "KMHX",
+   "KOKX"
+  ],
+  "2026030114": [
+   "KBMX",
+   "KLNX",
+   "KTWX",
+   "KHDC",
+   "KMLB"
+  ],
+  "2026030118": [
+   "KCLX",
+   "KFCX",
+   "KLGX",
+   "KEMX",
+   "KNKX"
+  ],
+  "2026030122": [
+   "KCBX",
+   "KOTX",
+   "KSGF",
+   "KMUX",
+   "KIWA",
+   "KDOX",
+   "KPBZ",
+   "KAMX",
+   "KYUX",
+   "KABX"
+  ],
+  "2026031002": [
+   "KBIS",
+   "KJAX",
+   "KUDX",
+   "KGJX",
+   "KESX"
+  ],
+  "2026031006": [
+   "KILX",
+   "KDTX",
+   "KENX",
+   "KLCH",
+   "KABR"
+  ],
+  "2026031010": [
+   "KAPX",
+   "KTBW",
+   "KRGX",
+   "KSHV",
+   "KDGX",
+   "KOAX",
+   "KILN",
+   "KLWX",
+   "KMAF",
+   "KDOX"
+  ],
+  "2026031014": [
+   "KGGW",
+   "KTLX",
+   "KEMX",
+   "KAMX",
+   "KFSX"
+  ],
+  "2026031018": [
+   "KTWX",
+   "KLGX",
+   "KFCX",
+   "KCLX",
+   "KHDC"
+  ],
+  "2026031022": [
+   "KRTX",
+   "KTLH",
+   "KMHX",
+   "KTFX",
+   "KBMX",
+   "KFWS",
+   "KPBZ",
+   "KLNX",
+   "KABX",
+   "KMUX"
+  ],
+  "2026031902": [
+   "KOKX",
+   "KIWA",
+   "KENX",
+   "KESX",
+   "KOAX"
+  ],
+  "2026031906": [
+   "KMAX",
+   "KSHV",
+   "KABR",
+   "KTBW",
+   "KLWX"
+  ],
+  "2026031910": [
+   "KOTX",
+   "KRGX",
+   "KNKX",
+   "KDVN",
+   "KILN",
+   "KDTX",
+   "KDGX",
+   "KUDX",
+   "KLCH",
+   "KMLB"
+  ],
+  "2026031914": [
+   "KCBX",
+   "KDDC",
+   "KSGF",
+   "KLZK",
+   "KAPX"
+  ],
+  "2026031918": [
+   "KBIS",
+   "KJAX",
+   "KFFC",
+   "KILX",
+   "KYUX"
+  ],
+  "2026031922": [
+   "KGJX",
+   "KAMA",
+   "KHDC",
+   "KFSX",
+   "KFWS",
+   "KCLX",
+   "KEMX",
+   "KMHX",
+   "KLGX",
+   "KMAF"
+  ],
+  "2026032802": [
+   "KTFX",
+   "KESX",
+   "KDTX",
+   "KAPX",
+   "KSGF"
+  ],
+  "2026032806": [
+   "KGGW",
+   "KOAX",
+   "KABX",
+   "KLWX",
+   "KCBX"
+  ],
+  "2026032810": [
+   "KUDX",
+   "KNKX",
+   "KLNX",
+   "KSHV",
+   "KTLH",
+   "KOTX",
+   "KLCH",
+   "KOKX",
+   "KTLX",
+   "KTWX"
+  ],
+  "2026032814": [
+   "KAMX",
+   "KYUX",
+   "KRTX",
+   "KGJX",
+   "KILX"
+  ],
+  "2026032818": [
+   "KTBW",
+   "KFCX",
+   "KENX",
+   "KAMA",
+   "KBMX"
+  ],
+  "2026032822": [
+   "KFFC",
+   "KIWA",
+   "KILN",
+   "KBIS",
+   "KMAX",
+   "KABR",
+   "KLZK",
+   "KPBZ",
+   "KDGX",
+   "KMLB"
+  ],
+  "2026040102": [
+   "KJAX",
+   "KMUX",
+   "KRGX",
+   "KDOX",
+   "KDDC"
+  ],
+  "2026040106": [
+   "KDVN",
+   "KAMX",
+   "KPBZ",
+   "KUDX",
+   "KSGF"
+  ],
+  "2026040110": [
+   "KEMX",
+   "KFSX",
+   "KTLX",
+   "KTFX",
+   "KMAX",
+   "KLZK",
+   "KGJX",
+   "KLGX",
+   "KDGX",
+   "KLWX"
+  ],
+  "2026040114": [
+   "KABR",
+   "KESX",
+   "KTLH",
+   "KAMA",
+   "KSHV"
+  ],
+  "2026040118": [
+   "KFFC",
+   "KIWA",
+   "KCLX",
+   "KMLB",
+   "KENX"
+  ],
+  "2026040122": [
+   "KTBW",
+   "KRTX",
+   "KFWS",
+   "KOTX",
+   "KBIS",
+   "KILX",
+   "KABX",
+   "KLCH",
+   "KILN",
+   "KGGW"
+  ],
+  "2026041002": [
+   "KAPX",
+   "KDVN",
+   "KHDC",
+   "KFCX",
+   "KJAX"
+  ],
+  "2026041006": [
+   "KOAX",
+   "KLNX",
+   "KMUX",
+   "KDOX",
+   "KDTX"
+  ],
+  "2026041010": [
+   "KBMX",
+   "KYUX",
+   "KOKX",
+   "KMHX",
+   "KNKX",
+   "KDDC",
+   "KTWX",
+   "KRGX",
+   "KCBX",
+   "KMAF"
+  ],
+  "2026041014": [
+   "KUDX",
+   "KAMX",
+   "KFSX",
+   "KABX",
+   "KGGW"
+  ],
+  "2026041018": [
+   "KLCH",
+   "KGJX",
+   "KDGX",
+   "KTFX",
+   "KTLX"
+  ],
+  "2026041022": [
+   "KILX",
+   "KOTX",
+   "KEMX",
+   "KSGF",
+   "KMLB",
+   "KIWA",
+   "KESX",
+   "KENX",
+   "KTLH",
+   "KLWX"
+  ],
+  "2026041902": [
+   "KLZK",
+   "KHDC",
+   "KFWS",
+   "KFFC",
+   "KSHV"
+  ],
+  "2026041906": [
+   "KDOX",
+   "KLGX",
+   "KDTX",
+   "KAMA",
+   "KCBX"
+  ],
+  "2026041910": [
+   "KMHX",
+   "KBMX",
+   "KYUX",
+   "KBIS",
+   "KFCX",
+   "KTWX",
+   "KRGX",
+   "KOAX",
+   "KOKX",
+   "KDVN"
+  ],
+  "2026041914": [
+   "KLNX",
+   "KMUX",
+   "KPBZ",
+   "KMAF",
+   "KJAX"
+  ],
+  "2026041918": [
+   "KNKX",
+   "KILN",
+   "KAPX",
+   "KTBW",
+   "KCLX"
+  ],
+  "2026041922": [
+   "KMAX",
+   "KDDC",
+   "KABR",
+   "KRTX",
+   "KMLB",
+   "KAMX",
+   "KTFX",
+   "KTLX",
+   "KABX",
+   "KGGW"
+  ],
+  "2026042802": [
+   "KDOX",
+   "KYUX",
+   "KSHV",
+   "KFFC",
+   "KOTX"
+  ],
+  "2026042806": [
+   "KCBX",
+   "KTBW",
+   "KIWA",
+   "KJAX",
+   "KFCX"
+  ],
+  "2026042810": [
+   "KEMX",
+   "KILN",
+   "KDGX",
+   "KLWX",
+   "KILX",
+   "KCLX",
+   "KENX",
+   "KABR",
+   "KDTX",
+   "KMHX"
+  ],
+  "2026042814": [
+   "KDVN",
+   "KGJX",
+   "KLZK",
+   "KLGX",
+   "KOAX"
+  ],
+  "2026042818": [
+   "KNKX",
+   "KPBZ",
+   "KOKX",
+   "KBIS",
+   "KAPX"
+  ],
+  "2026042822": [
+   "KHDC",
+   "KFSX",
+   "KTWX",
+   "KMAF",
+   "KRTX",
+   "KLCH",
+   "KFWS",
+   "KLNX",
+   "KMUX",
+   "KTLH"
+  ],
+  "2026050102": [
+   "KESX",
+   "KUDX",
+   "KDDC",
+   "KMAX",
+   "KSGF"
+  ],
+  "2026050106": [
+   "KAMA",
+   "KBMX",
+   "KRGX",
+   "KLCH",
+   "KMAF"
+  ],
+  "2026050110": [
+   "KGGW",
+   "KPBZ",
+   "KTLX",
+   "KILN",
+   "KJAX",
+   "KOTX",
+   "KDVN",
+   "KAMX",
+   "KCBX",
+   "KBIS"
+  ],
+  "2026050114": [
+   "KILX",
+   "KOAX",
+   "KHDC",
+   "KRTX",
+   "KLZK"
+  ],
+  "2026050118": [
+   "KDTX",
+   "KDOX",
+   "KTFX",
+   "KMHX",
+   "KIWA"
+  ],
+  "2026050122": [
+   "KNKX",
+   "KLWX",
+   "KSHV",
+   "KEMX",
+   "KFCX",
+   "KLGX",
+   "KFSX",
+   "KABR",
+   "KGJX",
+   "KOKX"
+  ],
+  "2026051002": [
+   "KLNX",
+   "KTWX",
+   "KMAX",
+   "KMLB",
+   "KAMA"
+  ],
+  "2026051006": [
+   "KUDX",
+   "KRGX",
+   "KTBW",
+   "KAPX",
+   "KTLH"
+  ],
+  "2026051010": [
+   "KSGF",
+   "KFWS",
+   "KCLX",
+   "KDDC",
+   "KABX",
+   "KENX",
+   "KFFC",
+   "KMUX",
+   "KYUX",
+   "KESX"
+  ],
+  "2026051014": [
+   "KDGX",
+   "KBMX",
+   "KPBZ",
+   "KABR",
+   "KNKX"
+  ],
+  "2026051018": [
+   "KRTX",
+   "KEMX",
+   "KMHX",
+   "KDVN",
+   "KHDC"
+  ],
+  "2026051022": [
+   "KJAX",
+   "KTLX",
+   "KGJX",
+   "KILX",
+   "KDTX",
+   "KGGW",
+   "KOAX",
+   "KLZK",
+   "KFCX",
+   "KLGX"
+  ],
+  "2026051902": [
+   "KRGX",
+   "KDGX",
+   "KMLB",
+   "KILN",
+   "KTLH"
+  ],
+  "2026051906": [
+   "KLCH",
+   "KAPX",
+   "KOTX",
+   "KFWS",
+   "KIWA"
+  ],
+  "2026051910": [
+   "KUDX",
+   "KTFX",
+   "KMUX",
+   "KBMX",
+   "KLNX",
+   "KCLX",
+   "KTWX",
+   "KAMA",
+   "KCBX",
+   "KSHV"
+  ],
+  "2026051914": [
+   "KDOX",
+   "KBIS",
+   "KTBW",
+   "KFSX",
+   "KOKX"
+  ],
+  "2026051918": [
+   "KSGF",
+   "KMAX",
+   "KAMX",
+   "KLWX",
+   "KABX"
+  ],
+  "2026051922": [
+   "KMAF",
+   "KYUX",
+   "KFFC",
+   "KENX",
+   "KDDC",
+   "KESX",
+   "KGJX",
+   "KABR",
+   "KHDC",
+   "KTLX"
+  ],
+  "2026052802": [
+   "KTFX",
+   "KDVN",
+   "KIWA",
+   "KFSX",
+   "KLGX"
+  ],
+  "2026052806": [
+   "KBIS",
+   "KAMA",
+   "KMHX",
+   "KGGW",
+   "KCBX"
+  ],
+  "2026052810": [
+   "KDTX",
+   "KEMX",
+   "KPBZ",
+   "KMUX",
+   "KNKX",
+   "KOKX",
+   "KESX",
+   "KOTX",
+   "KJAX",
+   "KTBW"
+  ],
+  "2026052814": [
+   "KMAF",
+   "KRTX",
+   "KDDC",
+   "KAMX",
+   "KLCH"
+  ],
+  "2026052818": [
+   "KFFC",
+   "KOAX",
+   "KENX",
+   "KUDX",
+   "KLZK"
+  ],
+  "2026052822": [
+   "KDOX",
+   "KILN",
+   "KLNX",
+   "KDGX",
+   "KMLB",
+   "KTWX",
+   "KSHV",
+   "KAPX",
+   "KRGX",
+   "KMAX"
+  ],
+  "2026060102": [
+   "KYUX",
+   "KSGF",
+   "KCLX",
+   "KILX",
+   "KBMX"
+  ],
+  "2026060106": [
+   "KABX",
+   "KLWX",
+   "KFCX",
+   "KFWS",
+   "KTLH"
+  ],
+  "2026060110": [
+   "KLGX",
+   "KDOX",
+   "KAMA",
+   "KDDC",
+   "KDVN",
+   "KESX",
+   "KAPX",
+   "KTBW",
+   "KFSX",
+   "KTWX"
+  ],
+  "2026060114": [
+   "KLCH",
+   "KLZK",
+   "KRGX",
+   "KENX",
+   "KEMX"
+  ],
+  "2026060118": [
+   "KDGX",
+   "KMLB",
+   "KFFC",
+   "KLNX",
+   "KAMX"
+  ],
+  "2026060122": [
+   "KSHV",
+   "KGGW",
+   "KBIS",
+   "KOAX",
+   "KUDX",
+   "KMAX",
+   "KTFX",
+   "KPBZ",
+   "KTLX",
+   "KRTX"
+  ],
+  "2026061002": [
+   "KMAF",
+   "KNKX",
+   "KILN",
+   "KHDC",
+   "KILX"
+  ],
+  "2026061006": [
+   "KGJX",
+   "KOKX",
+   "KCBX",
+   "KABX",
+   "KIWA"
+  ],
+  "2026061010": [
+   "KTLH",
+   "KBMX",
+   "KFCX",
+   "KLWX",
+   "KDTX",
+   "KSGF",
+   "KMHX",
+   "KJAX",
+   "KOTX",
+   "KMUX"
+  ],
+  "2026061014": [
+   "KFWS",
+   "KCLX",
+   "KABR",
+   "KYUX",
+   "KMLB"
+  ],
+  "2026061018": [
+   "KBIS",
+   "KMAX",
+   "KESX",
+   "KFFC",
+   "KLGX"
+  ],
+  "2026061022": [
+   "KDOX",
+   "KAPX",
+   "KTBW",
+   "KRGX",
+   "KTLX",
+   "KENX",
+   "KTFX",
+   "KTWX",
+   "KLNX",
+   "KAMX"
+  ],
+  "2026061902": [
+   "KMHX",
+   "KILN",
+   "KCBX",
+   "KTLH",
+   "KMAF"
+  ],
+  "2026061906": [
+   "KOKX",
+   "KUDX",
+   "KAMA",
+   "KGJX",
+   "KSHV"
+  ],
+  "2026061910": [
+   "KABR",
+   "KRTX",
+   "KDDC",
+   "KGGW",
+   "KDTX",
+   "KSGF",
+   "KLCH",
+   "KEMX",
+   "KILX",
+   "KIWA"
+  ],
+  "2026061914": [
+   "KDGX",
+   "KHDC",
+   "KFCX",
+   "KABX",
+   "KJAX"
+  ],
+  "2026061918": [
+   "KBMX",
+   "KOTX",
+   "KFWS",
+   "KOAX",
+   "KPBZ"
+  ],
+  "2026061922": [
+   "KLWX",
+   "KLZK",
+   "KNKX",
+   "KDVN",
+   "KCLX",
+   "KMUX",
+   "KYUX",
+   "KFSX",
+   "KFFC",
+   "KENX"
+  ],
+  "2026062802": [
+   "KOAX",
+   "KCBX",
+   "KHDC",
+   "KABR",
+   "KLWX"
+  ],
+  "2026062806": [
+   "KBIS",
+   "KLZK",
+   "KRGX",
+   "KMAX",
+   "KCLX"
+  ],
+  "2026062810": [
+   "KOKX",
+   "KDOX",
+   "KLCH",
+   "KMHX",
+   "KSHV",
+   "KNKX",
+   "KBMX",
+   "KTFX",
+   "KTLH",
+   "KTWX"
+  ],
+  "2026062814": [
+   "KLNX",
+   "KTLX",
+   "KFSX",
+   "KSGF",
+   "KTBW"
+  ],
+  "2026062818": [
+   "KGJX",
+   "KAMX",
+   "KABX",
+   "KLGX",
+   "KMLB"
+  ],
+  "2026062822": [
+   "KPBZ",
+   "KDDC",
+   "KFCX",
+   "KIWA",
+   "KMAF",
+   "KESX",
+   "KDVN",
+   "KYUX",
+   "KGGW",
+   "KDGX"
+  ],
+  "2026070102": [
+   "KEMX",
+   "KDTX",
+   "KJAX",
+   "KUDX",
+   "KFWS"
+  ],
+  "2026070106": [
+   "KMUX",
+   "KAMA",
+   "KRTX",
+   "KILN",
+   "KILX"
+  ],
+  "2026070110": [
+   "KOTX",
+   "KAPX",
+   "KFSX",
+   "KENX",
+   "KABX",
+   "KRGX",
+   "KNKX",
+   "KYUX",
+   "KDVN",
+   "KFFC"
+  ],
+  "2026070114": [
+   "KABR",
+   "KDGX",
+   "KTBW",
+   "KGJX",
+   "KDDC"
+  ],
+  "2026070118": [
+   "KDOX",
+   "KOKX",
+   "KTLX",
+   "KGGW",
+   "KLNX"
+  ],
+  "2026070122": [
+   "KIWA",
+   "KLGX",
+   "KSGF",
+   "KTWX",
+   "KTFX",
+   "KMHX",
+   "KCLX",
+   "KTLH",
+   "KFCX",
+   "KSHV"
+  ],
+  "2026071002": [
+   "KMLB",
+   "KPBZ",
+   "KEMX",
+   "KMAF",
+   "KMUX"
+  ],
+  "2026071006": [
+   "KBIS",
+   "KUDX",
+   "KLWX",
+   "KCBX",
+   "KILN"
+  ],
+  "2026071010": [
+   "KAPX",
+   "KMAX",
+   "KJAX",
+   "KLZK",
+   "KHDC",
+   "KFWS",
+   "KAMA",
+   "KOTX",
+   "KRTX",
+   "KESX"
+  ],
+  "2026071014": [
+   "KILX",
+   "KDTX",
+   "KLCH",
+   "KBMX",
+   "KAMX"
+  ],
+  "2026071018": [
+   "KOAX",
+   "KGJX",
+   "KYUX",
+   "KABX",
+   "KDGX"
+  ],
+  "2026071022": [
+   "KOKX",
+   "KTFX",
+   "KDOX",
+   "KTLH",
+   "KMHX",
+   "KCLX",
+   "KLNX",
+   "KENX",
+   "KSHV",
+   "KTWX"
+  ],
+  "2026071902": [
+   "KTBW",
+   "KOTX",
+   "KMLB",
+   "KNKX",
+   "KMUX"
+  ],
+  "2026071906": [
+   "KDDC",
+   "KLGX",
+   "KPBZ",
+   "KGGW",
+   "KHDC"
+  ],
+  "2026071910": [
+   "KOAX",
+   "KMAX",
+   "KLCH",
+   "KESX",
+   "KDTX",
+   "KLWX",
+   "KRGX",
+   "KAMX",
+   "KTLX",
+   "KUDX"
+  ],
+  "2026071914": [
+   "KFFC",
+   "KRTX",
+   "KFWS",
+   "KBMX",
+   "KABR"
+  ],
+  "2026071918": [
+   "KBIS",
+   "KAPX",
+   "KLZK",
+   "KFSX",
+   "KAMA"
+  ],
+  "2026071922": [
+   "KSGF",
+   "KMAF",
+   "KFCX",
+   "KILN",
+   "KIWA",
+   "KCBX",
+   "KDVN",
+   "KEMX",
+   "KILX",
+   "KJAX"
+  ],
+  "2026072802": [
+   "KABX",
+   "KUDX",
+   "KAPX",
+   "KRGX",
+   "KDGX"
+  ],
+  "2026072806": [
+   "KFFC",
+   "KILX",
+   "KLNX",
+   "KLWX",
+   "KOKX"
+  ],
+  "2026072810": [
+   "KSGF",
+   "KMHX",
+   "KMAF",
+   "KTWX",
+   "KOAX",
+   "KMLB",
+   "KIWA",
+   "KENX",
+   "KLGX",
+   "KSHV"
+  ],
+  "2026072814": [
+   "KRTX",
+   "KAMX",
+   "KMAX",
+   "KOTX",
+   "KTLH"
+  ],
+  "2026072818": [
+   "KTBW",
+   "KCBX",
+   "KDTX",
+   "KAMA",
+   "KBIS"
+  ],
+  "2026072822": [
+   "KDDC",
+   "KDVN",
+   "KESX",
+   "KLCH",
+   "KJAX",
+   "KEMX",
+   "KCLX",
+   "KBMX",
+   "KFSX",
+   "KNKX"
+  ],
+  "2026080102": [
+   "KABR",
+   "KFWS",
+   "KDOX",
+   "KTLX",
+   "KLZK"
+  ],
+  "2026080106": [
+   "KILN",
+   "KFCX",
+   "KGJX",
+   "KHDC",
+   "KTFX"
+  ],
+  "2026080110": [
+   "KPBZ",
+   "KMUX",
+   "KYUX",
+   "KGGW",
+   "KLCH",
+   "KILX",
+   "KENX",
+   "KRGX",
+   "KTWX",
+   "KNKX"
+  ],
+  "2026080114": [
+   "KAPX",
+   "KLNX",
+   "KFSX",
+   "KLWX",
+   "KAMX"
+  ],
+  "2026080118": [
+   "KSGF",
+   "KBIS",
+   "KMHX",
+   "KOAX",
+   "KOTX"
+  ],
+  "2026080122": [
+   "KDDC",
+   "KOKX",
+   "KUDX",
+   "KFFC",
+   "KRTX",
+   "KEMX",
+   "KIWA",
+   "KJAX",
+   "KESX",
+   "KBMX"
+  ],
+  "2026081002": [
+   "KHDC",
+   "KDGX",
+   "KGGW",
+   "KCLX",
+   "KFCX"
+  ],
+  "2026081006": [
+   "KILN",
+   "KPBZ",
+   "KTLH",
+   "KFWS",
+   "KGJX"
+  ],
+  "2026081010": [
+   "KDVN",
+   "KDOX",
+   "KTFX",
+   "KMUX",
+   "KABR",
+   "KLGX",
+   "KCBX",
+   "KTBW",
+   "KTLX",
+   "KMAF"
+  ],
+  "2026081014": [
+   "KYUX",
+   "KMLB",
+   "KAMA",
+   "KLZK",
+   "KABX"
+  ],
+  "2026081018": [
+   "KSHV",
+   "KMAX",
+   "KDTX",
+   "KMHX",
+   "KILX"
+  ],
+  "2026081022": [
+   "KJAX",
+   "KBIS",
+   "KBMX",
+   "KDDC",
+   "KUDX",
+   "KENX",
+   "KOAX",
+   "KIWA",
+   "KFSX",
+   "KEMX"
+  ],
+  "2026081902": [
+   "KOKX",
+   "KRGX",
+   "KTBW",
+   "KMLB",
+   "KFWS"
+  ],
+  "2026081906": [
+   "KTLH",
+   "KABR",
+   "KLNX",
+   "KABX",
+   "KNKX"
+  ],
+  "2026081910": [
+   "KDTX",
+   "KAMA",
+   "KFCX",
+   "KTFX",
+   "KILN",
+   "KCLX",
+   "KGJX",
+   "KYUX",
+   "KMAF",
+   "KPBZ"
+  ],
+  "2026081914": [
+   "KHDC",
+   "KGGW",
+   "KLZK",
+   "KMAX",
+   "KRTX"
+  ],
+  "2026081918": [
+   "KLCH",
+   "KAMX",
+   "KAPX",
+   "KLGX",
+   "KOTX"
+  ],
+  "2026081922": [
+   "KSGF",
+   "KESX",
+   "KMUX",
+   "KCBX",
+   "KDGX",
+   "KTWX",
+   "KLWX",
+   "KTLX",
+   "KDVN",
+   "KSHV"
+  ],
+  "2026082802": [
+   "KFFC",
+   "KDOX",
+   "KCLX",
+   "KUDX",
+   "KSHV"
+  ],
+  "2026082806": [
+   "KEMX",
+   "KMHX",
+   "KILN",
+   "KFCX",
+   "KGJX"
+  ],
+  "2026082810": [
+   "KMUX",
+   "KTWX",
+   "KAPX",
+   "KLZK",
+   "KRTX",
+   "KBMX",
+   "KDDC",
+   "KOTX",
+   "KDVN",
+   "KNKX"
+  ],
+  "2026082814": [
+   "KABX",
+   "KAMX",
+   "KMAX",
+   "KFSX",
+   "KTFX"
+  ],
+  "2026082818": [
+   "KLWX",
+   "KGGW",
+   "KOKX",
+   "KMAF",
+   "KABR"
+  ],
+  "2026082822": [
+   "KDGX",
+   "KLCH",
+   "KCBX",
+   "KLGX",
+   "KYUX",
+   "KMLB",
+   "KDTX",
+   "KHDC",
+   "KOAX",
+   "KJAX"
+  ],
+  "2026090102": [
+   "KSGF",
+   "KAMA",
+   "KTBW",
+   "KLNX",
+   "KFFC"
+  ],
+  "2026090106": [
+   "KFWS",
+   "KESX",
+   "KIWA",
+   "KDOX",
+   "KPBZ"
+  ],
+  "2026090110": [
+   "KENX",
+   "KRGX",
+   "KILX",
+   "KTLH",
+   "KBIS",
+   "KTLX",
+   "KFSX",
+   "KAMX",
+   "KCLX",
+   "KMAF"
+  ],
+  "2026090114": [
+   "KOTX",
+   "KDGX",
+   "KMHX",
+   "KOAX",
+   "KMUX"
+  ],
+  "2026090118": [
+   "KABR",
+   "KAPX",
+   "KYUX",
+   "KLCH",
+   "KMLB"
+  ],
+  "2026090122": [
+   "KLGX",
+   "KUDX",
+   "KABX",
+   "KBMX",
+   "KCBX",
+   "KHDC",
+   "KNKX",
+   "KFCX",
+   "KTFX",
+   "KDDC"
+  ],
+  "2026091002": [
+   "KDVN",
+   "KLZK",
+   "KEMX",
+   "KTBW",
+   "KLWX"
+  ],
+  "2026091006": [
+   "KJAX",
+   "KOKX",
+   "KTLX",
+   "KGGW",
+   "KRGX"
+  ],
+  "2026091010": [
+   "KFWS",
+   "KBIS",
+   "KPBZ",
+   "KTLH",
+   "KESX",
+   "KDTX",
+   "KILX",
+   "KIWA",
+   "KMAX",
+   "KENX"
+  ],
+  "2026091014": [
+   "KGJX",
+   "KILN",
+   "KSGF",
+   "KAMA",
+   "KFFC"
+  ],
+  "2026091018": [
+   "KRTX",
+   "KDOX",
+   "KSHV",
+   "KTWX",
+   "KLNX"
+  ],
+  "2026091022": [
+   "KMAF",
+   "KMHX",
+   "KYUX",
+   "KNKX",
+   "KAPX",
+   "KCLX",
+   "KDGX",
+   "KABX",
+   "KTFX",
+   "KABR"
+  ],
+  "2026091902": [
+   "KMAX",
+   "KOKX",
+   "KAMX",
+   "KSGF",
+   "KJAX"
+  ],
+  "2026091906": [
+   "KFCX",
+   "KTBW",
+   "KOTX",
+   "KENX",
+   "KMUX"
+  ],
+  "2026091910": [
+   "KMLB",
+   "KILX",
+   "KFFC",
+   "KFSX",
+   "KESX",
+   "KLCH",
+   "KIWA",
+   "KDDC",
+   "KLGX",
+   "KCBX"
+  ],
+  "2026091914": [
+   "KBMX",
+   "KDTX",
+   "KAMA",
+   "KGJX",
+   "KBIS"
+  ],
+  "2026091918": [
+   "KRTX",
+   "KHDC",
+   "KTLH",
+   "KILN",
+   "KDVN"
+  ],
+  "2026091922": [
+   "KTWX",
+   "KRGX",
+   "KGGW",
+   "KSHV",
+   "KUDX",
+   "KLZK",
+   "KOAX",
+   "KPBZ",
+   "KLNX",
+   "KDOX"
+  ],
+  "2026092802": [
+   "KFWS",
+   "KEMX",
+   "KTLX",
+   "KLWX",
+   "KILN"
+  ],
+  "2026092806": [
+   "KSGF",
+   "KMAX",
+   "KGJX",
+   "KMUX",
+   "KLCH"
+  ],
+  "2026092810": [
+   "KMLB",
+   "KCLX",
+   "KAMA",
+   "KUDX",
+   "KMAF",
+   "KGGW",
+   "KENX",
+   "KLGX",
+   "KFSX",
+   "KNKX"
+  ],
+  "2026092814": [
+   "KDOX",
+   "KOTX",
+   "KLZK",
+   "KABR",
+   "KFFC"
+  ],
+  "2026092818": [
+   "KPBZ",
+   "KDTX",
+   "KTBW",
+   "KCBX",
+   "KRTX"
+  ],
+  "2026092822": [
+   "KDVN",
+   "KIWA",
+   "KAMX",
+   "KOAX",
+   "KAPX",
+   "KOKX",
+   "KILX",
+   "KBMX",
+   "KJAX",
+   "KFCX"
+  ],
+  "2026100102": [
+   "KSHV",
+   "KHDC",
+   "KTFX",
+   "KDGX",
+   "KLNX"
+  ],
+  "2026100106": [
+   "KDDC",
+   "KMHX",
+   "KTLH",
+   "KBIS",
+   "KYUX"
+  ],
+  "2026100110": [
+   "KTLX",
+   "KFWS",
+   "KTWX",
+   "KEMX",
+   "KABX",
+   "KESX",
+   "KLWX",
+   "KRGX",
+   "KAMX",
+   "KLCH"
+  ],
+  "2026100114": [
+   "KTBW",
+   "KLZK",
+   "KFFC",
+   "KENX",
+   "KMAX"
+  ],
+  "2026100118": [
+   "KAMA",
+   "KILN",
+   "KNKX",
+   "KCLX",
+   "KJAX"
+  ],
+  "2026100122": [
+   "KUDX",
+   "KLGX",
+   "KGJX",
+   "KOKX",
+   "KMAF",
+   "KFCX",
+   "KDVN",
+   "KILX",
+   "KOAX",
+   "KMUX"
+  ],
+  "2026101002": [
+   "KTLX",
+   "KOTX",
+   "KSGF",
+   "KSHV",
+   "KRTX"
+  ],
+  "2026101006": [
+   "KBMX",
+   "KLWX",
+   "KDDC",
+   "KBIS",
+   "KIWA"
+  ],
+  "2026101010": [
+   "KDGX",
+   "KMHX",
+   "KTFX",
+   "KESX",
+   "KEMX",
+   "KRGX",
+   "KPBZ",
+   "KHDC",
+   "KDTX",
+   "KGGW"
+  ],
+  "2026101014": [
+   "KABR",
+   "KTWX",
+   "KAPX",
+   "KTLH",
+   "KLNX"
+  ],
+  "2026101018": [
+   "KCBX",
+   "KFSX",
+   "KABX",
+   "KYUX",
+   "KDOX"
+  ],
+  "2026101022": [
+   "KFWS",
+   "KMLB",
+   "KCLX",
+   "KMAF",
+   "KUDX",
+   "KENX",
+   "KFCX",
+   "KILX",
+   "KOKX",
+   "KMUX"
+  ],
+  "2026101902": [
+   "KSHV",
+   "KHDC",
+   "KLWX",
+   "KGGW",
+   "KFSX"
+  ],
+  "2026101906": [
+   "KGJX",
+   "KSGF",
+   "KMHX",
+   "KOTX",
+   "KTFX"
+  ],
+  "2026101910": [
+   "KFFC",
+   "KLCH",
+   "KPBZ",
+   "KYUX",
+   "KFWS",
+   "KLNX",
+   "KESX",
+   "KILN",
+   "KBMX",
+   "KMLB"
+  ],
+  "2026101914": [
+   "KAMX",
+   "KDDC",
+   "KDOX",
+   "KBIS",
+   "KLGX"
+  ],
+  "2026101918": [
+   "KTBW",
+   "KRGX",
+   "KMAX",
+   "KDVN",
+   "KOAX"
+  ],
+  "2026101922": [
+   "KNKX",
+   "KABX",
+   "KCBX",
+   "KAMA",
+   "KDGX",
+   "KRTX",
+   "KAPX",
+   "KLZK",
+   "KTLX",
+   "KEMX"
+  ],
+  "2026102802": [
+   "KTWX",
+   "KIWA",
+   "KDTX",
+   "KABR",
+   "KJAX"
+  ],
+  "2026102806": [
+   "KTLH",
+   "KAPX",
+   "KCLX",
+   "KOAX",
+   "KLZK"
+  ],
+  "2026102810": [
+   "KOKX",
+   "KRTX",
+   "KGGW",
+   "KSGF",
+   "KPBZ",
+   "KDDC",
+   "KSHV",
+   "KRGX",
+   "KLCH",
+   "KAMA"
+  ],
+  "2026102814": [
+   "KLNX",
+   "KFSX",
+   "KBMX",
+   "KESX",
+   "KOTX"
+  ],
+  "2026102818": [
+   "KFCX",
+   "KLWX",
+   "KFFC",
+   "KDVN",
+   "KEMX"
+  ],
+  "2026102822": [
+   "KMAF",
+   "KENX",
+   "KDGX",
+   "KTBW",
+   "KTLX",
+   "KTFX",
+   "KMAX",
+   "KBIS",
+   "KFWS",
+   "KAMX"
+  ],
+  "2026110102": [
+   "KMUX",
+   "KUDX",
+   "KILN",
+   "KJAX",
+   "KTLH"
+  ],
+  "2026110106": [
+   "KCBX",
+   "KLGX",
+   "KGJX",
+   "KTWX",
+   "KMLB"
+  ],
+  "2026110110": [
+   "KILX",
+   "KDOX",
+   "KDTX",
+   "KMHX",
+   "KNKX",
+   "KABR",
+   "KIWA",
+   "KYUX",
+   "KABX",
+   "KHDC"
+  ],
+  "2026110114": [
+   "KSHV",
+   "KLWX",
+   "KEMX",
+   "KMAX",
+   "KTFX"
+  ],
+  "2026110118": [
+   "KLCH",
+   "KBMX",
+   "KLNX",
+   "KAMX",
+   "KAPX"
+  ],
+  "2026110122": [
+   "KCLX",
+   "KRGX",
+   "KGGW",
+   "KENX",
+   "KDVN",
+   "KTLX",
+   "KFCX",
+   "KFSX",
+   "KTBW",
+   "KOKX"
+  ],
+  "2026111002": [
+   "KJAX",
+   "KYUX",
+   "KNKX",
+   "KDTX",
+   "KMAF"
+  ],
+  "2026111006": [
+   "KDOX",
+   "KILX",
+   "KSGF",
+   "KBIS",
+   "KDGX"
+  ],
+  "2026111010": [
+   "KOAX",
+   "KABR",
+   "KLZK",
+   "KESX",
+   "KTWX",
+   "KILN",
+   "KGJX",
+   "KFWS",
+   "KDDC",
+   "KAMA"
+  ],
+  "2026111014": [
+   "KUDX",
+   "KMUX",
+   "KMHX",
+   "KTLH",
+   "KOTX"
+  ],
+  "2026111018": [
+   "KFFC",
+   "KPBZ",
+   "KRTX",
+   "KABX",
+   "KLGX"
+  ],
+  "2026111022": [
+   "KHDC",
+   "KCBX",
+   "KMLB",
+   "KIWA",
+   "KENX",
+   "KOKX",
+   "KFSX",
+   "KRGX",
+   "KTFX",
+   "KLCH"
+  ],
+  "2026111902": [
+   "KDOX",
+   "KSGF",
+   "KESX",
+   "KHDC",
+   "KTBW"
+  ],
+  "2026111906": [
+   "KOTX",
+   "KLZK",
+   "KNKX",
+   "KUDX",
+   "KLNX"
+  ],
+  "2026111910": [
+   "KYUX",
+   "KAMX",
+   "KILX",
+   "KCBX",
+   "KTWX",
+   "KFWS",
+   "KGGW",
+   "KDVN",
+   "KMAX",
+   "KBMX"
+  ],
+  "2026111914": [
+   "KDTX",
+   "KLWX",
+   "KTLH",
+   "KABX",
+   "KMUX"
+  ],
+  "2026111918": [
+   "KMLB",
+   "KILN",
+   "KFCX",
+   "KTLX",
+   "KBIS"
+  ],
+  "2026111922": [
+   "KAMA",
+   "KOAX",
+   "KJAX",
+   "KMAF",
+   "KLGX",
+   "KFFC",
+   "KMHX",
+   "KGJX",
+   "KDGX",
+   "KAPX"
+  ],
+  "2026112802": [
+   "KIWA",
+   "KCLX",
+   "KEMX",
+   "KRTX",
+   "KDDC"
+  ],
+  "2026112806": [
+   "KPBZ",
+   "KABR",
+   "KSHV",
+   "KMUX",
+   "KILN"
+  ],
+  "2026112810": [
+   "KJAX",
+   "KYUX",
+   "KOKX",
+   "KILX",
+   "KCBX",
+   "KLCH",
+   "KFSX",
+   "KAMX",
+   "KAPX",
+   "KGGW"
+  ],
+  "2026112814": [
+   "KESX",
+   "KTBW",
+   "KHDC",
+   "KSGF",
+   "KFFC"
+  ],
+  "2026112818": [
+   "KRGX",
+   "KTWX",
+   "KDOX",
+   "KUDX",
+   "KNKX"
+  ],
+  "2026112822": [
+   "KABX",
+   "KLGX",
+   "KDVN",
+   "KTLH",
+   "KGJX",
+   "KENX",
+   "KFWS",
+   "KOTX",
+   "KBIS",
+   "KBMX"
+  ],
+  "2026120102": [
+   "KRTX",
+   "KMAX",
+   "KDDC",
+   "KIWA",
+   "KPBZ"
+  ],
+  "2026120106": [
+   "KOAX",
+   "KEMX",
+   "KTLX",
+   "KLZK",
+   "KABR"
+  ],
+  "2026120110": [
+   "KTFX",
+   "KSHV",
+   "KDTX",
+   "KLNX",
+   "KCLX",
+   "KAMA",
+   "KLWX",
+   "KMLB",
+   "KMHX",
+   "KFCX"
+  ],
+  "2026120114": [
+   "KMAF",
+   "KDGX",
+   "KOKX",
+   "KAMX",
+   "KGJX"
+  ],
+  "2026120118": [
+   "KESX",
+   "KRGX",
+   "KFSX",
+   "KDVN",
+   "KILN"
+  ],
+  "2026120122": [
+   "KHDC",
+   "KTWX",
+   "KBIS",
+   "KNKX",
+   "KUDX",
+   "KYUX",
+   "KMUX",
+   "KFWS",
+   "KENX",
+   "KTBW"
+  ],
+  "2026120602": [
+   "KRTX",
+   "KTLH",
+   "KILX",
+   "KGGW",
+   "KDOX"
+  ],
+  "2026120606": [
+   "KLNX",
+   "KAPX",
+   "KDDC",
+   "KBMX",
+   "KEMX"
+  ],
+  "2026120610": [
+   "KTLX",
+   "KABX",
+   "KTFX",
+   "KPBZ",
+   "KSHV",
+   "KDGX",
+   "KLGX",
+   "KIWA",
+   "KABR",
+   "KMHX"
+  ],
+  "2026120614": [
+   "KMLB",
+   "KMAF",
+   "KLWX",
+   "KLZK",
+   "KFCX"
+  ],
+  "2026120618": [
+   "KSGF",
+   "KMAX",
+   "KCLX",
+   "KJAX",
+   "KOTX"
+  ],
+  "2026120622": [
+   "KDTX",
+   "KAMA",
+   "KLCH",
+   "KCBX",
+   "KFFC",
+   "KOAX",
+   "KNKX",
+   "KBIS",
+   "KFWS",
+   "KTBW"
+  ],
+  "2026121002": [
+   "KENX",
+   "KTFX",
+   "KGJX",
+   "KDTX",
+   "KCLX"
+  ],
+  "2026121006": [
+   "KAMX",
+   "KILX",
+   "KDDC",
+   "KSGF",
+   "KPBZ"
+  ],
+  "2026121010": [
+   "KMLB",
+   "KIWA",
+   "KILN",
+   "KCBX",
+   "KTLH",
+   "KGGW",
+   "KLGX",
+   "KBMX",
+   "KLZK",
+   "KTLX"
+  ],
+  "2026121014": [
+   "KHDC",
+   "KRTX",
+   "KDGX",
+   "KJAX",
+   "KOKX"
+  ],
+  "2026121018": [
+   "KDOX",
+   "KMAF",
+   "KMAX",
+   "KAPX",
+   "KFCX"
+  ],
+  "2026121022": [
+   "KMUX",
+   "KMHX",
+   "KESX",
+   "KOAX",
+   "KEMX",
+   "KLNX",
+   "KFSX",
+   "KUDX",
+   "KFFC",
+   "KLWX"
+  ],
+  "2026121502": [
+   "KDVN",
+   "KYUX",
+   "KTWX",
+   "KABR",
+   "KSHV"
+  ],
+  "2026121506": [
+   "KRGX",
+   "KAMA",
+   "KABX",
+   "KOTX",
+   "KLCH"
+  ],
+  "2026121510": [
+   "KGGW",
+   "KTLH",
+   "KBMX",
+   "KOAX",
+   "KFCX",
+   "KLZK",
+   "KMAF",
+   "KMHX",
+   "KFSX",
+   "KMAX"
+  ],
+  "2026121514": [
+   "KFFC",
+   "KPBZ",
+   "KDDC",
+   "KHDC",
+   "KLGX"
+  ],
+  "2026121518": [
+   "KCLX",
+   "KBIS",
+   "KJAX",
+   "KOKX",
+   "KIWA"
+  ],
+  "2026121522": [
+   "KGJX",
+   "KAMX",
+   "KDOX",
+   "KTLX",
+   "KAPX",
+   "KDTX",
+   "KILN",
+   "KDGX",
+   "KTFX",
+   "KFWS"
+  ]
+ }
+}
