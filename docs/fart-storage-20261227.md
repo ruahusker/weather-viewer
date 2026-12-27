@@ -39,3 +39,11 @@ At 12:11 UTC the total differed from a single pass of `du -sx -B1 data logs` by 
 Vibe reloaded the two API workers using the supervisor's HUP handler at 12:11:47 UTC. No publisher restart was needed. Commit `08f96f3` records the disk changes separately from older local API changes. The [live storage table](https://www.vibeprojects.us/wx/monitor#disk-breakdown) showed FART forecasts 116.4, archives and work 76.6, experiments 40.7, and other tests and benchmarks 17.3 GiB. The experiments row includes earlier FART studies. The shared dashboard file is unchanged. The Vibe extension adds the two rows.
 
 Tests passed in `tests.test_monitor_storage`, `tests.test_performance`, `tests.test_regressions` and `tests.test_plains_monitor` (114 combined), plus 94 frontend tests. A public browser check found all 15 lines including the total, with no overlapping values or page exceptions on desktop or iPhone-sized emulation. See `check.json`, `monitor.png` and `phone.png` in the audit folder.
+
+## Remaining private copies · 13:54 UTC
+
+The [late radar trial](fart-reflectivity-decision.md#decision-on-reserved-radar) ended in a hold. There was no need for a national replay. The final cleanup released 150 private names from the 07Z, 09Z and 10Z working sets. Those names referenced 144 different files. All remained accessible by their original public paths with unchanged sizes and identities. **Zero additional space was reclaimed immediately.** Of the 17.68 GiB of underlying allocation, 17.15 GiB now has only the operational link and can expire on schedule. Other saved snapshots still share the remainder.
+
+The seven private trial frames that used these releases, the F10–12 radar grids, short-range receipts and all issued trial checksums passed a second verification after the removal. See `data/performance/space-20261227T1201/batch-c.json` and `batch-c-verify.log` on Vibe. As with the earlier retirement, an unrestricted historical reconstruction of these runs will require other source data after normal expiry. The registered forecast and radar comparison files are separate and remain available.
+
+At 13:54 UTC the host was 85% used, with about 150 GiB available. The 13Z cycle was still being rendered. No live product, public cycle, learning archive or retention setting was changed.

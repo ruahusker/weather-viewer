@@ -1,5 +1,7 @@
 # How we will judge FART reflectivity, hours 13–60
 
+**27 December decision · Keep r29 live.** The [reserved radar comparison](#decision-on-reserved-radar) showed better placement around hour 48 and acceptable false coverage. The trial removed too many continuing echoes and lost skill at hours 13–15. [Score chart](fart-reflectivity-skill-20261227.png) · [Radar examples](fart-reflectivity-examples-20261227.png) · [Numerical results](fart-following-results-20261227.json)
+
 **Decision to make.** Should one change to FART’s simulated composite radar replace the version currently on the site? Keep the existing version if the evidence is weak or the change leaves false echoes behind moving storms. Work on hours 0–12, new sensors, wind and other products stays parked.
 
 ## What counts as a better forecast
@@ -94,3 +96,113 @@ This is a historical comparison controlled for forecast inputs. It tests the cha
 **Radar processing.** The [composite calculation](../pipeline/plains/storm_archive.py) takes the strongest return across valid elevations above terrain. It requires two or more measured levels with the lowest no higher than 4.5 km above ground. A small speckle filter rejects isolated hits with fewer than three active cells in a 3 × 3 square. The coverage and timing checks above then apply. Proportions of false alarms refer to locations below 20 dBZ, which can include light echoes.
 
 **Forecast receipt.** At 13:32:41 UTC all 18,000 site and forecast hours had been generated, before the radar outcomes were copied to the verification directory on Vibe. The 1,500 forecast files are listed in `$D/following/issued/complete.json` with receipt SHA-256 `05d527e438684ec4b6df94c7d08db94d5cf5a503907e6151ea97810e64888cfe`. The [comparison rules](fart-following-lock-20261227.json) have SHA-256 `1631a7a85b422136e14be78409d5fe448441f4524def3082af9608bcfff4f6ce`. The site selection and map ranks were recorded in `d1abf80` or earlier.
+
+## Decision on reserved radar
+
+**Hold the change.** The trial improved echo placement near hour 48 and met the owner's limit on extra false coverage. It lost too many real echoes earlier in the forecast. Leave r29 unchanged. The new approach did not earn a national trial.
+
+Each of 3,512 distinct radar scans from 106 sites appears in five forecast comparisons on the same weather. The 88 missing scans were excluded without replacement. The 17,560 paired forecasts cover all 360 valid hours and all 120 three-hour windows. The median time from the scan midpoint to the target was 139 seconds and the maximum was 358.25 seconds. There are 47 seven-day blocks with data.
+
+### Where the score changed
+
+A higher 33 km fractions skill score at 20 dBZ means better agreement on the fraction of each neighborhood with echoes. The interval shows uncertainty in the change, trial minus current FART. Repeated forecasts of one radar scan stay together in every resample. The three windows from hour 36 onward form the primary comparison. The windows were fixed in advance. We are reporting the individual windows to explain the result. They do not qualify separate changes for release.
+
+| Hours from launch | Current | Trial | Change | Paired 95% interval | Extra false cells per 1,000 below 20 dBZ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 13–15 | .2857 | .2688 | −.0169 | −.0282 to −.0060 | −2.399 |
+| 24–26 | .2186 | .2188 | +.0002 | −.0200 to +.0235 | +.029 |
+| 36–38 | .1701 | .1918 | +.0217 | −.0001 to +.0495 | +.944 |
+| 48–50 | .0927 | .1233 | +.0306 | +.0101 to +.0565 | +1.156 |
+| 58–60 | .0552 | .0533 | −.0019 | −.0145 to +.0086 | −.083 |
+| **Late windows** | **.1094** | **.1265** | **+.0172** | **+.0020 to +.0366** | **+.673** |
+| Earlier windows | .2537 | .2448 | −.0089 | −.0216 to +.0060 | −1.185 |
+
+Each lead window contains 3,512 forecast and radar pairs. Pooled scores come from the combined counts in the applicable windows. The final window showed no reliable improvement. The strongest evidence of improvement was around F48. F13–15 showed a clear loss. The early group failed both safeguards for placement and critical success.
+
+### Did the forecast catch more echoes?
+
+At 20 dBZ in the late group, radar showed echoes in 3,519,015 grid cell comparisons and values below 20 dBZ in 71,836,134. The 3 km cells repeat across launch times. One storm can contribute many comparisons. These numbers measure simulated reflectivity, which cannot tell us the amount of rain reaching the ground.
+
+| Late 20 dBZ measure | Current | Trial | Change |
+| --- | ---: | ---: | ---: |
+| Correct echo cells | 135,673 | 156,045 | +20,372 |
+| Missed echo cells | 3,383,342 | 3,362,970 | −20,372 |
+| Detection | 3.86% | 4.43% | +0.58 points |
+| Critical success index | .0338 | .0384 | +.0046 |
+| False echo cells | 493,944 | 542,265 | +48,321 |
+| False per 1,000 observed below threshold | 6.876 | 7.549 | +.673 |
+| False share of predicted echo cells | 78.45% | 77.65% | −0.80 points |
+
+The additional false coverage was below 3 per 1,000, with a paired 95% interval of −0.39 to +1.81. The share of forecasts that were false improved slightly in this sample. Its change interval spans zero. Detection is still very low on the exact 3 km cells. Both versions missed over 95% of observed 20 dBZ cells in the late group.
+
+The earlier windows lost 20,944 correct echoes and eliminated 56,763 false ones. In the sample as a whole, the loss of correct echoes early slightly exceeded the gain later. The early critical success index fell from .0854 to .0800. This is a specific reason to protect hours 13–15.
+
+### Placement versus excess area
+
+At equal forecast area the late 33 km score rose from .2263 to .2416. The paired interval for the change was +.0091 to +.0223. That comparison covers 879 of 10,536 late pairs, with 473,822 predicted cells per method. Only those 879 had some forecast echo at 20 dBZ or more in both versions. The main score includes every pair. The 99 km score rose from .1516 to .1700, with a change interval from −.0013 to +.0429.
+
+The largest weakness was missing whole systems. There were 2,481 late comparisons with an observed feature of at least 112 connected cells. In 1,973 of those, current FART predicted no 20 dBZ echo anywhere in the measured area. The trial reduced that count to 1,809. Where observed features were smaller, the number of correct cells slipped from 2,412 to 2,337. In the 1,380 comparisons with no observed echo of that strength, false cells fell from 23,429 to 20,636.
+
+The first three hours of this test explain most of the earlier loss. At F13–15, the trial added 4,573 correct 20 dBZ cells and removed 21,378 that current FART had right. It also removed a net 57,450 false cells. More selective clearing would help. This sample starts at F13 and cannot measure the change from F12 directly.
+
+### Did echoes clear too soon?
+
+For each starting cell, both methods first had to agree with radar that an echo was present. At the next time, we separated cells where radar still had an echo from those that cleared. The late comparison included 6,969 one-hour pairs and 3,489 two-hour pairs.
+
+| What radar did | Gap | Eligible cell comparisons | Current still active | Trial still active | Change in points | Limit |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Cleared | 1 h | 21,383 | 42.13% | 39.64% | −2.49 | Pass |
+| Cleared | 2 h | 15,242 | 29.46% | 30.11% | +0.64 | Pass |
+| Stayed active | 1 h | 44,946 | 48.53% | 46.47% | −2.06 | **Fail** |
+| Stayed active | 2 h | 18,381 | 38.83% | 37.46% | −1.37 | **Fail** |
+
+Fewer stale returns after one hour came with fewer correct continuing returns. The two continuing-echo changes had 95% intervals of −5.09 to +0.61 and −4.48 to +2.03 percentage points. These measurements do not establish a universal loss. The preselected release rule limits the measured decline to one point at either gap. Both exceeded that limit.
+
+Across **all** measured cells, one-hour onset critical success rose from .0141 to .0174 and one-hour exit critical success rose from .0137 to .0167. The corresponding two-hour scores rose from .0191 to .0215 and from .0185 to .0206. These measures include previously missed events.
+
+At the weak 5 dBZ threshold, late 33 km FSS increased from .1286 to .2675. That gain included 1,134,435 more hits and 538,067 more false cells, or 9.43 additional false cells per 1,000 measured below 5 dBZ. The owner's three-cell limit applies at 20 dBZ. The strong returns remained identical, including their intensity. Scores at 35 and 45 dBZ remained low at .0167 and .0005 respectively.
+
+### What to take forward
+
+The comparison failed four checks. Both earlier placement and critical success declined, and the trial removed too many continuing late echoes at both intervals. No alternate control, subset of leads or new threshold is eligible from this sample. The dates are now used. The main lesson for a future design is to distinguish the conditions that support continuing echoes from those that favor clearing. A change selected using these results would need new independent weather dates.
+
+[View the five lead windows and uncertainty intervals](fart-reflectivity-skill-20261227.png)
+
+![Change in 33 km neighborhood score and additional false echoes in the five sampled forecast windows](fart-reflectivity-skill-20261227.png)
+
+The fixed map rule selected three cases from 332 eligible comparisons. DIX at F49 shows lost coverage. FFC at F37 gained some coverage in the east and still missed much of the observed storm. LGX at F36 improved placement without capturing the stronger observed band. These examples show one part of the sample. The summary above includes empty forecasts and dry cases too.
+
+![Three side-by-side comparisons of current FART, the trial and NEXRAD at the same places and times](fart-reflectivity-examples-20261227.png)
+
+### Verification and files
+
+The forecast receipt was recorded at commit `6bdfb5e`. The scorer checked the file hashes, sites, valid hours, lead times, observation locations and scan hashes. The direct check on Vibe reconstructed the radar footprint and recomputed the 11 × 11 boxes with integer summed-area tables and double precision. Forecast and observed echo counts, hits and eligible neighborhood counts agreed exactly for all 17,560 pairs. The pooled FSS agreed within 0.000000002 in both groups. All 688 independent spot checks agreed on counts of echoes forming, clearing, continuing or staying absent. We also confirmed that all 18,000 forecast comparisons retained the same locations and intensities at 35 dBZ and above.
+
+The first verification process exited with signal 15 after logging 4,204 sequences, without saving a score file. No cause was established. All sequences were recomputed in batches of 100 from the same frozen forecasts and radar inputs. The one-time runner in `$D/following/measure_batches.py` used the registered [observation load and scoring functions](../scripts/fart_moisture/following_verify.py) unchanged, kept the original case order and saved the additional execution details in the file metadata. Its SHA-256 is `c3e164ab4916edbbb597ec24d077b21af309952e7db928235005a5ca019afec4`. The verification file has SHA-256 `23cf4533c4d8401359324d5f50bfd45949a52dc42d71e6171fc5bbaf5774d320`. The report has SHA-256 `798bea5d5ade0f528c36bc629c631e0b05ba971634fcb6006d81ec3b7f0e04e2`. A repeat report was identical. The [decision program](../scripts/fart_moisture/following_report.py) checks the source files against the original registration. The separate arithmetic checks are in `direct_check.py` and `check_transitions.py` in the same directory on Vibe.
+
+The 30 tests for the following comparison, examples, decision logic, echo extent, sequences, cells, edges and ranking passed. For a repeat check on Vibe, use the environment from the development section and a fresh output directory. The original single-process verification command below takes several minutes. The score arrays should agree even though the metadata from the restartable execution and its file digest differ. The full [numerical result](fart-following-results-20261227.json) includes the paired intervals and decisions. Older controls in that file were excluded from consideration.
+
+```sh
+F="$D/following"
+L=docs/fart-following-lock-20261227.json
+K=1631a7a85b422136e14be78409d5fe448441f4524def3082af9608bcfff4f6ce
+I=05d527e438684ec4b6df94c7d08db94d5cf5a503907e6151ea97810e64888cfe
+OUT=$(mktemp -d "$D/recheck.XXXXXXXX")
+"$P" -m scripts.fart_moisture.following_report "$D" "$F/verified.npz" "$L" "$K" "$I" "$OUT/summary.json"
+cmp "$OUT/summary.json" docs/fart-following-results-20261227.json
+"$P" -m scripts.fart_moisture.following_examples "$F" "$OUT/examples.png"
+"$P" "$F/plot_skill.py" "$OUT/summary.json" "$OUT/skill.png"
+
+# Optional full rebuild from the frozen forecasts and radar
+"$P" -m scripts.fart_moisture.following_verify "$D" "$L" "$K" "$I" "$OUT/check.npz"
+"$P" -m scripts.fart_moisture.following_report "$D" "$OUT/check.npz" "$L" "$K" "$I" "$OUT/rebuilt.json"
+"$P" - "$OUT/summary.json" "$OUT/rebuilt.json" <<'PY'
+import json, pathlib, sys
+a, b = (json.loads(pathlib.Path(p).read_bytes()) for p in sys.argv[1:])
+assert a["decision_card"] == b["decision_card"]
+PY
+```
+
+### Operational check
+
+The public 12Z issue passed the inventory comparison across all 85 forecast times, 154 products and 11,283 maps. The two endpoints of each tested three-hour window were also fetched from the public site. All ten reflectivity files matched the published copies byte for byte. Public composite reflectivity runs through F60. The full forecast runs through F84. Experimental maps and verification observations remain outside the publishing tree. Routine learning continues on its existing schedule.

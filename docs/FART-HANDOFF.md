@@ -6,7 +6,15 @@
 
 ## Start here
 
-**Current focus · 27 December 13:09 UTC.** The owner agreed on [five priorities](fart-plan-20261227.md#agreed-priorities). Focus only on [the F13–60 composite reflectivity comparison](fart-reflectivity-decision.md) against direct NEXRAD observations. Keep the existing r29 hourly forecasts and routine learning in place. The previous open-ended schedule and other research remain paused.
+**Decision · 27 December 13:54 UTC.** Keep FART v2a r29 live. The owner-approved [priority order](fart-plan-20261227.md#agreed-priorities) calls for a single F13–60 comparison. [The test is complete](fart-reflectivity-decision.md#decision-on-reserved-radar) and the candidate stays private. No national trial or release. Routine forecasts and learning continue. Other research remains paused.
+
+The 120 three-hour windows supplied 3,512 radar scans, 17,560 paired comparisons and 17,430 one- or two-hour transitions. Late 20 dBZ skill in 33 km squares increased from .1094 to .1265. At equal forecast area it rose from .2263 to .2416 across 879 applicable pairs. False coverage rose by 0.67 per 1,000 below-threshold cells, within the owner's limit of three. The share of predicted echoes that were false declined from 78.45% to 77.65%. The early score and critical success index both fell. Retention where radar stayed active fell 2.06 points after one hour and 1.37 points after two, beyond the one-point tolerance. These are historical replays on the same weather. The improvement at F48–50 does not license deployment on those hours separately.
+
+See the [chart](fart-reflectivity-skill-20261227.png), [map examples](fart-reflectivity-examples-20261227.png), [registered rules](fart-following-lock-20261227.json) and [results](fart-following-results-20261227.json). On Vibe use `data/performance/fart-moisture-20261227/following/`. Forecasts were sealed at `6bdfb5e` before the M1 observations were transferred. After a process interruption the unchanged scoring functions ran in ordered batches. Independent checks matched every forecast's cell counts and 688 sampled timing comparisons. This calendar is now used. Do not tune a new change and claim independent confirmation on these same dates.
+
+The [last temporary archive links](fart-storage-20261227.md#remaining-private-copies--1354-utc) from 07Z, 09Z and 10Z were removed after the hold. Original public files and sealed predictions passed checks. All six visible runs and the two-run download policy remain in force. The complete 12Z inventory passed, including ten sampled public reflectivity downloads.
+
+**Scope at 13:09 UTC on 27 December.** The owner agreed on [five priorities](fart-plan-20261227.md#agreed-priorities) and chose [the F13–60 composite reflectivity comparison](fart-reflectivity-decision.md) against direct NEXRAD observations first. The previous open-ended schedule and other research remain paused.
 
 **Pause · 27 December 12:37 UTC.** The owner requested a pause to agree on the roadmap. This superseded the earlier 24-hour instructions and sampling schedule below.
 
