@@ -41,6 +41,7 @@ from pipeline.radar.color_tables import FIELD_CONFIG as RADAR_FIELD_CONFIG, RADA
 from pipeline.radar.grid_api import get_radar_grid_binary
 from pipeline.models.grid_api import get_model_grid_binary
 from .heavy_jobs import HeavyJobQueue, QueueBusy
+from . import disk_usage
 from . import meteogram, model_points
 
 from contextlib import asynccontextmanager
@@ -3552,38 +3553,8 @@ def _du(path: Path) -> str:
 
 
 def _scan_file_sizes(path: Path, skip_prefixes: tuple[Path, ...] = ()) -> int:
-    """Sum file sizes under a directory, pruning excluded prefixes before descent."""
-    if not path.exists():
-        return 0
-
-    skip_set = {os.path.normpath(str(p)) for p in skip_prefixes}
-    root_norm = os.path.normpath(str(path))
-    if root_norm in skip_set:
-        return 0
-
-    total = 0
-    stack = [root_norm]
-    while stack:
-        current = stack.pop()
-        try:
-            with os.scandir(current) as it:
-                for entry in it:
-                    try:
-                        if entry.is_dir(follow_symlinks=False):
-                            norm = os.path.normpath(entry.path)
-                            if norm not in skip_set and not any(
-                                norm.startswith(sp + os.sep) for sp in skip_set
-                            ):
-                                stack.append(norm)
-                        elif entry.is_file():
-                            norm = os.path.normpath(entry.path)
-                            if norm not in skip_set:
-                                total += entry.stat().st_size
-                    except OSError:
-                        continue
-        except OSError:
-            continue
-    return total
+    """Return the logical size of unique files for a single tree."""
+    return disk_usage.tree_bytes(path, skip_prefixes)
 
 
 def _fmt_bytes(n: int) -> str:
@@ -3597,51 +3568,11 @@ def _get_disk_info() -> dict[str, str]:
     if _disk_usage_cache["data"] is not None and (now - _disk_usage_cache["ts"]) < _DISK_USAGE_TTL:
         return _disk_usage_cache["data"]
 
-    model_rendered_size = _scan_file_sizes(
-        RENDERED_DIR,
-        skip_prefixes=(SATELLITE_RENDERED_DIR, RADAR_RENDERED_DIR),
+    totals = disk_usage.breakdown(
+        DATA_DIR, RENDERED_DIR, GRIB_CACHE_DIR, SATELLITE_RENDERED_DIR,
+        SATELLITE_CACHE_DIR, RADAR_RENDERED_DIR, RADAR_CACHE_DIR, LOG_DIR,
     )
-    sat_rendered_size = _scan_file_sizes(SATELLITE_RENDERED_DIR)
-    radar_rendered_size = _scan_file_sizes(RADAR_RENDERED_DIR)
-    grib_cache_size = _scan_file_sizes(GRIB_CACHE_DIR)
-    sat_cache_size = _scan_file_sizes(SATELLITE_CACHE_DIR)
-    radar_cache_size = _scan_file_sizes(RADAR_CACHE_DIR)
-    regrid_cache_size = _scan_file_sizes(DATA_DIR / "regrid_cache")
-    quarantine_size = _scan_file_sizes(DATA_DIR / "quarantine")
-    other_data_size = _scan_file_sizes(
-        DATA_DIR,
-        skip_prefixes=(
-            RENDERED_DIR, GRIB_CACHE_DIR, SATELLITE_CACHE_DIR, RADAR_CACHE_DIR,
-            DATA_DIR / "regrid_cache", DATA_DIR / "quarantine",
-        ),
-    )
-    logs_size = _scan_file_sizes(LOG_DIR)
-    total_size = (
-        model_rendered_size
-        + sat_rendered_size
-        + radar_rendered_size
-        + grib_cache_size
-        + sat_cache_size
-        + radar_cache_size
-        + regrid_cache_size
-        + quarantine_size
-        + other_data_size
-        + logs_size
-    )
-
-    data = {
-        "model_rendered": _fmt_bytes(model_rendered_size),
-        "satellite_rendered": _fmt_bytes(sat_rendered_size),
-        "radar_rendered": _fmt_bytes(radar_rendered_size),
-        "grib_cache": _fmt_bytes(grib_cache_size),
-        "satellite_cache": _fmt_bytes(sat_cache_size),
-        "radar_cache": _fmt_bytes(radar_cache_size),
-        "regrid_cache": _fmt_bytes(regrid_cache_size),
-        "quarantine": _fmt_bytes(quarantine_size),
-        "other_data": _fmt_bytes(other_data_size),
-        "logs": _fmt_bytes(logs_size),
-        "tracked_total": _fmt_bytes(total_size),
-    }
+    data = {key: _fmt_bytes(size) for key, size in totals.items()}
     _disk_usage_cache["data"] = data
     _disk_usage_cache["ts"] = now
     return data

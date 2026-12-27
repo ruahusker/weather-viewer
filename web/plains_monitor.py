@@ -692,6 +692,8 @@ def dashboard_html(page: str) -> str:
         "['Other data',",
         "['FART forecasts', disk.plains_forecasts],\n"
         "      ['FART archives & work', disk.plains_work],\n"
+        "      ['FART experiments', disk.plains_research],\n"
+        "      ['Other tests & benchmarks', disk.benchmarks],\n"
         "      ['Other data',",
         1,
     )
