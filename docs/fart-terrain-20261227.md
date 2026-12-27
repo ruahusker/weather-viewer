@@ -62,3 +62,20 @@ The earlier adjustment estimated the difference between nearby measurements at a
 * On 231 hours in 2025 the combined fit helped volunteer-station dew point but degraded the airport result. Use the weight d² / (d² + 14²), where d is distance to the nearest airport in km. The selected version cut CWOP dew point MAE from 3.556 to 3.046°F (1,508,960 pairs), with airport error 2.8215 to 2.8213°F (944,844). Temperature went from 2.955 to 2.931°F at CWOP stations and 2.640 to 2.639°F at airports. A different sensor network could have a different bias. The distance weight also risks introducing artificial gradients near airports.
 * The primary test uses 110 of 230 available 2026 hours after excluding valid times in both recent station studies. Evaluate dew point MAE at independent U.S. Climate Reference Network locations. Use all four leads, pairing every method and grouping uncertainty by valid week with 6,000 resamples. Check the other 120 hours separately as part of the all-times sensitivity comparison. The [NCEI five-minute format](https://www.ncei.noaa.gov/pub/data/uscrn/products/subhourly01/README.txt) supplies temperature and measured relative humidity for the final five minutes ending on the hour. Require RH flag zero and plausible values. Compute dew point the same way as for CWOP. The 1.5 m wind sensor is unsuitable for direct comparison to a 10 m forecast.
 * Run `local_weather` on the M1 with the study directory, CWOP directory and year. Run `local_labels` separately after creating the forecasts. Fit 2024 on Vibe with `local_fit` and run it with `--develop` for 2025. Run `reference_air` to retain just hourly samples, then `local_test` on the full 2026 roster with the original radar study calendars. Verify the forecast manifest against the frozen file, then use `local_score` to join observations and report the matched errors.
+
+### Independent humidity result
+
+**Reject the combined correction.** The volunteer-station dew point improvement was reproducible at other times on that network and went in the opposite direction at NOAA reference sites. No change to the public dew point calculation or its live CWOP input follows from this test. Comparing the bias across different site mixes cannot by itself identify a sensor defect.
+
+The M1 completed the station forecasts at 06:41:56 UTC. Vibe saved all five versions at 06:42:37, pushed the frozen forecast receipt in `c71d564`, then joined the measurements. It retained only the hour-ending five-minute readings, 5.1 MB of local observations from 132 source files. The [matched results](fart-local-results-20261227.json) cover 110 eligible hours grouped into 47 weekly blocks. The table gives mean absolute error in °F. Intervals are for the paired change from r28a.
+
+| Field and network | Comparisons | r28a | Candidate | Change and 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| Dew point, USCRN (primary) | 55,400 | 3.781 | 4.174 | +0.393 [0.346, 0.442] |
+| Dew point, CWOP | 719,848 | 3.549 | 3.038 | −0.511 [−0.612, −0.417] |
+| Dew point, ASOS | 453,336 | 2.8962 | 2.8959 | −0.0003 [−0.0005, −0.0002] |
+| Air temperature, USCRN | 56,792 | 3.440 | 3.419 | −0.021 [−0.030, −0.012] |
+| Air temperature, CWOP | 723,896 | 2.974 | 2.954 | −0.020 [−0.030, −0.011] |
+| Air temperature, ASOS | 454,208 | 2.731 | 2.728 | −0.003 [−0.005, −0.001] |
+
+The dew point bias, forecast minus measurement, rose from +1.22 to +2.45°F at USCRN and changed from −2.08 to −0.92°F at CWOP. At USCRN the share of errors above 10°F rose from 6.25% to 8.00%, with a large penalty beyond 30 km of an input station. The sensitivity test on all 230 hours gave similar results. Local temperature alone merits a new test, with attention to the effects on saturation, downstream products and weather near station boundaries. Caches under `topo/` include the fit, the 2025 diagnostic file, station forecasts, observational labels and a digest for every reference file. Keep reference readings out of training.

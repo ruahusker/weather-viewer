@@ -6,6 +6,8 @@
 
 ## Start here
 
+**Checkpoint · 27 December 07:10 UTC.** Vibe runs [r28b](fart-short-echo-20261227.md), a private diagnostic for measuring early echo loss. The forecast calculation remains the same as r28a. The 06Z cycle passed all public inventory checks. [Independent late-hour radar results](fart-sequences-20261227.md) showed better placement and too many persistent false echoes. The [station transfer trial](fart-terrain-20261227.md#independent-humidity-result) rejected the volunteer-station dew point correction. New echo and microwave experiments remain private. The M1 is forecasting additional blind dates. The M5 went through a thermal sleep with its lid closed. Do not resume heavy work on that machine without a fresh check of lid state and thermal conditions.
+
 **Checkpoint · 27 December 06:14 UTC.** The [first r28a cycle](fart-columns-20261227.md#first-completed-cycle) published 05Z through F84 at 06:07:53 UTC. The public map inventory and sampled files passed. The [aligned terrain trial](fart-terrain-20261227.md#decision-after-evaluating-the-2026-forecasts) did not meet its temperature goals and remains private. The [independent echo forecast](fart-sequences-20261227.md#forecast-decision-before-opening-the-independent-verification-sample) is locked at `9cda29a`. The M1 is generating all arms before radar verification. The [ATMS balloon comparison](fart-station-study-20261227.md#independent-all-hour-humidity-study) improved 500 hPa humidity overall, with dry-condition and availability risks under review. No forecast uses this experimental correction. The M5 logged a thermal sleep with its lid closed. Leave it out of new work until properly cooled and ventilated.
 
 **Checkpoint · 27 December 05:12 UTC.** Activated [r28a](fart-columns-20261227.md) between the 04Z and 05Z cycles. It keeps the r27e forecast, with faster vertical profile and parcel calculations. The previous 03Z grids showed a pre-existing conflict between the hourly precipitation amounts and probabilities. The full audit fails on that check. Keep it enabled. Work on the rain forecast remains private. The [radar sequences](fart-sequences-20261227.md) and microwave humidity tests are still running. The M5 completed 12 spatial networks and the M1 is comparing maps on the development data.
@@ -185,7 +187,9 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | F61–84 continuation | `fart-long-84-v1/manifest.json` | `ef4bd918b3c3983e0b6af90efbb402b1300816d398468c98aece066997bffabe` |
 | Wider geography | `extended/geometry.json` | `9ee7f678d95c1f53e6407c341e0d7de2c52f62d8970377a9a3bda94fd37cec9d` |
 
-**Live snapshot · 27 December 2026 at 05:12 UTC**. Vibe uses `data/plains/conus/promotion/r28a/` with 233 files and 14 companions. Its `snapshot.sha256` digest is `763111383de46a4efa07c151a1e51f462463981dd572255645fda427b94d6679`. Source `7c43a0b`. See the [paired accuracy and timing checks](fart-columns-20261227.md).
+**Live snapshot · 27 December 2026 at 07:09 UTC**. Vibe uses `data/plains/conus/promotion/r28b/` with 233 files and 14 companions. The SHA-256 of `snapshot.sha256` is `c12525804381671e2b7b8cea4cf5f0a6202a4b2a63079a60078909489a418c30`. Source `e797419`. See the [private sampling and rollback record](fart-short-echo-20261227.md).
+
+**Previous snapshot · 27 December 2026 at 05:12 UTC**. Vibe used `data/plains/conus/promotion/r28a/` with 233 files and 14 companions. Its `snapshot.sha256` digest is `763111383de46a4efa07c151a1e51f462463981dd572255645fda427b94d6679`. Source `7c43a0b`. See the [paired accuracy and timing checks](fart-columns-20261227.md).
 
 **Previous snapshot · 26 December 2026 at 23:14 UTC**. Vibe used `data/plains/conus/promotion/r27e/` with 233 files and 14 companions. The SHA-256 of `snapshot.sha256` is `a4ca32ea6701f438fa1bc51e6db0cf0a1f73d2da4c46a0db052d6b7642522e46`. It retains the F13–60 reflectivity fix and releases unused memory before the F61–84 extension. See [the publication record](#publication-memory--r27e--26-december-2026).
 
@@ -386,19 +390,20 @@ There are four different activities. The Monitor’s training bars do not measur
 
 ### Regression commands
 
-Run from Vibe’s project root. The following passed against the handoff working tree. An expected timeout message from the mocked CWOP fallback test does not describe a live outage. Keep `tests.test_fart` separate because the discovery pattern below does not include it.
+Run from Vibe’s project root. An expected timeout message from the mocked CWOP fallback test does not describe a live outage. The older regional fixtures and the national geometry tests need different environment settings. Load them in separate processes.
 
 ```bash
 cd /home/main/weather-viewer
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-data/plains/env/bin/python -m unittest tests.test_fart -q
-data/plains/env/bin/python -m unittest discover -s tests -p 'test_plains*.py' -q
+env -u WX_PLAINS_DOMAIN -u WX_PLAINS_EXTENDED data/plains/env/bin/python -m unittest -q tests.test_plains tests.test_fart
+WX_PLAINS_DOMAIN=conus WX_PLAINS_EXTENDED=1 data/plains/env/bin/python -m unittest discover -s tests -p 'test_plains_*.py' -q
+WX_PLAINS_DOMAIN=conus WX_PLAINS_EXTENDED=1 data/plains/env/bin/python -m unittest -q tests.test_fart_atms_probe tests.test_fart_echo_physics
 .venv/bin/python -m unittest tests.test_performance tests.test_regressions -q
 .venv/bin/python -m unittest tests.test_model_webp -q
 node tests/frontend.test.cjs
 ```
 
-The five commands reported 15 tests passed, 265 run with two national-only skips, 88 passed, 8 passed and 88 passed respectively. Run `WX_PLAINS_DOMAIN=conus data/plains/env/bin/python -m unittest tests.test_plains_echo_domain -q` separately for the national calendar checks. The national scheduling test checks the 57-minute first attempt and shortened retries across midnight. `tests/test_plains_display.py` checks edge opacity, real and missing returns, site overlap, exact lossless encoding and unchanged hatching on other products. A manual browser check should also cover desktop and phone, the Updating entry, F00 followed by F01, map layer and time preservation when switching models, a point readout, and the last available hour for both radar and temperature.
+At the r28b switch the first three test runs passed 120, 393 and 8 checks. The scheduling regression now verifies the budget of 57 minutes and 40 seconds at exactly :16, and the identical cleanup reserve on delayed starts and retries across midnight. This matches the service policy in `0f92251`. The service budget itself was unchanged. `tests/test_plains_display.py` checks edge opacity, real and missing returns, site overlap, exact lossless encoding and unchanged hatching on other products. A manual browser check should also cover desktop and phone, the Updating entry, F00 followed by F01, map layer and time preservation when switching models, a point readout, and the last available hour for both radar and temperature.
 
 For an independent, read-only check of a **complete** cycle, select a recent retained run. This decodes all rasters and numerical data. Schedule it around available resources. The example below took about 18 minutes on Vibe for the 14Z run on 24 December. All 11,150 maps, 153 layers and 85 time steps passed. The 05Z and 06Z runs also passed full decoding before normal rotation removed them.
 
