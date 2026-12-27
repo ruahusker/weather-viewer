@@ -21,6 +21,7 @@ from scripts.fart_storm import (
     evaluation,
     examples,
     fit,
+    legacy,
     network,
     physics,
     predict,
@@ -520,3 +521,31 @@ class RadarComparison(unittest.TestCase):
         }
         r = evaluation.risk_report(vals, 50)
         self.assertLess(r["late"]["p20"]["physics_minus_alone"]["change"], 0)
+
+    def test_stricter_calendar_preserves_all_rows_within_triplet(self) -> None:
+        a, b = self.trial(16, 482202)
+        c, d = self.trial(26, 482202)
+        data = evaluation.aggregate(a + c, b + d)
+        kept = score.restricted(data, [["DDC", 482202, 26]])
+        self.assertEqual(kept["base"].tolist(), [26, 27, 28])
+        self.assertEqual(kept["pair_base"].tolist(), [27, 28, 28])
+        self.assertEqual(len(kept["scores"]), 3)
+        self.assertEqual(len(kept["pair_common"]), 3)
+
+    def test_legacy_clock_includes_both_sides_of_partial_hours(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "20260101_DDC.npz"
+            # No radar outcomes are present in this test file.
+            np.savez(f, site="DDC", times=np.array([[7 * 3600], [9 * 3600 + 2400]]))
+            related, exact = legacy.calendar(Path(d))
+            self.assertEqual(sorted(related), [7, 9, 10])
+            self.assertEqual(exact, {7: {"DDC"}})
+            info = {
+                "cases": [
+                    {"lead": 7, "issue": 0, "sites": ["DDC"]},
+                    {"lead": 22, "issue": 0, "sites": ["DDC"]},
+                ]
+            }
+            result = legacy.subset(related, exact, info)
+            self.assertEqual(result["direct"], 1)
+            self.assertEqual(result["retained"], [["DDC", 0, 22]])

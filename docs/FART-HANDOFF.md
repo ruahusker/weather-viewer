@@ -36,6 +36,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 ### Chronological updates
 
+**27 December 23:57 UTC · Extra archive check registered before measuring the reserve.** [Sensitivity calendar](fart-storm-network-20261228.md#additional-archive-check-before-opening-2026-verification). Eighty requested site-hours also existed in an earlier generator verification library. Retain the full comparison and separately recount on 9,588 requested maps with a wider exclusion around that entire library. No outcome-based selection or live change.
+
 **27 December 23:54 UTC · Reference and scoring prepared.** All 22,176 r29a control maps are on the M5. [Receipts, score direction and comparison procedure](fart-storm-network-20261228.md#verification-protocol). The existing late-echo scorecard is paired by launch week. The 474-test suite passed with the existing NumPy import warning. Public service unchanged.
 
 **27 December 23:50 UTC · M5 network and r29a control pass initial checks.** [Evidence](fart-storm-network-20261228.md#initial-checks-on-27-december). On 3,159 overlapping development maps, no 5, 20 or 35 dBZ decision changed between the reconstructed and archived controls. First M1 trajectory took 1,051 seconds through F58. The disposable M5 training check used 334 real radar frames, including 80,614 wet pixels the old envelope excluded. Fixed one-hour mask aliasing and OpenCV coordinate precision before scored fitting. Thirty-four tests passed. No held-out outcome or public update.

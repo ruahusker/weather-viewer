@@ -18,6 +18,7 @@ from scripts.fart_storm import (
     archive,
     cases,
     evaluation,
+    legacy,
     parity,
     product,
     radar,
@@ -27,11 +28,13 @@ from scripts.fart_storm import (
 )
 
 LOG = logging.getLogger(__name__)
+SENSITIVITY = "d0e1bf7e72191af5d8fa977e065f175a37d3f8ac6227c93dc9272d9e464464eb"
 
 
 def rules() -> dict:
     modules = (
         evaluation,
+        legacy,
         archive,
         cases,
         radar,
@@ -49,6 +52,7 @@ def rules() -> dict:
         "primary": [36, 60, 20, 33],
         "bands": evaluation.BANDS,
         "release": cases.REF,
+        "sensitivity": SENSITIVITY,
     }
 
 
@@ -56,6 +60,12 @@ def seal(
     root: Path, group: str, name: str, design: str, maps: str, truth: str
 ) -> tuple:
     spec, config = product.settings(root, group, name, design)
+    if group == "reserve":
+        previous = archive.read(root / "storm/rosters/legacy.json", SENSITIVITY)
+        if previous["plan"] != spec["plan"] or previous["code"] != digest(
+            Path(legacy.__file__)
+        ):
+            raise ValueError("Changed sensitivity cohort")
     info = cases.load(root, group, spec["plan"])
     output = product.folder(root, group, name)
     rec = archive.read(output / "receipt.json", maps)
@@ -271,6 +281,19 @@ def join(directory: Path, files: dict) -> dict:
     }
 
 
+def restricted(fields: dict, retained: list) -> dict:
+    selected = set(map(tuple, retained))
+    keep = {}
+    for prefix in ("", "pair_"):
+        source = [fields[prefix + k] for k in ("site", "start", "base", "offset")]
+        keep[prefix] = np.array(
+            [(s, t, h - k) in selected for s, t, h, k in zip(*source, strict=True)]
+        )
+    return {
+        k: v[keep["pair_" if k.startswith("pair_") else ""]] for k, v in fields.items()
+    }
+
+
 def evaluate(a: argparse.Namespace) -> None:
     payload, data = seal(a.root, a.group, a.name, a.design, a.maps, a.truth)
     independent = a.group != "fit"
@@ -334,6 +357,13 @@ def evaluate(a: argparse.Namespace) -> None:
             continue
         card = evaluation.decision(fields, independent, draws, not a.quick)
         report["arms"][name] = card
+        if a.group == "reserve" and name == "physics":
+            eligible = archive.read(a.root / "storm/rosters/legacy.json", SENSITIVITY)[
+                "retained"
+            ]
+            report["sensitivity"] = evaluation.decision(
+                restricted(fields, eligible), True, draws, False
+            )
         show(name, card)
     LOG.info("Report %s", freeze(folder / "report.json", report))
 
