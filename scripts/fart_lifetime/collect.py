@@ -16,7 +16,7 @@ from pathlib import Path
 
 from scripts.fart_lifetime import roster
 from scripts.fart_moisture import storm_holdout as radar
-from scripts.fart_moisture.forecasts import sha
+from scripts.fart_moisture.storm_holdout import sha
 
 LOG = logging.getLogger(__name__)
 

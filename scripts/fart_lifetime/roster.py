@@ -13,8 +13,7 @@ import logging
 from pathlib import Path
 
 from scripts.fart_lifetime import calendar as cal
-from scripts.fart_moisture import archive, inputs
-from scripts.fart_moisture.forecasts import PINS, sha
+from scripts.fart_moisture.storm_holdout import sha
 
 LOG = logging.getLogger(__name__)
 LOCK = "cf5ce68234b5e69f0b85b1d855171f7f5d191dae8c8ad5ffb4efa46f2115ac78"
@@ -71,6 +70,9 @@ def order(root: Path) -> list[tuple[str, dict, int]]:
 
 
 def freeze(root: Path) -> None:
+    from scripts.fart_moisture import archive, inputs
+    from scripts.fart_moisture.forecasts import PINS
+
     entries = jobs(root)
     for name, cases in (("main", entries), ("replication", [])):
         path = root / (name + ".json")

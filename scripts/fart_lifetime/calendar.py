@@ -17,9 +17,8 @@ from pathlib import Path
 
 import numpy as np
 
-from scripts.fart_moisture import following_dates, following_inputs
 from scripts.fart_moisture import storm_holdout as old
-from scripts.fart_moisture.forecasts import sha
+from scripts.fart_moisture.storm_holdout import sha
 
 LOG = logging.getLogger(__name__)
 SEED = 719964
@@ -40,6 +39,8 @@ OLD = 2042
 
 def prior(folder: Path) -> tuple[dict[int, set], dict]:
     """Use old schedules, including unavailable radar observations, never field data."""
+    from scripts.fart_moisture import following_dates, following_inputs
+
     times, hashes = old.exclusions(folder / "v1")
     groups = defaultdict(set)
     for g in ("main", "replication"):
