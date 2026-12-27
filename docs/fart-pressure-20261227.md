@@ -1,0 +1,46 @@
+# Sea-level pressure and the late December high
+
+The first decision is to leave the pressure forecast alone. An approximately 5 hPa low bias appeared on the recent 48-hour forecasts. The direction and size vary greatly between weather systems. A uniform upward adjustment would be too large for the typical error in the longer sample.
+
+## Where the error occurred
+
+The stored national forecast ledger through 07 UTC December 27 has 70 eligible issues starting at 01 UTC December 24. Thirty of the issues have verifying surface reports at F48. The station mean observed pressure rose substantially. In the archived surface reports the mean available sea-level pressure was 1014.8 hPa at 05 UTC December 25 and 1024.9 hPa 48 hours later. Different stations can report each hour. The altimeter settings also show a broad rise.
+
+Use only stations reporting sea-level pressure. Error is forecast minus observation in hPa. The historic experiment replays 339 separate 2025 valid times with FART's fixed neural forecast. The live forecast includes the adjustments used at issue time. The two samples serve different purposes. They cannot measure a release-to-release improvement.
+
+| F48 area | Recent mean error | Recent MAE | 2025 mean error | 2025 MAE |
+| --- | ---: | ---: | ---: | ---: |
+| Lower 48 stations | −5.079 | 5.876 | −0.174 | 3.345 |
+| West of 105°W | −5.459 | 6.751 | −0.165 | 3.547 |
+| 105°W to 90°W | −5.694 | 6.515 | −0.420 | 3.447 |
+| East of 90°W | −4.240 | 4.671 | +0.041 | 3.116 |
+| North of 40°N | −5.922 | 7.100 | −0.104 | 3.973 |
+| At least 1,200 m elevation | −8.529 | 8.981 | −0.229 | 3.948 |
+
+The national average miss reached −8.76 hPa at 05 UTC on December 27. Seventeen of the thirty recent valid hours had a mean error at or below −5 hPa. That happened five times in the 339 historic hours, with ten misses in the opposite direction of at least +5 hPa. Adjacent forecast hours share the same weather. The counts do not represent independent storms.
+
+Removing the mean pressure error from each F48 hour after the fact accounts for about 60% of the recent squared error and 29% of the historical squared error. That calculation is a diagnostic only. The verifying pressure is unavailable at forecast time.
+
+## Can pressure gradients and wind help?
+
+The M1 exported the same initial forecast, its forecast six hours before the target, and the target forecast from the frozen station ensemble. Temperature, dew point, winds, gust and pressure come from the same initialization. A target station cannot supply a later measurement to any predictor. All 1,205 stations including boundary sites can supply context. Only valid measured reports at the 1,080 interior sites count toward verification.
+
+The private experiment used 1,154,683 2020–24 pressure reports to estimate a bounded correction of at most 2.5 hPa. Candidate inputs included a fitted pressure gradient, horizontal heat and moisture transport, surface convergence, vorticity and the shape of the pressure field at two spatial scales. Near an edge the local slope calculation suppresses components that cannot be resolved reliably by the available station locations. Surface wind convergence alone cannot tell us how much mass flows through the entire atmosphere.
+
+The 2025 development set held 710,109 matched F36, F48 and F60 reports. Mean absolute pressure error was 3.2780 hPa on the unmodified core. The smallest error increase for each family across three ridge penalties was
+
+| Correction family | Increase in late MAE, hPa |
+| --- | ---: |
+| Offset and lead only | +0.0015 |
+| Local weather and seasonal terms | +0.0049 |
+| Add forecast horizontal gradients and transport | +0.0060 |
+| Add the initial weather pattern and gradients | +0.0048 |
+| Allow the gradient response to vary with lead | +0.0081 |
+
+All fifteen fits increased both late MAE and RMS error. Each also increased MAE at F13 and F24. Keep this approach out of the public model. The same held-out pressure sample should be used to develop other ideas before any independent 2026 test. A useful next candidate would test what changes when newer upstream pressure observations arrive, especially during widespread pressure rises. Keep that effect separate from the core's own forecast tendencies.
+
+## Reproducibility
+
+* [Forecast export](../scripts/fart_moisture/surface_history.py) on the M1 uses `results/v1`, `results/pressure` and years 2020 through 2025. [Matched station reports](../scripts/fart_moisture/barometer_samples.py) checks every archive against its digest and verifies station order, years and the dates of the underlying forecasts.
+* On Vibe run the modules from the repository under the national environment in [the handoff](FART-HANDOFF.md). Let `D=data/performance/fart-moisture-20261227`. Use a separate output path to repeat a fit. `scripts.fart_moisture.pressure_context "$D" 2026122707` reads the time-limited ledger and historic cases. The rolling ledger eventually expires. The compact evidence is in `$D/feedback/2026122707.json` and `$D/pressure/context-2026122707.json`.
+* `scripts.fart_moisture.pressure_fit "$D" "$D/pressure/dev-1.npz"` stores the coefficients and count, signed error, absolute error and squared error sums for each launch and candidate. SHA-256 is `7edbd43345ca8aa76a459ba17e1ec68224dc2b0f707993bce7107b9c62996d38`. Use [pressure_dynamics.py](../scripts/fart_moisture/pressure_dynamics.py) and [pressure_fit.py](../scripts/fart_moisture/pressure_fit.py) together. See [the tests](../tests/test_plains_moisture_barometer.py).
