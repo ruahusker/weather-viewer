@@ -269,3 +269,38 @@ done
 "$P" -m scripts.fart_analysis.moist_figures "$J" docs/fart-nearby-20261227.png
 "$P" -m scripts.fart_analysis.moist_figures "$J" docs/fart-m1-timing-20261227.png --timing
 ```
+
+## What the generator can learn from the 6 km fields
+
+**27 December 2026, 23 UTC follow-up.** These are read-only diagnostics of the same development outputs. There was no new training, release or change to the running application. The 6 km review concerns one June launch. The separate full-calendar check below concerns the existing r29 inputs.
+
+### How much fine structure reaches the network
+
+The [transfer](../scripts/fart_analysis/moist_delivery.py) evaluates ten diagnostics at 74,733 valid 15 km centers using bilinear interpolation. On the actual national mask, 167,854 of the 466,870 valid 6 km columns enter any such interpolation directly. The other 299,016 can still affect their neighbors during integration. A synthetic tracer set to one at just those omitted points disappeared completely in the exported fields. In the interior, five source positions along an axis are sampled at offsets 0.5 and 3, touching three of the five positions. Across two axes that covers nine out of 25 positions.
+
+An overlap calculation between each 6 km square and each valid 15 km box used 466,533 source columns, or 99.93%. The remaining 337 were near the boundary. This was a geometric coverage check. An area mean still discards local peaks and the location of gradients. It does not prove a gain in forecast skill. Retain a native 6 km path alongside the broader context for the next test.
+
+The [experimental adapter](../scripts/fart_analysis/moist_response.py) was fitted on 30 km forecasts. It supplies one bounded adjustment to rain probability. Rain rate follows that probability to preserve conditional intensity. At probability zero the adjustment is zero. The 14 spatial inputs to the frozen generator include no direct channel for the 6 km fields. In the 108 June maps the mean absolute change in adjusted rain probability from substituting 6 km for 30 km was .00138 percentage points on 772,479 measured pixels. Two pixels crossed 20 dBZ.
+
+### Why simply admitting more echoes fails
+
+On the June 6 km version, 23,913 of the 32,042 missed radar pixels at 20 dBZ had zero [weather support](../pipeline/plains/refl_gen.py). The support rule can force a clear output even for a large raw prediction. This does not establish that the model predicted a storm there. The M5 replay applied the same network and forecast noise with the original weights and then with full support everywhere inside the valid domain. The ordinary pass reproduced every original 5, 20 and 35 dBZ decision. Both passes retained the same small-echo filter. At 20 dBZ, hits rose from 3,941 to 4,160 and false pixels from 19,743 to 28,701. That buys **219 extra hits for 8,958 extra false pixels**, or 12.16 extra per 1,000 measured clear pixels. Of the new hits, 196 were in originally zero-support cells. Reject a blanket removal of the dry rule.
+
+The full 2025 replay measured the original FART precipitation inputs against Level II radar. Missing radar pixels are omitted. Counts below refer to 20 dBZ at individual 3 km grid cells. The training exclusion is specific to [the experimental response fit](../scripts/fart_analysis/moist_train.py), which requires some prior rain potential in at least one of three consecutive frames. The exclusion counts are part of the overall sample and can overlap the zero-support counts.
+
+| Hours | Maps | Observed wet pixels | Misses | Misses at zero support | Observed wet pixels in triplets excluded from fitting |
+|---|---:|---:|---:|---:|---:|
+| F13–35 | 5,613 | 1,881,046 | 1,761,877 | 1,262,705 (71.7%) | 570,922 |
+| F36–60 | 5,841 | 2,191,457 | 2,091,759 | 1,461,466 (69.9%) | 588,746 |
+| F36–60, longest lead per site and valid hour | 2,690 | 951,525 | 919,452 | 678,697 (73.8%) | 321,788 |
+
+Only 1,549 of 3,888 triplets qualified for the response fit. Even setting every eligible adjustment to the largest positive value permitted by the response formula left 1,011,301 of 2,191,457 observed late echo pixels with zero support. The support rule and the fit selection both depend on pre-existing rain forecasts. Raising the physics weight alone leaves the learner with little opportunity to predict formation in the areas FART calls dry.
+
+### Recommended controlled experiment
+
+1. Keep the native 6 km fields for each sampled radar area and consecutive forecast hours before downsampling. Preserve spatial context around each area. Include net condensation, falling water, evaporation, pressure change and ascent. Save peak lift and water import already computed by the solver alongside the current diagnostics. Keep pressure levels below ground excluded.
+2. Train a small network directly on measured onset, continuation, clearance and conditional intensity at the new scale. Predict an echo from the atmosphere even when the original rain chance is zero. Include dry forecasts that became wet as well as comparable forecasts that stayed dry. Keep sampling weights representative for probability calibration. Use earlier same-launch simulated fields for the time history. Align previous positions using forecast winds so passage of a storm is distinguishable from local decay. Later radar serves only as labels.
+3. Supply the predicted occurrence, intensity and location to the 3 km generator before sampling. Test a limited additional support term for high-confidence initiation. Keep geography, missing input protection and conservative suppression elsewhere. Measure the resulting new hits and false coverage as a separate cohort.
+4. Compare r29, the same architecture with FART weather alone, the new 6 km inputs and a control with their positions shuffled inside each area. Hold time, location, weather, noise and model size fixed. Score equal-area placement and timing on independent storms. Require separate F24–35 results, at most three extra false cells per 1,000 clear, no higher false alarm ratio and the existing trajectory and strong-echo checks. Keep the evaluation independent of other models.
+
+**Reproduction.** Vibe holds four standalone diagnostic scripts and their outputs under `data/performance/fart-moisture-20261227/analysis-20261227/moist/input-diagnostic-2301`. Run `footprint.py` from the Vibe project root. Run `archive.py`, `june.py` and `no_weight.py` with the M5 research interpreter, matching project working directory, module paths and saved inputs described above. The latter checks the original generator and runs the support comparison before scoring against radar. The public publisher never reads this directory.
