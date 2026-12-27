@@ -623,6 +623,7 @@
       frzlvl:'freezing height', pwat:'precipitable water moisture', lcl:'lifting condensation level',
       srh_01km:'srh rotation', srh_03km:'srh rotation', mslp:'sea level pressure',
       base_echo:'reflectivity radar dbz', cloud_ir:'clouds infrared satellite brightness',
+      pop_24h:'daily rain precipitation probability chance melted snow liquid equivalent wet day',
       weasd:'snow water equivalent SWE ground', frozen_pct:'winter snow fraction frozen precipitation',
       efhl:'storm relative helicity rotation', ceil:'aviation cloud base height',
       omega_700mb:'lift ascent rising air', vort_500mb:'absolute vorticity rotation',
@@ -635,7 +636,8 @@
       mslp: 'Sea-level pressure', wind_speed: '10 m wind', pressure_change_6h: '6 h pressure change',
       temp_change_24h: '24 h temperature change', cloud_ir: 'Infrared motion', base_echo: 'Radar motion',
       wind_gusts: 'Report-time wind or gust', thunder_1h: 'Chance of reported thunder',
-      pop_1h: '1 h precipitation ≥0.01 in', pop_6h: 'Chance of a wet hour in 6 h'
+      pop_1h: '1 h precipitation ≥0.01 in', pop_6h: 'Chance of a wet hour in 6 h',
+      pop_24h: '24 h precipitation ≥0.01 in'
     };
     function renderMaps() {
       const terms = text.value.toLowerCase().trim().split(/\s+/);
@@ -1086,6 +1088,7 @@
     element('inflowGuide').hidden = !p.inflow?.includes('efhl');
     element('ceilingGuide').hidden = !p.ceiling?.includes('ceil');
     element('accumulatedSnowGuide').hidden = !p.winter?.includes('kuchera_24hr');
+    element('wetDayGuide').hidden = p.wet_day?.field !== 'pop_24h';
     element('winterCheck').hidden = p.version !== 'fart-conus-core-1';
     if (o.buoys) {
       put('buoyInputs', o.buoys.used

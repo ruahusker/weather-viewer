@@ -11,7 +11,7 @@
   <script defer src="/static/vendor/leaflet/leaflet.js"></script>
   <script defer src="/static/js/plains-network.js?v=20261223-area1"></script>
   <script defer src="/static/js/viewer-ui.js?v=20261224-echo3b"></script>
-  <script defer src="/static/js/plains.js?v=20261226-profile1"></script>
+  <script defer src="/static/js/plains.js?v=20261227-rain1"></script>
 </head>
 <body>
   <header class="nav">
@@ -579,6 +579,7 @@
       <p>A wet hour has at least 0.01 inch of measured precipitation. The six-hour chance covers at least one wet hour. Amounts show expected liquid totals, which smooth out heavy downpours. Snow and thunder probabilities refer to station reports. Peak wind uses reported gusts when available and sustained speed otherwise.</p>
       <p id="depthGuide" hidden>Snow depth includes snow already on the ground. The network estimates how much will settle or melt and how much new snow will accumulate. It starts from recent cooperative reports, which can be more than a day old. Depth can vary sharply with wind, exposure and terrain. The depth layers are withheld when too few measurements arrive.</p>
       <p id="heavyGuide" hidden>Hourly precipitation thresholds use liquid equivalent across all precipitation types. Each chance applies to the hour ending at the selected time.</p>
+      <p id="wetDayGuide" hidden><strong>24h precip ≥0.01 in</strong> gives the chance that rain and melted frozen precipitation add up to at least 0.01 inch. At hour 24 the map covers hours 1–24. At hour 60 it covers hours 37–60. FART combines its hourly forecasts using patterns learned from daily gauges. In historical checks it detected more wet days and also predicted rain on more dry days. The highest probabilities can run too high near hour 60.</p>
       <p id="phaseGuide" hidden>Precipitation type estimates what an airport could report falling at the selected time. Brighter colors show a greater chance. Blank means below 10%. Rain includes drizzle. Ice/mix includes freezing rain, freezing drizzle, sleet and mixed rain and snow. Unclear means no one type accounts for more than half of the chance. Tap a location and open its <span data-horizon>84</span>-hour forecast to see the three probabilities, even in blank areas. These can differ from the chance of a measurable amount over a full hour.</p>
       <p id="phaseEchoGuide" hidden></p>
       <p id="winterGuide" hidden>The freezing precipitation layer estimates the chance of a station reporting freezing rain, freezing drizzle or sleet. It does not predict ice thickness or road conditions.</p>

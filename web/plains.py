@@ -54,6 +54,7 @@ TIMELINE = (
     "precip",
     "precip_total",
     "pop_6h",
+    "pop_24h",
     "thunder_1h",
     "flash_40km",
     FLASH_ACTIVITY,
