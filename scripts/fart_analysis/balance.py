@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import cv2
 import numpy as np
-from scipy.fft import dctn, idctn
+from scipy.fft import dstn, idstn
 from scipy.ndimage import distance_transform_edt
 
 from pipeline.plains.kinematics import KNOT, Geometry
@@ -22,7 +22,10 @@ from pipeline.plains.thermo import mixing
 
 PRESSURE = np.array(LEVELS, dtype="f")
 TOP = np.r_[0.5 * (PRESSURE[1:] + PRESSURE[:-1]), 150.0].astype("f")
-RADIUS = 135000.0
+# Trust FART's pressure tendency. The adjustment scale equals the column
+# transport uncertainty divided by its pressure tendency uncertainty.
+# E.g. 750 hPa * 2 m/s / (1.2 hPa/h / 3600 s/h) = 4500 km.
+RADIUS = 4500000.0
 LABELS = (
     "supply",
     "delivered",
@@ -68,9 +71,11 @@ class Projection:
     """Minimize corrections to pressure tendency and horizontal transport.
 
     B is face divergence in grid coordinates. With a smoothing length of L
-    cells and residual r, solve (I + L² B B.T) s = r on the rectangle.
-    Change pressure tendency by -s and face flux by -L² B.T s. The outer
-    face flux remains prescribed by FART. Source reports are never moved.
+    cells and residual r, solve (I + L² B W B.T) s = r on the rectangle.
+    Change pressure tendency by -s and face flux by -L² W B.T s. The
+    potential is zero at open faces half a cell from the nearest center,
+    giving double weight there. Allow outflow instead of forcing all net
+    column imbalance into the pressure tendency.
     """
 
     scale: float
@@ -80,18 +85,20 @@ class Projection:
     def create(cls, shape: tuple[int, int], step_m: float) -> Projection:
         if min(shape) < 5 or not 3000 <= step_m <= 60000:
             raise ValueError("Unsupported column geometry")
-        eig = [4 * np.sin(np.pi * np.arange(n) / (2 * n)) ** 2 for n in shape]
+        eig = [4 * np.sin(np.pi * np.arange(1, n + 1) / (2 * n)) ** 2 for n in shape]
         scale = (RADIUS / step_m) ** 2
         return cls(scale, 1.0 / (1 + scale * (eig[0][:, None] + eig[1][None, :])))
 
     def solve(self, r: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         if r.shape != self.gain.shape or not np.isfinite(r).all():
             raise ValueError("Invalid continuity residual")
-        s = idctn(dctn(r.astype("d"), norm="ortho") * self.gain, norm="ortho")
+        s = idstn(dstn(r.astype("d"), norm="ortho") * self.gain, norm="ortho")
         x = np.zeros((len(r), r.shape[1] + 1), "f")
         y = np.zeros((len(r) + 1, r.shape[1]), "f")
         x[:, 1:-1] = self.scale * np.diff(s, axis=1)
         y[1:-1] = self.scale * np.diff(s, axis=0)
+        x[:, 0], x[:, -1] = 2 * self.scale * s[:, 0], -2 * self.scale * s[:, -1]
+        y[0], y[-1] = 2 * self.scale * s[0], -2 * self.scale * s[-1]
         return s.astype("f"), x, y
 
 

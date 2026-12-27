@@ -65,6 +65,13 @@ def project(
             data[i, n : n + g.n, 6:] = u.reshape(g.n, -1)
         n += g.n
         del g
+        if step == 1 and end < len(ax[0]) and r // width % 3 == 2:
+            # Release completed file mappings on the 16 GiB M1. Each set
+            # of strips still uses exactly the same single-precision cells.
+            data.flush()
+            del data
+            data = np.load(path, mmap_mode="r+")
+            LOG.info("3 km %d/%d columns projected", n, size)
     if n != size:
         raise ValueError("Missing points")
     data.flush()
@@ -122,12 +129,15 @@ def one(
             g.mask.sum(),
             stamp - start,
         )
-        cache = np.load(path, mmap_mode="r")
         state = np.zeros(g.mask.shape, "f")
         info = []
         for h in range(last + 1):
             when = time.monotonic()
-            z, record = solver.diagnose(*background(cache, h))
+            # Close the map before allocating the full physics workspace.
+            # background() returns independent arrays for both its branches.
+            raw = background(np.load(path, mmap_mode="r"), h)
+            z, record = solver.diagnose(*raw)
+            del raw
             state = advance(state, z, g.mask)
             info.append(
                 {
@@ -146,7 +156,6 @@ def one(
                     info[-1],
                 )
         end = time.monotonic()
-        del cache
         return {
             "km": step * 3,
             "columns": int(g.mask.sum()),
@@ -188,7 +197,7 @@ if __name__ == "__main__":
     p.add_argument("root", type=Path)
     p.add_argument("--issue", type=int, default=482186)
     p.add_argument(
-        "--km", nargs="+", type=int, choices=(6, 9, 15, 30), default=[15, 9, 6]
+        "--km", nargs="+", type=int, choices=(3, 6, 9, 15, 30), default=[15, 9, 6]
     )
     p.add_argument("--last", type=int, default=60, choices=range(3, 61, 3))
     p.add_argument("--tag", default="initial")
