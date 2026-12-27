@@ -1,0 +1,119 @@
+{
+  "aggregation": "Average absolute errors across eligible launches per station, then equally across stations. This is one flight.",
+  "checks": {
+    "changed_stations": 20,
+    "max_RH_loss_pp": 0.5,
+    "max_dew_loss_C": 0.2,
+    "measured_stations": 35
+  },
+  "code": "ed85946f9abcb6c38a8353f09856030531921ea77254ea4c15def3969bef7ab5",
+  "created": "2026-12-27T10:35:01.256266+00:00",
+  "flight": "2026-12-27T12:00:00+00:00",
+  "order": [
+    "published",
+    "blind",
+    "microwave"
+  ],
+  "records": [
+    {
+      "anchors": 0,
+      "created": "2026-12-27T08:17:48.029866+00:00",
+      "curve": "80a93caeaf8b18e084fa98e334a82c26de0f21e957ca22fa7fb2d28675769c62",
+      "lead": 12,
+      "projected": "511730ce79765be724e59cf0a1ea13940fcc36376d03ebd285df1eb9002ed5b7",
+      "raw": "21bb3fb77118e28c1bee6810a87c239bfc6858ab29cd6d83025e424201e76138",
+      "stamp": "2026122700"
+    },
+    {
+      "anchors": 0,
+      "created": "2026-12-27T08:17:48.826076+00:00",
+      "curve": "67358878844f21bae3cb298a49fdc4dfd4a8e382de60eeb13a611949638dda45",
+      "lead": 11,
+      "projected": "c531d0f3df3ac6a16e0f3e60ef7db922aeb53e818ace61d47de68b64e0c72b87",
+      "raw": "181318fd7efa215ebf1b71e21a9e80867ada9aad91e73a1c6b49074ed709e637",
+      "stamp": "2026122701"
+    },
+    {
+      "anchors": 0,
+      "created": "2026-12-27T08:17:49.466815+00:00",
+      "curve": "af8197e4ebf3cd3513dafdbc02e7106dd98ecbdef68cd46704a7991c83fcc064",
+      "lead": 10,
+      "projected": "faf895b695f27d1ff968fa0840ff0701205e072ea0c331aad929c9e3a3029d90",
+      "raw": "91cac4ae5fe8bd76d7ca18230daeb6d29d4952dea2eb9ab52cda8e1e9a4abb5e",
+      "stamp": "2026122702"
+    },
+    {
+      "anchors": 63,
+      "created": "2026-12-27T08:17:50.160996+00:00",
+      "curve": "46d157ff5b0f601d5f32c169d98b101de582c413d8824919b3e771e22370fd87",
+      "lead": 9,
+      "projected": "d9f21b8759c3e479b3d0223929ce28a2521e62a895c802fecd40aac446f45a04",
+      "raw": "7220bc0dc41263b10f95842c18d0ab8f9c6df7d2f712bd108feb0217e551fb41",
+      "stamp": "2026122703"
+    },
+    {
+      "anchors": 45,
+      "created": "2026-12-27T08:17:50.917392+00:00",
+      "curve": "039bfbb27a6dee0b057ba607041e87f0c0f26f6fc687e5facd02c9cdb5dc60d3",
+      "lead": 8,
+      "projected": "653dcba86f08d1b1d96461d7f0da3e0a4fbe19255717983a3832ce0f8d5ea36c",
+      "raw": "a44f4506bad807f7cc1216cd02f1af598bc5fe5decf285b015454be214a5713f",
+      "stamp": "2026122704"
+    },
+    {
+      "anchors": 22,
+      "created": "2026-12-27T08:17:51.551878+00:00",
+      "curve": "c9b4d94ceb89c4301f7a34e6db023eeef7f495ade63369d4baad35fd1e01366a",
+      "lead": 7,
+      "projected": "46db56806f6461aa505e1590fceebd077e7d4bf69434ff8f33cd3874df1ccb03",
+      "raw": "af77c79ff9ff97aa8655bf4d21103d91fbcb90048e4e0193225f2e518775f1e4",
+      "stamp": "2026122705"
+    },
+    {
+      "anchors": 8,
+      "created": "2026-12-27T08:17:52.351636+00:00",
+      "curve": "57f8cffadf6a1358d33497e9bbf2fad611d315aefa98a7028b27ab9dace3bc9a",
+      "lead": 6,
+      "projected": "8ec3ec79aad98cd3d1a407b1661092e0452633df08585cde7fdf75079b5e19a9",
+      "raw": "603734caeaac3b8a608337829b411117461bddf79454056e66ba52bbe9be879e",
+      "stamp": "2026122706"
+    },
+    {
+      "anchors": 6,
+      "created": "2026-12-27T08:17:52.952964+00:00",
+      "curve": "56085240eb3999f674c71574ffefb3a709262d2e298244301f11d35e5247750c",
+      "lead": 5,
+      "projected": "c1cd2c1499db0dcc45855a8eaf60833ad761b71691df6c4bcdbc7fe4f6fc1d4c",
+      "raw": "876fadabea3081cab8dc6d59f4f0243e397166dbf0bcbcbb5d9ff1b8032d72bc",
+      "stamp": "2026122707"
+    },
+    {
+      "anchors": 28,
+      "created": "2026-12-27T08:33:18.538790+00:00",
+      "curve": "ee9b81330df5990f7529becf0f72652bf13f93d7844b3e3f7e7f3fc988ee822a",
+      "lead": 4,
+      "projected": "94f7294fbc20fd23608d8d09eb9a4f8430f19c87c55847bf54d8fb9e989ff403",
+      "raw": "9ba147f4bb8a44961d0dd52239cad65b10d38ebe26d3da6f2aa46c8983c79200",
+      "stamp": "2026122708"
+    },
+    {
+      "anchors": 52,
+      "created": "2026-12-27T09:33:59.014119+00:00",
+      "curve": "4ad2a9dfcbce437ecd74e8b9dfe87a1639a1e56de2bfc20571e21700aec06ec3",
+      "lead": 3,
+      "projected": "512ba0d90f6311b88b40e83d1016d28331be78d216dd68589b2f66ed75ac31c7",
+      "raw": "dd5e3786d993b9453a5ed6a62b912005a0e54f052ec39d39d58e4c7890d621f6",
+      "stamp": "2026122709"
+    },
+    {
+      "anchors": 68,
+      "created": "2026-12-27T10:32:53.713118+00:00",
+      "curve": "d72b727939fa2df0124331c81ca628f64cdfafbac44dcaf7d91ea4bb251e49ab",
+      "lead": 2,
+      "projected": "00bf999b30b800370b21842cad9ef5fc35d69b6645766aa6966b305c1c5abba9",
+      "raw": "8f5fa13f9c0871781db7a7a2ed22c3f3c00d1a06d770b0f9cef546ae7be9b1ab",
+      "stamp": "2026122710"
+    }
+  ],
+  "study": "99b20880b84227e00ab7655ae62f7b298f616a2fe21b5bd2a181b2e7494127c9"
+}
