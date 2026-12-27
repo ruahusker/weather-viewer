@@ -65,3 +65,59 @@ class WaterChannels(unittest.TestCase):
         raw[2, 30, 31] = -128
         x = vapor(raw, p, delta, 20)
         np.testing.assert_array_equal(x[0, 8:], [1, 0, 0, 0])
+
+
+class WaterComparisons(unittest.TestCase):
+    def test_input_isolation_across_all_arms(self) -> None:
+        from scripts.fart_moisture.water_fit import select
+
+        x = np.random.default_rng(441).normal(size=(256, 185)).astype("f")
+        for source, width in (
+            ("weather", 97),
+            ("infrared", 129),
+            ("middle", 161),
+            ("all", 185),
+        ):
+            for radar in (False, True):
+                a = select(x, source, radar)
+                hidden = x.copy()
+                hidden[:, width:] = np.nan
+                if source in ("middle", "all"):
+                    hidden[:, 97:129] = np.nan
+                if not radar:
+                    hidden[:, 42:97] = np.nan
+                np.testing.assert_array_equal(a, select(hidden, source, radar))
+                self.assertEqual(a.shape, (256, 153))
+                self.assertTrue(np.isfinite(a).all())
+        with self.assertRaises(ValueError):
+            select(x, "unknown", True)
+
+    def test_nested_probabilities(self) -> None:
+        import torch
+
+        from scripts.fart_moisture.water_fit import COLUMNS, Model
+
+        net = Model().eval()
+        x = torch.randn(40, COLUMNS)
+        p = net.forecast(x)
+        self.assertTrue((p[:, 0] >= p[:, 1]).all())
+        y = torch.zeros(40, 2)
+        z = y.clone()
+        z[:, 1] = 1
+        torch.testing.assert_close(net.loss(x, y), net.loss(x, z))
+
+    def test_paired_difference_keeps_valid_weeks_together(self) -> None:
+        from scripts.fart_moisture.water_fit import SOURCES
+        from scripts.fart_moisture.water_score import compare
+
+        valid = np.repeat([0, 168, 336, 504], 8)
+        truth = np.zeros(32)
+        preds = {
+            s: np.full(32, a)
+            for s, a in zip(SOURCES, (0.4, 0.3, 0.2, 0.1), strict=True)
+        }
+        stats = compare(valid, truth, preds)
+        self.assertEqual(stats["weeks"], 4)
+        self.assertEqual(stats["pairs"]["middle"]["better_blocks"], 4)
+        self.assertAlmostEqual(stats["pairs"]["middle"]["change"], -0.05)
+        np.testing.assert_allclose(stats["pairs"]["all"]["interval"], [-0.03, -0.03])

@@ -84,3 +84,26 @@ class MicrowavePairs(unittest.TestCase):
             np.testing.assert_array_equal(loaded.predict(data)[0], pred)
             with self.assertRaises(ValueError):
                 Fit.load(dest, "wrong")
+
+
+class OrbitInputs(unittest.TestCase):
+    def test_below_terrain_winds_excluded(self) -> None:
+        from scripts.fart_moisture.orbit_swaths import winds
+
+        a = np.zeros((5, 8, 5), "f")
+        a[:, :, 4] = [600, 1500, 3100, 5500, 7200, 9000, 11000, 12000]
+        a[:, :, 2:4] = [21.0, 13.0]
+        z = np.array([3500, 1500, 1000, 0, -1])
+        control = winds(a, z)
+        a[:, :, :4][a[:, :, 4] <= z[:, None]] = [42, 10, -200, -150]
+        np.testing.assert_array_equal(winds(a, z), control)
+        np.testing.assert_allclose(winds(a, z)[1, :, 0], 21.0)
+
+    def test_empty_passes_do_not_become_observations(self) -> None:
+        from scripts.fart_moisture.orbit_swaths import measure
+
+        x = measure([], np.zeros((4, 3)), np.zeros((3, 4, 8, 5)), np.array([2, 14, 26]))
+        self.assertEqual(x.shape, (3, 4, 4, N))
+        np.testing.assert_array_equal(x, 0.0)
+        with self.assertRaises(ValueError):
+            measure([], np.zeros((4, 3)), np.zeros((3, 4, 8, 5)), np.array([1, 13, 25]))
