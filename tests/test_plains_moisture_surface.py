@@ -13,11 +13,38 @@ import numpy as np
 
 from scripts.fart_moisture import points
 from scripts.fart_moisture.microwave import BANDS, dates, filename, load
+from scripts.fart_moisture.surface_model import FIELDS, apply, vertical
 from scripts.fart_moisture.surface_pairs import COLUMNS, observed, projected
 from scripts.fart_moisture.surface_scores import records, single
 
 
 class SurfaceTests(unittest.TestCase):
+    def test_column_cannot_see_display_only_estimates(self) -> None:
+        ground = np.array([[800.0, 12.0, 7.0, 2.0, 3.0, 1800.0]])
+        upper = np.zeros((1, 5, 5))
+        upper[0, :, 4] = [700.0, 1580.0, 3050.0, 5700.0, 7400.0]
+        first = vertical(ground, upper)
+        upper[0, :2, :4] = np.nan
+        np.testing.assert_array_equal(vertical(ground, upper), first)
+        upper[0, 2, 1] = np.nan
+        with self.assertRaisesRegex(ValueError, "Non-finite"):
+            vertical(ground, upper)
+
+    def test_surface_corrections_are_bounded(self) -> None:
+        p = np.zeros((4, len(COLUMNS)), "f")
+        p[:, 7] = [0, 0.25, 0.75, 1.0]
+        d = np.ones((4, len(FIELDS)), "f")
+        d[:, 0] = -1.0
+        d[:, 5] = -2.0
+        q = apply(p, d, 0.5)
+        self.assertTrue(np.all(q[:, 1] <= q[:, 0]))
+        self.assertTrue(np.all(q[:, 4] <= q[:, 5]))
+        self.assertTrue(np.all(q[:, 7] >= 0.0) and np.all(q[:, 7] <= 1.0))
+        self.assertTrue(np.all(q[:, 12] >= 0.0))
+        np.testing.assert_array_equal(apply(p, d, 0.0), p)
+        with self.assertRaisesRegex(ValueError, "Correction"):
+            apply(p, d * 50.0)
+
     def test_paired_gain_keeps_stations_and_leads_together(self) -> None:
         blocks = records(np.array([100, 100, 102, 268, 268]), draws=100)
         self.assertEqual(blocks[1].shape, (100, 2))
