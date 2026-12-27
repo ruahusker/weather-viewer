@@ -12,6 +12,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [First pressure and wind projection](fart-wind-moisture-20261227.md#m1-resolution-and-physics-timings) | Reject. Near-perfect column closure hid a 95th-percentile pressure tendency change above 25 hPa/h. | Give pressure a much stronger constraint and allow horizontal flow through the outer faces. |
 | [Raise rain occurrence and rate from echo fractions](fart-wind-moisture-20261227.md#first-three-radar-tests) | Reject. F36–60 FSS rose .0540 to .1760 but false coverage increased by 38.09 per 1,000 clear cells. | A separate forecast of the rain band can restrict growth to places with more evidence. |
 | [Joint wind and moisture analysis](fart-wind-moisture-20261227.md#development-results) | Humidity MAE improved .124 points. The existing generator gained about .000001 late FSS in the initial replay. Keep atmospheric and radar decisions separate. | A new link from column moisture to storm development. Retain a weighting-only control. |
 | [Condensation, terrain lift and evaporation](fart-wind-moisture-20261227.md#first-three-radar-tests) | Hold. Late Brier error improved .000014, pooled error rose .000026. | More independent measurements of saturation or storm motion. |
@@ -20,6 +21,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**27 December 19:40 UTC · M1 physics costs.** [National pressure, wind and moisture trial](fart-wind-moisture-20261227.md#m1-resolution-and-physics-timings). Through hour 60 the 15 km test took 13.79 s and 9 km took 37.86 s from saved FART station predictions. The 6 km test is running. Reject the first pressure adjustment despite its small mass residual. Its 95th-percentile local adjustment exceeded 25 hPa/h. Rerun with pressure more tightly constrained. The 2026 radar remains separate. No change to the operational model.
 
 **27 December 19:30 UTC · Reflectivity work log.** Keep r29 on the r29a runtime. [Three new tests, scores and exact replay instructions](fart-wind-moisture-20261227.md#first-three-radar-tests) cover the M5 water-budget networks, changed upper-air analysis and wet generator trial. Late probability error barely changed. Simply activating more precipitation added 38.09 false echoes per 1,000 clear cells on a small 2025 sample. The owner’s limit is three. The M5 is building a larger 2025 development replay. The M1 keeps the independent 2026 radar separate. Next try predicting the broad rain band directly from observed station and balloon histories, then test initiation and clearing. No new production code, settings, weights or site changes. An HRRR score is reporting only after the FART decision. The owner asked that each attempt, including failures and live changes, be logged here.
 
