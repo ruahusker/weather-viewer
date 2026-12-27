@@ -6,6 +6,8 @@
 
 ## Start here
 
+**Active research · 27 December at 02:13 UTC.** The [24-hour plan](fart-plan-20261227.md) prioritizes late reflectivity, independent radar verification and tests of extra direct observations and other forecast parameters. See the [predeclared moisture study](fart-moisture-test-plan-20261227.md). The public forecast is still r27e. All experiments are private. Vibe published the 01Z issue through F84. Use `data/performance/fart-moisture-20261227/` on Vibe and `~/plains-ai/research/fart-moisture-20261227/` on the Mac.
+
 **Latest update · 27 December at 00:08 UTC**. The December 26 23Z issue completed through F84 with composite reflectivity and precipitation type through F60. Vibe uses [r27e](#publication-memory--r27e--26-december-2026) with the [F13–F60 reflectivity fix](#eastern-reflectivity-edge--r27d--26-december-2026). See the [before-and-after replay](fart-edge-20261226.png). The [physics study](fart-echo-physics-20261226.md) is offline. The 05Z closure below is an earlier checkpoint.
 
 ### Completed work · 26 December 2026 at 06:07 UTC
