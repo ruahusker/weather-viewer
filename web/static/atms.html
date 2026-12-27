@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1018">
+  <title>Microwave satellite · WX Viewer</title>
+  <meta name="description" content="Explore observed microwave brightness temperatures from NOAA-20 and NOAA-21. Inspect five water vapor channels, overpass times and measurement age.">
+  <link rel="icon" type="image/svg+xml" href="brand/wx-mark.svg">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
+  <link rel="stylesheet" href="css/atms.css?v=20261227a">
+  <script defer src="vendor/leaflet/leaflet.js?v=1.9.4"></script>
+  <script defer src="js/atms-data.js?v=20261227a"></script>
+  <script defer src="js/atms.js?v=20261227a"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="/wx/" class="brand" aria-label="WX Viewer home"><img src="brand/wx-mark.svg" width="29" height="29" alt=""><span>WX<b>VIEWER</b></span></a>
+    <h1>Microwave satellite</h1>
+    <div class="header-actions">
+      <button id="guideOpen" type="button" class="minor" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3h.01"/></svg>
+        <span>Map guide</span>
+      </button>
+      <a class="back" href="/wx/" id="back" aria-label="Back to WX Viewer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+        <span>Viewer</span>
+      </a>
+    </div>
+  </header>
+  <main>
+    <section class="map-shell" aria-label="Satellite observation map">
+      <div id="map" role="region" aria-label="Microwave measurements. Move the map with arrow keys and press Enter to inspect its center."></div>
+      <div id="mapLabel" class="map-label">
+        <span class="dot" aria-hidden="true"></span>
+        <div><strong id="productName">ATMS · Channel 18</strong><div id="range">Loading satellite passes…</div></div>
+      </div>
+      <div class="map-tools">
+        <button type="button" id="zoomIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7v14"/></svg></button>
+        <button type="button" id="zoomOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button type="button" id="home" title="Fit observations" aria-label="Fit observations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+      </div>
+      <div id="notice" role="status" aria-live="polite"><span id="noteText">Loading measured footprints…</span><button type="button" id="retry" hidden>Retry</button></div>
+      <div id="legend" aria-label="Color legend">
+        <div class="legend-heading"><span id="legendTitle">Brightness temperature</span><span id="legendUnit">Kelvin (K)</span></div>
+        <div class="gradient" id="gradient"><i id="legendTick" hidden></i></div>
+        <div class="legend-values" id="legendValues"></div>
+      </div>
+      <noscript>Enable JavaScript to view the microwave measurements.</noscript>
+    </section>
+    <aside class="panel" aria-label="Map settings and point readings">
+      <section class="section time">
+        <div class="row">
+          <h2>Observations</h2>
+          <button type="button" id="refresh" title="Check for new passes" aria-label="Check for new passes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-1.7 6M20 5v6h-6"/></svg>
+          </button>
+        </div>
+        <div class="segment" role="group" aria-label="Viewing mode">
+          <button type="button" id="mosaic" aria-pressed="true">Mosaic</button>
+          <button type="button" id="single" aria-pressed="false">Single pass</button>
+        </div>
+        <div class="source-row" id="sourceRow">
+          <select id="sensor" aria-label="Satellites">
+            <option value="both">Both satellites</option>
+            <option value="n20">NOAA-20</option>
+            <option value="n21">NOAA-21</option>
+          </select>
+          <select id="window" aria-label="Mosaic time period">
+            <option value="6">Last 6 h</option>
+            <option value="12" selected>Last 12 h</option>
+            <option value="24">Last 24 h</option>
+          </select>
+        </div>
+        <div class="source-row" id="passRow" hidden>
+          <button type="button" id="older" aria-label="Older pass" title="Older pass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <select id="pass" aria-label="Satellite overpass in UTC"></select>
+          <button type="button" id="newer" aria-label="Newer pass" title="Newer pass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+        <div class="last-pass"><span>Latest pass</span><time id="latest">—</time></div>
+        <p class="hint" id="sourceHint">Different locations have different pass times.</p>
+      </section>
+      <section class="section channel">
+        <h2>Water vapor channel</h2>
+        <div class="segment channels" id="channels" role="group" aria-label="ATMS water vapor channel">
+          <button type="button" data-band="18" aria-pressed="true">18</button>
+          <button type="button" data-band="19" aria-pressed="false">19</button>
+          <button type="button" data-band="20" aria-pressed="false">20</button>
+          <button type="button" data-band="21" aria-pressed="false">21</button>
+          <button type="button" data-band="22" aria-pressed="false">22</button>
+        </div>
+        <div class="row band-detail"><span id="frequency">183.31 ± 7.0 GHz</span><span>ATMS</span></div>
+        <label class="switch"><input type="checkbox" id="age"><i></i><span>Show observation age</span></label>
+      </section>
+      <section class="section sample" aria-label="Sample reading">
+        <div class="row">
+          <h2 id="readTitle">Point reading</h2>
+          <button id="unpin" type="button" hidden>Unpin</button>
+        </div>
+        <p id="instruction" class="hint">Move over the map or tap to inspect a measurement.</p>
+        <div id="reading" hidden>
+          <div class="row sample-main">
+            <div><strong id="temperature">—</strong><span class="unit" id="readingUnit"> K</span></div>
+            <div class="sample-source"><b id="platform"></b><span id="coordinates"></span></div>
+          </div>
+          <div class="row sample-date"><time id="observed"></time><span id="elapsed"></span></div>
+          <div class="channels-table" id="readings" aria-label="Measured channel temperatures in kelvin"></div>
+          <p class="hint" id="beamInfo"></p>
+        </div>
+      </section>
+      <footer class="section">
+        <div><a href="https://www.star.nesdis.noaa.gov/JPSS/ATMS.php" target="_blank" rel="noopener">NOAA ATMS ↗</a><span id="sampleCount"></span></div>
+        <p id="updated">Checking observation time…</p>
+      </footer>
+    </aside>
+  </main>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="row"><h2 id="guideTitle">Reading the microwave map</h2><form method="dialog"><button class="minor" aria-label="Close guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg></button></form></div>
+    <p>NOAA-20 and NOAA-21 carry the Advanced Technology Microwave Sounder (ATMS). Each pass measures a strip of Earth as the satellite moves along its orbit.</p>
+    <h3>What do the colors mean?</h3>
+    <p>They show microwave brightness temperature in kelvin. The reading depends on water vapor, temperatures along the beam, clouds, ice, the surface and the viewing angle. You cannot read air temperature, relative humidity or rain rate directly from it.</p>
+    <p>Channels 18–22 sample different parts of the 183.31 GHz water vapor absorption line. Higher channel numbers sample closer to its center. The layers they sense overlap and vary with the weather.</p>
+    <h3>Why are there stripes and gaps?</h3>
+    <p>Each place has its own observation time. The mosaic uses the latest available pass at each location in the selected window. An edge can mark a change in pass, viewing angle or time. Turn on <b>Show observation age</b> or select <b>Single pass</b> to investigate.</p>
+    <p>Measurements cover roughly 16 km directly under the satellite. Each colored cell uses one nearby measured beam. Unsupported areas are transparent. A gap gives no information about whether skies are clear.</p>
+    <h3>Inspect a reading</h3>
+    <p>Tap or click a location to pin the beam center, its five measurements and the UTC scan interval. With the map focused, press Enter to select the center. Escape releases the pin. A locked location stays selected when you change passes.</p>
+    <p class="sources"><a href="https://registry.opendata.aws/noaa-jpss/" target="_blank" rel="noopener">NOAA JPSS data ↗</a> · <a href="https://www.star.nesdis.noaa.gov/JPSS/ATMS.php" target="_blank" rel="noopener">Channel guide ↗</a> · <a href="https://space.oscar.wmo.int/instruments/view/atms" target="_blank" rel="noopener">WMO specifications ↗</a></p>
+  </dialog>
+</body>
+</html>
