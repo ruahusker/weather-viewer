@@ -1,0 +1,87 @@
+{
+ "candidates": {
+  "band": {
+   "fade_from": 6,
+   "fade_to": 10,
+   "radius": 4,
+   "restore": {
+    "dry": 0.4,
+    "end": 10,
+    "first": 0.78,
+    "growth": 0.15,
+    "last": 0.0,
+    "power": 1.15,
+    "start": 6,
+    "texture": 0.7,
+    "wash": 0.06,
+    "wet": 0.38
+   },
+   "small": 0.8,
+   "texture": 0.36
+  },
+  "light": {
+   "agreement": 0.7,
+   "amount": 0.78,
+   "dry_penalty": 0.3,
+   "end_weak": 12,
+   "fade_from": 6,
+   "fade_to": 10,
+   "radius": 4,
+   "restore": {
+    "dry": 0.4,
+    "end": 10,
+    "first": 0.78,
+    "growth": 0.15,
+    "last": 0.0,
+    "power": 1.15,
+    "start": 6,
+    "texture": 0.7,
+    "wash": 0.06,
+    "wet": 0.38
+   },
+   "small": 0.8,
+   "start_weak": 9,
+   "texture": 0.36
+  }
+ },
+ "choice": "light",
+ "code": {
+  "metrics": "6d25d91e5289c5235bdfe8b59a26cf7077096cd890a76de405c9f9be1d4059f9",
+  "placement": "a6ea5190af008e176168888fa36cb77d6a2db7416c44c47609a60e38e50b7a8f",
+  "tracked_blend": "add5f6f025f6c66fd49f55984e66ed656c7338a98cd0a0598b45525a6cd9b222",
+  "tracked_cases": "09ddb9fbc8a0e74e8cc930574f56ab61d80692faddedbb586b22a636037ba13c",
+  "tracked_grid": "e68ece9152c0f2c1d15503ca4ceebd9a1353dcaea7788009640902fd13e5b23f",
+  "tracked_labels": "0712faaabaae37458c872144c2da418d267abeb765f522febbc8381caac28a3a",
+  "tracked_lock": "73e0a6e6f0383aa78055f6e4945a181824b79ab5194cce0227ff7b8557bd3d96",
+  "tracked_score": "005bba412221cd21c2bc78c87f72950a04534fe3bc418ccd7dd7a654695dfefc",
+  "tracked_weather": "02d32fbbac5b3f3653ace9b8f6478f83cf594fe1fe717fdddc7653177b262ea9"
+ },
+ "cohorts": {
+  "v2a": {
+   "count": 996,
+   "forecasts": "cd5f037296a979e8a82d9ccb3098c84e5ca3b04e3accca681cc057abd0be47f9",
+   "inputs": "c97b9980219495dac8613e5583745f0874030b96290e48643fc67e35e244ad3d"
+  },
+  "v2b": {
+   "count": 983,
+   "forecasts": "e898328ecdcd2cb85e8fa886f2452985bef796877cfe61e5cbc5886e2437b4c5",
+   "inputs": "9e031ecc8bef64a5516475cdb86fd8634b15452baf3cdd2a2cbfe6d0736ef172"
+  }
+ },
+ "controls": [
+  "public",
+  "tracked",
+  "base",
+  "sharp"
+ ],
+ "development": "63ec837358c64966c7bcf5662caee08abda0c1d6b4e8db4f44824eab0b62f2cb",
+ "expect": "lower interval above zero for primary, better CSI, FAR and equal-area FSS point estimates, no loss at 35 or 45 dBZ, inspect 5 dBZ, 1 km, lead, cohort, season, motion and morphology before any decision",
+ "inference": "aggregate counts by valid UTC week, all interior valid cells and sites, 3000 paired draws, 95 percent two-sided interval",
+ "primary": "paired composite FSS at 20 dBZ on 33 km squares over F04-09",
+ "seed": 2574,
+ "stamp_range": [
+  "2026122707",
+  "2026122719"
+ ],
+ "version": 1
+}
