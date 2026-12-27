@@ -1,0 +1,258 @@
+{
+  "utc": "2026-12-27T02:38:34.814266+00:00",
+  "source": "6cae80b1f7040975ae574272c153e0c60b9814f4",
+  "reference": "r27e",
+  "primary": "area_parcel",
+  "matched": "area_profiles",
+  "simple": "soundings",
+  "seed": 438,
+  "test": {
+    "weather": {
+      "mode": "weather",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    },
+    "soundings": {
+      "mode": "soundings",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    },
+    "profiles": {
+      "mode": "profiles",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    },
+    "moving": {
+      "mode": "moving",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    },
+    "area_profiles": {
+      "mode": "area_profiles",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    },
+    "area_fixed": {
+      "mode": "area_fixed",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    },
+    "area_moving": {
+      "mode": "area_moving",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    },
+    "area_parcel": {
+      "mode": "area_parcel",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    }
+  },
+  "national": {
+    "soundings": {
+      "mode": "soundings",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    },
+    "area_profiles": {
+      "mode": "area_profiles",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    },
+    "area_parcel": {
+      "mode": "area_parcel",
+      "parameters": {
+        "center": 0.235,
+        "slope": 32,
+        "cores": 4,
+        "weight": 0.88,
+        "context": 0.29,
+        "stratiform": 25,
+        "convective": 16,
+        "weak": 12
+      }
+    }
+  },
+  "rosters": {
+    "main": "78d0788b3f63b77a9a94054dd14e1aa64db594b62ad456fa04713404563d7bad",
+    "replication": "ee1dc912d1bc71963b4bf98a59c6290803f010bab0ed69cd59e255f09d452a20"
+  },
+  "fits": {
+    "weather": {
+      "last_year": 2024,
+      "sha256": "725363e6ca7cad1d0084111f41e192a5d0cc9e5b2904427400f80c82b888e210",
+      "seeds": [
+        2107,
+        9634,
+        3571
+      ],
+      "epochs": 6,
+      "width": 20,
+      "batch": 4096
+    },
+    "soundings": {
+      "last_year": 2024,
+      "sha256": "dad501985fc10044020432788ff1096be54b7656a81003ed3fda87a0de850b65",
+      "seeds": [
+        2107,
+        9634,
+        3571
+      ],
+      "epochs": 6,
+      "width": 20,
+      "batch": 4096
+    },
+    "profiles": {
+      "last_year": 2024,
+      "sha256": "7941ab3305b70e59e17b7e6a3c57ab210bdb858648f429b09bd0640fca2de56c",
+      "seeds": [
+        2107,
+        9634,
+        3571
+      ],
+      "epochs": 6,
+      "width": 20,
+      "batch": 4096
+    },
+    "moving": {
+      "last_year": 2024,
+      "sha256": "5ccc55ab55f62b8387ba315a713c91c0b216360e45766b66cb1a996146a1a372",
+      "seeds": [
+        2107,
+        9634,
+        3571
+      ],
+      "epochs": 6,
+      "width": 20,
+      "batch": 4096
+    },
+    "area_profiles": {
+      "last_year": 2024,
+      "sha256": "fe853a2336861d2c4c4447353119d13c64611708936dbe0f06dd8d9f90cba947",
+      "seeds": [
+        2107,
+        9634,
+        3571
+      ],
+      "epochs": 6,
+      "width": 20,
+      "batch": 4096
+    },
+    "area_fixed": {
+      "last_year": 2024,
+      "sha256": "4ac8e44d33ff7e54f0b54066379a9aacb4eef7b0cf33d1a470a3e29295baeccb",
+      "seeds": [
+        2107,
+        9634,
+        3571
+      ],
+      "epochs": 6,
+      "width": 20,
+      "batch": 4096
+    },
+    "area_moving": {
+      "last_year": 2024,
+      "sha256": "844ed3b2efe6ef77280c3af7cac85ed30f718790bcf9a1f26b9f5e51e8343904",
+      "seeds": [
+        2107,
+        9634,
+        3571
+      ],
+      "epochs": 6,
+      "width": 20,
+      "batch": 4096
+    },
+    "area_parcel": {
+      "last_year": 2024,
+      "sha256": "258f3e00b3b162da6b3ebcd447fe5e7233beee555b5da8fc45b84bed21d1018e",
+      "seeds": [
+        2107,
+        9634,
+        3571
+      ],
+      "epochs": 6,
+      "width": 20,
+      "batch": 4096
+    }
+  }
+}
