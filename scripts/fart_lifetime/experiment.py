@@ -16,7 +16,6 @@ import torch
 from scripts.fart_lifetime import (
     inventory,
     lifecycle,
-    long_fit,
     pilot,
     predict,
     render,
@@ -160,7 +159,7 @@ if __name__ == "__main__":
     cli.add_argument("split", choices=("pairs", "triples"))
     cli.add_argument("--options", nargs="+", default=list(lifecycle.options()))
     cli.add_argument(
-        "--history", choices=("none", "supply", *long_fit.MODES), default="supply"
+        "--history", choices=("none", "supply", *lifecycle.PHYSICAL), default="supply"
     )
     cli.add_argument("--seal", default="")
     cli.add_argument("--limit", type=int, default=0)

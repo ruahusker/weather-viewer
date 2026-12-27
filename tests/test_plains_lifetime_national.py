@@ -5,6 +5,7 @@ from dataclasses import replace
 from unittest.mock import patch
 
 import numpy as np
+import torch
 
 from pipeline.plains.moisture_echo import Interpolation
 from pipeline.plains.refl_gen import CLEAR_DBZ
@@ -19,6 +20,50 @@ from scripts.fart_lifetime import (
 
 
 class LifetimeDiagnostic(unittest.TestCase):
+    def test_hybrid_uses_distinct_sources_for_growth_and_survival(self) -> None:
+        class Fixed:
+            def __init__(self, value: int) -> None:
+                self.value = value
+
+            def __call__(self, x: torch.Tensor) -> tuple[torch.Tensor, None]:
+                return torch.full((len(x), 8), self.value, dtype=torch.float32), None
+
+        hybrid = lifecycle.Hybrid(Fixed(3), Fixed(-1))
+        data, _ = hybrid(torch.ones((3, 5)))
+        np.testing.assert_array_equal(
+            data.numpy(), [[-1, -1, -1, -1, 3, -1, -1, 3]] * 3
+        )
+        empty = np.zeros((12, 12), "f")
+        frame = render.Frame(
+            empty + CLEAR_DBZ,
+            empty == 0,
+            empty,
+            empty,
+            empty,
+            empty,
+            empty + 0.178,
+            empty,
+            empty,
+            empty,
+        )
+        z = np.zeros((12, 12, 8), "f")
+        z[..., 2] = z[..., 5] = 0.038
+        z[..., 3] = z[..., 6] = 0.178
+        z[..., 4] = z[..., 7] = 0.595
+        state = lifecycle.hybrid_state(frame, z)
+        np.testing.assert_allclose(state.initiation, 0, atol=1e-5)
+        np.testing.assert_allclose(state.duration, 0, atol=1e-5)
+        z[..., 4] = z[..., 7] = 0.25
+        clearing = lifecycle.hybrid_state(frame, z)
+        np.testing.assert_array_equal(clearing.initiation, state.initiation)
+        self.assertTrue((clearing.duration < -0.95).all())
+        z[..., 2] = z[..., 5] = 0.2
+        developing = lifecycle.hybrid_state(frame, z)
+        self.assertTrue((developing.initiation > 0.7).all())
+        np.testing.assert_array_equal(developing.duration, clearing.duration)
+        with self.assertRaises(ValueError):
+            lifecycle.hybrid_state(frame, z[1:])
+
     def test_neighbors_do_not_treat_unknown_as_clear_or_split_echoes(self) -> None:
         active = np.zeros((40, 40), bool)
         valid = ~active

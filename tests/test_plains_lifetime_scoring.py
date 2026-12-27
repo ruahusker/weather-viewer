@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from scripts.fart_lifetime import render, scoring
+from scripts.fart_lifetime import audit, render, scoring
 from scripts.fart_moisture import late_replay
 
 
@@ -55,6 +55,35 @@ class LifetimeScores(unittest.TestCase):
         np.testing.assert_array_equal(ref["scores"], old["scores"])
         np.testing.assert_array_equal(ref["placed"], old["matched"])
         np.testing.assert_array_equal(ref["edits"], [[2, 2], [2, 0]])
+
+    def test_recount_including_ties_and_missing_neighbors(self) -> None:
+        rng = np.random.default_rng(700)
+        for density in (0, 0.04, 0.36, 1.0):
+            y = rng.choice([0.0, 10.0, 20.0, 35.0, 45.0], size=self.y.shape).astype("f")
+            y[rng.random(y.shape) < 0.09] = np.nan
+            for i, row in enumerate(self.rows):
+                maps = row["maps"]
+                maps[:] = rng.choice([0, 15, 21, 21, 21, 32], size=maps.shape)
+                maps[1, rng.random(y.shape[1:]) < density] = 0
+                maps[:, 20:23, 35:41] = 38
+                report = scoring.single(row, y[i])
+                np.testing.assert_array_equal(
+                    audit.contingency(maps, y[i]), report["scores"][:, :, :4]
+                )
+                raw, equal = audit.fractions(maps, y[i])
+                np.testing.assert_allclose(
+                    raw, report["scores"][:, 1, 4:6], rtol=4e-7, atol=1e-7
+                )
+                np.testing.assert_allclose(
+                    equal, report["placed"], rtol=4e-7, atol=1e-7
+                )
+            for i, j in scoring.SPANS:
+                before, after = self.rows[i], self.rows[j]
+                result = scoring.pair(before, after, y[i], y[j])
+                for k, v in audit.motion(
+                    before["maps"], after["maps"], y[i], y[j]
+                ).items():
+                    np.testing.assert_array_equal(v, result[k])
 
     def test_fixed_set_catches_removed_prior_hit_and_drops_missing(self) -> None:
         self.rows[0]["maps"][1, 60, 61] = 0

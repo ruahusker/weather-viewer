@@ -18,6 +18,73 @@ from pipeline.plains.moisture_echo import Interpolation
 from scripts.fart_lifetime import inventory, long_fit, physics, predict, render
 from scripts.fart_moisture.dry_wake import ease
 
+PHYSICAL = (*long_fit.MODES, "hybrid")
+
+
+@dataclass
+class Hybrid:
+    """Use the neural response for formation and the column fit for persistence."""
+
+    column: long_fit.Storm
+    storm: long_fit.Storm
+
+    def __call__(self, x: torch.Tensor) -> tuple[torch.Tensor, None]:
+        active, _ = self.storm(x)
+        continuing, _ = self.column(x)
+        # Heads 4 and 7 assume an existing echo at 20 dBZ. Never look at
+        # the observed condition when generating an issued forecast.
+        out = active.clone()
+        out[:, 4] = continuing[:, 4]
+        out[:, 7] = continuing[:, 7]
+        return out, None
+
+
+def hybrid_state(frame: render.Frame, p: np.ndarray) -> State:
+    """Compare like coverage using rounded 2025 forecast averages."""
+    if p.shape != (*frame.height.shape, 8) or not np.isfinite(p).all():
+        raise ValueError("Missing conditional weather")
+    area = frame.intensity
+
+    def expected(knots: tuple[float, ...]) -> np.ndarray:
+        return np.interp(
+            area,
+            (0.016, 0.057, 0.098, 0.137, 0.178, 0.217, 0.257, 0.298, 0.351, 0.46),
+            knots,
+        ).astype("f")
+
+    birth = 0.55 * p[..., 2] + 0.45 * p[..., 5]
+    deepen = 0.55 * p[..., 3] + 0.45 * p[..., 6]
+    persist = 0.28 * p[..., 4] + 0.72 * p[..., 7]
+    new = np.tanh(
+        (
+            birth
+            - expected(
+                (0.008, 0.015, 0.022, 0.029, 0.038, 0.041, 0.044, 0.051, 0.058, 0.072)
+            )
+        )
+        / 0.017
+    )
+    weak = np.tanh(
+        (
+            deepen
+            - expected(
+                (0.054, 0.092, 0.123, 0.153, 0.178, 0.193, 0.216, 0.230, 0.241, 0.333)
+            )
+        )
+        / 0.066
+    )
+    duration = np.tanh(
+        (
+            persist
+            - expected(
+                (0.384, 0.466, 0.519, 0.562, 0.595, 0.619, 0.643, 0.668, 0.700, 0.714)
+            )
+        )
+        / 0.08
+    )
+    alpha = 0.16 + 0.36 * ease((frame.height - 3.0) / 14.0)
+    return State(frame, new + alpha * (weak - new), duration)
+
 
 def growth(chances: np.ndarray, area: np.ndarray, height: np.ndarray) -> np.ndarray:
     """Compare clear and weak-echo hazards to smooth 2025 forecast means.
@@ -82,6 +149,8 @@ class Rule:
     turnover: float = 0.0
     restraint: float = 0.0
     organization: float = 0.0
+    shelter: float = 0.0
+    occupied: float = 0.0
 
     def __post_init__(self) -> None:
         if not (
@@ -93,6 +162,8 @@ class Rule:
             and 0 <= self.turnover <= 1.5
             and 0 <= self.restraint <= 1.0
             and 0 <= self.organization <= 0.8
+            and 0 <= self.shelter <= 1.0
+            and 0 <= self.occupied <= 1.0
         ):
             raise ValueError("Unknown hazard strength")
         if self.base.timing != 0:
@@ -108,6 +179,13 @@ class Rule:
         # replacement of old echoes. Use that evidence as a bounded change
         # in erosion, independently of the decision to develop new cells.
         persist = state.duration * self.keep - state.initiation * self.turnover
+        continued = f.intensity + 0.048 * persist
+        if self.shelter:
+            # Low expected area can coexist with persistence of an existing
+            # echo. Let strong survival evidence reduce loss even where that
+            # area is small. This term cannot create a new seed.
+            weight = self.shelter * ease(state.duration)
+            continued += weight * np.maximum(0, self.base.support + 0.071 - continued)
         # A forecast 20 dBZ fraction already supplied by r29 must not
         # spawn a second rain area right beside it. Estimate that fraction
         # smoothly and debit only new seeds. Always evaluate the raw r29
@@ -122,6 +200,15 @@ class Rule:
             # model. Count even weak returns here, unlike the area debit.
             shield = cv2.GaussianBlur(ease((f.height - 3.0) / 11.0), (0, 0), 11.0)
             used = used + self.vicinity * ease(shield / (0.18 + f.intensity))
+        if self.occupied:
+            # An adjacent band can already supply the expected areal rain.
+            # Count it over a wider area than the seed spacing. Two box
+            # passes give continuous weights across the intervening gap.
+            def smooth(a: np.ndarray) -> np.ndarray:
+                return cv2.blur(cv2.blur(a, (33, 33)), (33, 33))
+
+            surplus = smooth(ease((f.height - 8.0) / 16.0) - f.intensity)
+            used = used + self.occupied * ease(surplus / 0.20)
         texture = f.texture
         if self.organization:
             # Make new seeds follow a common wind-advected pattern across
@@ -143,7 +230,7 @@ class Rule:
         shaped = replace(
             f,
             probability=f.probability + 0.022 * activate,
-            intensity=f.intensity + 0.048 * persist,
+            intensity=continued,
             occurrence=f.occurrence + 0.13 * activate - self.weak,
             texture=texture + 0.092 * activate - used,
         )
@@ -159,6 +246,7 @@ def options() -> dict[str, Rule]:
     # initiation area to relaxing the cap in the more certain air alone.
     organized = replace(mild, ceiling=-0.42, threshold=0.223)
     confident = replace(mild, ceiling=-0.31)
+    cell = Rule(compact, 0.65, 0.85, 0.85, 1.40, restraint=0.65)
     return {
         "area": Rule(default, 0.0, 0.0),
         "growth": Rule(default, 1.0, 0.0),
@@ -174,6 +262,14 @@ def options() -> dict[str, Rule]:
         "renew": Rule(mild, 0.65, 0.0, 0.85, 1.40, turnover=1.0),
         "bound": Rule(compact, 0.65, 0.0, 0.85, 1.40, restraint=0.65),
         "gentle": Rule(mild, 0.65, 0.0, 0.85, 1.40, restraint=0.65),
+        "weather": Rule(mild, 0.65, 0.85, 0.85, 1.40, restraint=0.65),
+        "preserve": Rule(
+            replace(mild, erosion=1.55), 0.65, 0.85, 0.85, 1.40, restraint=0.65
+        ),
+        "cell": cell,
+        "shelter": replace(cell, shelter=0.8),
+        "occupied": replace(cell, occupied=0.8),
+        "paired": replace(cell, shelter=0.8, occupied=0.8),
         "cluster": Rule(mild, 0.65, 0.0, 0.85, 1.40, restraint=0.65, organization=0.5),
         "band": Rule(mild, 0.65, 0.0, 0.85, 1.40, restraint=0.65, organization=0.8),
         "organized": Rule(
@@ -198,7 +294,7 @@ def options() -> dict[str, Rule]:
 class Learner:
     field: predict.Model
     development: bool
-    extra: predict.Model | long_fit.Storm | None
+    extra: predict.Model | long_fit.Storm | Hybrid | None
     source: str
 
     @classmethod
@@ -210,6 +306,11 @@ class Learner:
         )
         if source in long_fit.MODES:
             extra = long_fit.load(folder / "physical/models.npz", seal, source)
+        elif source == "hybrid":
+            path = folder / "physical/models.npz"
+            extra = Hybrid(
+                long_fit.load(path, seal, "column"), long_fit.load(path, seal, "storm")
+            )
         elif source == "supply" and not seal:
             extra = predict.Model.open(
                 folder / "fit/supply.npz", inventory.SUPPLY, development
@@ -240,6 +341,8 @@ class Learner:
     def patch(self, row: dict) -> State:
         p = self.field.patch(row, self.development)
         frame = render.Frame.patch(row, self.field, self.development, p)
+        if self.source == "hybrid":
+            return hybrid_state(frame, self.lifetime(row))
         initiation = growth(p, frame.intensity, frame.height)
         duration = (
             survival(self.lifetime(row))

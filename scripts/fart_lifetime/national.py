@@ -25,7 +25,6 @@ from pipeline.plains.moisture_echo import Interpolation
 from scripts.fart_lifetime import (
     inventory,
     lifecycle,
-    long_fit,
     national_inputs,
     predict,
     render,
@@ -124,7 +123,10 @@ def decode(
         z, _ = model.extra(features)
         prob = np.zeros((*sample.mask.shape, 8), "f")
         prob[sample.mask] = z.sigmoid().numpy()
-        life = lifecycle.survival(predict.expand(prob, sample))
+        outcomes = predict.expand(prob, sample)
+        if model.source == "hybrid":
+            return lifecycle.hybrid_state(frame, outcomes)
+        life = lifecycle.survival(outcomes)
     return lifecycle.State(frame, start, life)
 
 
@@ -228,7 +230,7 @@ if __name__ == "__main__":
     cli.add_argument("out", type=Path)
     cli.add_argument("--device", choices=("mps", "cpu"), default="mps")
     cli.add_argument(
-        "--history", choices=(*long_fit.MODES, "none", "supply"), default="none"
+        "--history", choices=(*lifecycle.PHYSICAL, "none", "supply"), default="none"
     )
     cli.add_argument("--seal", default="")
     a = cli.parse_args()

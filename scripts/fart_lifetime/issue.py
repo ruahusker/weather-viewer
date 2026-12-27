@@ -23,7 +23,6 @@ import torch
 from scripts.fart_lifetime import (
     inventory,
     lifecycle,
-    long_fit,
     render,
     review,
     roster,
@@ -90,10 +89,10 @@ def signatures(files: dict) -> dict:
 def recipe(mode: str, history: str, seal: str, source: str) -> dict:
     rule = lifecycle.options()[mode]
     if (
-        history not in (*long_fit.MODES, "none", "supply")
+        history not in (*lifecycle.PHYSICAL, "none", "supply")
         or bool(rule.keep) != (history != "none")
-        or (history in long_fit.MODES) != (len(seal) == 64)
-        or (history not in long_fit.MODES and seal)
+        or (history in lifecycle.PHYSICAL) != (len(seal) == 64)
+        or (history not in lifecycle.PHYSICAL and seal)
         or len(source) != 64
     ):
         raise ValueError("Unidentified model, history or weather")
