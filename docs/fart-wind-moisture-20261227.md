@@ -143,3 +143,22 @@ The M5 acquired 96 direct microwave archives. The 2026 inputs met the 20-minute 
 ### Calendar guard and correction before any atmospheric scores
 
 The initial 2026 balloon join read the observations but stopped before computing a comparison. The guard correctly rejected overlapping weather. February 28 and March 1 are adjacent. Four other month boundaries have three days between their last and first launches. F58 after a late launch can reach into the third subsequent day. The revised resampling joins those five pairs, producing 43 blocks containing all 48 launch dates. It asserts that every repeated valid flight has exactly one block. The 2025 dates still yield the same 24 blocks. The forecast hashes, cases, scores, thresholds and resampling seed are unchanged. This change is isolated to the sounding comparison. It does not open or change the radar outcomes or their paired-week rule.
+
+### Independent atmospheric scores and 3 km result
+
+The 2026 [balloon report](../scripts/fart_analysis/air_report.py) SHA-256 `41b7b24f806369f3c74d301d5397b02d4b6de8e710a636f95cae52f11e138304` passed its atmospheric test. The 43 date groups keep repeated flights together. Counts below are forecast and level matches, many on the same balloon.
+
+| Metric | Matched | r29 | Independent weighting | Coupled | Coupled minus r29, paired 95% interval |
+|---|---:|---:|---:|---:|---:|
+| Relative humidity MAE in points, F02–10 | 60,809 | 14.8299 | 14.0775 | 14.0719 | −.7580 [−.8372, −.6821] |
+| Relative humidity MAE in points, F14–58 | 243,805 | 17.1183 | 16.9901 | 16.9905 | −.1278 [−.1507, −.1063] |
+| Wind vector RMSE in m/s, F02–10 | 60,809 | 5.5683 | 5.4962 | 5.4962 | −.0721 [−.0891, −.0560] |
+| Wind vector RMSE in m/s, F14–58 | 243,850 | 7.3999 | 7.3976 | 7.3976 | −.0023 [−.0039, −.0008] |
+
+Independent weighting accounts for essentially all the benefit. The late wind gain is practically tiny. At 925 hPa the change was actually +.00168 m/s [.00051, .00286]. The largest late humidity gain came at 500 hPa (−.321 points). Consider the weighting separately for upper-air fields, subject to complete product, runtime and consistency tests. The coupled version adds no demonstrated late benefit. Leave public maps unchanged.
+
+The 3 km M1 run completed at 19:56:24 UTC, using the same January 3 2025 02 UTC FART launch and pressure fix. It took 414.48 s including 193.18 s for converting forecast stations to the national grid and 220.90 s for the physics through F60. Peak RSS was 3.69 GiB. A 6.72 GiB temporary file was released. The [cost report](../scripts/fart_analysis/national_cost.py) on Vibe and M1 is `cost/open-482186-3-60.json` SHA-256 `0a48755c4ba3a42f7f02408b948ceeeea4e165724fb16331a54a4478d8daf23b`. At F36 the RMS mass imbalance dropped from 12.1612 to .000036 hPa/h. The 95th percentiles of the absolute tendency and wind adjustments were .1112 hPa/h and 1.343 m/s. The 99th percentile of delivered water was zero. Mass closure alone is insufficient.
+
+The [3 km paired comparison](../scripts/fart_analysis/native.py) chooses one three-hour window in each lead band on each of 24 days by a deterministic hash of issue and lead, before radar performance was read. Include all nine sites per window. Solve nationally and sample the same patch coordinates as the 6, 9 and 15 km runs. These 1,296 frames use 45 launches, compared with the larger set of 11,664 frames from 135 launches. Repeat weather is not independent. The 9 km receipt is `91c872019f5514d91400b178e2418f49aea6f657af5c3009748a37fad23b5da3`.
+
+The private Vibe illustration `f36-preview.png` (SHA-256 `9a4eda219b0f5f30a68f7bb946aba8000653521af6e784c8983a5c38208d2c8c`) uses the two wettest available F36 development patches at the time of the request. It shows r29, lower-level relative humidity, horizontal moisture convergence and radar. KAPX, valid 5 March 2025 02 UTC, had 26.67% modeled and 68.92% measured coverage at 20 dBZ. KLGX, valid 5 November 2025 10 UTC, had 2.36% and 78.43%. Mean lower RH was 82.2% and 64.1%, mean convergence .489 and .063 mm/h respectively. Both native 3 km solves produced zero direct delivered water in the measured area. The gray corners and central gaps show the verification mask. These deliberately wet examples are diagnostic illustrations. Use the whole calendar for scores.
