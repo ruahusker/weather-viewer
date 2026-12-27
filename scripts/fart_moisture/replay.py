@@ -29,7 +29,14 @@ from pipeline.plains.observations import instant
 from scripts.fart_moisture.diagnostics import SUBSET, diagnostic_file
 from scripts.fart_moisture.environment import STRIDE, TILE, WIDTH, environment_file
 from scripts.fart_moisture.forecasts import SHARP, check, sha
-from scripts.fart_moisture.metrics import TOTALS, Match, report
+from scripts.fart_moisture.metrics import (
+    BIN_EDGES,
+    TOTALS,
+    Match,
+    largest_echo,
+    reliability,
+    report,
+)
 from scripts.fart_moisture.samples import PLAN_HASH, forecast, observed, plan
 
 LOG = logging.getLogger(__name__)
@@ -173,6 +180,7 @@ def evaluate(a: argparse.Namespace) -> None:
     vals = []
     budgets = []
     area_scores = []
+    validation_bins, largest, locations = [], [], []
     if a.images:
         a.images.mkdir(exist_ok=True, parents=True)
     LOG.info("scoring %s with %d cases %d methods", a.split, len(records), len(methods))
@@ -212,7 +220,17 @@ def evaluate(a: argparse.Namespace) -> None:
         for i, (job, site) in enumerate(chunk):
             truth = observed(job, site, positions[i])
             pair = Match(truth, results[i, 0])
+            locations.append(positions[i])
+            largest.append(largest_echo(truth))
             vals.append(np.stack([pair.score(v) for v in results[i]]))
+            validation_bins.append(
+                np.stack(
+                    [
+                        reliability(coverage[i][m][pair.valid], pair.target[pair.valid])
+                        for m in modes
+                    ]
+                )
+            )
             area_scores.append(
                 np.stack(
                     [
@@ -264,6 +282,10 @@ def evaluate(a: argparse.Namespace) -> None:
             leads=[j["lead"] for j, s in records],
             sites=[s["site"] for j, s in records],
             brier=np.stack(area_scores),
+            reliability=np.stack(validation_bins),
+            bin_edges=BIN_EDGES,
+            largest=np.asarray(largest, dtype=np.int32),
+            at=np.asarray(locations, dtype=np.int32),
             modes=modes,
             budget=np.array(budgets),
             meta=json.dumps(metadata),

@@ -41,6 +41,43 @@ SCORES = (
     "recovery",
 )
 LEVELS = np.asarray(THRESHOLDS, np.float32)
+BIN_EDGES = np.array(
+    [0, 0.005, 0.01, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.50, 0.75, 1.0], np.float32
+)
+
+
+def largest_echo(measured: np.ndarray) -> int:
+    """The largest 8-connected 20 dBZ feature in the radar footprint."""
+    mask = np.isfinite(measured) & (measured >= 20.0)
+    n, _, stats, _ = cv2.connectedComponentsWithStats(
+        mask.astype(np.uint8), connectivity=8
+    )
+    return int(stats[1:, cv2.CC_STAT_AREA].max()) if n > 1 else 0
+
+
+def reliability(probabilities: np.ndarray, target: np.ndarray) -> np.ndarray:
+    """Keep independent denominators, probability totals and observed events per bin."""
+    if (
+        probabilities.ndim != 2
+        or probabilities.shape[1] != 4
+        or target.shape != probabilities.shape
+        or not np.isfinite(probabilities).all()
+        or probabilities.min() < -1.0e-6
+        or probabilities.max() > 1.000001
+    ):
+        raise ValueError("Invalid reliability inputs")
+    p = probabilities.clip(0, 1)
+    bins = len(BIN_EDGES) - 1
+    idx = (
+        np.searchsorted(BIN_EDGES[1:-1], p, side="right") + np.arange(4) * bins
+    ).ravel()
+    return np.stack(
+        [
+            np.bincount(idx, weights=w, minlength=4 * bins).reshape(4, bins)
+            for w in (None, p.ravel(), target.ravel())
+        ],
+        axis=-1,
+    )
 
 
 def count(mask: np.ndarray) -> np.ndarray:

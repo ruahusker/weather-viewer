@@ -13,10 +13,35 @@ from pipeline.plains.moisture_echo import (
     Interpolation,
     inputs,
 )
-from scripts.fart_moisture.metrics import SCORES, TOTALS, Match, paired, scores
+from scripts.fart_moisture.metrics import (
+    SCORES,
+    TOTALS,
+    Match,
+    largest_echo,
+    paired,
+    reliability,
+    scores,
+)
 
 
 class EchoTests(unittest.TestCase):
+    def test_probability_bins_and_observed_footprints(self) -> None:
+        p = np.broadcast_to(
+            np.array([0, 0.01, 0.1, 0.5, 1.0], dtype="f")[:, None], (5, 4)
+        )
+        y = p >= 0.5
+        bins = reliability(p, y)
+        np.testing.assert_array_equal(bins.sum(1)[:, 0], 5)
+        np.testing.assert_array_equal(bins.sum(1)[:, 2], 2)
+        np.testing.assert_allclose(bins.sum(1)[:, 1], 1.61, atol=1e-6)
+        np.testing.assert_array_equal(bins[:, -1, 2], 1)
+        image = np.full((16, 16), -30.0)
+        image[:3] = np.nan
+        self.assertEqual(largest_echo(image), 0)
+        image[5:10, 6:12] = 20
+        image[11:13, 8:12] = 50
+        self.assertEqual(largest_echo(image), 30)
+
     def test_control_does_not_consume_condensate(self) -> None:
         x = np.zeros((6, 14), np.float32)
         x[:, 10:12] = np.nan
