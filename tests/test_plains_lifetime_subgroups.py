@@ -6,10 +6,36 @@ from dataclasses import replace
 import numpy as np
 
 from pipeline.plains.refl_gen import CLEAR_DBZ
-from scripts.fart_lifetime import centers, lifecycle, render, subgroups
+from scripts.fart_lifetime import centers, examples, lifecycle, render, subgroups
 
 
 class Regions(unittest.TestCase):
+    def test_examples_rank_whole_episodes(self) -> None:
+        n = 45
+        scores = np.zeros((n, 2, 4, 17))
+        scores[:, :, 1, 2] = 120
+        scores[:, :, 1, 5] = 30
+        scores[:, 0, 1, 4] = 5
+        scores[::3, 1, 1, 4] = 15
+        scores[1::3, 1, 1, 4] = np.arange(15)
+        sample = {
+            "primary": np.arange(n) < 42,
+            "site": np.full(n, "ABR"),
+            "base": np.full(n, 36),
+            "start": np.arange(n) // 3,
+            "offset": np.arange(n) % 3,
+            "scores": scores,
+            "system": np.full(n, 300),
+            "edits": np.ones((n, 2, 2), int),
+        }
+        sample["system"][33:36] = 0
+        sample["edits"][36:39] = 0
+        sample["primary"][39] = False
+        count, selected = examples.rank(sample)
+        self.assertEqual(count, 11)
+        self.assertEqual([item["start"] for item in selected], [1, 5, 9])
+        self.assertAlmostEqual(selected[1]["change"], 5 / 90)
+
     def test_groups_follow_initial_size_before_echo_loss(self) -> None:
         # A large echo disappears over a month boundary. It belongs to
         # the first month for timing only, as does the size classification.
