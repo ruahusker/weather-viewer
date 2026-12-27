@@ -44,3 +44,24 @@ The rule in `scripts/fart_moisture/tracked_blend.py` uses FART's evolving radar 
 * The separate national pilot uses the reserved 07–19 UTC issues and only hours whose blind predictions precede verification. The 07Z inputs are available and unscored at this checkpoint. Cases from the same event cannot establish average skill.
 
 Reproduction uses `tracked_cases`, `tracked_weather`, `tracked_grid`, `tracked_score` for 2025, then `tracked_lock` on the two forecast-only cohorts, `tracked_labels` on the M1 and `tracked_verify` on Vibe. The private root is `data/performance/fart-moisture-20261227/preblend`. The historical baseline is labeled `public` in these files. It reproduces the publication algorithm on the historical inputs.
+
+## 2026 historical confirmation at 07:44 UTC
+
+The [decision](fart-short-lock-20261227.json) was on GitHub at `01923df` before the M1 extracted either set of radar labels. Both forecast indexes matched on Vibe, all 1,979 per-case predictions reproduced the sealed values and there were no duplicate site–hour pairs. [Numerical results and paired intervals](fart-short-results-20261227.json) include the counts in the order of eligible cells, observed echo, forecast echo and hits. The raw results in `preblend/confirmation.npz` have SHA-256 `8caeb0c5b8608ccd36971ff5f4e82143ea48d995c59da7980cf77d1bc6283fea`.
+
+The primary check passed on 1,324 F04–09 cases and 6,904,867 measured cells. The 95% intervals use 3,000 paired draws by valid week. Cells are spatially dependent, and several lead hours can cover the same event.
+
+| Composite at 20 dBZ | Current | Recovery | Paired change |
+| --- | ---: | ---: | ---: |
+| Fractions skill at 33 km | .5051 | .5266 | +.0214 [.0095, .0335] |
+| Critical success index | .1963 | .2124 | +.0162 [.0089, .0238] |
+| False alarm ratio | .6949 | .6651 | −.0299 [−.0377, −.0211] |
+| Detection rate | .3549 | .3674 | +.0125 |
+| Forecast / measured area | 1.1633 | 1.0971 | −.0663 |
+| Edge count / observed | .9277 | .7881 | −.1396 |
+| Fractions skill after matching areas | .5228 | .5319 | +.0090 |
+
+* At equal area, the correction made 114,607 hits compared with 112,804 across the same total of 344,332 active cells per method. Both evaluation groups improved in 33 km fractions skill, by .0311 and .0142. All four seasonal groups improved on that measure, with only .0035 gain in summer. At 1 km altitude the F04–09 improvement was .0218 [.0086, .0363]. Counts at 35 and 45 dBZ were unchanged.
+* F05 and F06 show the clearest gains, .0383 and .0411. F04 lost .0026 and its false alarm ratio went up .0149. F07 lost .0083 in fractions skill and .0251 in detection even as its false alarm ratio decreased .0335. Echo outlines are less detailed overall. At 5 dBZ across F04–11 skill improved from .6216 to .6494, but false alarm ratio increased .0040 [.0006, .0074]. The change is visible and has tradeoffs. Do not select or retune individual hours against these outcomes.
+* The national blind pilot began at 07:43 UTC. All nine 07Z input samples exactly matched both numerical published fields. Each recovery forecast was saved before its target, including the first one valid at 11 UTC. The median cost on the full 1,867,520 cells was 0.305 s per lead, maximum 0.392 s. This timing excludes controls, checks and disk I/O. The pilot is a private comparison. Existing public products and model inputs remain unchanged.
+* `tracked_issue` stores per-hour forecasts and signatures in `tracked-issue/<stamp>`. `tracked_actual` requires those hashes, a complete issue, matching input arrays, observations on consecutive hours and an independently identical public score from `short_leads`. On cells where both methods correctly had an echo in the previous hour, compare loss after continuing rain and stale returns after clearing. On previously correct clear cells compare initiation and persistent dry weather. A missing measurement is excluded.
