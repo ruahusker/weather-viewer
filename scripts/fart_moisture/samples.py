@@ -19,7 +19,13 @@ import cv2
 import numpy as np
 
 from pipeline.plains import extended_grid as grid
-from pipeline.plains.moisture_echo import CORE_FIELDS, THRESHOLDS, inputs
+from pipeline.plains.moisture_echo import (
+    CORE_FIELDS,
+    NO_TRANSPORT,
+    PROFILE_MODES,
+    THRESHOLDS,
+    inputs,
+)
 from pipeline.plains.observations import instant
 from scripts.fart_moisture.archive import RADAR
 from scripts.fart_moisture.diagnostics import AREA, SUBSET, VERSION, diagnostic_file
@@ -139,8 +145,15 @@ def forecast(
         levels = profile[-1][AREA].astype(np.float32)
         valid = np.isfinite(fine[SUBSET][..., 0])
         features = {}
+        lifting = None
+        if set(modes).intersection(PROFILE_MODES):
+            from scripts.fart_moisture.lift import calculate
+
+            lifting = calculate(at, f["times"], profile)[valid]
         for mode in modes:
-            state = d["transport" if mode == "environment" else mode].astype(np.float32)
+            state = d["column" if mode in NO_TRANSPORT else "transport"].astype(
+                np.float32
+            )
             x = inputs(
                 fine[SUBSET][valid],
                 state[valid],
@@ -149,6 +162,7 @@ def forecast(
                 job["valid"],
                 job["lead"],
                 mode,
+                lifting,
             )
             full = np.zeros((*valid.shape, x.shape[-1]), np.float32)
             full[valid] = x

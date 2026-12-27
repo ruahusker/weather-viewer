@@ -14,10 +14,16 @@ import numpy as np
 from scipy.special import expit
 
 from .moisture import HISTORY_NAMES, NAMES
+from .moisture_lift import FEATURES as LIFT_FIELDS
+from .moisture_lift import POINT, diagnose
 from .observations import instant
 
 THRESHOLDS = (5, 20, 35, 45)
-MODES = ("environment", "column", "transport")
+BASE_MODES = ("environment", "column", "transport")
+PROFILE_MODES = ("profiles", "moving", "lifting", "isolated", "coupled")
+MODES = BASE_MODES + PROFILE_MODES
+NO_WATER = ("environment", "profiles", "lifting")
+NO_TRANSPORT = ("column", "isolated")
 CORE_FIELDS = (
     "lead",
     "season_sin",
@@ -79,6 +85,23 @@ INPUT_NAMES = CORE_FIELDS + WATER_FIELDS
 VERSION = 1
 
 
+def names(mode: str) -> tuple[str, ...]:
+    if mode not in MODES:
+        raise ValueError("Unknown atmospheric calibration")
+    return INPUT_NAMES + (LIFT_FIELDS if mode in PROFILE_MODES else ())
+
+
+def restrict(x: np.ndarray, mode: str) -> np.ndarray:
+    """Zero the same groups in learning and inference, preserving input width."""
+    if x.shape[-1] != len(names(mode)):
+        raise ValueError("Incompatible atmospheric feature groups")
+    if mode in NO_WATER:
+        x[..., len(CORE_FIELDS) : len(INPUT_NAMES)] = 0.0
+    if mode in ("profiles", "moving"):
+        x[..., len(INPUT_NAMES) + len(POINT) :] = 0.0
+    return x
+
+
 def inputs(
     weather: np.ndarray,
     state: np.ndarray,
@@ -87,6 +110,7 @@ def inputs(
     valid: int,
     lead: int,
     mode: str,
+    lifting: np.ndarray | None = None,
 ) -> np.ndarray:
     """Fixed-width identical controls. Stationary and moving use the same features."""
     shape = weather.shape[:-1]
@@ -142,7 +166,7 @@ def inputs(
         ],
         axis=-1,
     )
-    if mode == "environment":
+    if mode in NO_WATER:
         f[..., len(CORE_FIELDS) :] = 0.0
     else:
 
@@ -177,6 +201,10 @@ def inputs(
             ],
             axis=-1,
         )
+    if mode in PROFILE_MODES:
+        if lifting is None or lifting.shape != (*shape, len(LIFT_FIELDS)):
+            raise ValueError("Missing profile history")
+        f = restrict(np.concatenate((f, lifting), axis=-1), mode)
     if not np.isfinite(f).all():
         raise ValueError("Non-finite atmospheric predictors")
     return f
@@ -199,7 +227,7 @@ class Calibration:
                 mode not in MODES
                 or (expected and mode != expected)
                 or int(f["version"]) != VERSION
-                or tuple(f["names"]) != INPUT_NAMES
+                or tuple(f["names"]) != names(mode)
                 or tuple(f["levels"]) != THRESHOLDS
             ):
                 raise ValueError("Unrecognized echo calibration")
@@ -207,13 +235,13 @@ class Calibration:
             obj = cls(mode, f["mean"], f["invscale"], nets)
         if (
             not nets
-            or obj.mean.shape != (len(INPUT_NAMES),)
+            or obj.mean.shape != (len(names(mode)),)
             or obj.invscale.shape != obj.mean.shape
         ):
             raise ValueError("Invalid feature calibration")
         if any(not np.isfinite(a).all() for net in nets for a in net):
             raise ValueError("Invalid calibration weights")
-        obj.predict(np.zeros((2, len(INPUT_NAMES)), np.float32))
+        obj.predict(np.zeros((2, len(names(mode))), np.float32))
         return obj
 
     def save(self, path: Path) -> None:
@@ -228,7 +256,7 @@ class Calibration:
                 mode=self.mode,
                 mean=self.mean,
                 invscale=self.invscale,
-                names=INPUT_NAMES,
+                names=names(self.mode),
                 levels=THRESHOLDS,
                 count=len(self.members),
                 version=VERSION,
@@ -239,12 +267,10 @@ class Calibration:
     def predict(self, x: np.ndarray) -> np.ndarray:
         """Return nested probabilities per threshold, then nested any-echo probabilities."""
         shape = x.shape[:-1]
-        if x.shape[-1] != len(INPUT_NAMES):
+        if x.shape[-1] != len(names(self.mode)):
             raise ValueError("Wrong atmospheric predictor count")
         base = ((x.reshape(-1, x.shape[-1]) - self.mean) * self.invscale).clip(-6, 6)
-        if self.mode == "environment":
-            # Enforce the control even when comparing a batch of shared samples.
-            base[:, len(CORE_FIELDS) :] = 0.0
+        restrict(base, self.mode)
         response = np.zeros((len(base), 8), np.float32)
         for a, b, c, d, e, f in self.members:
             y = base @ a + b
@@ -413,14 +439,14 @@ class Driver:
         sl = np.s_[2::5, 2::5]
         self.active = grid.mask()[sl]
         self.site = grid.indices()[sl][self.active]
-        self.domain = Domain(
-            Kernel(library, digest),
-            Geometry.from_centers(*(x[sl] for x in grid.grid()), self.active),
-        )
+        self.geo = Geometry.from_centers(*(x[sl] for x in grid.grid()), self.active)
+        self.domain = Domain(Kernel(library, digest), self.geo)
         self.options = Options(transport=transport)
         self.sample = Interpolation(self.active, grid.mask().shape, 2)
         self.sequence = None
         self.evidence = None
+        self.last_profiles: list[np.ndarray] = []
+        self.lifting = None
 
     def step(self, hour: int, ground: np.ndarray, upper: np.ndarray) -> None:
         """Start at F01. Release the entire driver at F60."""
@@ -436,10 +462,14 @@ class Driver:
             if self.sequence is not None:
                 raise ValueError("Unexpected second launch")
             self.sequence = Sequence(self.domain, hour, frame, self.options)
+            self.last_profiles.append(raw)
             return
         if self.sequence is None:
             raise ValueError("No moisture state")
         result = self.sequence.step(hour, frame)
+        self.last_profiles.append(raw)
+        del self.last_profiles[:-4]
+        self.lifting = None
         if hour > 12:
             self.evidence = self.sequence.readout(result)[self.active]
 
@@ -456,8 +486,8 @@ class Driver:
         if self.evidence is None or self.sequence is None:
             raise ValueError("Cannot condition before F13")
         if (
-            model.mode == "column"
-        ) == self.options.transport and model.mode != "environment":
+            model.mode in NO_TRANSPORT
+        ) == self.options.transport and model.mode not in NO_WATER:
             raise ValueError("Water mode and calibration disagree")
         h = self.sequence.hour
         j = self.site
@@ -466,8 +496,19 @@ class Driver:
         sky[:, 3:7] = weather[j, :4]
         sky[:, 10:12] = np.column_stack((rh[j], omega[j]))
         sky[:, 12:] = echo[j]
+        if model.mode in PROFILE_MODES and self.lifting is None:
+            self.lifting = diagnose(
+                self.geo, self.last_profiles[0], self.last_profiles[-1]
+            )[self.active]
         x = inputs(
-            sky, self.evidence, ground[j, 5], ground[j, 0], self.init + h, h, model.mode
+            sky,
+            self.evidence,
+            ground[j, 5],
+            ground[j, 0],
+            self.init + h,
+            h,
+            model.mode,
+            self.lifting,
         )
         grid = np.zeros((*self.active.shape, 8), np.float32)
         grid[self.active] = model.predict(x)

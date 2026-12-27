@@ -21,11 +21,16 @@ from torch import nn
 from torch.nn import functional as F
 
 from pipeline.plains.moisture_echo import (
+    BASE_MODES,
     CORE_FIELDS,
     INPUT_NAMES,
+    LIFT_FIELDS,
     MODES,
+    NO_TRANSPORT,
+    PROFILE_MODES,
     WATER_FIELDS,
     Calibration,
+    restrict,
 )
 from scripts.fart_moisture.forecasts import sha
 from scripts.fart_moisture.samples import PLAN_HASH, TRAIN, plan
@@ -47,16 +52,19 @@ class Matrix:
     def features(self, mode: str, mask: np.ndarray) -> np.ndarray:
         core = len(CORE_FIELDS)
         x = self.x[mask, : len(INPUT_NAMES)].astype(np.float32)
-        if mode == "environment":
-            x[:, core:] = 0.0
-        elif mode == "column":
-            x[:, core:] = self.x[mask, len(INPUT_NAMES) :]
-        elif mode != "transport":
-            raise ValueError("Unknown calibration mode")
-        return x
+        offset = len(INPUT_NAMES) + len(WATER_FIELDS)
+        if mode in NO_TRANSPORT:
+            x[:, core:] = self.x[mask, len(INPUT_NAMES) : offset]
+        if mode in PROFILE_MODES:
+            x = np.column_stack((x, self.x[mask, offset:])).astype(
+                np.float32, copy=False
+            )
+        return restrict(x, mode)
 
 
-def load(root: Path, split: str, per_site: int = 64) -> Matrix:
+def load(
+    root: Path, split: str, per_site: int = 64, *, lifting: bool = False
+) -> Matrix:
     """Draw independently of intensities, stratified by launch and radar."""
     if split not in ("train", "dev"):
         raise ValueError("Training cannot read the test sets")
@@ -68,7 +76,8 @@ def load(root: Path, split: str, per_site: int = 64) -> Matrix:
     roster = plan(root, split)
     for name, items in roster.items():
         file = target / f"{name}.npz"
-        digest.update(bytes.fromhex(sha(file)))
+        fitting_hash = sha(file)
+        digest.update(bytes.fromhex(fitting_hash))
         with np.load(file, allow_pickle=False) as f:
             x, y, n, meta = f["x"], f["y"], f["area"], f["cases"]
             if (
@@ -104,8 +113,25 @@ def load(root: Path, split: str, per_site: int = 64) -> Matrix:
                 )
                 row += length
             idx, year, lead = np.concatenate(selected).T
+            row_x = x[idx]
+            if lifting:
+                extra = root / "lifting" / split / f"{name}.npz"
+                digest.update(bytes.fromhex(sha(extra)))
+                with np.load(extra, allow_pickle=False) as block:
+                    if (
+                        str(block["source"]) != fitting_hash
+                        or tuple(block["names"]) != LIFT_FIELDS
+                    ):
+                        raise ValueError("Inconsistent fitting cache")
+                    shifted = block["x"]
+                    if (
+                        shifted.shape != (len(x), len(LIFT_FIELDS))
+                        or not np.isfinite(shifted).all()
+                    ):
+                        raise ValueError("Mismatched pressure-level inputs")
+                    row_x = np.column_stack((row_x, shifted[idx]))
             batches.append(
-                (x[idx], y[idx], n[idx], year.astype("i2"), lead.astype("i2"))
+                (row_x, y[idx], n[idx], year.astype("i2"), lead.astype("i2"))
             )
     a, b, c, yr, h = [np.concatenate(col) for col in zip(*batches, strict=True)]
     report = {
@@ -246,7 +272,7 @@ def main() -> None:
     p.add_argument("root", type=Path)
     p.add_argument("out", type=Path)
     p.add_argument("--device", default="cpu")
-    p.add_argument("--mode", choices=MODES, default=list(MODES), nargs="+")
+    p.add_argument("--mode", choices=MODES, default=list(BASE_MODES), nargs="+")
     p.add_argument("--members", type=int, choices=[1, 2, 3], default=3)
     p.add_argument("--width", type=int, default=32)
     p.add_argument("--epochs", type=int, default=18)
@@ -261,8 +287,9 @@ def main() -> None:
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(2)
+    lifting = bool(set(a.mode).intersection(PROFILE_MODES))
     if a.score:
-        matrix = load(a.root, "dev")
+        matrix = load(a.root, "dev", lifting=lifting)
         report = {"source": matrix.report}
         for key in a.mode:
             model = Calibration.load(a.out / f"{key}.npz", key)
@@ -271,7 +298,7 @@ def main() -> None:
             LOG.info("%s development %s", key, result["all"])
         (a.out / "dev.json").write_text(json.dumps(report, indent=2, allow_nan=False))
         return
-    data = load(a.root, "train", a.sample)
+    data = load(a.root, "train", a.sample, lifting=lifting)
     train = data.year <= (2023 if a.early else 2024)
     for key in a.mode:
         dest = a.out / f"{key}.npz"

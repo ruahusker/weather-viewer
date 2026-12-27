@@ -1,0 +1,98 @@
+"""Add 3 h tendencies to the development samples without modifying the frozen plan."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import time
+from functools import lru_cache
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from pipeline.plains.kinematics import Geometry
+from pipeline.plains.moisture_lift import FEATURES, diagnose
+from scripts.fart_moisture.diagnostics import AREA
+from scripts.fart_moisture.environment import (
+    STRIDE,
+    WIDTH,
+    axes,
+    environment_file,
+    geometry,
+    inside,
+)
+from scripts.fart_moisture.forecasts import sha
+from scripts.fart_moisture.samples import aggregate, observed, plan
+
+LOG = logging.getLogger(__name__)
+
+
+@lru_cache(maxsize=4)
+def geometry_at(center: tuple[int, int]) -> Geometry:
+    coords = axes(center, WIDTH, STRIDE)
+    return geometry(coords, inside(coords))
+
+
+def calculate(at: np.ndarray, times: np.ndarray, levels: np.ndarray) -> np.ndarray:
+    if times[-1] - times[-3] != 3:
+        raise ValueError("Missing three-hour forcing interval")
+    part = levels[[-3, -1]].astype(np.float32)
+    part[..., 0] += 925.0
+    return diagnose(geometry_at(tuple(at)), part[0], part[1])[AREA]
+
+
+def matched(root: Path, split: str) -> None:
+    if split not in ("train", "dev"):
+        raise ValueError("No fitting on final tests")
+    count = 0
+    start = time.monotonic()
+    out = root / "lifting" / split
+    out.mkdir(exist_ok=True, parents=True)
+    for name, items in plan(root, split).items():
+        dest = out / f"{name}.npz"
+        if dest.exists():
+            continue
+        source = root / "learning" / split / f"{name}.npz"
+        with np.load(source) as z:
+            meta = z["cases"]
+            expected = z["y"]
+            size = z["area"]
+        rows = []
+        cursor = 0
+        for (job, site), (valid, lead, length) in zip(items, meta, strict=True):
+            with np.load(environment_file(root, name, job)) as f:
+                at = f["at"]
+                if (
+                    int(f["init"]) != job["issue"]
+                    or lead != job["lead"]
+                    or valid != job["valid"]
+                ):
+                    raise ValueError("Wrong atmosphere")
+                x = calculate(at, f["times"], f["levels"])
+            y, n = aggregate(observed(job, site, at))
+            keep = n > 0
+            target = slice(cursor, cursor + length)
+            if not np.array_equal(
+                y[keep].astype(np.float16), expected[target]
+            ) or not np.array_equal(n[keep], size[target]):
+                raise ValueError(
+                    "Atmospheric histories failed alignment with measured cells"
+                )
+            rows.append(x[keep].astype(np.float16))
+            cursor += length
+        with dest.with_suffix(".part").open("wb") as f:
+            np.savez(f, x=np.concatenate(rows), names=FEATURES, source=sha(source))
+        dest.with_suffix(".part").replace(dest)
+        count += len(items)
+        LOG.info("%s %s %d %.1fs", split, name, count, time.monotonic() - start)
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("root", type=Path)
+    p.add_argument("split", choices=("train", "dev"))
+    args = p.parse_args()
+    cv2.setNumThreads(1)
+    matched(args.root, args.split)

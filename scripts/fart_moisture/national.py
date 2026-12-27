@@ -20,7 +20,7 @@ import torch
 
 from pipeline.plains import extended_grid as grid
 from pipeline.plains import refl_gen as gen
-from pipeline.plains.moisture_echo import THRESHOLDS, Calibration, Driver
+from pipeline.plains.moisture_echo import NO_TRANSPORT, THRESHOLDS, Calibration, Driver
 from pipeline.plains.observations import instant
 from pipeline.plains.products import rh
 from scripts.fart_moisture.forecasts import SHARP, check, sha
@@ -53,7 +53,7 @@ def issued(
     reader = source.reader
     domain = Driver(folder / "build" / "moisture.so", source.init)
     modes = sorted({mode for mode, c in configs.values()})
-    if "column" in modes:
+    if set(modes).intersection(NO_TRANSPORT):
         raise ValueError("Use the untransported control in the local replay")
     nets = {}
     for mode in modes:
