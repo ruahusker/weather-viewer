@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
+import cv2
 import numpy as np
 
 from scripts.fart_moisture import (
@@ -19,6 +20,29 @@ from scripts.fart_moisture import (
     storm_synthesis,
 )
 from scripts.fart_moisture.dry_wake import ease
+
+
+def advected(local: np.ndarray, source: np.ndarray, weight: np.ndarray) -> np.ndarray:
+    """Mix transported texture without losing contrast at intermediate weights.
+
+    Measure amplitude on the same support for both fields. Where the source
+    is missing the operation is an exact identity. No histogram ranking,
+    map-wide threshold, or transported precipitation mask is involved.
+    """
+    if (
+        local.ndim != 2
+        or local.shape != source.shape
+        or local.shape != weight.shape
+        or np.any((weight < 0) | (weight > 1))
+        or not np.isfinite(weight).all()
+    ):
+        raise ValueError("Invalid storm memory")
+    raw = local + weight * (source - local)
+    energy = cv2.boxFilter(np.stack([local * local, raw * raw], axis=-1), -1, (33, 33))
+    correction = np.sqrt((energy[..., 0] + 0.04) / (energy[..., 1] + 0.04)).clip(
+        0.8, 1.56
+    )
+    return raw * (1 + ease(weight * 6) * (correction - 1))
 
 
 @dataclass
@@ -92,6 +116,8 @@ class Setting:
     variation: float = 0.0
     dry: float = 0.0
     fragment: float = 0.0
+    memory: float = 0.0
+    survival: float = 0.0
 
     def __post_init__(self) -> None:
         if not all(
@@ -103,6 +129,8 @@ class Setting:
                 self.variation,
                 self.dry,
                 self.fragment,
+                self.memory,
+                self.survival,
             )
         ):
             raise ValueError("Invalid transport strength")
@@ -118,6 +146,8 @@ class Setting:
                 self.variation,
                 self.dry,
                 self.fragment,
+                self.memory,
+                self.survival,
             )
         ):
             return self.rule.predict(w, prob)
@@ -139,6 +169,23 @@ class Setting:
         # grid cell is overwritten and there is no fixed patch boundary.
         forcing = s.forcing + signal.clip(-1.2, 1.1) / scale
         organized = s.band + self.organize * moving * (f.organize - s.band)
+        if self.memory:
+            # Correct the transport of cell-scale anomalies while preserving
+            # broad forcing and the original hour-to-hour innovation.
+            wgt = (self.memory * moving).clip(0.0, 1.0)
+            z = advected(f.current, f.pulse, wgt)
+            delta = z - f.current
+            organized = advected(organized, f.organize, wgt)
+            s = replace(s, small=s.small + delta, medium=s.medium + 0.85 * delta)
+        if self.survival:
+            # Protect translation into a wetting environment but penalize
+            # unsupported cells that remain stationary in strong shear.
+            clear = ease((0.55 - stay) / 0.32) * ease((0.18 - start) / 0.13)
+            cue = ease((f.feed + 0.5) / 1.0) - clear
+            mismatch = np.maximum(0.0, s.organized - 0.35 * f.pulse)
+            forcing += (
+                self.survival * f.trust * (0.36 * cue - 0.6 * mismatch * clear) / scale
+            )
         if self.fragment:
             gap = (f.shear + 1.0 - survival) * 0.5
             organized += self.fragment * f.trust * gap * (s.small - organized)
@@ -154,8 +201,40 @@ def designs() -> dict[str, Setting]:
     )
     b = replace(m, base=replace(m.base, organize=0.56, pulse=0.26), variable=0.45)
     adv = Setting(b, motion=0.58, organize=0.45, feed=0.14, variation=0.22, dry=0.12)
+    gate = Setting(b, feed=0.12, dry=0.18, memory=0.58)
+    back = replace(
+        d, mode="column", initiation=0.27, limit=0.26, sustain=0.02, variable=0.95
+    )
+    cellular = replace(
+        b, recenter=0.40, initiation=0.15, variable=0.71, sustain=0.08, focus=0.12
+    )
+    wet = replace(
+        b,
+        base=replace(b.base, organize=0.38, confidence=0.29, trigger=0.26),
+        strength=0.47,
+        variable=0.22,
+        recenter=0.38,
+    )
     return {
         "base": Setting(b),
+        "core": Setting(cellular),
+        "drying": Setting(back),
+        "column": Setting(wet),
+        "rain": replace(gate, rule=wet, memory=0.84, survival=0.38, variation=0.21),
+        "slow": replace(gate, memory=0.30),
+        "mid": gate,
+        "sprint": replace(gate, memory=1.10),
+        "path": replace(gate, rule=cellular, memory=0.71, variation=0.18),
+        "decay": replace(gate, rule=back, memory=0.61, survival=0.37),
+        "shear": replace(gate, rule=d, survival=0.45, memory=0.76, variation=0.36),
+        "lift": replace(
+            gate,
+            rule=rule["sector"],
+            survival=0.32,
+            memory=0.86,
+            feed=0.38,
+            variation=0.38,
+        ),
         "detail": Setting(d),
         "soft": replace(adv, motion=0.25, organize=0.1, feed=0.2),
         "advect": adv,

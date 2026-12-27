@@ -85,3 +85,45 @@ class Transition(unittest.TestCase):
             next(iter(storm_flux.designs().values())).predict(
                 w, np.full_like(prob, np.nan), None
             )
+
+    def test_partial_transport_recovers_contrast(self) -> None:
+        rng = np.random.default_rng(378)
+        a, b = rng.normal(size=(2, 128, 128)).astype("f")
+        w = np.full_like(a, 0.5)
+        w[:18] = 0
+        moved = storm_flux.advected(a, b, w)
+        np.testing.assert_array_equal(moved[:18], a[:18])
+        variance = np.mean(moved[30:] ** 2)
+        self.assertGreater(variance, 0.88)
+        self.assertLess(variance, 1.06)
+        np.testing.assert_array_equal(storm_flux.advected(a, a, w), a)
+        for value in (-0.04, 1.04, np.nan):
+            with self.assertRaises(ValueError):
+                storm_flux.advected(a, b, np.full_like(a, value))
+
+    def test_sampling_limit_does_not_change_storm_probabilities(self) -> None:
+        from dataclasses import replace
+
+        from scripts.fart_moisture import storm_limits
+
+        w = self.state()
+        p = w.cover.copy()
+        forcing = w.structure.forcing.copy()
+        prob = np.full((*w.support.shape, 3), [0.17, 0.08, 0.36], "f")
+        for setting in storm_limits.designs().values():
+            drawn = setting.predict(w, prob, None)
+            self.assertTrue(np.isfinite(drawn).all())
+            self.assertFalse((drawn[:, 70:] >= 5).any())
+            np.testing.assert_array_equal(w.cover, p)
+            np.testing.assert_array_equal(w.structure.forcing, forcing)
+            if not isinstance(setting, storm_limits.Gaps):
+                continue
+            t = setting.rule.base.main.texture
+            orig = t.target(p)
+            current = replace(t, allowance=np.full(p.shape[:2], 0.45, "f")).target(p)
+            np.testing.assert_array_equal(current[..., 0], orig[..., 0])
+            self.assertTrue((current[..., 1:] <= orig[..., 1:] + 1.0e-6).all())
+            self.assertLessEqual(current[..., 1].max(), 0.450001)
+            self.assertTrue((np.diff(current, axis=-1) <= 0).all())
+            with self.assertRaises(ValueError):
+                replace(t, allowance=np.full(p.shape[:2], np.nan)).target(p)
