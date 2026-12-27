@@ -17,6 +17,7 @@ import torch
 
 from pipeline.plains.archive import catalog
 from pipeline.plains.domain import pixel
+from pipeline.plains.layer_calibration import LayerCalibration
 from pipeline.plains.observations import BALLOON_LAG, hour
 from pipeline.plains.records import coordinates
 from scripts.fart_moisture.environment import Weights
@@ -25,6 +26,20 @@ from scripts.fart_moisture.orbits import YEARS, days
 from scripts.fart_moisture.points import SiteGrid
 
 LOG = logging.getLogger(__name__)
+
+
+class RecordPressure:
+    """Save ground pressure before a corrected 925 hPa surface crosses terrain."""
+
+    def __init__(self, layers: LayerCalibration) -> None:
+        self.layers = layers
+        self.pressure: np.ndarray | None = None
+
+    def reconcile(
+        self, ground: np.ndarray, upper: np.ndarray, valid: np.ndarray, lead: np.ndarray
+    ) -> None:
+        self.pressure = ground[:, 0].copy()
+        self.layers.reconcile(ground, upper, valid, lead)
 
 
 def sites() -> dict:
@@ -67,6 +82,10 @@ def run(model: Frozen, grid: SiteGrid, year: int, out: Path) -> None:
     air = np.empty((len(t), 3, n, 8, 5), "f")
     spread = np.empty((*air.shape[:-1], 2), "f")
     ground = np.empty((len(t), 3, grid.n, 6), "f")
+    pressure = np.full(ground.shape[:3], np.nan, "f")
+    if not isinstance(grid.release.layers, RecordPressure):
+        grid.release.layers = RecordPressure(grid.release.layers)
+    capture = grid.release.layers
     check = np.empty((len(t), 3, grid.n, 8, 5), "f")
     for start in range(12):
         group = np.arange(start, len(t), 12)
@@ -82,6 +101,7 @@ def run(model: Frozen, grid: SiteGrid, year: int, out: Path) -> None:
                     h = int(lead[i, j])
                     air[i, j] = aloft[b, k]
                     spread[i, j] = model.spread[b, k]
+                    capture.pressure = None
                     ground[i, j], check[i, j], _ = grid.prepare(
                         w0,
                         int(t[i]),
@@ -91,8 +111,11 @@ def run(model: Frozen, grid: SiteGrid, year: int, out: Path) -> None:
                         aloft[b, k],
                         False,
                     )
+                    if capture.pressure is None:
+                        raise ValueError("Missing initial pressure")
+                    pressure[i, j] = capture.pressure
         LOG.info("%d %02d UTC and %02d UTC complete", year, start, start + 12)
-    if not all(np.isfinite(a).all() for a in (air, ground, check, spread)):
+    if not all(np.isfinite(a).all() for a in (air, ground, check, spread, pressure)):
         raise ValueError("Non-finite FART forecasts")
     with dest.with_suffix(".part").open("wb") as f:
         np.savez(
@@ -102,6 +125,10 @@ def run(model: Frozen, grid: SiteGrid, year: int, out: Path) -> None:
             air=air,
             spread=spread,
             ground=ground,
+            pressure=pressure,
+            indices=grid.patch.aloft[: grid.n].indices,
+            indptr=grid.patch.aloft[: grid.n].indptr,
+            coefficients=grid.patch.aloft[: grid.n].data,
             projection=check,
             weights=grid.patch.aloft[: grid.n].toarray(),
             sites=json.dumps(grid.meta, allow_nan=False),
