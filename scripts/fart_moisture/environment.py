@@ -120,8 +120,19 @@ class Weights:
 
 class Grid:
     def __init__(self, release: Weights, at: tuple[int, int], size: int, step: int):
+        self.setup(release, axes(at, size, step))
+
+    @classmethod
+    def strip(cls, release: Weights, rows: slice, cols: slice) -> Grid:
+        part = cls.__new__(cls)
+        index = np.meshgrid(
+            np.arange(grid.HEIGHT)[rows], np.arange(grid.WIDTH)[cols], indexing="ij"
+        )
+        part.setup(release, tuple(index))
+        return part
+
+    def setup(self, release: Weights, raster: tuple[np.ndarray, np.ndarray]) -> None:
         self.release = release
-        raster = axes(at, size, step)
         self.mask = inside(raster)
         self.geometry = geometry(raster, self.mask)
         self.n = int(self.mask.sum())

@@ -42,15 +42,116 @@ def archive(dest: Path, **data: np.ndarray) -> None:
     dest.with_suffix(".part").replace(dest)
 
 
+class Reconstruction:
+    """Complete stored 3 km weather from the same historical station launch.
+
+    For initial noise transport before the first saved forecast use the
+    corresponding 15 km profile wind. Both arms get the same random field.
+    All evaluation hours carry the 3 km wind.
+    """
+
+    def __init__(self, folder: Path, stamp: str) -> None:
+        from scripts.fart_moisture.native import HEIGHT, bounds, init_hour
+
+        self.init = init_hour(stamp)
+        self.first, self.last = bounds(stamp)
+        file = folder / "weather.json"
+        self.digest = sha(file)
+        record = json.loads(file.read_bytes())
+        if record["stamp"] != stamp or record["lead"] != [self.first, self.last]:
+            raise ValueError("Wrong replay period")
+        files = [
+            "pressure.npy",
+            *(f"rows-{j:04}.npy" for j in range(0, grid.HEIGHT, HEIGHT)),
+        ]
+        if any(sha(folder / k) != record["files"][k] for k in files):
+            raise ValueError("Reconstructed weather changed")
+        self.profiles = np.load(folder / files[0], mmap_mode="r")
+        self.parts = [np.load(folder / k, mmap_mode="r") for k in files[1:]]
+
+    def image(self, h: int) -> np.ndarray | None:
+        if h < self.first:
+            return None
+        if h > self.last:
+            raise ValueError("Outside reconstructed period")
+        return np.concatenate(
+            [part[h - self.first] for part in self.parts], axis=0, dtype=np.float32
+        )
+
+    def wind(
+        self, h: int, driver: Driver, weather: np.ndarray | None
+    ) -> tuple[np.ndarray, np.ndarray]:
+        if weather is not None:
+            return raster(weather[:, 14], 10.0), raster(weather[:, 15])
+        # Use the nearest available above-ground steering level.
+        x = self.profiles[h - 1]
+        valid = (x[:, 0] > 700.0) & (x[:, 20] > x[:, 5])
+        u, v = np.where(valid[:, None], x[:, 18:20], x[:, 23:25]).T
+        result = []
+        for field, fill in [(u, 10.0), (v, 0.0)]:
+            a = np.zeros(driver.active.shape, np.float32)
+            a[driver.active] = field
+            b = cv2.remap(
+                a,
+                driver.sample.x,
+                driver.sample.y,
+                cv2.INTER_LINEAR,
+                borderMode=cv2.BORDER_REPLICATE,
+            )
+            result.append(np.where(grid.mask(), b / driver.sample.den, fill))
+        return tuple(result)
+
+
+def public_weather(reader, h: int, p: np.ndarray, up: np.ndarray) -> np.ndarray:
+    """Shared historical generator order and units, from the issued series."""
+
+    def row(key: str) -> np.ndarray:
+        return reader._row(key, h)
+
+    humidity = np.where(
+        (p[:, 0] > 700) & (up[:, 2, 4] > p[:, 5]), rh(up[:, 2, 0], up[:, 2, 1]), np.nan
+    )
+    return np.column_stack(
+        (
+            row("pop_1h") * 0.01,
+            row("precip"),
+            row("thunder_1h") * 0.01,
+            p[:, 1:3] * 1.8 + 32.0,
+            p[:, 3:5] * 1.150779448,
+            up[:, 1, 0],
+            up[:, 3, 0],
+            np.hypot(*(up[:, 3, 2:4] - up[:, 1, 2:4]).T),
+            humidity,
+            row("omega_700mb"),
+            row("echo_20dbz") * 0.01,
+            row("echo_35dbz") * 0.01,
+        )
+    ).astype(np.float32, copy=False)
+
+
 def issued(
-    folder: Path, stamp: str, out: Path, fit: Path, config: Path, hours: list[int]
+    folder: Path,
+    stamp: str,
+    out: Path,
+    fit: Path,
+    config: Path,
+    hours: list[int],
+    *,
+    reconstruction: bool = False,
+    device: str = "cpu",
 ) -> None:
     configs, settings = configurations(config)
     methods = ["r27e", *configs]
     if min(hours) < 13 or max(hours) > 60:
         raise ValueError("Invalid late hour")
-    source = Columns(folder / "issued", stamp)
-    reader = source.reader
+    if reconstruction:
+        source = Reconstruction(folder / "recent" / stamp, stamp)
+        if min(hours) < source.first or max(hours) > source.last:
+            raise ValueError("No weather for this hour")
+        reader = None
+    else:
+        source = Columns(folder / "issued", stamp)
+        reader = source.reader
     domain = Driver(folder / "build" / "moisture.so", source.init)
     modes = sorted({mode for mode, c in configs.values()})
     if set(modes).intersection(NO_TRANSPORT):
@@ -63,11 +164,14 @@ def issued(
             raise ValueError("Mismatched learned model")
         nets[mode] = Calibration.load(net, mode)
     sharp = gen.ReflGenCompanion(SHARP, check(SHARP), {}, seed=source.init)
-    sharp.model.to(memory_format=torch.channels_last)
+    sharp.model.to(device=device, memory_format=torch.channels_last)
     out = out / stamp
     out.mkdir(exist_ok=True, parents=True)
     report = {
         "stamp": stamp,
+        "source": source.digest if reconstruction else "issued",
+        "device": device,
+        "kernel": sha(folder / "build" / "moisture.so"),
         "methods": methods,
         "config": settings,
         "models": {k: sha(fit / f"{k}.npz") for k in modes},
@@ -76,21 +180,43 @@ def issued(
     manifest = out / "selection.json"
     if manifest.is_file():
         prior = json.loads(manifest.read_bytes())
-        if any(report[k] != prior[k] for k in ("methods", "stamp", "config", "models")):
+        if any(
+            report[k] != prior[k]
+            for k in (
+                "methods",
+                "stamp",
+                "config",
+                "models",
+                "source",
+                "device",
+                "kernel",
+            )
+        ):
             raise ValueError("Pre-existing replay with different configuration")
     else:
         manifest.write_text(json.dumps(report, indent=2))
-    issued_hours = reader.hours.get("reflectivity", [])
+    issued_hours = [] if reconstruction else reader.hours.get("reflectivity", [])
     finish = max(hours)
     start = time.monotonic()
     for h in range(1, finish + 1):
-        p, up = source.profile(h)
-        t = time.monotonic()
-        domain.step(h, p, up)
+        p = up = stored = None
+        if reconstruction:
+            stored = source.image(h)
+            surface = source.profiles[h - 1, :, :6]
+            t = time.monotonic()
+            domain.step_centers(h, source.profiles[h - 1])
+        else:
+            p, up = source.profile(h)
+            surface = p[domain.site]
+            t = time.monotonic()
+            domain.step(h, p, up)
         solve = time.monotonic() - t
         if h >= sharp.FIRST:
-            u7 = raster(up[:, 2, 2], 10.0)
-            v7 = raster(up[:, 2, 3], 0.0)
+            if reconstruction:
+                u7, v7 = source.wind(h, domain, stored)
+            else:
+                u7 = raster(up[:, 2, 2], 10.0)
+                v7 = raster(up[:, 2, 3])
             noise = sharp.noise.step(
                 np.clip(u7 * (1.852 / 3), -12, 12),
                 np.clip(-v7 * (1.852 / 3), -12, 12),
@@ -116,34 +242,22 @@ def issued(
             "methods": {},
         }
 
-        def row(name: str, lead: int = h) -> np.ndarray:
-            return reader._row(name, lead)
-
-        weather = np.zeros((len(p), 14), np.float32)
-        weather[:, :2] = p[:, 1:3] * 1.8 + 32.0
-        weather[:, 2:4] = p[:, 3:5] * 1.150779448
-        weather[:, 10] = row("pop_1h") * 0.01
-        weather[:, 13] = row("thunder_1h") * 0.01
-        rate = row("precip")
-        echo = np.column_stack([row("echo_20dbz"), row("echo_35dbz")]) * 0.01
-        omega = row("omega_700mb")
-        humidity = np.where(p[:, 0] > 700, rh(up[:, 2, 0], up[:, 2, 1]), np.nan)
+        fine = stored[:, :14] if reconstruction else public_weather(reader, h, p, up)
+        del p, up, stored
         tick = time.monotonic()
-        probs = {
-            k: domain.probability(net, p, weather, rate, humidity, omega, echo)
-            for k, net in nets.items()
-        }
+        coarse = fine[domain.site]
+        probs = {k: domain.evaluate(net, surface, coarse) for k, net in nets.items()}
         rec["probability_seconds"] = time.monotonic() - tick
-        pop, r, th = (raster(x) for x in (weather[:, 10], rate, weather[:, 13]))
+        pop, r, th, temp, dew, u, v, a, b, shear, humidity, omega = (
+            raster(x, f)
+            for x, f in zip(
+                fine[:, :12].T,
+                (0.0, 0.0, 0.0, 55.0, 45.0, 0.0, 0.0, 8.0, -14.0, 20.0, 60.0, 0.0),
+                strict=True,
+            )
+        )
+        del fine, coarse, surface
         base = gen.smooth_prior_from_env(pop, r, th)
-        temp = raster(weather[:, 0], 55.0)
-        dew = raster(weather[:, 1], 45.0)
-        u, v = raster(weather[:, 2]), raster(weather[:, 3])
-        a, b = raster(up[:, 1, 0], 8.0), raster(up[:, 3, 0], -14.0)
-        shear = raster(np.hypot(*(up[:, 3, 2:4] - up[:, 1, 2:4]).T), 20.0)
-        del up, p, weather, rate, echo
-        humidity = raster(humidity, 60.0)
-        omega = raster(omega)
         dt = instant(source.init + h)
         scalar = gen.make_scalar_cond(h, 0.0, dt.hour, dt.timetuple().tm_yday)
         arrays = {}
@@ -167,7 +281,7 @@ def issued(
                 noise,
                 stride=sharp.stride,
                 batch_size=sharp.batch_size,
-                device="cpu",
+                device=device,
                 rh700=humidity,
                 omega700=omega,
             )
@@ -183,7 +297,7 @@ def issued(
                 "coverage": [int((screen >= k).sum()) for k in THRESHOLDS],
             }
             if method == "r27e" and h in issued_hours:
-                actual = row("reflectivity")
+                actual = reader._row("reflectivity", h)
                 delta = np.maximum(screen, 0.0) - np.maximum(actual, 0.0)
                 result.update(
                     mean_absolute_dbz=float(np.abs(delta).mean()),
@@ -228,7 +342,14 @@ if __name__ == "__main__":
     p.add_argument("config", type=Path)
     p.add_argument("--hours", type=int, nargs="+")
     p.add_argument("--end", type=int, default=60)
+    p.add_argument("--reconstruction", action="store_true")
+    p.add_argument("--device", choices=("mps", "cpu"), default="cpu")
     args = p.parse_args()
+    if args.reconstruction and not args.hours:
+        from scripts.fart_moisture.native import bounds
+
+        start, stop = bounds(args.stamp)
+        args.hours = list(range(start, stop + 1))
     cv2.setNumThreads(1)
     torch.set_num_threads(1)
     issued(
@@ -238,4 +359,6 @@ if __name__ == "__main__":
         args.fit,
         args.config,
         args.hours or list(range(13, args.end + 1)),
+        reconstruction=args.reconstruction,
+        device=args.device,
     )
