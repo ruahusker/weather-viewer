@@ -241,3 +241,23 @@ Only `near` qualified on both screens. Expanded late FSS .11273 → .13434, gain
 ### Shorter M1 runtime
 
 [Parallel preparation](../scripts/fart_analysis/fast_roll.py) runs independent projection strips then a single full-grid forecast, storing only the two required ground fields and six atmospheric levels. Four workers on the same 3 km launch used 56.80 s setup and 242.19 s stepping for 298.98 s including diagnostics. With three workers, 72.26 + 232.02 = 304.29 s. The scratch file shrank to 4.68 GiB and was deleted after each run. All 60 per-hour summaries (four RMS corrections, maximum pressure change, condensation coverage, closure) matched the serial program exactly. The test suite separately compares each reconstructed atmospheric variable on synthetic strips. Neither timing saved every 3 km map. The entire dry example had zero resolved condensation. The new timing demonstrates computational feasibility in this setting only. M1 and Vibe `cost/fast-482186-3-60-4.json` SHA-256 `39f14167b43f584408bbd062c5e441925f9d23331f1700c3f50e51d8f84c5221` and `cost/fast-482186-3-60-3.json` `683a7532c63a757e68cbbdb288d993456e7f2574a287a56269eb87a3d377ae91`. Applying the 60 km weights to the 15 km 2025 runs changed late RH MAE by −.00932 points [−.01559, −.00373], temperature by −.00084 °C, wind by −.00142 m/s (interval crosses zero). Report `rolling/tests/scores-60-15.json` `8ee6f2426c0498b9e90cd2e7526853dbbcd4cc51de90f903b74cd538daf8b85d`.
+
+## Reserved radar decision at 20:48 UTC
+
+**Keep r29a.** The single [locked rule](fart-analysis-lock-20261227.json) was on GitHub in commit `05f8e0a` before future radar was transferred to the M5. [Independent results](fart-analysis-result-20261227.json) SHA-256 `f7ea18cf81768370337cbfed973d776d1e759a7f20b30ad3b40b25cfb2fd81ed`. All 11,983 measured volumes at the 12,280 requested site times were used. The 297 missing volumes affected 324 issued maps. All 48 forecast hours were represented in 13,500 matches from 288 issues on 48 launch dates. No observations were substituted. All 35 and 45 dBZ cells and F13–15 were unchanged. Different forecasts of one storm do not supply independent weather samples.
+
+| F36–60, 6,770 matched radar maps | Original r29 | Candidate | Paired change with 95% weather-week interval |
+|---|---:|---:|---:|
+| 20 dBZ FSS, 33 km | .10210 | .12096 | +.01887 [−.00113, .03988] |
+| 20 dBZ FSS, 99 km | .13900 | .16329 | +.02429 [−.00135, .05058] |
+| Matched-area FSS, 613 maps | .23176 | .23652 | +.00477 [.00008, .00941] |
+| CSI | .03171 | .03783 | +.00612 [−.00033, .01357] |
+| Detection | 3.60% | 4.41% | +.811 points [.015, 1.761] |
+| False fraction | 79.001% | 79.033% | +.032 points [−2.763, 2.821] |
+| False echoes per 1,000 measured below 20 | 6.729 | 8.261 | +1.532 [.400, 2.832] |
+
+Out of 48,420,894 matched cells, 2,291,716 measured at least 20 dBZ. Hits rose from 82,506 to 101,100. False echoes rose from 310,402 to 381,084. The three-cell limit held. The fraction false worsened slightly, one-hour lingering rose **3.031** points and two-hour lingering rose **2.152** points. Retention gains were 2.513 and 2.639 points. The combined separation between staying active and clearing slipped slightly. The second calculation with 43 clusters of launch dates gave [−.00122,.04069] on the late FSS change. These predeclared failures rule out a national promotion trial. Never adjust this method against these outcomes.
+
+Earlier F13–35 (6,730 matches) FSS rose from .26799 to .28380, +.01581 [.00439,.02755]. False coverage rose .848 per 1,000 clear. The fraction false went down .51 points. Lingering increased 2.29 and 2.04 points. There is no clean earlier release. All-hours FSS gain +.01683 [.00290,.03130] across the merged clusters cannot override the primary late and movement failures. No HRRR fields have entered the calculation. Preserve original paired totals on Vibe and M5 in `final/review/scores.npz` SHA-256 `7f98e0a4ab450a2e0f015ef1cc5a1b188d57b6b9d033ed58824afa474dedb781` with [registration and result](fart-analysis-result-20261227.json).
+
+15 km weights fitted on the 2023–24 rollout and applied to 2025 yield F36–60 RH MAE 17.97535 points (−.00867), temperature MAE 2.12130 °C (−.00085), wind RMSE 8.96356 m/s (−.00141, interval includes zero). No material advantage over the 60 km weighting. M5 `rolling/tests/scores-15-15.json`, SHA-256 `e4246c314a51972b1e597aa1432c1695a13cfb0d2a543eab6d59d04537df4627`.
