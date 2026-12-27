@@ -468,6 +468,7 @@ const PARAMS = [
   { id: 'nbm-prob', group: 'Probabilities', items: [
     {"id": "pop_1h", "label": "1h Precip > 0.01 in", "models": ["nbm"]},
     {"id": "pop_6h", "label": "6h Precip > 0.01 in", "models": ["nbm"]},
+    {"id": "pop_24h", "label": "24h precip ≥0.01 in", "models": ["plains"]},
     {"id": "pop_12h", "label": "12h Precip > 0.01 in", "models": ["nbm"]},
     {"id": "rain_6h_gt1", "label": "6h Precip > 1 in", "models": ["nbm"]},
     {"id": "thunder_1h", "label": "1h Thunderstorms", "models": ["nbm"]},
