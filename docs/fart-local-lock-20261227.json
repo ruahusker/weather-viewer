@@ -1,0 +1,32 @@
+{
+ "arms": [
+  "release",
+  "omitted",
+  "airport",
+  "full",
+  "candidate"
+ ],
+ "calibration": "1e58ac9c70eda506fe89cf918477d8e39ea5737abdb081957980c01fe53c673b",
+ "code": "769597df2afc9f1fdd5b182edaa3f5e0659a13775185ddb66005e1f1ae0522df",
+ "dates": 230,
+ "dev": "5369dcde7b9f558b576317f4f32e31ffaf067781af097b9fcb465eee85c54034",
+ "eligible": 110,
+ "fit": "147e48ec46733d1e530b326871e4fc7b4e509b13deb0f89d26a2113ae02cfddc",
+ "forecasts": "0ae05a3136158da078e05571af028f56fae368df343edae6faeb69f6a15322fa",
+ "positions": "5f4f77f8b2b2e00c7a08f23b62ce609e4627f632af1b3c0cf019e42a3c8c60ca",
+ "scale": [
+  0.699999988079071,
+  1.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "score": "candidate minus release, USCRN dew point MAE, F01\u201360, eligible times only, paired weekly blocks",
+ "weather": "5855c7d0a79c2532a2d16013a10088176a152de93e75bf87ce6bd51194cdc2f9",
+ "weights": [
+  "terrain-0.002-0",
+  "terrain-0.002-1"
+ ],
+ "year": 2026
+}
