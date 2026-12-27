@@ -206,3 +206,5 @@ PY
 ### Operational check
 
 The public 12Z issue passed the inventory comparison across all 85 forecast times, 154 products and 11,283 maps. The two endpoints of each tested three-hour window were also fetched from the public site. All ten reflectivity files matched the published copies byte for byte. Public composite reflectivity runs through F60. The full forecast runs through F84. Experimental maps and verification observations remain outside the publishing tree. Routine learning continues on its existing schedule.
+
+The 13Z issue that ran alongside the verification published at 14:11:12 UTC. The pipeline took 3,291.9 seconds. The publisher used 3,297.6 of its 3,443 seconds including overhead. The same inventory checks passed and the ten public reflectivity downloads made during publication matched the final files. The 07Z retirement and verification of the saved research files are recorded in the [disk audit](fart-storage-20261227.md#remaining-private-copies--1354-utc).
