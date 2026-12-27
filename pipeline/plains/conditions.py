@@ -12,6 +12,8 @@ from . import ground, ground_response, phase, precip, snowpack
 from .observations import instant
 
 if TYPE_CHECKING:
+    from concurrent.futures import Future, ThreadPoolExecutor
+
     from .release import Release
     from .snow_fast import SnowFast
 
@@ -1483,7 +1485,7 @@ class Conditions:
     def __init__(
         self, release: Release, points: np.ndarray, reference: np.ndarray, elevation: np.ndarray,
         *, block_size: int = 65536, qpf: QPFCompanion | QPFFastCompanion | None = None,
-        gusts: GustCompanion | None = None, residual: SurfaceResponseCompanion | None = None,
+        gusts: GustCompanion | GustFastCompanion | None = None, residual: SurfaceResponseCompanion | None = None,
         snow_fast: SnowFast | None = None,
     ) -> None:
         self.release = release
@@ -1535,7 +1537,8 @@ class Conditions:
             self.blocks.append(b)
 
     def apply(
-        self, h: int, core: np.ndarray, upper: np.ndarray, *, radar: np.ndarray | None = None
+        self, h: int, core: np.ndarray, upper: np.ndarray, *, radar: np.ndarray | None = None,
+        history: tuple[ThreadPoolExecutor, Future] | None = None,
     ) -> tuple[np.ndarray, dict[str, np.ndarray]]:
         """Form a background forecast and snow layers before radar and satellite updates."""
         r = self.release
@@ -1582,16 +1585,17 @@ class Conditions:
                 x = b.environment.features(
                     np.array([self.now + h]), np.array([h]), core[None], upper[None], b.weather
                 )[0]
+                # The existing history worker becomes idle partway through
+                # the national grid. Give it at most one independent gust
+                # block, with its own input. Join before advancing the block.
+                gust_job = None
                 if r.gusts:
-                    gust_maps = (
-                        self.gusts.maps(x, r.gusts)
-                        if self.gusts is not None and self.gusts.FIRST <= h <= self.gusts.LAST
-                        else r.gusts.maps(x)
-                    )
-                    for key, data in gust_maps.items():
-                        if key not in layers:
-                            layers[key] = np.empty(n, data.dtype)
-                        layers[key][a] = data
+                    if self.gusts is None or not self.gusts.FIRST <= h <= self.gusts.LAST:
+                        gust_maps = r.gusts.maps(x)
+                    elif history is not None and history[1].done() and isinstance(self.gusts, GustFastCompanion):
+                        gust_job = history[0].submit(self.gusts.maps, x.copy(), r.gusts)
+                    else:
+                        gust_maps = self.gusts.maps(x, r.gusts)
                 if r.phase:
                     predicted[a] = r.phase.predict(x)
                 if r.residual:
@@ -1609,6 +1613,15 @@ class Conditions:
                         else:
                             self.qpf_rate[a] = self.qpf.predict(x, prior_a)
                     adjusted, _ = r.precip.update(h, adjusted, self.predicted[a])
+                if r.gusts:
+                    if gust_job is not None:
+                        gust_maps = gust_job.result()
+                        del gust_job
+                    for key, data in gust_maps.items():
+                        if key not in layers:
+                            layers[key] = np.empty(n, data.dtype)
+                        layers[key][a] = data
+                    del gust_maps
                 del x
             if result is not core:
                 result[a] = adjusted

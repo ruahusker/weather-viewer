@@ -809,6 +809,7 @@ def stage(
     winter = adjacent is not None and os.environ.get("WX_PLAINS_WINTER") == "1"
     inflow = adjacent is not None and os.environ.get("WX_PLAINS_INFLOW") == "1"
     parallel = EXTENDED and os.getenv("WX_PLAINS_PARALLEL_HISTORY") == "1"
+    overlap_gusts = parallel and os.getenv("WX_PLAINS_OVERLAP_GUSTS") == "1"
     stations = network(window, catalog())
     stations.update(support)
     if depths is not None:
@@ -996,7 +997,10 @@ def stage(
             if parallel and h and (daily or evolution is not None):
                 with ThreadPoolExecutor(max_workers=1, thread_name_prefix="history") as pool:
                     pending = pool.submit(time_fields, h, daily, release, core, upper, analysis.elev, evolution, local)
-                    background, local_products = conditions.apply(h, core, upper, radar=images.get("radar"))
+                    background, local_products = conditions.apply(
+                        h, core, upper, radar=images.get("radar"),
+                        history=(pool, pending) if overlap_gusts else None,
+                    )
                     fields, echo, flash = fusion.apply(h, core, background=background)
                     totals, growth = pending.result()
                 del pending
