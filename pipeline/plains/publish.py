@@ -94,6 +94,32 @@ def progress(stamp: str, phase: str, frames: int = 0) -> None:
         record(PRIVATE / "progress.json", stamp=stamp, phase=phase, frames=frames)
 
 
+def sample_tracked_echo(stamp: str, h: int, growth: dict, composite: np.ndarray) -> None:
+    """Preserve pre-sharpening forecasts only for explicitly reserved private issues.
+
+    Research directories must already exist. Samples never feed back into
+    the issue and a full disk or missing experiment must not block a forecast.
+    """
+    if not IS_LIVE or not 4 <= h <= 12 or len(stamp) != 10 or not stamp.isdecimal():
+        return
+    try:
+        folder = PRIVATE / "experiments" / "tracked" / stamp
+        if not folder.is_dir() or folder.is_symlink():
+            return
+        dest = folder / f"f{h:02d}.npz"
+        if dest.exists() or shutil.disk_usage(folder).free < 32 << 30:
+            return
+        with tempfile.NamedTemporaryFile(dir=folder) as f:
+            np.savez(
+                f, issue=stamp, lead=h, tracked=growth["reflectivity"],
+                low=growth["refl_1km"], composite=composite,
+            )
+            f.flush()
+            dest.hardlink_to(f.name)
+    except Exception as error:  # noqa: BLE001 - isolate this optional diagnostic from publication
+        LOG.warning("Skipped private echo sample %s F%02d: %s", stamp, h, error)
+
+
 def validate_cycle(
     staged: Path,
     writer: Writer,
@@ -1069,6 +1095,7 @@ def stage(
                     rh700=frame.fields.get("rh_700mb"), omega700=frame.fields.get("omega_700mb"),
                 )
                 if growth is not None and h <= 12:
+                    sample_tracked_echo(stamp, h, growth, sharp_refl)
                     growth["reflectivity"] = sharp_refl
                     if "refl_1km" in growth:
                         r1 = growth["refl_1km"]
