@@ -164,3 +164,34 @@ Larger coherent seeds with a less restrictive ceiling (`organized` and `confiden
 The gentler rule (`bound/gentle`) held up for 34 of 49 exclusions on 2025 dates and all 47 on older 2026 dates. For resampling with replacement the joint fractions were .39 and .42. There is considerable uncertainty despite the mean improvements. On the old 2026 dates F48–50 two-hour lingering rose 2.02 percentage points, alongside a 2.74-point increase in retention. The pooled late changes at one and two hours were −.95 and +.63 points for lingering, and −.55 and +.84 points for retention. Use `dev/stability.json` for all variants.
 
 This makes `gentle` the development baseline for assessing what the separate 2020–24 survival fit contributes. Compare it against the same rule with the survival signal and against a similar rule that changes less of the rain area already present. Prefer an improvement that holds across both sets of dates, including retention and clearing. Use one independent decision only. Keep the 20 dBZ false coverage limit and the score requirements fixed.
+
+## Five seasons of additional training
+
+The [physical training set](../scripts/fart_lifetime/archive.py) uses 9,219 of 9,253 planned pairs in 2020–24. Leave the 34 gaps missing. The M5 Pro trained three variants on its GPU with CPU fallback disabled. Each used 2,478,511 eligible blocks, 10 passes, a 16,384 block batch and seed 65309. No 2026 observation entered training. Validation of these fits used 1,766,904 blocks in 2025. The nonlinear fit has a 24-unit hidden layer. The column fit uses the same 25 physical and time inputs with linear logits. The limited fit uses the first 11 inputs only.
+
+| Late 2025 Brier skill against a constant | Local formation | Weak to moderate | Continuation | Formation along wind | Growth along wind | Continuation along wind |
+|---|---:|---:|---:|---:|---:|---:|
+| Local surface and time | .0138 | .0319 | .0279 | .0096 | .0267 | .0461 |
+| Full column | .0140 | .0340 | .0257 | .0097 | .0268 | .0496 |
+| Nonlinear column | .0143 | .0383 | .0103 | .0098 | .0299 | .0371 |
+
+These are small improvements over a constant conditional rate. The nonlinear fit was strongest for initiation and growth. The simpler column fit was strongest for continuation along the wind. Among forecasts with at least 12% predicted coverage, compare cases within one point of the same area. The continuation slope for the column fit was .996 locally and .893 after steering. The nonlinear fit had a local formation slope of 1.41 and an intensification slope of .80. All four intervals excluded zero on these development cases. These diagnostics motivated using separate predictors for development and survival.
+
+The [hybrid](../scripts/fart_lifetime/lifecycle.py) combines the nonlinear onset and growth signals with both linear continuation signals. The [reference curves](../scripts/fart_lifetime/centers.py) summarize those predictions by expected coverage over 1,325,178 eligible late blocks in 2025. The coverage estimate is 75% spatial and 25% out-of-fold compact probability. Weight local onset and growth by .55 and their wind-adjusted equivalents by .45. Weight local survival by .28 and survival after steering by .72. A forecast has no access to the conditioning radar class. The recipe compares the predicted likelihoods with other forecasts of similar area. It does not carry a simulated wet pixel into the next time step.
+
+| Private item relative to the M5 lifetime folder | SHA-256 |
+|---|---|
+| Training scan receipt on M1 | `03fd221063d3c7b01b58b5ea431c89bd628b22686aa6538d0f640bebaf2d68d6` |
+| `physical/train/receipt.json` | `0ad4ceaa899cdce54ff94fc5df327091dc2cb473939b7124a6e942f02401528b` |
+| `physical/models.npz` | `da0d2d9f38151ad9c1bcfcf5928b53bb9d5e14366ed316bc6b7265ed6fa4ad0f` |
+| `physical/validation.npz` | `29b0ae4547f5551727f5e1560bd380eaffb2e82847517768d4b5c4843f767e26` |
+| `dev/evidence-long.json` | `0bc9140689b87f91002e17bba77d1bcb3bcf778d75b9bca9e0ce65aeae45d26a` |
+| `dev/centers-2025.json` | `90bf25f21a5e14dba35a9e0f483ea6e8d6551905c3a6fefa2dff897643783cdc` |
+
+## Parallel development runs and public timing
+
+The M5 ran independent national replays, the two opened radar studies, and size and wind checks concurrently. In three CPU and GPU comparisons of the 14Z national issue (`weather` with hybrid and column, `cell` with hybrid), **all crossings** at 5, 20, 35 and 45 dBZ matched over 89,640,960 cells per comparison. A few hundred encoded values in each differed by up to .03 dBZ. A direct numerical match does not establish accuracy. These tests used no verifying radar.
+
+The first operational r29a run completed on 27 December at 18:08:59 UTC. The publisher reported 3,162.4 seconds for 17Z. Its wrapper took 3,169 seconds of the 3,450 second allowance. Checked all 11,283 map paths against the inventory, 85 times through F84, 154 parameters, 61 reflectivity hours and 12 public downloads byte for byte. Rotation retired 09Z and preserved six full runs, with 177 GiB available shortly afterwards. The scheduling and mounted-release checks passed. A single run cannot isolate the effect of concurrent system load.
+
+A separate [private timing test](../scripts/fart_lifetime/budget.py) ran the fast ceiling companion concurrently with hour products, then computed ranges. Vibe at 65,976 cells took .1703, .1620 and .1750 seconds in series at F13, F36 and F60. Concurrently it took .1311, .1323 and .1322 seconds, saving 18.3–24.5% of that step. At 129,080 cells on the M5 the two sets were .1682, .1762, .1769 seconds and .1222, .1254, .1298 seconds. Three repetitions per mode. All 79, 83 and 83 field hashes matched on each host. Prior values were repeated to fill history buffers. No full-run speedup is implied and this second optimization has **not** been enabled. Keep `runtime/budget-{m5,vibe}.json` for timing review.
