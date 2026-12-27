@@ -10,16 +10,26 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
+import torch
 
 from scripts.fart_analysis import moist
 from scripts.fart_analysis.calendar import digest
 from scripts.fart_storm import (
     archive,
     cases,
+    dataset,
+    examples,
+    fit,
+    network,
     physics,
+    predict,
+    product,
     radar,
     reference,
+    render,
     reserve,
+    signals,
+    targets,
     weather,
 )
 
@@ -167,3 +177,257 @@ class NativeTest(unittest.TestCase):
         (_, support), _ = reference.context(x, 482202, 13)
         self.assertFalse(support.any())
         self.assertFalse(x.any())
+
+
+class StormLearningTest(unittest.TestCase):
+    def test_dissipation_is_not_motion(self) -> None:
+        y = np.full((3, 128, 128), -32.0, "f")
+        y[0, 40:72, 30:48] = 25
+        y[1, 40:72, 50:68] = 25
+        flow = np.zeros((3, 64, 64, 2), "f")
+        flow[..., 0] = 10
+        out = targets.make(y, flow, (19, 41))
+        event = dict(zip(targets.NAMES, out[1, 26, 30].tolist(), strict=True))
+        self.assertEqual(event["fixed_start"], 1)
+        self.assertEqual(event["flow_keep"], 1)
+        self.assertEqual(event["flow_start"], 0)
+        self.assertEqual(out[2, ..., 16].sum(), 0.0)
+        self.assertGreater(out[2, ..., 13].sum(), 0.0)
+
+    def test_missing_is_not_dry(self) -> None:
+        y = np.full((3, 128, 128), np.nan, "f")
+        y[1, :, 16:64] = 27
+        y[2, :, 20:72] = -32
+        flow = np.zeros((3, 64, 64, 2), "f")
+        out = targets.make(y, flow, (19, 41))
+        self.assertFalse(out[0].any())
+        self.assertGreater(out[1, ..., 2].sum(), 0.0)
+        self.assertFalse(out[1, ..., 5:].any())
+        self.assertGreater(out[2, ..., 7].sum(), 0.0)
+        self.assertFalse(out[2, ..., 10].any())
+        self.assertEqual(out[1, 23, 32, 0], 0.25)
+        np.testing.assert_array_equal(out[..., 5:11], out[..., 11:])
+
+    def test_current_observation_cannot_affect_forecast(self) -> None:
+        w = np.ones((5, 64, 64, len(weather.FIELDS)), "f2")
+        p = np.ones((5, 80, 80, len(physics.FEATURES)), "f2")
+        mask = np.ones((80, 80), bool)
+        x, v = signals.features(w, p, mask, (401, 772), 482202, 24)
+        p[3:] = 3
+        w[3:] = 3
+        b, s = signals.features(w, p, mask, (401, 772), 482202, 24)
+        np.testing.assert_array_equal(x[0], b[0])
+        np.testing.assert_array_equal(v[0], s[0])
+        self.assertGreater(np.max(abs(x[1] - b[1])), 0)
+        self.assertEqual(x.shape, (3, 64, 64, signals.WIDTH))
+
+    def test_upwind_point_and_outside_domain(self) -> None:
+        z = np.ones((5, 64, 64, 2), "f")
+        z[:, 32:, :, 0] = 0
+        z[2, 33, 32, 0] = 1
+        valid = np.ones(z.shape[:3], bool)
+        v = np.zeros((5, 64, 64, 2), "f")
+        v[..., 1] = 3
+        a = signals.track(z, v, valid, 2, (0, 1), 0)
+        self.assertEqual(a[33, 32, 1], 0.0)
+        self.assertEqual(a[0, 32, 0], 0.0)
+        self.assertEqual(a[4, 32, 0], 1.0)
+        self.assertEqual(a[4, 32, 3], 0.0)
+
+    def test_location_control_conserves_feature_histogram(self) -> None:
+        w = signals.WIDTH_WX
+        a = (
+            np.random.default_rng(12)
+            .normal(size=(3, 16, 16, signals.WIDTH))
+            .astype("f")
+        )
+        key = w + len(physics.FEATURES) + 2
+        a[..., key] = 1
+        a[:, :4, :, key] = 0
+        b = signals.exchange(a)
+        np.testing.assert_array_equal(a[..., :w], b[..., :w])
+        np.testing.assert_array_equal(a[:, :4], b[:, :4])
+        np.testing.assert_array_equal(a[:, 4:12, ::-1, w:][:, ::-1], b[:, 4:12, :, w:])
+        np.testing.assert_array_equal(a, signals.exchange(b))
+
+    def test_ablation_and_probability_constraints(self) -> None:
+        torch.manual_seed(26)
+        alone = network.Development(False, width=8).eval()
+        torch.manual_seed(26)
+        full = network.Development(True, width=8).eval()
+        self.assertEqual(network.parameters(alone), network.parameters(full))
+        a = torch.randn(3, signals.WIDTH, 16, 16)
+        b = a.clone()
+        b[:, signals.WIDTH_WX :] = 0.0
+        with torch.no_grad():
+            self.assertTrue(torch.equal(alone(a), full(b)))
+            self.assertTrue(torch.equal(alone(a), alone(b)))
+            self.assertFalse(torch.equal(full(a), full(b)))
+            pr = network.prediction(full(a))
+            self.assertEqual(pr.shape[1], len(network.NAMES))
+            self.assertTrue(torch.all(pr[:, 0] >= pr[:, 1]))
+            self.assertTrue(torch.all(pr[:, 1] >= pr[:, 2]))
+            self.assertTrue(torch.all((pr[:, 3] >= 20) & (pr[:, 3] <= 45)))
+            mass = 0.5 * pr[:, -1] + 0.25 * (pr[:, 4:7].sum(1) + pr[:, 8:11].sum(1))
+            torch.testing.assert_close(pr[:, 1], mass)
+
+    def test_no_missing_area_gradient_and_formation_gradient(self) -> None:
+        y = torch.zeros(2, len(targets.NAMES), 8, 8)
+        raw = torch.zeros(2, network.OUTPUT, 8, 8, requires_grad=True)
+        y[1, :3] = 1.0
+        y[1, 5] = 1.0
+        y[1, 8] = 1.0
+        loss = network.loss(raw, y)
+        loss.backward()
+        self.assertEqual(float(raw.grad[0].abs().sum()), 0.0)
+        self.assertLess(float(raw.grad[1, 0].sum()), 0.0)
+        self.assertLess(float(raw.grad[1, 7].sum()), 0.0)
+        self.assertEqual(float(raw.grad[1, 9].sum()), 0.0)
+
+
+class WeatherSplits(unittest.TestCase):
+    def test_days_and_wet_or_dry_coverage(self) -> None:
+        d = np.array([482202, 482410, 482622, 482832])
+        lookup = examples.split(d.tolist(), 2)
+        self.assertEqual(lookup, examples.split(d[::-1].tolist(), 2))
+        folds = np.array([lookup[t] for t in d])
+        db = examples.Examples(
+            np.zeros(8),
+            np.zeros(8),
+            np.repeat(d, 2),
+            np.tile([13, 55], 4),
+            np.arange(8) != 2,
+            np.repeat(folds, 2),
+        )
+        train, val = db.indices(0)
+        np.testing.assert_array_equal(train, [3, 6, 7])
+        np.testing.assert_array_equal(val, [0, 1, 4, 5])
+        self.assertFalse(set(db.issue[train]) & set(db.issue[val]))
+
+    def test_bad_calendar(self) -> None:
+        with self.assertRaises(ValueError):
+            examples.split([482202, 482301], 2)
+        for name in ("reserve", "audit", "other"):
+            with self.assertRaises(ValueError):
+                dataset.training_only(name)
+            with self.assertRaises(ValueError):
+                examples.Examples.load(Path("."), {"fit": {}, "extra": {}, name: {}}, 3)
+
+    def test_bad_experiment(self) -> None:
+        with self.assertRaises(ValueError):
+            fit.work(Path("."), "../label")
+        with self.assertRaises(ValueError):
+            product.folder(Path("."), "extra", "bad")
+        with self.assertRaises(ValueError):
+            predict.infer(np.ones((1, 4, 64, 64, 119), "f"), 1, {})
+
+    def test_unmatched_sources(self) -> None:
+        with self.assertRaises(ValueError):
+            predict.validate_sources(
+                Path("."), "trial", {"42": "a"}, {"42": "b"}, {"15": "c"}
+            )
+
+
+class ConditioningTest(unittest.TestCase):
+    def test_real_alignment_integer_types(self) -> None:
+        p = np.zeros((64, 64, len(network.NAMES)), "f2")
+        p[32, 32, 0] = 1.0
+        mask = np.ones((128, 128), bool)
+        for center in (
+            np.array([120, 451], dtype="i4"),
+            np.array([723, 212], dtype="i8"),
+        ):
+            coords = targets.coarse_positions(tuple(center))
+            self.assertEqual(coords.dtype, np.float32)
+            expanded = render.expand(p, mask, tuple(center))
+            np.testing.assert_array_equal(expanded[weather.lattice(tuple(center))], p)
+            self.assertEqual(expanded[..., 0].sum(), 4.0)
+
+    def test_no_dilution_near_geographic_mask(self) -> None:
+        p = np.ones((64, 64, len(network.NAMES)), "f2")
+        mask = np.ones((128, 128), bool)
+        mask[:, :63] = False
+        a = render.expand(p, mask, (55, 21))
+        self.assertTrue((a[mask] == 1).all())
+        self.assertFalse(a[~mask].any())
+
+    def test_dry_initiation_reaches_generator_before_sampling(self) -> None:
+        x = np.zeros((128, 128, 14), "f")
+        prior = np.full((128, 128), -32.0, "f")
+        guide = np.zeros((128, 128, len(network.NAMES)), "f")
+        guide[..., 3] = 28.0
+        guide[:, :64, :3] = [0.72, 0.48, 0.1]
+        mask = np.ones(prior.shape, bool)
+        cfg = render.Recipe()
+        terms = render.forcing(guide, mask, 36, cfg)
+        condition, support = render.condition(x, prior, 36, terms)
+        self.assertTrue((support[:, :, :48] > 0.85).all())
+        self.assertTrue((condition[0, :, :48] > 0).all())
+        self.assertFalse(support[:, :, 76:].any())
+        self.assertFalse(x.any())
+        self.assertTrue((prior == -32).all())
+        self.assertFalse(render.forcing(guide, mask, 15, cfg)[0].any())
+
+    def test_conservative_guards(self) -> None:
+        base = np.array([[-32, 35, 44, 59, 21, 33, 34.9, 27]], "f")
+        drawn = np.array([[53, -32, 21, 52, 12, 60, 38, 12]], "f")
+        v = np.ones_like(base, bool)
+        v[0, -1] = False
+        on = np.ones_like(base)
+        off = np.zeros_like(base)
+        for h in (13, 14, 15):
+            np.testing.assert_array_equal(
+                render.protect(base, drawn, v, on, off, h), base
+            )
+        np.testing.assert_array_equal(
+            render.protect(base, drawn, v, off, off, 50), base
+        )
+        c = render.protect(base, drawn, v, on, off, 50)
+        self.assertFalse((c[base < 35] >= 35).any())
+        np.testing.assert_array_equal(c[base >= 35], base[base >= 35])
+        self.assertEqual(c[0, -1], 27)
+        self.assertEqual(c[0, 4], 12)
+        self.assertGreater(c[0, 0], 20)
+
+    def test_protect_full_frames_including_unobserved_pixels(self) -> None:
+        rng = np.random.default_rng(9)
+        base = rng.uniform(5, 55, (2, 3, 128, 128)).astype("f")
+        mask = np.ones((2, 128, 128), bool)
+        mask[:, 1, 2] = False
+        h = np.array([13, 51])
+        product.protect(base, base, mask, h)
+        for idx in ((0, 2, 27, 48), (1, 1, 1, 2)):
+            b = base.copy()
+            b[idx] = -32.0
+            with self.assertRaises(ValueError):
+                product.protect(b, base, mask, h)
+
+    def test_identity_settings_skip_sampler(self) -> None:
+        base = np.full((1, 3, 128, 128), -32.0, "f")
+        p = np.ones((1, 3, 64, 64, len(network.NAMES)), "f2")
+        p[..., 3] = 26.0
+        result, c = render.sample(
+            None,
+            render.Recipe(lift=0, fade=0),
+            p,
+            np.array([[109, 330]]),
+            482202,
+            np.array([32]),
+            None,
+            None,
+            np.ones((1, 128, 128), bool),
+            base,
+        )
+        np.testing.assert_array_equal(result, base)
+        self.assertFalse(c.any())
+
+    def test_fixed_and_advected_development_changes_activation(self) -> None:
+        m = np.zeros((24, 24, len(network.NAMES)), "f")
+        m[..., :4] = [0.32, 0.21, 0.03, 26.0]
+        m[:12, :, 4] = 0.09
+        m[12:, :, 11] = 0.09
+        mask = np.ones(m.shape[:2], bool)
+        wet = render.forcing(m, mask, 43, render.Recipe())[0]
+        fixed = render.forcing(m, mask, 43, render.Recipe(trend=0))[0]
+        self.assertGreater(wet[0, 0], wet[-1, 0])
+        self.assertEqual(fixed[0, 0], fixed[-1, 0])
