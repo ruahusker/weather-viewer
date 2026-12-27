@@ -6,6 +6,8 @@
 
 ## Start here
 
+**Checkpoint · 27 December 05:12 UTC.** Activated [r28a](fart-columns-20261227.md) between the 04Z and 05Z cycles. It keeps the r27e forecast, with faster vertical profile and parcel calculations. The previous 03Z grids showed a pre-existing conflict between the hourly precipitation amounts and probabilities. The full audit fails on that check. Keep it enabled. Work on the rain forecast remains private. The [radar sequences](fart-sequences-20261227.md) and microwave humidity tests are still running. The M5 completed 12 spatial networks and the M1 is comparing maps on the development data.
+
 **Checkpoint · 27 December 04:10 UTC.** Live forecast unchanged at r27e. The [GOES study](fart-water-vapor-20261227.md) re-estimates motion without any water vapor information in the infrared control, and tests two additional measured channels. The M1 Pro is collecting [new three-hour radar sequences](fart-reflectivity-sequences-20261227.json). The M5 Pro is preparing the paired satellite tests. The [station audit](fart-station-study-20261227.md#initial-live-audit-reports-through-december-27-at-02-utc) documents the four-day learning gate and a short sample of pressure errors. The first four public issues from 23Z to 02Z show a 31% loss of domestic 20 dBZ echo area from F12 to F13. Preserve observations on both sides of the transition and score growth and disappearance before drawing a conclusion. Use `scripts/fart_moisture/handover.py` on preserved issues. The radar sequence observations stay separate from training and candidate selection.
 
 **Checkpoint · 27 December 03:30 UTC.** [Microwave satellite](atms-20261227.md) is live on WX Viewer. The existing satellite service ingests NOAA-20 and NOAA-21 ATMS, and both Satellite menus open the [observation map](https://www.vibeprojects.us/wx/static/atms.html). The public forecast is still r27e. The 02Z issue finished through F84. The [two held-out reflectivity tests](fart-moisture-results-20261227.md) favor additional calibration of FART's own pressure profiles for organized echoes. The water and heat solver has no established incremental benefit. Small storms and false alarms remain concerns. Private national comparisons and independent [microwave humidity tests](fart-station-study-20261227.md) continue. The M1 Pro workspace is under `~/plains-ai/research/fart-moisture-20261227` and the M5 Pro workspace under `~/plains-m5/research/fart-moisture-20261227`.
@@ -181,7 +183,9 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | F61–84 continuation | `fart-long-84-v1/manifest.json` | `ef4bd918b3c3983e0b6af90efbb402b1300816d398468c98aece066997bffabe` |
 | Wider geography | `extended/geometry.json` | `9ee7f678d95c1f53e6407c341e0d7de2c52f62d8970377a9a3bda94fd37cec9d` |
 
-**Live snapshot · 26 December 2026 at 23:14 UTC**. Vibe uses `data/plains/conus/promotion/r27e/` with 233 files and 14 companions. The SHA-256 of `snapshot.sha256` is `a4ca32ea6701f438fa1bc51e6db0cf0a1f73d2da4c46a0db052d6b7642522e46`. It retains the F13–60 reflectivity fix and releases unused memory before the F61–84 extension. See [the publication record](#publication-memory--r27e--26-december-2026).
+**Live snapshot · 27 December 2026 at 05:12 UTC**. Vibe uses `data/plains/conus/promotion/r28a/` with 233 files and 14 companions. Its `snapshot.sha256` digest is `763111383de46a4efa07c151a1e51f462463981dd572255645fda427b94d6679`. Source `7c43a0b`. See the [paired accuracy and timing checks](fart-columns-20261227.md).
+
+**Previous snapshot · 26 December 2026 at 23:14 UTC**. Vibe used `data/plains/conus/promotion/r27e/` with 233 files and 14 companions. The SHA-256 of `snapshot.sha256` is `a4ca32ea6701f438fa1bc51e6db0cf0a1f73d2da4c46a0db052d6b7642522e46`. It retains the F13–60 reflectivity fix and releases unused memory before the F61–84 extension. See [the publication record](#publication-memory--r27e--26-december-2026).
 
 **Previous snapshot · 26 December 2026 at 22:14 UTC**. Vibe used `data/plains/conus/promotion/r27d/` with 233 files and 14 companions. The SHA-256 of `snapshot.sha256` is `96b8ee091ce3ecabba43cbd9db8b0b0abf5ce12b0097387959c711cfd7f957b3`. See the [eastern reflectivity edge](#eastern-reflectivity-edge--r27d--26-december-2026) for the 22Z checks. The previous live version was r27b. The intermediate r27c was staged privately.
 
@@ -242,7 +246,7 @@ Verify the pinned snapshot, supervisor environment, mounted contents, package pa
 
 ```bash
 cd /home/main/weather-viewer
-data/plains/env/bin/python -B scripts/check_fart_release.py --pin a4ca32ea6701f438fa1bc51e6db0cf0a1f73d2da4c46a0db052d6b7642522e46
+data/plains/env/bin/python -B scripts/check_fart_release.py --pin 763111383de46a4efa07c151a1e51f462463981dd572255645fda427b94d6679
 ```
 
 Compare the printed versions and hashes against the table. The next check queries the public runs and a numerical point value.
