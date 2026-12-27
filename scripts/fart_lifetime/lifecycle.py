@@ -79,6 +79,9 @@ class Rule:
     competition: float = 0.0
     weak: float = 0.0
     vicinity: float = 0.0
+    turnover: float = 0.0
+    restraint: float = 0.0
+    organization: float = 0.0
 
     def __post_init__(self) -> None:
         if not (
@@ -87,6 +90,9 @@ class Rule:
             and 0 <= self.competition <= 1.5
             and 0 <= self.weak <= 2.5
             and 0 <= self.vicinity <= 1.5
+            and 0 <= self.turnover <= 1.5
+            and 0 <= self.restraint <= 1.0
+            and 0 <= self.organization <= 0.8
         ):
             raise ValueError("Unknown hazard strength")
         if self.base.timing != 0:
@@ -98,7 +104,10 @@ class Rule:
         # most 2.2 points per unit, without overruling the regional gate.
         # Confident long-lived storms receive less erosion in the core.
         activate = state.initiation * self.new
-        persist = state.duration * self.keep
+        # At comparable predicted area, rapid initiation can reflect fast
+        # replacement of old echoes. Use that evidence as a bounded change
+        # in erosion, independently of the decision to develop new cells.
+        persist = state.duration * self.keep - state.initiation * self.turnover
         # A forecast 20 dBZ fraction already supplied by r29 must not
         # spawn a second rain area right beside it. Estimate that fraction
         # smoothly and debit only new seeds. Always evaluate the raw r29
@@ -113,12 +122,30 @@ class Rule:
             # model. Count even weak returns here, unlike the area debit.
             shield = cv2.GaussianBlur(ease((f.height - 3.0) / 11.0), (0, 0), 11.0)
             used = used + self.vicinity * ease(shield / (0.18 + f.intensity))
+        texture = f.texture
+        if self.organization:
+            # Make new seeds follow a common wind-advected pattern across
+            # nearby cells. No smoothing of the r29 reflectivity or output.
+            # Normalize the two mixtures to the same spread as the input
+            # on an unverified national weather grid, without radar targets.
+            a = self.organization
+            short = cv2.GaussianBlur(texture, (0, 0), 2.2)
+            broad = cv2.GaussianBlur(texture, (0, 0), 5.0)
+            texture = ((1 - a) * texture + a * (0.55 * short + 0.45 * broad)) / (
+                1 - 0.59 * a + 0.1 * a * a
+            )
+        if self.restraint:
+            # Some very tall texture peaks can exceed 20 dBZ even in
+            # poorly supported air. Reduce only the excess above one unit
+            # as support drops below that required for a mature cell.
+            doubt = 1.0 - ease((f.probability - 0.12) / 0.12)
+            used = used + self.restraint * doubt * np.maximum(0, texture - 1.0)
         shaped = replace(
             f,
             probability=f.probability + 0.022 * activate,
             intensity=f.intensity + 0.048 * persist,
             occurrence=f.occurrence + 0.13 * activate - self.weak,
-            texture=f.texture + 0.092 * activate - used,
+            texture=texture + 0.092 * activate - used,
         )
         return self.base.apply(shaped, h)
 
@@ -138,6 +165,13 @@ def options() -> dict[str, Rule]:
         "small": Rule(compact, 0.65, 0.0, 0.85, 1.40),
         "steady": Rule(compact, 0.0, 0.0, 0.85, 1.40),
         "mild": Rule(mild, 0.65, 0.0, 0.85, 1.40),
+        "turnover": Rule(compact, 0.65, 0.0, 0.85, 1.40, turnover=1.0),
+        "turnoff": Rule(compact, 0.0, 0.0, 0.85, 1.40, turnover=1.0),
+        "renew": Rule(mild, 0.65, 0.0, 0.85, 1.40, turnover=1.0),
+        "bound": Rule(compact, 0.65, 0.0, 0.85, 1.40, restraint=0.65),
+        "gentle": Rule(mild, 0.65, 0.0, 0.85, 1.40, restraint=0.65),
+        "cluster": Rule(mild, 0.65, 0.0, 0.85, 1.40, restraint=0.65, organization=0.5),
+        "band": Rule(mild, 0.65, 0.0, 0.85, 1.40, restraint=0.65, organization=0.8),
         "no_loss": Rule(
             replace(compact, erosion=0.0, height=0.0), 0.65, 0.0, 0.85, 1.40
         ),

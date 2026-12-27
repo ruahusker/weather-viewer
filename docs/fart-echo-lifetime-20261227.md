@@ -109,3 +109,48 @@ The public r29 run missed its deadline on 15Z. A non-blocking sample of the 16Z 
 | Vibe, 66,616 cells | .753, .897, .771 | .509, .500, .562 |
 
 The 28 targeted tests passed. Private receipts are in `lifetime/runtime/{benchmark,repeat,vibe}.json`. Vibe staged r29a from the mounted r29, changing only `conditions.py`, `publish.py` and `preview.conf`. Its integrity check passed across 240 files and 15 companions at `9ef280c7bd81b3769af742d161588aace04a8dd779cb82436a0be9dd7b8f2af2`. The installed priority override continues to take precedence. For the current activation state see the [handoff](FART-HANDOFF.md).
+
+## Less spreading into areas that r29 already covers
+
+These are development comparisons. The 2025 folds are useful for learning how to form a rule. The earlier 2026 measurements were already opened in a previous experiment. Neither can establish that a change deserves release. All configurations below use the very same r29 controls.
+
+The compact rule (`small`) reduces the peak allowed from new development, limits the overlap with rain already predicted, and lets existing weak rain decay when the forecast environment cannot sustain it. It starts gradually after F15, reaching full effect by F24. The 2025 late 20 dBZ fractions score rose from .12969 to .14302. The weekly interval for the change was +.0056 to +.0218. There were .57 additional false cells per 1,000 and the fraction of predicted cells that were false fell by .44 percentage points. One-hour lingering and retention fell by .77 and .75 points respectively.
+
+On previously opened 2026 weather, compare changes against r29 at 20 dBZ for leads F36–38, F48–50 and F58–60. The last four columns and the false alarm ratio use percentage points. A positive value for lingering means more old rain stuck around after radar cleared. A positive value for retention means more rain was kept where it continued.
+
+| Variant | 33 km skill gain | False / 1,000 change | False alarm ratio | 1 h linger | 1 h retain | 2 h linger | 2 h retain |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Compact | .01846 | 1.06 | −.231 | −1.44 | −.74 | +.64 | +.64 |
+| Without initiation adjustment | .01976 | 1.20 | −.128 | −1.40 | −.75 | +.67 | +.60 |
+| Gentler decay | .02080 | 1.36 | −.013 | −.83 | −.46 | +.90 | +.99 |
+| Disable decay | .02611 | 2.08 | +.465 | +.93 | +.76 | +1.82 | +1.91 |
+| Disable both | .02738 | 2.21 | +.549 | +.96 | +.75 | +1.85 | +1.88 |
+| Faster replacement with rapid initiation | .01822 | 1.06 | −.186 | −1.37 | −.99 | +.85 | +.53 |
+
+The compact rule improved equal-area placement by .01030. The highest fractions scores in this table failed the forecast false alarm and two-hour clearing tests. At F48–50, even the compact rule added 2.66 points of lingering along with 2.88 points of retention over two hours. The larger weak echo shield also needs monitoring. At 5 dBZ, the compact rule gained .20626 in fractions skill and reduced the false alarm ratio by 10.25 points while adding 20.20 false cells per 1,000. The approved three-per-thousand limit applies to 20 dBZ only.
+
+The [2025 edited-cell diagnostic](../scripts/fart_lifetime/edits.py) keeps physical units including negative tendencies. Use `dev/signed-edits.npz` with SHA-256 `1a14301de7a02cf5a7d7b0236ea9080409d59508837bb69365fd2ee9dd7ab706`. Disregard the earlier `edits.npz`, which clipped signed fields as if they were probabilities. On the changed cells where radar had just measured an echo, the top third in estimated initiation had less continuing rain than the bottom third in 16 of 22 qualifying weeks. Making existing echoes weaken faster there did not improve the earlier 2026 comparison. See `dev/` and `review/` under `lifetime/`, especially `fringe`, `ablate` and `renew`.
+
+## Private national check
+
+The M5 replayed the completed 14Z r29 launch of December 27. Use [national_inputs.py](../scripts/fart_lifetime/national_inputs.py) and [national.py](../scripts/fart_lifetime/national.py). The control is the actual two-decimal national composite. The input reconstruction uses the archived weather at its saved precision. This checks map behavior and computational cost on one launch. There is no radar comparison in this check.
+
+The GPU and processor spatial probabilities agreed within .0000004 on five lead times. M5 receipt `national/context-mps/receipt.json` has SHA-256 `f70b48ea7acc0ea51dd5beb3a224c4d6532beb28d41ae96352aa2e234d16bfc9`. For the compact rule the map receipt in `national/small/` is `f48bc68933f16929622062498b241686f91db4105282315608fbecfb22348101`. All F13–15 grids and every echo at or above 35 dBZ stayed identical after encoding. The longest interior straight edge at 20 dBZ was 17 cells in both versions. At F49–60 the area at or above 20 dBZ grew 7.4%, with 17.9% more newly covered cells and 18.7% more cells clearing per hour. These counts alone cannot tell us whether the changes are correct. The M5 spent 15.9 seconds applying the rule across 48 hours, excluding the cost of preparing the spatial estimates, reading inputs and writing results. Measure total added cost on Vibe before any operational change.
+
+## Structure and motion
+
+A Pacific Northwest stress test used the western 768 km square with the most changed 20 dBZ pixels across F48–50. The center for all three variants was 45.84°N, 127.62°W. In the initial variant (`gentle`) the open space between the two offshore rain bands accumulated many small weak echoes. [Check wind consistency](../scripts/fart_lifetime/continuity.py) on the full national maps and [estimate size and spacing](../scripts/fart_lifetime/organization.py) on the 4,932 late development patches. The latter repeat 1,644 verifying scans at three different leads. Neither the pixel count nor the repeated lead count measures statistical independence.
+
+For 20 dBZ, the next table gives the chance of a second echo at the listed distance on an east–west or north–south line from another echo. Both locations must be measured. This is sensitive to total coverage. For instance, radar measured 4.17% echo coverage on this sample, whereas the control predicted 1.09%.
+
+| Data | 3 km | 9 km | 18 km | 33 km | 63 km |
+|---|---:|---:|---:|---:|---:|
+| 2025 radar | .779 | .672 | .588 | .500 | .385 |
+| r29 | .838 | .682 | .556 | .442 | .327 |
+| Gentle erosion with peak restraint | .807 | .617 | .490 | .392 | .308 |
+| Cluster | .820 | .638 | .504 | .397 | .306 |
+| Band | .832 | .657 | .518 | .404 | .306 |
+
+The last two methods group new cells using a longer scale in the same random field moving with FART's wind. They leave r29's original sharp texture intact. The normalization was measured at F24, 36, 48 and 60 on 14Z weather alone. The 2025 33 km fractions score gains for these methods fell to .00856 and .00518. Neither met the desired .010. The first method gained .01260 on this sample and .01677 on the previous 2026 dates, with .59 and .91 additional false cells per 1,000. On the latter dates the proportion of predicted echoes that were false declined from 78.45% to 78.06%. The high remaining error matters. A late simulated cell should not be interpreted as a precise storm location.
+
+The 14Z national consistency test used the projected 700 mb displacement and the same limits as the moving texture. Of pixels wet in both simulations at the previous hour but clear in both once displaced, the compact rule kept 10.14% wet at 20 dBZ compared with r29's 10.42% in F36–60. The overlap with wind-displaced echoes divided by their union fell from .744 to .733. There are no verifying observations here. Evaluate actual clearing with the independent ground radar measurements. Use M5 `dev/shape-size.json` and `national/{small,gentle,cluster,band}/continuity.json` for the underlying counts. The observation-only scoring process is unchanged.
