@@ -58,6 +58,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 ### Chronological updates
 
+**28 December · 06:39 UTC.** The [paired-hour protocol](fart-storm-formation-20261228.md#paired-hour-protocol-at-0633-utc) adds a direct versus hidden-history experiment for echoes that disappear and return. Both paths completed a synthetic M5 GPU step. Training and radar verification are pending. The M5 finished its four 2025 starts. The M1 has two left. Vibe keeps the verified originals of an older development cache removed from the M5. Live r29a remains unchanged.
+
 **28 December 2026, 06:26 UTC.** [Three-hour path counts and illustrated failures](fart-storm-formation-20261228.md#echoes-returning-after-a-gap-at-0626-utc). Reproduced the two-hour counts and located apparent returns after an intervening dip. The initial peak-convergence signal did not survive expansion to 17 starts. M5 awake and computing again. All 659 related checks passed.
 
 **28 December 2026, 06:15 UTC.** [Training label and weekly sensitivity audit](fart-storm-formation-20261228.md#training-inventory-and-sensitivity-at-0615-utc). 24,513 examples matched 9,795 distinct endpoint scans. The missing-history control now hides both histories. No single week explains all the extra separated-date lingering. KLNX, KTWX and KAKQ contribute the largest increases. All examples stay in the scores.

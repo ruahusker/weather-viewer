@@ -16,7 +16,7 @@ from scipy.special import expit
 
 from scripts.fart_storm import archive
 from scripts.fart_storm.render import smooth
-from scripts.fart_unified import lagged, overlap, train
+from scripts.fart_unified import lagged, overlap, path_model, train
 from scripts.fart_unified import transition_fit as fit
 from scripts.fart_unified import transition_inputs as src
 from scripts.fart_unified import transition_model as net
@@ -71,6 +71,15 @@ def native(z: np.ndarray, valid: np.ndarray, history: tuple, arm: str) -> tuple:
         raise ValueError("Unpaired conditional fields")
     marginal = expit(enlarge(z[:, 0], valid))
     result = marginal.copy()
+    if arm in path_model.ARMS:
+        for mode, old in enumerate(history):
+            branch = path_model.states(old)
+            for i in range(path_model.N):
+                q = expit(enlarge(z[:, 1 + mode * path_model.N + i], valid))
+                result += path_model.WEIGHT * np.where(branch == i, q - marginal, 0)
+        if not np.all((result >= 0) & (result <= 1)):
+            raise ValueError("Invalid paired forecast")
+        return marginal, result
     for mode, lag, w in net.deployment(arm):
         i = 1 + 4 * mode + 2 * lag
         old = history[mode][:, lag]
@@ -97,7 +106,16 @@ class Ensemble:
         observed: bool = False,
         device: str = "mps",
     ):
-        trial = "transition-observed" if observed else "transition"
+        self.paired = bool(set(arms) & set(path_model.ARMS))
+        if self.paired and observed:
+            raise ValueError("Separate paired and lag-specific experiments")
+        trial = (
+            "transition-path"
+            if self.paired
+            else "transition-observed"
+            if observed
+            else "transition"
+        )
         if (
             not arms
             or len(arms) != len(set(arms))
@@ -122,7 +140,7 @@ class Ensemble:
     @torch.inference_mode()
     def issue(self, frame: src.Frame, movement: str = "advect") -> dict:
         history = frame.history(movement)
-        n = frame.inputs(history)
+        n = path_model.inputs(frame, history) if self.paired else frame.inputs(history)
         valid = n[..., 6].astype("f")
         lead = net.weights(frame.h)
         x = (

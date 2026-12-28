@@ -1,86 +1,197 @@
-"""Checks for timing cases, two-hour reappearance and unmeasured middle scans."""
+"""Test paired forecast paths, radar-label isolation and conditional probabilities."""
+
+from __future__ import annotations
 
 import unittest
+from unittest.mock import Mock
 
 import numpy as np
+import torch
 
-from scripts.fart_unified import timing_examples as example
-from scripts.fart_unified import timing_paths as paths
+from scripts.fart_unified import path_model as model
+from scripts.fart_unified import transition_data as data
+from scripts.fart_unified import transition_fit as fit
+from scripts.fart_unified import transition_forecast as prod
+from scripts.fart_unified import transition_inputs as src
+from scripts.fart_unified import transition_maps as maps
+from scripts.fart_unified import transition_model as net
 
 
-def sequence(values: list[str]) -> np.ndarray:
-    code = {"0": 19.99, "1": 20.0, "?": np.nan}
-    return np.array([[code[k] for k in v] for v in values], "f").T[:, None, :]
+def sample() -> data.Data:
+    h = np.array([4, 9, 10, 12, 13, 18, 36, 60], "i4")
+    rng = np.random.default_rng(431)
+    n = len(h)
+    frame = Mock(spec=src.Frame)
+    frame.inputs.return_value = rng.random((n, 32, 32, src.CHANNELS)).astype("f2")
+    y = rng.integers(1, 3, (n, 128, 128), dtype="u1")
+    y[:, :6] = 0
+
+    def history() -> tuple:
+        return tuple(
+            rng.integers(0, 256, (n, 2, 128, 128), dtype="u1") for _ in range(2)
+        )
+
+    past = history()
+    x = model.inputs(frame, past)
+    c = model.counts(y, past, history())
+    return data.Data(
+        *(torch.from_numpy(a) for a in (x, net.weights(h), y, c)),
+        h,
+        np.full(n, 2020),
+        h + 460000,
+    )
 
 
-class History(unittest.TestCase):
-    def test_exact_patterns(self) -> None:
-        labels = [
-            (u, v, w) for u in paths.LABELS for v in paths.LABELS for w in paths.LABELS
+class PairedPaths(unittest.TestCase):
+    def test_encoding(self) -> None:
+        z = np.zeros((1, 2, 128, 128), "u1")
+        z[0, 0, 0, :8] = [0, 80, 79, 80, 255, 80, 254, 255]
+        z[0, 1, 0, :8] = [0, 79, 80, 81, 80, 255, 0, 255]
+        self.assertEqual(model.states(z)[0, 0, :8].tolist(), [0, 1, 2, 3, 4, 4, 1, 4])
+        with self.assertRaises(ValueError):
+            model.states(z.astype("i2"))
+
+    def test_joint_counts_missing_data(self) -> None:
+        z = np.zeros((1, 2, 128, 128), "u1")
+        y = np.zeros((1, 128, 128), "u1")
+        y[0, 0, :4] = [1, 2, 2, 1]
+        y[0, 1, 0] = 2
+        z[0, 0, 0, :4] = [0, 80, 79, 80]
+        z[0, 1, 0, :4] = [0, 79, 80, 81]
+        z[0, 1, 1, 0] = 255
+        obs = z.copy()
+        obs[0, 1, 0, 0] = 255
+        obs[0, 0, 0, 1] = 0
+        c = model.counts(y, (z, z), (obs, z))
+        self.assertEqual(c.shape, (1, 32, 32, 80))
+        bins = c[0, 0, 0].reshape(2, 4, 5, 2)
+        self.assertEqual(int(c.sum()), 8)
+        self.assertEqual(int(bins[0, 0, 4, 0]), 1)
+        self.assertEqual(int(bins[0, 1, 0, 1]), 1)
+        self.assertEqual(int(bins[1, 1, 1, 1]), 1)
+        self.assertEqual(int(bins[0, 2, 2, 1]), 1)
+        self.assertEqual(int(bins[0, 3, 3, 0]), 1)
+        direct, n, b = model.known(torch.from_numpy(c).permute(0, 3, 1, 2).float())
+        self.assertEqual(direct[0, :, 0, 0].tolist(), [1, 0, 1, 1, 1, 1, 1, 0] * 2)
+        self.assertEqual(int(n.sum()), 7)
+        self.assertEqual(int(b.sum()), 4)
+        self.assertEqual(int(model.counts(y * 0, (z, z), (obs, z)).sum()), 0)
+        with self.assertRaises(ValueError):
+            model.counts(y + 2, (z, z), (obs, z))
+
+    def test_features_do_not_include_truth(self) -> None:
+        z = np.zeros((1, 2, 128, 128), "u1")
+        z[0, 0, 0, :4] = [0, 80, 79, 80]
+        z[0, 1, 0, :4] = [0, 79, 80, 81]
+        z[0, 1, 1, 0] = 255
+        m = Mock(spec=src.Frame)
+        m.inputs.return_value = np.zeros((1, 32, 32, src.CHANNELS), "f2")
+        a = model.inputs(m, (z, np.full_like(z, 255)))
+        self.assertEqual(a.shape, (1, 32, 32, model.INPUT))
+        self.assertEqual(a.dtype, np.float16)
+        self.assertEqual(
+            a[0, 0, 0, -8:].tolist(), [12 / 16, 1 / 16, 1 / 16, 1 / 16, 0, 0, 0, 0]
+        )
+        self.assertEqual(float(a[0, 0, 0, -8:].sum()), 15 / 16)
+        self.assertEqual(float(a[0, 1, 0, -8:].sum()), 1)
+
+    def test_forecast_conditions_do_not_leak_radar_history(self) -> None:
+        d = sample()
+        x, h, y, c = d.take(np.arange(3), "cpu")
+        m = fit.network("path").eval()
+        with torch.no_grad():
+            m.output.weight.normal_(std=0.01)
+        z = m(x, h)
+        a = c.reshape(3, 8, 5, 2, 32, 32).roll(1, 2).reshape_as(c)
+        self.assertTrue(
+            torch.equal(
+                model.loss(z, x, y, c, "path", 1), model.loss(z, x, y, a, "path", 1)
+            )
+        )
+        self.assertFalse(
+            torch.equal(
+                model.loss(z, x, y, c, "latent", 1), model.loss(z, x, y, a, "latent", 1)
+            )
+        )
+        self.assertTrue(torch.equal(model.stats(z, x, y, c), model.stats(z, x, y, a)))
+        saved = model.expected(z, x)
+        other = z.clone()
+        other[:, net.PREDICT :] = 100
+        self.assertTrue(torch.equal(saved, model.expected(other, x)))
+
+    def test_native_and_pooled_predictions_agree_for_constant_fields(self) -> None:
+        rng = np.random.default_rng(13)
+        past = tuple(
+            rng.integers(0, 256, (2, 2, 128, 128), dtype="u1") for _ in range(2)
+        )
+        m = Mock(spec=src.Frame)
+        m.inputs.return_value = np.zeros((2, 32, 32, src.CHANNELS), "f2")
+        x = torch.from_numpy(model.inputs(m, past)).permute(0, 3, 1, 2).float()
+        z = torch.randn(2, net.PREDICT, 1, 1).expand(-1, -1, 32, 32)
+        valid = np.ones((2, 32, 32), "f")
+        a, p = prod.native(z.numpy(), valid, past, "latent")
+        pooled = p.reshape(2, 32, 4, 32, 4).mean((2, 4))
+        np.testing.assert_allclose(pooled, model.expected(z, x).numpy(), atol=2e-7)
+        unknown = tuple(np.full_like(u, 255) for u in past)
+        _, missing = prod.native(z.numpy(), valid, unknown, "path")
+        np.testing.assert_array_equal(a, missing)
+
+    def test_weighted_paths(self) -> None:
+        raw = torch.zeros(1, 1 + 2 * model.AUX, 32, 32)
+        raw[:, 1:5] = torch.tensor([0.1, 0.2, 0.4, 0.3]).log()[None, :, None, None]
+        v = torch.tensor([-2.0, 1.0, 0.0, 0.5])
+        raw[:, 1 + model.AUX : 5 + model.AUX] = (4 * torch.atanh(v / 4))[
+            None, :, None, None
         ]
-        totals, missing = paths.paths(
-            *(sequence(list(row)) for row in zip(*labels, strict=True))
+        z = model.mixture(raw, torch.zeros(1, 1, 32, 32))
+        self.assertAlmostEqual(
+            float(z[0, 1, 0, 0].sigmoid()),
+            float((v.sigmoid() * torch.tensor([0.1, 0.2, 0.4, 0.3])).sum()),
+            places=6,
         )
-        self.assertTrue((totals == 1).all())
-        self.assertFalse(missing.any())
+        self.assertEqual(float(z[0, 2, 0, 0]), 0)
 
-    def test_interrupted_and_unseen(self) -> None:
-        obs = sequence(["110", "100", "1?0", "1?1", "111", "101", "?10", "11?"])
-        live = sequence(["100", "111", "111", "101", "111", "100", "100", "110"])
-        test = sequence(["101", "110", "110", "100", "101", "101", "111", "111"])
-        tables, lost = paths.paths(obs, live, test)
-        self.assertEqual(tables.sum(), 4)
-        self.assertEqual(lost.sum(), 2)
-        self.assertEqual(lost[:, 1, 0].tolist(), [1, 1])
-        card = {
-            "two_hour20": {
-                "stale": {"eligible": 3, "change": -1 / 3},
-                "retained": {"eligible": 3, "change": 0.0},
-            }
-        }
-        report = paths.summary(tables, lost, card)
-        a = report["stale"]["full_radar"]
-        self.assertEqual(a["candidate"]["gap_then_wet"], 1)
-        self.assertEqual(a["candidate"]["gap_not_observed"], 1)
-        self.assertEqual(a["gained_by_reentry"], 1)
-        self.assertEqual(a["lost_continuing"], 1)
+    def test_empty_and_missing(self) -> None:
+        z = torch.randn(1, net.PREDICT + 2 * model.AUX, 32, 32, requires_grad=True)
+        x = torch.zeros(1, model.INPUT, 32, 32)
+        c = torch.zeros(1, model.COUNTS, 32, 32)
+        y = torch.zeros(1, 128, 128)
+        result = model.loss(z, x, y, c, "latent", 8)
+        result.backward()
+        self.assertTrue(torch.isfinite(result))
+        self.assertEqual(float(z.grad.abs().max()), 0)
+        with self.assertRaises(ValueError):
+            model.known(c[:, :16])
+
+    def test_training(self) -> None:
+        d = sample()
+        idx = np.arange(len(d.h))
+        x, h, _, _ = d.take(idx, "cpu")
+        for arm in model.ARMS:
+            torch.manual_seed(781)
+            m = fit.network(arm).eval()
+            z = m(x, h)
+            torch.testing.assert_close(
+                model.expected(z, x), x[:, 1].clamp(0.0002, 0.9998)
+            )
+            opt = torch.optim.AdamW(m.parameters())
+            a = fit.assessment(m, d, idx, "cpu")
+            val = fit.step(m, d, idx, opt, 1, np.random.default_rng(13), "cpu")
+            b = fit.assessment(m, d, idx, "cpu")
+            self.assertTrue(np.isfinite(val))
+            self.assertNotEqual(a["loss"], b["loss"])
+            self.assertTrue(all(torch.isfinite(p).all() for p in m.parameters()))
+            self.assertEqual(len(b["late"]["conditional"]), 4)
+        with self.assertRaises(ValueError):
+            model.Path("both")
+        with self.assertRaises(ValueError):
+            fit.policy("transition-path", "c" * 64, None)
+
+    def test_separate_receipts(self) -> None:
         self.assertEqual(
-            report["retained"]["full_radar"]["candidate"]["gap_also_observed"], 1
+            maps.arguments(["path", "latent-off", "latent-reverse"]),
+            (["latent", "path"], False),
         )
-        card["two_hour20"]["retained"]["eligible"] = 8
-        with self.assertRaises(ValueError):
-            paths.summary(tables, lost, card)
-
-    def test_unavailable_forecast(self) -> None:
-        a = sequence(["100", "001"])
-        with self.assertRaises(ValueError):
-            paths.paths(a, a, sequence(["100", "?10"]))
-        with self.assertRaises(ValueError):
-            paths.paths(a[:2], a[:2], a[:2])
-
-    def test_common_support(self) -> None:
-        obs = np.ones((3, 128, 128), "f") * 21
-        obs[-1] = 6
-        live = obs.copy()
-        candidate = obs.copy()
-        candidate[-1, 3:7, 115:] = 20
-        obs[2, 4, 122] = np.nan
-        live[0, 5, 115] = 9
-        live[2, 5, 116] = 20
-        candidate[0, 5, 117] = 17
-        gone, extra = example.picked(obs, live, candidate)
-        self.assertEqual(int(extra.sum()), 48)
-        self.assertEqual(int(gone.sum()), 128 * 128 - 3)
-        row, col = example.focus(extra)
-        self.assertEqual((row.stop - row.start, col.stop - col.start), (48, 48))
-        self.assertEqual(extra[row, col].sum(), extra.sum())
-        self.assertEqual(
-            example.describe(obs, live, live, candidate)["states"]["observed"][
-                "active"
-            ][-1],
-            0,
-        )
-        with self.assertRaises(ValueError):
-            example.picked(obs, live, live)
-        extra[127, 0] = True
-        self.assertEqual(extra[example.focus(extra)].sum(), extra.sum())
+        for a in (["latent", "both"], ["path", "observed"], ["path", "path"]):
+            with self.assertRaises(ValueError):
+                maps.arguments(a)

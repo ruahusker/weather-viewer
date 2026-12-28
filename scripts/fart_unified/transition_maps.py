@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from scripts.fart_analysis.calendar import digest
-from scripts.fart_unified import lagged, window_maps
+from scripts.fart_unified import lagged, path_model, window_maps
 from scripts.fart_unified import transition_forecast as pred
 from scripts.fart_unified import transition_inputs as src
 from scripts.fart_unified import transition_model as net
@@ -22,6 +22,11 @@ from scripts.fart_unified import transition_model as net
 LOG = logging.getLogger(__name__)
 SPEC = {
     **{k: (k, "advect", "joint") for k in net.ARMS},
+    **{k: (k, "advect", "joint") for k in path_model.ARMS},
+    **{k + "-off": (k, "none", "joint") for k in path_model.ARMS},
+    **{k + "-reverse": (k, "reverse", "joint") for k in path_model.ARMS},
+    **{k + "-place": (k, "advect", "place") for k in path_model.ARMS},
+    **{k + "-only": (k, "advect", "condition") for k in path_model.ARMS},
     "reverse": ("both", "reverse", "joint"),
     "off": ("both", "none", "joint"),
     "observed-reverse": ("observed", "reverse", "joint"),
@@ -36,6 +41,8 @@ def arguments(keys: list[str]) -> tuple:
     if not keys or len(set(keys)) != len(keys) or any(k not in SPEC for k in keys):
         raise ValueError("Select distinct transition models")
     arms = sorted({SPEC[k][0] for k in keys})
+    if set(arms) & set(path_model.ARMS) and not set(arms) <= set(path_model.ARMS):
+        raise ValueError("Separate the paired forecasts")
     if "observed" in arms and len(arms) != 1:
         raise ValueError("Keep separate training receipts")
     return arms, arms == ["observed"]
@@ -49,7 +56,7 @@ def specification(key: str, model: str, prior: str) -> dict:
         "center": window_maps.WEIGHT,
         "sources": {
             m.__name__: digest(Path(m.__file__))
-            for m in (pred, src, net, lagged, src.transport)
+            for m in (pred, src, net, lagged, src.transport, path_model)
         },
         "code": digest(Path(__file__)),
     }

@@ -22,6 +22,7 @@ from scripts.fart_storm import archive
 from scripts.fart_unified import (
     arrays,
     lagged,
+    path_model,
     region_fit,
     region_model,
     transition_archive,
@@ -145,31 +146,42 @@ class Data:
         return x.permute(0, 3, 1, 2), lead, y, c.permute(0, 3, 1, 2)
 
 
-def load(root: Path, pin: str, radar: str | None = None) -> Data:
+def load(
+    root: Path, pin: str, radar: str | None = None, *, paired: bool = False
+) -> Data:
+    if paired and not radar:
+        raise ValueError("Paired comparison needs the verified earlier radar receipt")
     t0 = time.monotonic()
     srcs = src.Daily(root, "train", pin)
     labels = arrays.receipt(root, "train", "outcomes", arrays.OUTCOMES["train"])
     folder = srcs.source.home / "outcomes"
     earlier = Earlier(root, radar) if radar else None
-    x = np.empty((N, 32, 32, src.CHANNELS), "f2")
+    channels = path_model.INPUT if paired else src.CHANNELS
+    counts = (
+        path_model.COUNTS if paired else 2 * ((net.TOTAL if radar else net.PREDICT) - 1)
+    )
+    x = np.empty((N, 32, 32, channels), "f2")
     y = np.empty((N, 128, 128), "u1")
-    c = np.empty((N, 32, 32, 2 * ((net.TOTAL if radar else net.PREDICT) - 1)), "u1")
+    c = np.empty((N, 32, 32, counts), "u1")
     h, year, end = np.empty((3, N), "i4")
     i = 0
     for j, t in enumerate(srcs.issues, 1):
         frame = srcs.get(t)
         ix = slice(i, i + len(frame.s))
         past = frame.history()
-        x[ix] = frame.inputs(past)
+        x[ix] = path_model.inputs(frame, past) if paired else frame.inputs(past)
         h[ix] = frame.h
         year[ix] = arrays.training_split(t, frame.h)
         end[ix] = t + frame.h.astype("i4")
         y[ix] = region_model.targets(outcomes(folder, labels, frame))
-        c[ix, :, :, : 2 * net.HISTORY] = net.forecast_counts(y[ix], past)
-        if earlier is not None:
-            c[ix, :, :, 2 * net.HISTORY :] = net.radar_counts(
-                y[ix], earlier.get(frame), past[0]
-            )
+        if paired:
+            c[ix] = path_model.counts(y[ix], past, earlier.get(frame))
+        else:
+            c[ix, :, :, : 2 * net.HISTORY] = net.forecast_counts(y[ix], past)
+            if earlier is not None:
+                c[ix, :, :, 2 * net.HISTORY :] = net.radar_counts(
+                    y[ix], earlier.get(frame), past[0]
+                )
         i += len(frame.s)
         if j in (1, 10, len(srcs.issues)) or j % 200 == 0:
             LOG.info(

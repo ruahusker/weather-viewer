@@ -1,7 +1,7 @@
 """Private MPS fitting on excluded-year FART forecasts with conditional echo labels.
 
 Fit on 2020–23. Select an epoch on early 2024 and calibrate on later 2024.
-Only the second run opens the preceding radar *labels*. The weather, wind
+Only the supervised trials open the preceding radar *labels*. The weather, wind
 and two earlier forecasts are identical across the two runs.
 """
 
@@ -25,6 +25,7 @@ from scripts.fart_unified import (
     choices,
     lagged,
     lagged_short,
+    path_model,
     region_fit,
     region_model,
     risk_fit,
@@ -44,13 +45,14 @@ PATIENCE = 3
 GROUPS = {
     "transition": ("weather", "static", "advect", "shared", "both"),
     "transition-observed": ("observed",),
+    "transition-path": path_model.ARMS,
 }
 
 
 def policy(trial: str, prior: str, radar: str | None) -> dict:
     if (
         trial not in GROUPS
-        or (trial == "transition-observed") != bool(radar)
+        or (trial != "transition") != bool(radar)
         or len(prior) != 64
     ):
         raise ValueError("Need separate inventory for the observed label trial")
@@ -80,6 +82,7 @@ def policy(trial: str, prior: str, radar: str | None) -> dict:
             m.__name__: digest(Path(m.__file__))
             for m in (
                 net,
+                path_model,
                 data,
                 src,
                 arrays,
@@ -96,7 +99,16 @@ def policy(trial: str, prior: str, radar: str | None) -> dict:
     }
 
 
-def restore(folder: Path, arm: str, seed: int, sig: str, pin: str) -> net.Transition:
+Predictor = net.Transition | path_model.Path
+
+
+def network(arm: str) -> Predictor:
+    if arm in path_model.ARMS:
+        return path_model.Path(arm)
+    return net.Transition(arm)
+
+
+def restore(folder: Path, arm: str, seed: int, sig: str, pin: str) -> Predictor:
     home = folder / f"{arm}-{seed}"
     rec = archive.read(home / "receipt.json", pin)
     if (
@@ -106,7 +118,7 @@ def restore(folder: Path, arm: str, seed: int, sig: str, pin: str) -> net.Transi
         or digest(home / "best.pt") != rec["weights"]
     ):
         raise ValueError("Mismatched weights")
-    m = net.Transition(arm)
+    m = network(arm)
     m.load_state_dict(
         torch.load(home / "best.pt", map_location="cpu", weights_only=True)
     )
@@ -114,7 +126,7 @@ def restore(folder: Path, arm: str, seed: int, sig: str, pin: str) -> net.Transi
 
 
 def step(
-    model: net.Transition,
+    model: Predictor,
     d: data.Data,
     ids: np.ndarray,
     opt: torch.optim.Optimizer,
@@ -134,7 +146,8 @@ def step(
         opt.zero_grad(set_to_none=True)
         z = model(x, h)
         offset = region_model.SHIFTS[(j + epoch) % len(region_model.SHIFTS)]
-        loss = net.loss(z, x, y, c, model.arm, offset)
+        criterion = path_model.loss if model.arm in path_model.ARMS else net.loss
+        loss = criterion(z, x, y, c, model.arm, offset)
         loss.backward()
         nn.utils.clip_grad_norm_(model.parameters(), 1.5)
         opt.step()
@@ -147,15 +160,21 @@ def step(
 
 @torch.inference_mode()
 def assessment(
-    model: net.Transition, d: data.Data, ids: np.ndarray, device: str = DEVICE
+    model: Predictor, d: data.Data, ids: np.ndarray, device: str = DEVICE
 ) -> dict:
     model.eval()
     rows = []
     for i in range(0, len(ids), BATCH):
         x, h, y, c = d.take(ids[i : i + BATCH], device)
         z = model(x, h)
-        rows.append(net.stats(z, x, y, c, model.arm))
-    return net.selection(torch.cat(rows).cpu().numpy(), d.h[ids], model.arm)
+        if model.arm in path_model.ARMS:
+            rows.append(path_model.stats(z, x, y, c))
+        else:
+            rows.append(net.stats(z, x, y, c, model.arm))
+    # The two path arms condition on both flows. The four scores per
+    # flow now refer to 00, 01, 10, 11 rather than lag-specific states.
+    key = "both" if model.arm in path_model.ARMS else model.arm
+    return net.selection(torch.cat(rows).cpu().numpy(), d.h[ids], key)
 
 
 def fit(home: Path, d: data.Data, sig: str, arm: str, seed: int) -> str:
@@ -169,7 +188,7 @@ def fit(home: Path, d: data.Data, sig: str, arm: str, seed: int) -> str:
     ids, stop, _ = d.split()
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
-    model = net.Transition(arm).to(DEVICE, memory_format=torch.channels_last)
+    model = network(arm).to(DEVICE, memory_format=torch.channels_last)
     opt = torch.optim.AdamW(model.parameters(), lr=0.0013, weight_decay=0.04)
     lo, best = math.inf, -1
     history = []
@@ -240,7 +259,11 @@ def calibrate(
     for i in range(0, len(ids), BATCH):
         x, h, y, _ = d.take(ids[i : i + BATCH], device)
         z = ensemble(models, x, h)
-        p = net.expected(z, x, arm)
+        p = (
+            path_model.expected(z, x)
+            if arm in path_model.ARMS
+            else net.expected(z, x, arm)
+        )
         _, _, n, b = region_model.compact(y)
         out.append(tuple(t.cpu().numpy() for t in (region_model.odds(p), n, b)))
     values = tuple(np.concatenate(a) for a in zip(*out, strict=True))
@@ -252,15 +275,21 @@ def calibrate(
     return cal
 
 
-def run(root: Path, prior: str, radar: str | None) -> None:
+def run(root: Path, prior: str, radar: str | None, paired: bool = False) -> None:
     if not torch.backends.mps.is_available():
         raise RuntimeError("Use the Mac GPU")
     lagged.setup()
-    trial = "transition-observed" if radar else "transition"
+    trial = (
+        "transition-path"
+        if paired
+        else "transition-observed"
+        if radar
+        else "transition"
+    )
     dest = train.folder(root, trial)
     dest.mkdir(parents=True, exist_ok=True)
     sig = freeze(dest / "method.json", policy(trial, prior, radar))
-    d = data.load(root, prior, radar)
+    d = data.load(root, prior, radar, paired=paired)
     parts = d.split()
     counts = [len(a) for a in parts]
     LOG.info("Training, stop and calibration %s", counts)
@@ -289,5 +318,6 @@ if __name__ == "__main__":
     ap.add_argument("root", type=Path)
     ap.add_argument("prior")
     ap.add_argument("--radar")
+    ap.add_argument("--paired", action="store_true")
     a = ap.parse_args()
-    run(a.root, a.prior, a.radar)
+    run(a.root, a.prior, a.radar, a.paired)
