@@ -258,3 +258,31 @@ Test the same pre-generator change on weather alone, interpolated point physics,
 At 06:53, the [combined forecast](../scripts/fart_unified/joint_support.py) ran a dry run on the M5 using a new network at initialization and the first 2024 weather launch. Reproduced all 336 original matched frames exactly, then ran the alternative through the 3 km draw and checked protected cells. The [new tests](../tests/test_plains_storm_native_paths.py) include missing predecessors, masked cells, probability bounds and a counterexample for multiplying ensemble averages. All 679 related Vibe checks passed with the existing NumPy import warning. Previous GPU checks on 112 endpoints also reproduced identical forecast hashes on two passes with synthetic parameters. Both tests concern the calculation path only.
 
 The M5 finished the 2025 daily history at 06:47, receipt `4b8e28502aa7f6867b6144bc3f66135d2096f94926b6735cdf34e3a67004fbc7`. All 2,782 eligible first frames on 356 issues matched the original input fields. Keep the other 53 short starts in the 2,835-triple evaluation with older unavailable hours unknown. The M1 finished the 23rd national 2025 case, issue 487274. Vibe checked its hash and prepared its input patches. The mounted r29a still passed its 240 + 15 checks.
+
+
+## Wind and cutout audit
+
+Test the raw forecast histories independently of network training. For each three-frame sequence use the FART 700–500 hPa steering wind at the endpoint and the exact back trajectories used by the network. Compare the initial (two-hour) or middle (one-hour) r29a echo left in place, moved downwind, and moved upwind. Evaluate 20 dBZ CSI and 33 km fractions skill at the final observed hour. Include the contemporaneous r29a endpoint for reference. The primary downwind versus fixed comparison uses every measured endpoint with a valid downwind and fixed history. Use the smaller intersection of all three for the reversed control. Report how much measured area and how much actual rain were reachable. This separates the effect of the 384 km forecast window from the steering choice. Do not classify a trajectory outside a cutout as clear, and do not transport a verifying radar scan as a forecast.
+
+
+The [steering check](../scripts/fart_unified/steering_check.py) used signed, forecast-only history files. All values below are F36–60 **endpoints**. These are diagnostic samples on each common mask and should not be combined with multi-frame release scores. Each row gives 33 km FSS on the measurable locations reached by both static and downwind histories. Higher is better. The endpoint column is the actual r29a forecast at the final time on that same mask.
+
+| Calendar | Lag | Measured area reached | Measured wet area reached | Static | Downwind | Endpoint | Downwind minus static, 95% |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 24 launches | 1 h | 98.67% | 98.53% | .13988 | .13462 | .12907 | [−.0204, +.0105] |
+| 24 launches | 2 h | 87.31% | 84.71% | .12257 | .11196 | .12497 | [−.0379, +.0135] |
+| Daily | 1 h | 98.82% | 99.18% | .13491 | .13883 | .14981 | [−.0122, +.0226] |
+| Daily | 2 h | 88.67% | 89.61% | .09367 | .10597 | .13144 | [−.0124, +.0380] |
+| Separated daily | 2 h | 88.71% | 92.11% | .06272 | .07626 | .10867 | [−.0147, +.0404] |
+
+At two hours, requiring reverse paths as well leaves 73.20% of measured area on the 24 starts and 75.96% on daily. Downwind scored .09388 versus reversed .06262 on the 24 starts, change interval [+.0003, +.0619]. On daily it scored .09647 versus .07829, interval [−.0055, +.0426]. Earlier daily hours beat the reversed control at both lags, but differences from leaving the prior fixed were still inconclusive. Keep static and transported branches, retain the missing indicator, and do not force all echoes to follow the wind. A larger upstream halo is worth testing before adopting the same boundary behavior in a national product.
+
+[Four tests](../tests/test_plains_storm_steering_check.py) check advection direction, unknown terrain and exposure, time order and fair denominators. Corrected a test assumption that two 15-cell-wide echoes separated by 12 cells would have zero overlap. The implementation preserved the correct three cells of overlap. All 683 tests passed. The M5 results are under `$J/unified/steering/{extra,fit,triplets}/`. Forecast and report hashes in that order.
+
+```text
+extra     acc2d94c83ece0751d0ab62ef3596b3f5d62e17a6e23b4a0e3b257da2283e913 6b0ae598da0c85d03d9c6bec9c664e3a3062496b99dd66b49c11e654f3b488f6
+fit       d1d018b25f1d8a97bc7bc70ef9ee8ffdb4685bfeebc400ddf5cce9c6afe545ba 51872730ca2cf1d5908d4e2317cecaf0fcec04988d241ee4e90180b7b7beaa9b
+triplets  666c482fb7f703dfece39ae65f6e9e9b7deb746669d99a7f6b3ab18b0d5434c3 cd071dc924d7cc86e1c0df494bc4c68a8ddad8fc4a5265fe61657c16a55e0044
+```
+
+Vibe verified the copies of all 393 forecast archives and three scorecards at 06:58. Keep the original receipts with the forecasts.
