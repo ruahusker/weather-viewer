@@ -4,6 +4,8 @@
 
 [Current handoff](FART-HANDOFF.md#start-here) · [Full log](fart-storm-formation-20261228.md) · [Fixed evaluation rules](fart-echo-lifetime-20261227.md#release-criteria) · [Example forecasts and radar](fart-radar-placement-2025.png) · [National replay](fart-continental-10z-20261228.png)
 
+[Why the early maps change after F03](fart-reflectivity-handoff-20261228.md) · [A private test design for an LLM-directed forecast](fart-llm-forecast-trial.md)
+
 ## Four proposed changes
 
 | Experiment | What the comparison showed |

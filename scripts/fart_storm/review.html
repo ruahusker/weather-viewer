@@ -41,6 +41,9 @@ button[aria-pressed=true]{background:#193c3e;color:#8cead5;border-color:#398477}
 .controls{justify-content:space-between;margin:14px 0}
 .controls button{padding:6px 12px}
 .tabs,.times,.modes{gap:6px}
+#play{min-width:70px}
+#reduced{font-size:14px}
+@media(pointer:coarse){button{min-height:44px;min-width:44px}}
 .pill{padding:2px 8px;border-radius:5px;border:1px solid var(--line)}
 #location{font-weight:700;font-size:17px}
 #delta{font:14px/1.25 ui-monospace,monospace}
@@ -75,20 +78,22 @@ td:first-child{font-weight:700}td:last-child{border-bottom:none}
 <body>
 <main>
 <header><span>WX Viewer &nbsp; / &nbsp; FART research</span><span id="decision"></span></header>
-<h1>Storm development vs. r29a</h1>
+<h1 id="title">Storm development vs. r29a</h1>
 <p id="cohort"></p>
 <div class="totals" id="metrics"></div>
 <p id="explain"></p>
 <p id="equal"></p>
+<p id="reduced" hidden></p>
 <section>
 <div class="split"><h2>Compare the radar sequences</h2><div id="cases" class="tabs" aria-label="Weather examples"></div></div>
-<div class="controls"><div class="times" id="hours" aria-label="Forecast hour"></div>
+<div class="controls"><div class="times"><div class="times" id="hours" aria-label="Forecast hour"></div>
+<button type="button" id="play" aria-pressed="false">Play</button></div>
 <div class="modes" id="display" aria-label="Display"></div></div>
 <div class="split"><div id="location"></div><span class="pill" id="delta"></span></div>
 <p id="stamp" aria-live="polite"></p>
 <div class="tiles">
 <figure><figcaption>FART r29a <span>Baseline replay</span></figcaption><img width="128" height="128" alt="Current forecast algorithm" id="map0"><p id="result0"></p></figure>
-<figure><figcaption>Storm network <span>6 km physics</span></figcaption><img width="128" height="128" alt="Experimental forecast with physics" id="map1"><p id="result1"></p></figure>
+<figure><figcaption id="candidate">Storm network <span>6 km physics</span></figcaption><img width="128" height="128" alt="Experimental forecast with physics" id="map1"><p id="result1"></p></figure>
 <figure><figcaption>NEXRAD <span>Observation</span></figcaption><img width="128" height="128" alt="Measured Level II radar" id="map2"><p id="result2"></p></figure>
 </div>
 <div id="key" class="legend"></div>
@@ -98,7 +103,7 @@ td:first-child{font-weight:700}td:last-child{border-bottom:none}
 <section>
 <h2>Scores by forecast period</h2>
 <div class="scroller">
-<table><thead><tr><th>Hours</th><th>Scans</th><th>r29a FSS</th><th>Network FSS</th><th>Change</th><th>CSI change</th><th>Extra false / 1,000</th></tr></thead><tbody id="bands"></tbody></table>
+<table><thead><tr><th>Hours</th><th>Scans</th><th>r29a FSS</th><th>Trial FSS</th><th>Change</th><th>CSI change</th><th>Extra false / 1,000</th></tr></thead><tbody id="bands"></tbody></table>
 </div>
 <p class="sub">The fractions skill score (FSS) measures overlap of forecast and observed echo fractions in 33 km squares. Higher is better. The critical success index (CSI) penalizes missed and false echoes at the original grid points. F13–15 and all echoes at or above 35 dBZ were protected.</p>
 <p id="controls"></p>
@@ -117,7 +122,7 @@ td:first-child{font-weight:700}td:last-child{border-bottom:none}
 </section>
 <section>
 <h2>When echoes persist or clear</h2>
-<div class="scroller"><table><thead><tr><th>Elapsed</th><th>r29a lingering</th><th>Network lingering</th><th>r29a retained</th><th>Network retained</th><th>Entry ΔCSI</th><th>Exit ΔCSI</th></tr></thead><tbody id="timing"></tbody></table></div>
+<div class="scroller"><table><thead><tr><th>Elapsed</th><th>r29a lingering</th><th>Trial lingering</th><th>r29a retained</th><th>Trial retained</th><th>Entry ΔCSI</th><th>Exit ΔCSI</th></tr></thead><tbody id="timing"></tbody></table></div>
 <p class="sub">Among initial hits shared by both forecasts, lingering measures how often an echo remained after the radar cleared. Retention measures how often a continuing echo stayed in the forecast.</p>
 </section>
 <footer>Offline comparison of matching FART algorithm replays. Later NEXRAD scans are used only for measurement. No outside forecast model contributes to the network. All times are UTC.<br><span id="pin"></span></footer>
@@ -157,7 +162,20 @@ function overview(){
     const eq=data.equalArea, days=Object.entries(data.days).sort(([x],[y])=>Number(x)-Number(y));
     const delta=late.counts.hit[1]-late.counts.hit[0];
     const split=data.independent?'Reserved 2026 dates':'2025 development sample';
-    $('decision').textContent=!data.independent?'Development only':data.assessment.failed.length?'Held back · r29a retained':'Research check complete';
+    const withheld=data.assessment.failed.length||data.reduced?.failed.length;
+    $('decision').textContent=!data.independent?'Development only':withheld?'Held back · r29a retained':'Research check complete';
+    if(data.regional){
+        document.title='FART · Regional echo placement';
+        $('title').textContent='Regional echo placement vs. r29a';
+        $('candidate').textContent='FART trial ';
+        tag($('candidate'),'span','Regional placement');
+        $('map1').alt='Experimental regional placement forecast';
+        if(data.reduced){
+            const s=data.reduced.late;
+            $('reduced').hidden=false;
+            $('reduced').textContent='Removing windows close to previously studied radar left '+num(data.reduced.count)+' measured scans across all hours. Late FSS changed by '+sign(s.fss33.change,4)+' with '+sign(s.false_per_1000.change,2)+' false echoes per 1,000 clear cells relative to r29a.';
+        }
+    }
     $('cohort').textContent=split+'   ·   '+days.length+' launches   ·   '+num(data.count)+' radar scans across F13–60   ·   '+num(late.frames)+' late scans   ·   20 dBZ';
     metric('F36–60 overlap',fmt(f.reference)+' → '+fmt(f.candidate),'Change '+sign(f.change,4)+' FSS');
     metric('Detection',prob(det.reference)+' → '+prob(det.candidate),(delta>=0?'+':'')+num(delta)+' correct echo cells');
@@ -184,7 +202,12 @@ function overview(){
     }
     data.motion.forEach((x,i)=>cellRow('timing',[i?'2 hours':'1 hour',prob(x.stale.reference),prob(x.stale.candidate),prob(x.retained.reference),prob(x.retained.candidate),sign(x.onset_csi.change,4),sign(x.exit_csi.change,4)]));
     const r=data.alternatives;
-    $('controls').textContent='Late placement with the same network design scored '+fmt(r.alone,4)+' using FART weather alone, '+fmt(r.physics,4)+' with 6 km physics and '+fmt(r.opposite,4)+' after swapping the locations of the physics inputs.';
+    if(data.regional){
+        const issues=[...new Set([...data.assessment.failed,...(data.reduced?.failed||[])])];
+        const terms={primary:'required gain',equal_area:'equal area',detection:'detection',critical_success:'critical success',false_alarm_ratio:'false-alarm share',false_coverage:'extra false coverage',stale:'one-hour clearing',retained:'one-hour retention',weak_fss:'weak echoes',strong:'strong echoes',earlier_fss:'F13–35 placement',earlier_csi:'F13–35 critical success',paired_gain:'confidence interval',two_hour_stale:'two-hour clearing',two_hour_retained:'two-hour retention',separates_continuing_and_clearing:'separating ongoing and clearing echoes',development_or_exit:'initiation or exit'};
+        const explain=issues.length?'Failed checks include '+issues.map(x=>terms[x]||x.replaceAll('_',' ')).join(', ')+'.':'All listed accuracy checks passed for this sample.';
+        $('controls').textContent=explain+' '+num(data.nominal-data.count)+' of '+num(data.nominal)+' scheduled scans lacked usable radar. The trial ranks areas separately from the total coverage and limits changes near recent simulated echoes.';
+    }else $('controls').textContent='Late placement with the same network design scored '+fmt(r.alone,4)+' using FART weather alone, '+fmt(r.physics,4)+' with 6 km physics and '+fmt(r.opposite,4)+' after swapping the locations of the physics inputs.';
     $('pin').textContent='Verification SHA-256  '+data.report;
 }
 function buttons(container,key,names){
@@ -194,6 +217,7 @@ function buttons(container,key,names){
         const button=tag(box,'button',title);
         button.type='button';
         button.addEventListener('click',function choose(){
+            if(key!=='mode') pause();
             state[key]=i;
             update();
         });
@@ -217,7 +241,7 @@ function update(){
     selected('hours','hour');
     selected('display','mode');
     $('location').textContent='K'+row.site+'   ·   '+fmt(lat,2)+'° N, '+fmt(-lon,2)+'° W';
-    $('delta').textContent=row.delta==null?'Added false cells  +'+num(row.false_change):'Three-hour ΔFSS  '+sign(row.delta,4);
+    $('delta').textContent=row.observed===0||row.delta==null?'Added false cells  +'+num(row.false_change):'Three-hour ΔFSS  '+sign(row.delta,4);
     $('stamp').textContent='Issued '+title(row.issue)+'   ·   '+lead(h)+'   ·   Valid '+title(row.issue+h);
     row.frames[i].forEach((maps,k)=>{
         $('map'+k).src=maps[state.mode];
@@ -240,6 +264,27 @@ function update(){
     const selection=data.illustrations.length>3?' The quiet example has the most added false cells among '+num(data.quiet)+' windows with no measured 20 dBZ echoes.':'';
     $('method').textContent='These examples show the median and extremes of placement change among '+num(data.wet)+' active three-hour windows from F36 onward. Each hour has at least '+num(data.min_area)+' measured cells. Active windows have at least '+data.min_wet+' measured echo cells over three hours.'+selection+' The scores above use the full paired sample.';
 }
+let playback=null;
+function pause(){
+    clearInterval(playback);
+    playback=null;
+    $('play').textContent='Play';
+    $('play').setAttribute('aria-pressed','false');
+    $('stamp').setAttribute('aria-live','polite');
+}
+$('play').addEventListener('click',function animate(){
+    if(playback!==null){pause();return;}
+    $('play').textContent='Pause';
+    $('play').setAttribute('aria-pressed','true');
+    $('stamp').setAttribute('aria-live','off');
+    playback=setInterval(function advance(){
+        state.hour=(state.hour+1)%3;
+        update();
+    },1000);
+});
+document.addEventListener('visibilitychange',function visible(){
+    if(document.hidden) pause();
+});
 overview();
 buttons('cases','case',data.illustrations.map(x=>x.selection));
 buttons('hours','hour',['','','']);
@@ -247,6 +292,7 @@ buttons('display','mode',['Reflectivity','≥20 dBZ','Hits and misses']);
 document.addEventListener('keydown',function step(event){
     if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
     event.preventDefault();
+    pause();
     state.hour=(state.hour+(event.key==='ArrowRight'?1:2))%3;
     update();
 });

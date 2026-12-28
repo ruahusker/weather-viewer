@@ -104,9 +104,6 @@ def scenes(late: dict) -> list:
 
 
 def payload(folder: Path, pin: str) -> dict:
-    # Only the Vibe report builder needs the public viewer's palette.
-    from pipeline.palettes import reflectivity_table
-
     meta = archive.read(folder / "examples.json", pin)
     report = archive.read(folder / "report.json", meta["report"])
     audit = archive.read(folder / "recount.json", meta["recount"])
@@ -119,13 +116,41 @@ def payload(folder: Path, pin: str) -> dict:
         or set(audit["days"]) != set(report["files"])
     ):
         raise ValueError("Inconsistent comparison")
+    comparison = {
+        key: r["late"]["thresholds"]["20"]["fss33"]["candidate"]
+        for key, r in report["arms"].items()
+        if key in ("alone", "opposite", "physics")
+    }
+    return assemble(
+        meta,
+        arrays,
+        report["arms"]["physics"],
+        audit,
+        report["independent"],
+        comparison,
+    )
+
+
+def assemble(
+    meta: dict,
+    arrays: Path,
+    arm: dict,
+    audit: dict,
+    independent: bool,
+    comparison: dict,
+) -> dict:
+    """Attach matching evidence to one scored forecast comparison."""
+    from pipeline.palettes import reflectivity_table
+
+    if arrays.is_symlink() or meta["file"] != digest(arrays):
+        raise ValueError("Changed review examples")
+    meta = {**meta, "illustrations": [dict(row) for row in meta["illustrations"]]}
     bounds, colors = reflectivity_table()
     with np.load(arrays, allow_pickle=False) as z:
         if str(z["report"]) != meta["report"]:
             raise ValueError("Different experiment")
         for row, tile in zip(meta["illustrations"], z["tiles"], strict=True):
             row["frames"] = frames(row, tile, bounds, colors)
-    arm = report["arms"]["physics"]
 
     def scores(v: dict) -> dict:
         return {**v["thresholds"]["20"], "frames": v["frames"]}
@@ -135,15 +160,10 @@ def payload(folder: Path, pin: str) -> dict:
         for k, v in arm["bands"].items()
         if k != "13-15" and "thresholds" in v
     }
-    comparison = {
-        key: scores(r["late"])["fss33"]["candidate"]
-        for key, r in report["arms"].items()
-        if key in ("alone", "opposite", "physics")
-    }
     return {
         **meta,
-        "independent": report["independent"],
-        "count": report["count"],
+        "independent": independent,
+        "count": audit["measured_frames"],
         "late": scores(arm["late"]),
         "equalArea": arm["late"]["equal_area20"],
         "scenes": scenes(arm["late"]),
@@ -159,7 +179,10 @@ def payload(folder: Path, pin: str) -> dict:
 
 
 def render(folder: Path, pin: str) -> Path:
-    data = payload(folder, pin)
+    return write(folder, payload(folder, pin))
+
+
+def write(folder: Path, data: dict) -> Path:
     text = TEMPLATE.read_text()
     marker = "__VERIFICATION__"
     if text.count(marker) != 1:
@@ -168,7 +191,11 @@ def render(folder: Path, pin: str) -> Path:
     encoded = json.dumps(
         data, ensure_ascii=True, allow_nan=False, separators=(",", ":")
     ).replace("<", "\\u003c")
-    out.write_text(text.replace(marker, encoded))
+    tmp = out.with_suffix(".part")
+    if tmp.is_symlink() or out.is_symlink():
+        raise ValueError("Unexpected linked review")
+    tmp.write_text(text.replace(marker, encoded))
+    tmp.replace(out)
     return out
 
 

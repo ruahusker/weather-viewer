@@ -6,11 +6,13 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 15:52 UTC
+### Current status · 28 December 2026 at 16:36 UTC
 
-**r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe is serving the 15Z issue as it renders. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
+**r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe is serving the 16Z issue as it renders. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
 
 **Development is closed.** [One regional candidate](fart-storm-formation-20261228.md#independent-comparison-earned-at-1549-utc) earned an independent comparison. The stricter radar test on 4,840 daily frames retained a +.01696 improvement in 33 km FSS at F36–60, +.00511 at equal area and 1.43 extra false cells per 1,000 clear. The false-alarm share rose slightly overall and fell on separated dates. [Timing remains uncertain](fart-storm-formation-20261228.md#location-and-timing-across-357-dates-at-1551-utc). [Training on the stricter radar](fart-storm-formation-20261228.md#stop-the-90-retraining-after-paired-maps-at-1515-utc) fell short in both years.
+
+**Early hours.** [What changes at F04](fart-reflectivity-handoff-20261228.md) and [a private design for an hourly agent forecast](fart-llm-forecast-trial.md). The current regional-area trial leaves F00–15 unchanged.
 
 **In progress.** [30 locked 2026 launches](fart-storm-formation-20261228.md#frozen-forecasts-and-comparison-plan-at-1550-utc) on Vibe. Finish and seal both forecasts before opening the verifying observations. Check all 17 conditions on the complete and reduced schedules. Repeat the .90 screen after the official score. No fitting or reselection on these dates. Only primary observations, geography and FART calculations may drive forecasts. HRRR is for a separate comparison after the decision.
 
@@ -22,6 +24,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Hour four on delivered maps](fart-reflectivity-handoff-20261228.md) | F03 beat F04 at equal 20 dBZ area at all 12 valid times. Of 12,220 strong hits lost, 11,275 remained weaker echoes. Keeping the early flag added 6.68 false cells per 1,000 clear on the isolated F04 radar branch. | Test intensity and position separately on consecutive launches. Preserve the late experiment. |
 | [357 dates, timing and organization](fart-storm-formation-20261228.md#location-and-timing-across-357-dates-at-1551-utc) | Modest local improvement at equal area. Exchanging the endpoint hours made little difference. The shortfall in 63 and 99 km clustering increased. | A better regional score does not establish arrival-time skill. |
 | [Larger radar check and locked decision](fart-storm-formation-20261228.md#independent-comparison-earned-at-1549-utc) | Under .90, +.01696 FSS and +.00511 at equal area with +1.43 false per 1,000. False-alarm share +.126 points, −.948 on the separated subset. One candidate qualified for independent comparison. | No tuning on the 30 reserved launches. |
 | [Parallel drawing on Vibe](fart-storm-formation-20261228.md#overlapped-rendering-cost-at-1532-utc) | Across F16–60, the second branch added 162.39 wall seconds and 242.31 CPU seconds. The 45 output hashes and paired control fields matched. Four of the last 24 successful issues lacked this much time. | Require an integrated timing test on unrounded inputs before release. |
@@ -113,6 +116,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December 16:36 UTC.** [Hour four and thresholds](fart-reflectivity-handoff-20261228.md), [rehearsed evidence checks](fart-storm-formation-20261228.md#rehearsal-of-the-independent-recount-at-1606-utc) and [proposed LLM-directed forecast](fart-llm-forecast-trial.md). Vibe remains on r29a. The one-off 16Z sampling records only the nine intermediate F04–12 fields. The independent comparison remains sealed. Vibe passed 1,001 related tests.
 
 **28 December 2026, 16:01 UTC.** [Matched comparison preparation](fart-storm-formation-20261228.md#matched-comparison-preparation-at-1601-utc) locked the separate 2025 export and 2026 roster. The external comparison waits for the FART-only result. All 991 related tests passed.
 
