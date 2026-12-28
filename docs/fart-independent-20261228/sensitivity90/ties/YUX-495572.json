@@ -1,0 +1,28 @@
+{
+ "code": "f76b70c41e5c2640f35356b0abbc2d9080efc0cd41b5b7137fc2a8ae4dcb386e",
+ "method": "7b30ec3a5b91af79e6f4064b65013395820aa96c571dc920c12f403834e7eedf",
+ "output": "6cb3c16fd98c3af5e321c535723db155eb04c9ded018e3bf7a8cdf328418750c",
+ "raw": "20fc534d1d89d9e53a06ef88a11fc5dbce394dd505f5052985a94b27ef0a7970",
+ "resolution": {
+  "checks": {
+   "normal": {
+    "at20": 0,
+    "differences": [
+     6,
+     1
+    ]
+   },
+   "reverse_equal": {
+    "at20": 0,
+    "differences": [
+     0,
+     0
+    ]
+   }
+  },
+  "order": "reverse_equal",
+  "points": 12584
+ },
+ "scan": "YUX-495572",
+ "target": "7d4d93e00c6c5e094a83a36eb81de40ab84f36d60da2dee6ad093b4ced706e14"
+}

@@ -1,0 +1,35 @@
+{
+ "code": "ec98719e13dca34d230c46cb9f818abe1adfe5bd2b9b6e15c4beef6f854581be",
+ "method": "7b30ec3a5b91af79e6f4064b65013395820aa96c571dc920c12f403834e7eedf",
+ "output": "b483c9884aa841325cf9c58de69f20450dae48b72cc5c356f8f6e895a3e22dc4",
+ "raw": "7270456e362908b033030c2228ba190a9b881dd6e86a052ffe515ef1bbaa9ff9",
+ "resolution": {
+  "checks": {
+   "normal": {
+    "at20": 1,
+    "differences": [
+     13,
+     2
+    ]
+   },
+   "reverse_equal": {
+    "at20": 4,
+    "differences": [
+     21,
+     5
+    ]
+   },
+   "scalar_equal": {
+    "at20": 0,
+    "differences": [
+     0,
+     0
+    ]
+   }
+  },
+  "order": "scalar_equal",
+  "points": 12578
+ },
+ "scan": "EMX-494928",
+ "target": "c860548b56bd4f6bbdef5a4bef4f80b9c150bfb77a06d111fb8f73fec99c0502"
+}

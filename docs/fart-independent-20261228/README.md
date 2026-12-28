@@ -58,3 +58,20 @@ The [independent station check](surface.json) used 27,126 late station-hours at 
 | Of those, outside the original support | 29 | 6 | 5 |
 
 The 33 added radar matches and one lost match gave 32 net additional matches. The newly matched echoes rarely had the same surface support as the original hits. An elevated echo, a weak return, a narrow miss or an artifact can all produce this pattern. A point gauge alone cannot decide which explanation applies. See the [station method](../../scripts/fart_unified/blind_stations.py) and the separate [comparison with HRRR](../fart-forecast-comparison-20261228.md). Neither influenced the release decision.
+
+## Stricter radar check after the decision
+
+**Keep r29a live.** The [supplementary replay](sensitivity90/report.json) finished at 20:00 UTC. It retained the original radar coverage, sites, times, forecasts and acceptance criteria. A stricter 0.90 correlation-coefficient screen was applied to the verifying radar. Lower correlation can indicate non-weather returns, but mixed precipitation can also have lower correlation. This is a sensitivity test. It cannot change the release decision.
+
+| F36–60 at 20 dBZ | Original radar | Stricter screen |
+|---|---:|---:|
+| r29a → candidate, 33 km FSS | .16154 → .17955 | .16915 → .17729 |
+| FSS change, paired 95% interval | +.01801 [+.00327, +.04200] | +.00814 [−.00187, +.02542] |
+| Equal-area FSS change | +.00221 | +.00191 |
+| Detection | 6.24% → 7.26% | 6.74% → 7.36% |
+| False share | 76.98% → 77.45% | 77.07% → 78.91% |
+| Extra false calls per 1,000 clear | 2.213 | 2.445 |
+
+The stricter score gain is smaller and its interval includes zero. The false share still increases. The 5,511 separated frames also show a +.00802 change with a 95% interval of −.00203 to +.02518. At [surface stations](surface90.json), the screen removed 14 of the 33 added radar matches. All 10 wet reports and all nine measurable gauge matches among the original additions remained. Neither score is a new independent test.
+
+The [reader](../../scripts/fart_unified/blind_quality.py) revisited 5,029 original native volumes with possible 20 dBZ hits. Two scans contained identical azimuths and gave different ray choices between hosts. The [reproduction check](../../scripts/fart_unified/recover_radials.py) requires identical source checksums, geometry and **every** stored value in both layers before accepting a tie order. [Yuma](sensitivity90/ties/YUX-495572.json) reproduced 12,584 cells after reversing tied azimuths. [Tucson](sensitivity90/ties/EMX-494928.json) required the scalar order, reproducing 12,578 cells. The raw data, original verification files and operational radar code were unchanged.
