@@ -91,3 +91,44 @@ class TestSupply(unittest.TestCase):
         self.assertEqual(d["scores"]["r29a"]["auc"]["value"], 0.5)
         self.assertEqual(d["scores"]["r29a_33_fixed"]["change_hits"]["value"], 2)
         self.assertEqual(score.describe(0 * a, np.array([10, 190]))["total"], 0)
+
+    def test_different_trajectory_support(self):
+        from scripts.fart_unified import supply_extent as extent
+
+        self.wind[..., 0] = 10
+        b = np.zeros((2, 128, 128), "f")
+        c = b.copy()
+        c[0, 64, [0, 25, 35, 64, 97, 120]] = 25
+        c[1, 64, 64] = 25
+        inputs = (self.wind, self.valid, self.at, self.offset)
+        args = (b, c, self.mask, *inputs)
+        ids, mask, z = extent.predict(*args)
+        np.testing.assert_array_equal(mask[0], [0, 0, 0, 1, 0, 0])
+        np.testing.assert_array_equal(mask[1], [0, 0, 1, 1, 1, 0])
+        np.testing.assert_array_equal(mask[2], [0, 0, 1, 1, 1, 1])
+        np.testing.assert_array_equal(mask[3], mask[2] & ~mask[0])
+        original = supply.forecast(*args)
+        np.testing.assert_allclose(z, original[2][:, extent.LOC])
+        np.testing.assert_array_equal(ids, original[0])
+        np.testing.assert_array_equal(mask[0], original[1])
+        y = c.copy()
+        values = extent.evaluate((ids, mask, z), y, b[0])
+        first = score.evaluate(original, y, b[0])
+        np.testing.assert_equal(values[:, 0, :6], first[:, :6])
+        np.testing.assert_equal(values[:, 2, -2:], 0)
+        detail = extent.summary(
+            np.repeat(values[1, 2][None], 3, axis=0), np.arange(3) * 200, False
+        )
+        self.assertNotIn("downstream", detail)
+        self.assertEqual(detail["covered"], 12)
+        self.assertEqual(detail["all"], 18)
+        self.assertIn("omit_week", detail["gentle"]["delta_hits"])
+
+    def test_no_earlier_wet_positions(self):
+        from scripts.fart_unified import supply_extent as extent
+
+        b = np.zeros((2, 128, 128), "f")
+        pred = extent.predict(
+            b, b, self.mask, self.wind, self.valid, self.at, self.offset
+        )
+        np.testing.assert_equal(extent.evaluate(pred, b, b[0]), 0)
