@@ -1,0 +1,28 @@
+{
+ "files": {
+  "agent-coverage.png": "00e7339ce69a327f791afa129d91ccc9796231171213ea6eaa6f885c4fa314cb",
+  "agent-dew_c.png": "1a6d0d827d249bdad5a0beebc32543a305e17ed88e5ff6e81ac0dd00c8ee8161",
+  "agent-kuchera_mm.png": "a7a757ebfa82428fd1739f0b4966ae6677490a2331c7e78e147f5aa18362d095",
+  "agent-precip_mm.png": "2572a3b2e25ae4075ca9e00bcf6aefed3f5166b773ff7385db4b340cfe5b738f",
+  "agent-refl_1km.png": "d8725144bbf5738c87b97b9b45b180f1e128794a99a6c3c7d682b382bc99b87d",
+  "agent-reflectivity.png": "2513b4de4191737ad9f0b32d722bfa649a8ffe929116769fa924f7e3380186f3",
+  "agent-snow10_mm.png": "36a979115b59abdc933678a927422c28c9f0a3d93c26e11ab562eff048ec7ec1",
+  "agent-snow_water_mm.png": "66e3b2184d60274db1afb0aaa1a586376a785ca1602311ee5b87c108f7d89422",
+  "agent-temp_c.png": "c006c2c44a36307492e4acbbfd38c19ba7be57e8d275045c2163912bf40533d3",
+  "agent-total_mm.png": "3ae451e8e9b077db8475a9048b5d27c4f4b59b561124f92bff111993d6ae1820",
+  "agent-wet_c.png": "6cb04b9f9fbfad53a99d9f779d5b0e4eb21ce47caa1e2106cdcc21878ad0e7f8",
+  "physics-coverage.png": "6b13e7a65d1850486a75a44d8575639648eced71e13eab9e604699641eeefb2c",
+  "physics-dew_c.png": "7fbd1ce0fb0b0faf7ced7aa890d63a3fde2fd5ac85dedc2dd90750be6c694f28",
+  "physics-kuchera_mm.png": "3280657e7e014727f792b4f554a939470165144cc4de0ab59280eabd515bfd19",
+  "physics-precip_mm.png": "bbfe2b436d8fa510fe6cab58a9ccae20faefe7f90fe445b53c9417eb66530fc3",
+  "physics-refl_1km.png": "0f0aeff62273975d440a4de06db497f446b505a9761d359996962c42d890cf1e",
+  "physics-reflectivity.png": "8280df91fe644f1c7ada00b164bf863d631b5aea39d82dd1171dc1be11844a65",
+  "physics-snow10_mm.png": "7d3dd036985878e9109f9b8386ab15ecf1c99740bf2f211e5f96cdc38409d3c4",
+  "physics-snow_water_mm.png": "41188618ca3fcf2f742230412015ef99bd655bfdf9ed49883599782c910fbb7a",
+  "physics-temp_c.png": "82a74018f08c8b66b0d19ad73687b004df861e8a4ab01584530ba88b008f97fa",
+  "physics-total_mm.png": "25cae972137a3e7b81339c3e60de755788b63e544a091a65b18283f2043c8711",
+  "physics-wet_c.png": "47afc7ef2e161df5b41bb5b0673716e5ae6829a2b2d96e855eb14490b08687d9"
+ },
+ "forecast": "5b4e5c9787824248d2fb49987e16ccfdf540c4ce590530f5f8ca0297262fb24f",
+ "source": "8a14a5cd4d26d53794eb539c8fadb103acb5d68001f2a3d13fd4f9c8f71a1f01"
+}

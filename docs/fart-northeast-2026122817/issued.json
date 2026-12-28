@@ -1,0 +1,148 @@
+{
+ "arms": {
+  "agent": {
+   "fields": "60512d0195f4fc8c99f5bde38d0db2bc5f84eb8b32a9a29d568a4ef057669094",
+   "seconds": 1.754489375045523,
+   "stats": {
+    "gauge_count": 63,
+    "hours": [
+     {
+      "exchange_error_mm": 1.8189894035458565e-12,
+      "lead": 1,
+      "low_density": 0,
+      "max_density": 1.158037181943655,
+      "max_mm": 28.14457348135775,
+      "mean_mm": 3.2888882235231867,
+      "median_density": 0.9992610015906394,
+      "net_boundary_mm": 28913.251758291182,
+      "released_mm": 159088.60635614977,
+      "residual_per_cell_mm": 1.010549668636587e-15,
+      "source_below_half": 4373,
+      "volume_left_mm": 3267292.966632849
+     },
+     {
+      "exchange_error_mm": 1.8189894035458565e-12,
+      "lead": 2,
+      "low_density": 0,
+      "max_density": 1.2500824220478535,
+      "max_mm": 11.600760093441394,
+      "mean_mm": 2.6096897930127394,
+      "median_density": 0.9983392391586676,
+      "net_boundary_mm": 59250.23041245116,
+      "released_mm": 288339.0722183697,
+      "residual_per_cell_mm": 2.021099337273174e-15,
+      "source_below_half": 6280,
+      "volume_left_mm": 3168379.4794247895
+     },
+     {
+      "exchange_error_mm": 1.8189894035458565e-12,
+      "lead": 3,
+      "low_density": 0,
+      "max_density": 1.3938628304749727,
+      "max_mm": 8.848763146473356,
+      "mean_mm": 1.6465052490082843,
+      "median_density": 0.9975546565838158,
+      "net_boundary_mm": 90501.03311594402,
+      "released_mm": 377140.4857689659,
+      "residual_per_cell_mm": 2.021099337273174e-15,
+      "source_below_half": 8258,
+      "volume_left_mm": 3110828.868577686
+     },
+     {
+      "exchange_error_mm": 1.8189894035458565e-12,
+      "lead": 4,
+      "low_density": 0,
+      "max_density": 1.4981287945993245,
+      "max_mm": 7.1308924751902,
+      "mean_mm": 1.0230057141271989,
+      "median_density": 0.997049558442086,
+      "net_boundary_mm": 122331.4696316686,
+      "released_mm": 440881.70171151694,
+      "residual_per_cell_mm": 1.5158245029548805e-15,
+      "source_below_half": 10288,
+      "volume_left_mm": 3078918.089150859
+     }
+    ],
+    "rain_scale": 0.6038367748260498,
+    "volume_initial_mm": 3397468.3212307077
+   }
+  },
+  "physics": {
+   "fields": "03f72db02b7d770c865e15108d7f2f7a80b76f4a5edaa51cd28f7e1cec342eeb",
+   "seconds": 1.7545531659852713,
+   "stats": {
+    "gauge_count": 63,
+    "hours": [
+     {
+      "exchange_error_mm": 9.094947017729282e-13,
+      "lead": 1,
+      "low_density": 0,
+      "max_density": 1.1723280013538897,
+      "max_mm": 27.1278372668294,
+      "mean_mm": 3.1139846805430245,
+      "median_density": 0.9993096580728889,
+      "net_boundary_mm": 28913.247245636103,
+      "released_mm": 152651.35572463355,
+      "residual_per_cell_mm": 1.5158245029548805e-15,
+      "source_below_half": 4459,
+      "volume_left_mm": 3273730.212751711
+     },
+     {
+      "exchange_error_mm": 1.3642420526593924e-12,
+      "lead": 2,
+      "low_density": 0,
+      "max_density": 1.2940444545820355,
+      "max_mm": 10.738834393616768,
+      "mean_mm": 2.437453550305116,
+      "median_density": 0.9983903433894739,
+      "net_boundary_mm": 59250.20938270263,
+      "released_mm": 275760.1589627329,
+      "residual_per_cell_mm": 1.010549668636587e-15,
+      "source_below_half": 6566,
+      "volume_left_mm": 3180958.3716506776
+     },
+     {
+      "exchange_error_mm": 1.3642420526593924e-12,
+      "lead": 3,
+      "low_density": 0,
+      "max_density": 1.434778718277812,
+      "max_mm": 8.377541673069555,
+      "mean_mm": 1.5817266306240683,
+      "median_density": 0.9974777592578903,
+      "net_boundary_mm": 90500.9600027623,
+      "released_mm": 362665.3539278521,
+      "residual_per_cell_mm": 2.021099337273174e-15,
+      "source_below_half": 8905,
+      "volume_left_mm": 3125303.9273056183
+     },
+     {
+      "exchange_error_mm": 1.3642420526593924e-12,
+      "lead": 4,
+      "low_density": 0,
+      "max_density": 1.506161409895867,
+      "max_mm": 6.9652659855787835,
+      "mean_mm": 1.0360175149646054,
+      "median_density": 0.9967173675540835,
+      "net_boundary_mm": 122331.26946438516,
+      "released_mm": 427509.64347623294,
+      "residual_per_cell_mm": 2.5263741715914673e-16,
+      "source_below_half": 11504,
+      "volume_left_mm": 3092289.94721886
+     }
+    ],
+    "rain_scale": 0.6038367748260498,
+    "volume_initial_mm": 3397468.3212307077
+   }
+  }
+ },
+ "choices": "83e1141d16e1be927cbe9ae07eb97077e6edbcbf7762d5a092764359e2a281fe",
+ "cv2": "5.1.0",
+ "finished": "2026-12-28T17:24:33.916671+00:00",
+ "issue": "2026122817",
+ "numpy": "2.5.5",
+ "plan": "681766b54719d00ba0cb9027e53cd792fd9c8a56558d45727475dad9f1bec97c",
+ "sensors": "fc55d4e51f69a1fcfef3269849bcca2767c5aa71691867bf8c557281329e4ab5",
+ "setup_seconds": 0.3587465831078589,
+ "started": "2026-12-28T17:24:29.759464+00:00",
+ "total_seconds": 4.157513458048925
+}

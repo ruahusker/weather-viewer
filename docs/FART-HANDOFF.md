@@ -6,15 +6,15 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 17:12 UTC
+### Current status · 28 December 2026 at 17:26 UTC
 
 **r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe [finished the 16Z issue](fart-storm-formation-20261228.md#live-timing-and-matched-forecast-area-at-1712-utc) with 117 seconds to spare. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
 
 **Development is closed.** [One regional candidate](fart-storm-formation-20261228.md#independent-comparison-earned-at-1549-utc) earned an independent comparison. The stricter radar test on 4,840 daily frames retained a +.01696 improvement in 33 km FSS at F36–60, +.00511 at equal area and 1.43 extra false cells per 1,000 clear. The false-alarm share rose slightly overall and fell on separated dates. [Timing remains uncertain](fart-storm-formation-20261228.md#location-and-timing-across-357-dates-at-1551-utc). [Training on the stricter radar](fart-storm-formation-20261228.md#stop-the-90-retraining-after-paired-maps-at-1515-utc) fell short in both years.
 
-**Early hours.** [What changes at F04](fart-reflectivity-handoff-20261228.md) and [a private design for an hourly agent forecast](fart-llm-forecast-trial.md). The [four-hour Northeast trial](fart-llm-northeast-20261228.md) tests storm decisions before looking at r29a. The separate regional-area trial leaves F00–15 unchanged.
+**Early hours.** [What changes at F04](fart-reflectivity-handoff-20261228.md) and [a private design for an hourly agent forecast](fart-llm-forecast-trial.md). The [four-hour Northeast trial](fart-llm-northeast-20261228.md) produced [88 map panels](fart-northeast-2026122817/README.md). Both versions were sealed at 17:24 UTC before looking at r29a. Verify against radar through 21Z and revised ASOS reports after 22:13 UTC. The separate regional-area trial leaves F00–15 unchanged.
 
-**In progress.** [30 locked 2026 launches](fart-storm-formation-20261228.md#frozen-forecasts-and-comparison-plan-at-1550-utc) on Vibe. Finish and seal both forecasts before opening the verifying observations. Check all 17 conditions on the complete and reduced schedules. Repeat the .90 screen after the official score. No fitting or reselection on these dates. Only primary observations, geography and FART calculations may drive forecasts. HRRR is for a separate comparison after the decision.
+**In progress.** [30 locked 2026 launches](fart-storm-formation-20261228.md#frozen-forecasts-and-comparison-plan-at-1550-utc) on Vibe. [Forecasts were sealed](fart-storm-formation-20261228.md#seals-and-first-maps-at-1726-utc) before collecting the verifying observations. Check all 17 conditions on the complete and reduced schedules. Repeat the .90 screen after the official score. No fitting or reselection on these dates. Only primary observations, geography and FART calculations may drive forecasts. HRRR is for a separate comparison after the decision.
 
 **Delivery.** A [two-CPU replay](fart-storm-formation-20261228.md#overlapped-rendering-cost-at-1532-utc) suggests four of 24 recent successful issues lacked enough time. Check operational delivery with full-precision inputs before any release. See [M5 training-cache restoration](fart-storm-formation-20261228.md#m5-temporary-training-cache-at-1534-utc) before repeating historical transition fits.
 

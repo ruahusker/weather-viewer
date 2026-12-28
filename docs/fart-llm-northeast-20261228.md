@@ -2,6 +2,31 @@
 
 **Private feasibility check for December 28, 2026.** This is a prospective four-hour demonstration of [the hourly idea](fart-llm-forecast-trial.md) using decisions made in the active coding session. No separate Astra call, schedule, access to other forecasts during prediction, or public output. A single event can show whether the mechanism works. It cannot establish year-round skill or replace the full national forecast.
 
+## Forecast made before verification
+
+[Open all 22 four-hour strips](fart-northeast-2026122817/README.md) or inspect [the four storm decisions](fart-northeast-2026122817/bands-2026122817.json).
+
+![Composite reflectivity for four hours with the agent’s decisions](fart-northeast-2026122817/graphics/agent-reflectivity.png)
+
+The newest measured radar volume ended at 17:09:51 UTC. The packet included 105 reporting radars nationally, 639 current airport temperature observations and 68 measured 500 hPa temperatures. It was saved at 17:23:06. The agent identified four bands and recorded 16 hourly adjustments at 17:24:26. The decisions favored continued development in southern New England, slowed the westward push in Pennsylvania and allowed the Delaware Valley band to weaken behind the low.
+
+The [M5 result](fart-northeast-2026122817/issued.json) arrived and was [sealed on Vibe](fart-northeast-2026122817/sealed-2026122817.json) at 17:24:45 UTC. Real leads to the four nominal verification hours were **35, 95, 155 and 215 minutes**. The [r29a comparison fields](fart-northeast-2026122817/reference.json) were first accessed separately after the seal. Neither comparison scores nor the visual appearance of these forecasts have been used to change the decisions.
+
+| Four-hour result before scoring | Physics alone | Agent decisions + physics |
+|---|---:|---:|
+| Mean forecast liquid equivalent over the square | 8.17 mm | 8.57 mm |
+| F04 cells at or above 20 dBZ, out of 36,864 | 30,059 | 30,244 |
+| F04 cells at or above 35 dBZ | 5,072 | 4,518 |
+| F04 cells with less than half measured initial radar support | 31.2% | 27.9% |
+
+**Important weakness.** [The initial coverage map](fart-northeast-2026122817/graphics/agent-coverage.png) shows unmeasured Atlantic source areas reaching land by F04. Long, curved streaks on the simulated map follow those gaps. Conserving water and filling the grid do not establish that the water was in the right place. See also [accumulated QPF](fart-northeast-2026122817/graphics/agent-total_mm.png), [10 to 1](fart-northeast-2026122817/graphics/agent-snow10_mm.png) and [Kuchera](fart-northeast-2026122817/graphics/agent-kuchera_mm.png).
+
+### Runtime and replay
+
+The M5 took 4.16 seconds to prepare, solve, validate and save both four-hour branches, after the data and decisions were available. Vibe drew and checked all 88 panels in 1.35 seconds. The approximately 99 seconds from packet to seal include transfer, inspection and the agent’s decisions in the interactive session. None of these numbers includes the wait for the raw observations, earlier code development or a separate Astra request.
+
+A [read-only replay](../scripts/fart_agent/replay.py) ran each branch three more times per Mac. All 13 fields per branch matched the issued arrays at every grid cell in every repeat. The median time for the agent-directed solve and numerical checks was **1.79 s on M5 and 2.96 s on M1**. Single-threaded numerical libraries, 480 × 480 working array, no GPU. These are paired regional timings. The M5 had a 338.5 MiB process peak and the M1 410.5 MiB. On Vibe the offline file `northeast-2026122817.zip` in the private trial directory includes the maps, both sets of grids, receipts and coordinates. SHA-256 `68bcd66e848025c7459ace552380d5152c718ec7a2fa73dcb9f734b8fb0d2939`.
+
 ## Locked comparison
 
 - Case selected only from the 16Z observed composite. Examine 192 × 192 windows on a 32-cell stride with a 144-cell halo, require at least 82% sampled, choose the most observed cells at 35 dBZ followed by 20 dBZ. This picks row 368, column 1552 near New York, on the 3 km extended Albers grid. The 576 km square had 13,586 cells at 35 dBZ and a large ongoing storm. It favors ongoing-echo tests over initiation.
