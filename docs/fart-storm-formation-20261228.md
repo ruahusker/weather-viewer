@@ -2115,3 +2115,7 @@ At 21:16 UTC the 1,132-test analysis, lifetime, moisture, echo and storm suite p
 ### Independent gauges at 21:19 UTC
 
 [USCRN timing verification](fart-precipitation-windows-20261228.md#independent-gauge-result-at-2119-utc). The M5 made the forecast at 132 locations using the original fit and Vibe found complete comparisons at 129. At F13–60 the error reduction was 15.10% vs the nearest ASOS seasonal probabilities and 1.51% vs flat timing. At F37–60 the timing gain was just 0.65%. Confirm the wider view on different dates before offering a new product. No live change. 62 focused tests passed.
+
+### Private station timeline at 21:38 UTC
+
+[Download](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-precipitation-windows-20261228/preview/review.html) · [Design and scores](fart-precipitation-windows-20261228.md#corrected-odds-in-the-point-preview-at-2138-utc). Coherent hourly, three-hour and six-hour chances preserved the ground signal. F13–60 Brier skill 16.71% and 15.16% vs seasonal station reference on ASOS and USCRN. Slight F01–12 ASOS loss. Both networks found fewer consecutive wet periods than the odds imply. Do not present precise onset, duration or phase. The initial equality guard rejected overlapping cases and stopped before writing. It was corrected and tested. Two Boston dates tested in Chromium after catching a transcription mistake about the month in an update. Verified every probability pair, totals, absent gauges and eight viewport widths. 69 focused Python checks passed. No deployment.

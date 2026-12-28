@@ -1,0 +1,41 @@
+{
+ "archive": "dd3e91558c2d74bf912c4bd83ee2ff8a16b8de75f3afecbb23517fe71551abe8",
+ "built": "2026-12-28T21:28:57.627186+00:00",
+ "crn": "5e9a5ce1fd2653cdb0ddc6028682f3ca69d70c5d8e97350361927288340dbe42",
+ "data": "e71d55c281b71a940206d5eb7f26dbdabf77b6ee2fb30d1e1da46436c24c7d20",
+ "sample": "b30c6d90e32300e7267db75b1be8d15bca05f81e79b7bcd51dba0988c7e6fc25",
+ "six": "b707e1fcfeaddfc840d6e9e03f4a6d59864717b38fd7055c409af6c4f87531ea",
+ "source": "d854b9755dd5b88b36f7ee226fba7a98937cb4ad70a5e1b26a9f54cfac5772b2",
+ "stats": {
+  "asos": {
+   "changed_slots": 98151,
+   "max_abs_change": 0.1678693449489604,
+   "mean_abs_change": 0.0008106484203389877,
+   "original_short_above_six": 10553,
+   "original_sum_below_six": 43695,
+   "over_five_points": 1088,
+   "pairs": 196500,
+   "roundoff_max": 1.862645149230957e-08
+  },
+  "crn": {
+   "changed_slots": 18543,
+   "max_abs_change": 0.14347689047028722,
+   "mean_abs_change": 0.0007725682481382858,
+   "original_short_above_six": 2078,
+   "original_sum_below_six": 8212,
+   "over_five_points": 219,
+   "pairs": 39600,
+   "roundoff_max": 1.0244548320770264e-08
+  },
+  "sample": {
+   "changed_slots": 2016,
+   "max_abs_change": 0.12715286834113065,
+   "mean_abs_change": 0.0007291173729730172,
+   "original_short_above_six": 679,
+   "original_sum_below_six": 733,
+   "over_five_points": 53,
+   "pairs": 6550,
+   "roundoff_max": 0.000200000070035458
+  }
+ }
+}

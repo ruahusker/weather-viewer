@@ -1,0 +1,4650 @@
+{
+ "control": "f994912f9bcee18ebf3873f531c7d5868d7f3ad993b1f393536e298979906865",
+ "files": {
+  "pop_1h": "f1fe9d1b05733de994072c367812afc39b5f0a303bd1148c1cc3a799e8041a73",
+  "pop_6h": "83a67cdb54648e5d8dcc08a844f26d5a6111422a0921a051dea4faa5a0d56834",
+  "precip": "60cecfcaf7bd0f1bfcf82200f60b9779b7c7d199a231a69a759f51f408620804"
+ },
+ "fit": "dd3e91558c2d74bf912c4bd83ee2ff8a16b8de75f3afecbb23517fe71551abe8",
+ "inventory": {
+  "conus/networks/CT_ASOS.json": "2ad48ab366aa53a0c74886def1cb59b229b618a2d93efabaa4b8dfd2e3e983a5",
+  "conus/networks/DE_ASOS.json": "8ca7fdf99b15189f12f387e8ca1b64829080d9b75eee632ad20d3ed81611bffa",
+  "conus/networks/MA_ASOS.json": "de43d7f5312741ea6664c76ce606d32702902c68feddfa3cc6ff42776d32cab4",
+  "conus/networks/MD_ASOS.json": "4990c407b3fd1bdfa711ce18128624d2ac3003f5111f1e8e333e105a493a6183",
+  "conus/networks/ME_ASOS.json": "c18ba95d972e846c2cfc5ceb6717a6fafaae736bcfc32bda47c36da30a08ff98",
+  "conus/networks/NH_ASOS.json": "221f5b0df39b1ddb733b1fec930dae3150206fd197c9acf99ad1d990d3e6169c",
+  "conus/networks/NJ_ASOS.json": "36cb9376e94c7c8093361f0c0810da72d51af2849f6e4175a9387203441985fa",
+  "conus/networks/NY_ASOS.json": "4a385bdd8f4aa7f80733556c8368d776302d1c3cd9a2cb6c3d4291dd779244da",
+  "conus/networks/PA_ASOS.json": "b33fc3c1bb0358fb0497120c5ac2e854a5b48fa2954c197da0cf15c1fb823e65",
+  "conus/networks/RI_ASOS.json": "674068859e0d03d6fcec49e5720c81a2e58cb9746f8d3c645dd35689cb1f436b",
+  "conus/networks/VT_ASOS.json": "7ab395cb00ffb5b0dc0c6bf6ded04c792e7f53044b0973b0e064617567689fcb",
+  "networks/AL_ASOS.json": "bd825642a0dd767423d47e59b543459a0fe1734b2a4e3929129a9c7b8b17d806",
+  "networks/AR_ASOS.json": "984c800fc440b75f14da72bd38b165d83065f02eac6c299dd5b4029e955dcce1",
+  "networks/AZ_ASOS.json": "a692bda6dc654e2ab0b92f315fbedf50bea15a65ae86b0422c65f68fc7e1ebf1",
+  "networks/CA_ASOS.json": "bb0f358b146d0cffd9ccbbef8fe6ed2dc4517cda20519f8dc96a5a039dbc6378",
+  "networks/CO_ASOS.json": "51a2588cd24a34ead4c6e8658037c3d2ff1652a53b32d3ac5decd187890e4e75",
+  "networks/FL_ASOS.json": "8e72dc7481a0038f35b6358d82ab00c6d629869a78a758a58ad26446dea1b9d2",
+  "networks/GA_ASOS.json": "6270084c32639844e896eb80ac35cbe86039aaeb9343757feaa95c22060f7dd9",
+  "networks/IA_ASOS.json": "d2b8cba1f4f564a39667268f82bf8f912b838316790f745bb4a8fee154b6e485",
+  "networks/ID_ASOS.json": "f35c361db85d91f1043a1fb2fbf2c8197b4dbb7a7141de5d09cdeec6dbe85d94",
+  "networks/IL_ASOS.json": "3629dd71031b13ca07e82c6e68c49b2ccb5d24c387c70dbd2d8449b9935ecd69",
+  "networks/IN_ASOS.json": "fe9e52711022dfb94ce38d074f0b2f1c7bb64c7f9ade12d31c7bd5dea602ecd0",
+  "networks/KS_ASOS.json": "5a0b9ec7e08cf9db050dd8842a43899f3abf433736bc6d00002b3b181f2c39f5",
+  "networks/KY_ASOS.json": "4f92b587c2dc0e58e01d4d7163fc0d65279046d7526f1960b7331ff21adf25d4",
+  "networks/LA_ASOS.json": "ae77bbae1ea911dcca1fe6f6fa9f834416081ad48a45599354903617d75e89dc",
+  "networks/MI_ASOS.json": "945f31cc60680182f24b18df5b35c8e686659160c42f5a813f44475203df6439",
+  "networks/MN_ASOS.json": "a577ba810ae1e9a03a0fdc3e482587d8ddef25bb67c726d36f0d087dce74a91c",
+  "networks/MO_ASOS.json": "fa4a448361a11e799c65d67b67509f4c2c52f2d3e7bd9eb80fbff934f59c54aa",
+  "networks/MS_ASOS.json": "6ae134e03b9f0d4784bd4d54f8faa6478ba0c1cb7ac41020dcdaedb09af79daf",
+  "networks/MT_ASOS.json": "0f44296958f6e6a8874043ab420bc8c4a570b49bf75dad2ebdfa1bc8eb0597c3",
+  "networks/NC_ASOS.json": "725815aa18d19112bc3cd56327dc6dff051d8cd9136f6955d1412b626efc4734",
+  "networks/ND_ASOS.json": "a259d263d2361ca74e69ed48284a0f866e12420114aedb92f6aa805fceb89c76",
+  "networks/NE_ASOS.json": "94eaf7024b95a2c592337ecfaf7eda6ee375bbc20f78b2035663f199a5dcaef2",
+  "networks/NM_ASOS.json": "e94ffcbd1e2e398d05b9f9c9ea28275b6bf5be09fa146dffc89d319b2210430f",
+  "networks/NV_ASOS.json": "7558f613f4fa24e5b54d02c12364452af0646a1a86e29e9f7cc567954833080a",
+  "networks/OH_ASOS.json": "f81acb9a6969ca98fc340da2dd99aa51888bd4ee0ef00e260f0adc507d97e81d",
+  "networks/OK_ASOS.json": "7490afbe25115e3114b25fef5664ab511ad017fafa1a7d072dca95bc7207deed",
+  "networks/OR_ASOS.json": "77645ae92967abee107ce1a44c860d657a425a8a538825f1ba063b6262beae06",
+  "networks/SC_ASOS.json": "be481a949bf4c2072df6390006e67155d620614a287ee2debbf0d7a5c55256f5",
+  "networks/SD_ASOS.json": "302e2ee22d9e309717a5ba761e5f0fa0a2fa1c20ba0dd9b5cf8caec2c7df4d8e",
+  "networks/TN_ASOS.json": "2c0d85b98d4c4d0ea97adcaef49f20fcd4955ed6176819abe0eed671888ecf7c",
+  "networks/TX_ASOS.json": "8a7c4d3a3257a58b8a6f7cdff878c06303cb0a6199132f16f9bf6a697363b765",
+  "networks/UT_ASOS.json": "39c88fee6325c3bf6b33f6884e08371ea1cc7c01414331c5b9b6c81b556c0217",
+  "networks/VA_ASOS.json": "0b5e9f4d4840c7429b8dd886deb6bdde2a8583b0e205163c91dd80fdefb2ea48",
+  "networks/WA_ASOS.json": "769220ce29b490139fcdb2863d68568abc748210fb9897f4c21de2143db2ac07",
+  "networks/WI_ASOS.json": "d6f0e53ba519e65f2d6b365d81a656803275ea6a4d47cc1c7f5c970cdb3388a9",
+  "networks/WV_ASOS.json": "d448acb5b3c864f20e07c77afc003990542428b8768c3c1a9c81f6b16046f8c1",
+  "networks/WY_ASOS.json": "71e7c84cd381185040f4dc9d3dd54d0f78cfd6eaf67c3c1413e412e8e2f61d10"
+ },
+ "sample": "8cdb6152294bf088a436509040d01cb4097d9a98082cff93cb08ce188d01e404",
+ "sites": [
+  {
+   "gauge": true,
+   "label": "CONCORDIA",
+   "site": "CNK",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Lincoln",
+   "site": "LNK",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MANHATTAN",
+   "site": "MHK",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "FALLS CITY/BRENN",
+   "site": "FNB",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "HASTINGS",
+   "site": "HSI",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SALINA",
+   "site": "SLN",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "GRAND ISLAND",
+   "site": "GRI",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TOPEKA (TOP)",
+   "site": "TOP",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TOPEKA (FOE)",
+   "site": "FOE",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "OMAHA/EPPLEY",
+   "site": "OMA",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ST. JOSEPH",
+   "site": "STJ",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Lawrence",
+   "site": "LWC",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "EMPORIA",
+   "site": "EMP",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "RUSSELL",
+   "site": "RSL",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TEKAMAH",
+   "site": "TQE",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "KANSAS CITY/INTL",
+   "site": "MCI",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Olathe",
+   "site": "IXD",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "NORFOLK",
+   "site": "OFK",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "HUTCHINSON",
+   "site": "HUT",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "KANSAS CITY/DNTN",
+   "site": "MKC",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "OLATHE (OJC)",
+   "site": "OJC",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ORD/SHARP FIELD",
+   "site": "ODX",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "WICHITA (AAO)",
+   "site": "AAO",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "HILL_CITY",
+   "site": "HLC",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Lee s Summit",
+   "site": "LXT",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "WICHITA",
+   "site": "ICT",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SIOUX CITY",
+   "site": "SUX",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LAMONI",
+   "site": "LWD",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BROKEN BOW MUNI",
+   "site": "BBW",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CHANUTE",
+   "site": "CNU",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CHILLICOTHE",
+   "site": "CDJ",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MCCOOK",
+   "site": "MCK",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "WINFIELD",
+   "site": "WLD",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "PARSONS",
+   "site": "PPF",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Des Moines",
+   "site": "DSM",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MEDICINE_LODGE",
+   "site": "P28",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "North Platte",
+   "site": "LBF",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "COFFEYVILLE",
+   "site": "CFV",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Dodge City",
+   "site": "DDC",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SEDALIA",
+   "site": "DMO",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Ames",
+   "site": "AMW",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "KIRKSVILLE",
+   "site": "IRK",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SPENCER",
+   "site": "SPW",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Joplin",
+   "site": "JLN",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "GARDEN_CITY",
+   "site": "GCK",
+   "state": "KS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "IMPERIAL MUNICIP",
+   "site": "IML",
+   "state": "NE",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "OTTUMWA",
+   "site": "OTM",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "GOODLAND",
+   "site": "GLD",
+   "state": "KS",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "MARSHALLTOWN",
+   "site": "MIW",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ESTHERVILLE",
+   "site": "EST",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "COLUMBIA",
+   "site": "COU",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "VALENTINE",
+   "site": "VTN",
+   "state": "NE",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SPRINGFIELD",
+   "site": "SGF",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "JEFFERSON CITY",
+   "site": "JEF",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MASON CITY",
+   "site": "MCW",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Waterloo",
+   "site": "ALO",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CEDAR RAPIDS",
+   "site": "CID",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "IOWA CITY",
+   "site": "IOW",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "VICHY/ROLLA",
+   "site": "VIH",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BURLINGTON",
+   "site": "BRL",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SIDNEY",
+   "site": "SNY",
+   "state": "NE",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "ALLIANCE",
+   "site": "AIA",
+   "state": "NE",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "WEST PLAINS",
+   "site": "UNO",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ST. LOUIS/SPIRIT",
+   "site": "SUS",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "QUAD CITIES",
+   "site": "DVN",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ST. CHARLES",
+   "site": "SET",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ST. LOUIS",
+   "site": "STL",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "DUBUQUE",
+   "site": "DBQ",
+   "state": "IA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SCOTTSBLUFF",
+   "site": "BFF",
+   "state": "NE",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "CHADRON",
+   "site": "CDR",
+   "state": "NE",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "POPULAR BLUFF",
+   "site": "POF",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CAPE GIRARDEAU",
+   "site": "CGI",
+   "state": "MO",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SIOUX FALLS",
+   "site": "FSD",
+   "state": "SD",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "STILLWATER MUNI",
+   "site": "SWO",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MITCHELL",
+   "site": "MHE",
+   "state": "SD",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TULSA INTL ARPT(AW)",
+   "site": "TUL",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "WINNER",
+   "site": "ICR",
+   "state": "SD",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "GAGE/SHATTUCK",
+   "site": "GAG",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "HURON",
+   "site": "HON",
+   "state": "SD",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MUSKOGEE/DAVIS FLD",
+   "site": "MKO",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "FAYETTEVILLE/DRAKE",
+   "site": "FYV",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Oklahoma City",
+   "site": "OKC",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "REDWOOD FALL",
+   "site": "RWF",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "AKRON/WASHINGTON CO",
+   "site": "AKO",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "LAMAR",
+   "site": "LAA",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "WATERTOWN",
+   "site": "ATY",
+   "state": "SD",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CLINTON-SHERMAN",
+   "site": "CSM",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "PIERRE",
+   "site": "PIR",
+   "state": "SD",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": false,
+   "label": "MOUNTAIN HOME/BAXTER COUNTY",
+   "site": "BPK",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "FORT SMITH MUNI",
+   "site": "FSM",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ROCHESTER",
+   "site": "RST",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SPRINGFIELD/COMANCHE NATL GRASS",
+   "site": "SPD",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "LIMON MUNICIPAL",
+   "site": "LIC",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "MC ALESTER REGIONAL",
+   "site": "MLC",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "PHILIP",
+   "site": "PHP",
+   "state": "SD",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": false,
+   "label": "LA JUNTA MUNICIPAL",
+   "site": "LHX",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "BORGER/HUTCHINSON",
+   "site": "BGD",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LAWTON MUNICIPAL",
+   "site": "LAW",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ABERDEEN",
+   "site": "ABR",
+   "state": "SD",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SPRINGFIELD",
+   "site": "SPI",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "PEORIA",
+   "site": "PIA",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MINNEAPOLIS",
+   "site": "MSP",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "RUSSELLVILLE MUNICIPAL AIRPORT",
+   "site": "RUE",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SISSETON",
+   "site": "8D3",
+   "state": "SD",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "La Crosse",
+   "site": "LSE",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Frederick",
+   "site": "FDR",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "DENVER INTNL ARPT",
+   "site": "DEN",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "DALHART MUNICIPAL",
+   "site": "DHT",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ST. CLOUD",
+   "site": "STC",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ALEXANDRIA",
+   "site": "AXN",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Clayton",
+   "site": "CAO",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "LONE ROCK",
+   "site": "LNR",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CHEYENNE/WARREN AFB",
+   "site": "CYS",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "RAPID CITY",
+   "site": "RAP",
+   "state": "SD",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "PUEBLO MEMORIAL(AW)",
+   "site": "PUB",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Amarillo - Rick Husband Intl",
+   "site": "AMA",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "COLORADO SPRINGS",
+   "site": "COS",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "MOBRIDGE",
+   "site": "MBG",
+   "state": "SD",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "WICHITA FALLS/SHEP",
+   "site": "SPS",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CHILDRESS MUNICIPAL",
+   "site": "CDS",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CUSTER",
+   "site": "CUT",
+   "state": "SD",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "DECATUR",
+   "site": "DEC",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "FAITH",
+   "site": "D07",
+   "state": "SD",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "J LYNN HELMS/DE QUEEN",
+   "site": "DEQ",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "HOT SPRINGS",
+   "site": "HOT",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "EAU CLAIRE",
+   "site": "EAU",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Rockford",
+   "site": "RFD",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TRINIDAD/ANIMAS CO.",
+   "site": "TAD",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "CARBONDALE/MURPH",
+   "site": "MDH",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LITTLE ROCK/ADAMS",
+   "site": "LIT",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Jonesboro",
+   "site": "JBR",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MADISON",
+   "site": "MSN",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CHICAGO/AURORA",
+   "site": "ARR",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Champaign - Willard",
+   "site": "CMI",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LARAMIE/GEN. BREES",
+   "site": "LAR",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "RATON/CREWS FLD",
+   "site": "RTN",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "MATTOON/CHARLEST",
+   "site": "MTO",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BRAINERD",
+   "site": "BRD",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MARSHFIELD",
+   "site": "MFI",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "DOUGLAS/CONVERSE COUNTY AIRPORT",
+   "site": "DGW",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "FARGO",
+   "site": "FAR",
+   "state": "ND",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TEXARKANA RGNL/WEBB",
+   "site": "TXK",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "JAMESTOWN",
+   "site": "JMS",
+   "state": "ND",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "PARK RAPIDS",
+   "site": "PKD",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "PADUCAH/BARKLEY",
+   "site": "PAH",
+   "state": "KY",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "PINE BLUFF/GRIDER",
+   "site": "PBF",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TUCUMCARI MUNICIPAL",
+   "site": "TCC",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "DALLAS/LOVE FIELD",
+   "site": "DAL",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CHICAGO",
+   "site": "MDW",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "FORT WORTH NAS",
+   "site": "NFW",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "HAYWARD",
+   "site": "HYR",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MINERAL WELLS MUNI",
+   "site": "MWL",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Waukegan",
+   "site": "UGN",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BISMARCK",
+   "site": "BIS",
+   "state": "ND",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "HETTINGER",
+   "site": "HEI",
+   "state": "ND",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "TERRELL",
+   "site": "TRL",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "WAUSAU",
+   "site": "AUW",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LAWRENCEVILLE",
+   "site": "LWV",
+   "state": "IL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ALAMOSA MUNI(AWOS)",
+   "site": "ALS",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "BUFFALO",
+   "site": "2WX",
+   "state": "SD",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "LUBBOCK INTL ARPT",
+   "site": "LBB",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MILWAUKEE",
+   "site": "MKE",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "OSHKOSH",
+   "site": "OSH",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MEMPHIS INTL ARPT",
+   "site": "MEM",
+   "state": "TN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TERRE HAUTE",
+   "site": "HUF",
+   "state": "IN",
+   "zone": "America/Indiana/Indianapolis"
+  },
+  {
+   "gauge": true,
+   "label": "EL DORADO/GOODWIN",
+   "site": "ELD",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "EVANSVILLE",
+   "site": "EVV",
+   "state": "IN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ASPEN/SARDY FIELD",
+   "site": "ASE",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "CASPER/NATRONA INTL",
+   "site": "CPR",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Gillette",
+   "site": "GCC",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "DULUTH",
+   "site": "DLH",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TYLER/POUNDS FLD",
+   "site": "TYR",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "JACKSON/MCKELLAR",
+   "site": "MKL",
+   "state": "TN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LAS VEGAS MUNICIPAL",
+   "site": "LVS",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Abilene",
+   "site": "ABI",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "RAWLINS MUNICIPAL",
+   "site": "RWL",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Ashwaubenon",
+   "site": "GRB",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "GRAND_FORKS",
+   "site": "GFK",
+   "state": "ND",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SHREVEPORT REGIONAL",
+   "site": "SHV",
+   "state": "LA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "DICKINSON",
+   "site": "DIK",
+   "state": "ND",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Craig - Moffat",
+   "site": "CAG",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "GREENVILLE MUNI",
+   "site": "GLH",
+   "state": "MS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "INDIANAPOLIS",
+   "site": "IND",
+   "state": "IN",
+   "zone": "America/Indiana/Indianapolis"
+  },
+  {
+   "gauge": true,
+   "label": "SOUTH BEND",
+   "site": "SBN",
+   "state": "IN",
+   "zone": "America/Indiana/Indianapolis"
+  },
+  {
+   "gauge": true,
+   "label": "Waco",
+   "site": "ACT",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MONROE REGIONAL",
+   "site": "MLU",
+   "state": "LA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Muskegon",
+   "site": "MKG",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "Tupelo",
+   "site": "TUP",
+   "state": "MS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "IRON MOUNTAIN",
+   "site": "IMT",
+   "state": "MI",
+   "zone": "America/Menominee"
+  },
+  {
+   "gauge": true,
+   "label": "SHERIDAN CO. ARPT",
+   "site": "SHR",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "MINOT_INTL",
+   "site": "MOT",
+   "state": "ND",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "GRAND JUNCTION",
+   "site": "GJT",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "International Falls",
+   "site": "INL",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LUFKIN/ANGELINA CO.",
+   "site": "LFK",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "NASHVILLE METRO",
+   "site": "BNA",
+   "state": "TN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ROSWELL/INDUSTRIAL",
+   "site": "ROW",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Fort Wayne",
+   "site": "FWA",
+   "state": "IN",
+   "zone": "America/Indiana/Indianapolis"
+  },
+  {
+   "gauge": true,
+   "label": "WORLAND MUNICIPAL",
+   "site": "WRL",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "ALBUQUERQUE INTL",
+   "site": "ABQ",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "SAN ANGELO/MATHIS",
+   "site": "SJT",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "GRAND MARAIS",
+   "site": "GNA",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MILES CITY",
+   "site": "MLS",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "MUSCLE SHOALS RGNL",
+   "site": "MSL",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LANDER/HUNT FIELD",
+   "site": "LND",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "ROCK SPRINGS",
+   "site": "RKS",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "ALEXANDRIA INTL/ENGLAND AFB",
+   "site": "AEX",
+   "state": "LA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "FARMINGTON REGIONAL",
+   "site": "FMN",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "COLLEGE STATION",
+   "site": "CLL",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "HANCOCK",
+   "site": "CMX",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "JACKSON/THOMPSON",
+   "site": "JAN",
+   "state": "MS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "VERNAL",
+   "site": "VEL",
+   "state": "UT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": false,
+   "label": "WINK/WINKLER CO.",
+   "site": "INK",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CARLSBAD/CAVERN CTY",
+   "site": "CNM",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "TRAVERSE CIT",
+   "site": "TVC",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "JACKSON/REYNOLDS",
+   "site": "JXN",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "CINCINNAT/LUNKEN",
+   "site": "LUK",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Junction - Kimble County",
+   "site": "JCT",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LEXINGTON/BLUEGRASS",
+   "site": "LEX",
+   "state": "KY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Austin Bergstrom Intl",
+   "site": "AUS",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Munising",
+   "site": "P53",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "MOAB/CANYONLANDS",
+   "site": "CNY",
+   "state": "UT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "MERIDIAN/KEY FIELD",
+   "site": "MEI",
+   "state": "MS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Big Piney - Marbleton",
+   "site": "BPI",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "FINDLAY",
+   "site": "FDY",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BILLINGS/LOGAN INTL",
+   "site": "BIL",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "SAGINAW",
+   "site": "MBS",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "JORDAN (RAMOS)",
+   "site": "JDN",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "FORT STOCKTON",
+   "site": "FST",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "GALLUP MUNI/CLARKE",
+   "site": "GUP",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Lake Charles",
+   "site": "LCH",
+   "state": "LA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BIRMINGHAM MUNI",
+   "site": "BHM",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "HOUSTON/WILL HOBBY",
+   "site": "HOU",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LONDON-CORBIN ARPT",
+   "site": "LOZ",
+   "state": "KY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "PELLSTON",
+   "site": "PLN",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "PRICE/CARBON(RAMOS)",
+   "site": "PUC",
+   "state": "UT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "CHATTANOOGA/LOVELL",
+   "site": "CHA",
+   "state": "TN",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BATON ROUGE/RYAN",
+   "site": "BTR",
+   "state": "LA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TRUTH OR CONSEQUENC",
+   "site": "TCS",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "SAN ANTONIO/STINSON",
+   "site": "SSF",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "GLASGOW INTL ARPT",
+   "site": "GGW",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "DETROIT/CITY AIR",
+   "site": "DET",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "COLUMBUS",
+   "site": "CMH",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "DRYDEN",
+   "site": "6R6",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "YELLOWSTONE (RAMOS)",
+   "site": "P60",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "KNOXVILLE MUNICIPAL",
+   "site": "TYS",
+   "state": "TN",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "DEL RIO INTL (AUT)",
+   "site": "DRT",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Alpena",
+   "site": "APN",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "VICTORIA REGIONAL",
+   "site": "VCT",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "EL PASO INTL ARPT",
+   "site": "ELP",
+   "state": "TX",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "SAULT STE MARIE",
+   "site": "ANJ",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "ST. JOHNS AIR PARK",
+   "site": "SJN",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "PORT HOPE",
+   "site": "P58",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "LOGAN-CACHE AIRPORT",
+   "site": "LGU",
+   "state": "UT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "SALT LAKE CITY INTL",
+   "site": "SLC",
+   "state": "UT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "LEWISTOWN MUNICIPAL",
+   "site": "LWT",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "NEW ORLEANS/LAKEFRO",
+   "site": "NEW",
+   "state": "LA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MONTGOMERY/DANNELLY",
+   "site": "MGM",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "WOOSTER",
+   "site": "BJJ",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "GULFPORT-BILOXI",
+   "site": "GPT",
+   "state": "MS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "DEMING MUNICIPAL",
+   "site": "DMN",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "REXBURG-MADISON COUNTY AIRPORT",
+   "site": "RXE",
+   "state": "ID",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": true,
+   "label": "COTULLA MUNICIPAL",
+   "site": "COT",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Page",
+   "site": "PGA",
+   "state": "AZ",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "EVERGREEN",
+   "site": "GZH",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BOZEMAN/GALLATIN",
+   "site": "BZN",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "ATLANTA INTL ARPT",
+   "site": "ATL",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WINSLOW (AUT)",
+   "site": "INW",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "BRISTOL/TRI-CITY",
+   "site": "TRI",
+   "state": "TN",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Parkersburg",
+   "site": "PKB",
+   "state": "WV",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "POCATELLO MUNICIPAL",
+   "site": "PIH",
+   "state": "ID",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": true,
+   "label": "CHARLESTON/KANAWHA",
+   "site": "CRW",
+   "state": "WV",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "CORPUS CHRISTI INTL",
+   "site": "CRP",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CLEMSON/OCONEE COUNTY",
+   "site": "CEU",
+   "state": "SC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "PENSACOLA REGIONAL",
+   "site": "PNS",
+   "state": "FL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "YOUNGSTOWN",
+   "site": "YNG",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Havre",
+   "site": "HVR",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "CEDAR CITY MUNI",
+   "site": "CDC",
+   "state": "UT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "BUTTE/BERT MOONEY",
+   "site": "BTM",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "MACON/LEWIS WILSON",
+   "site": "MCN",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ELKINS/RANDOLPH FLD",
+   "site": "EKN",
+   "state": "WV",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "PRESCOTT/LOVE FLD",
+   "site": "PRC",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "TWIN FALLS/JOSLIN",
+   "site": "TWF",
+   "state": "ID",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": true,
+   "label": "Challis",
+   "site": "LLJ",
+   "state": "ID",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": true,
+   "label": "Charlotte / Douglas",
+   "site": "CLT",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "TUCSON INTL AIRPORT",
+   "site": "TUS",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "ELY/YELLAND FLD",
+   "site": "ELY",
+   "state": "NV",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "AUGUSTA/BUSH FIELD",
+   "site": "AGS",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "HARLINGEN INTL ARPT",
+   "site": "HRL",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TALLAHASSEE RGNL",
+   "site": "TLH",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "LYNCHBURG/P. GLENN",
+   "site": "LYH",
+   "state": "VA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ELKO",
+   "site": "EKO",
+   "state": "NV",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "BOISE MUNICIPAL",
+   "site": "BOI",
+   "state": "ID",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": true,
+   "label": "Las Vegas - Harry Reid Intl",
+   "site": "LAS",
+   "state": "NV",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Elk City (RAMOS)",
+   "site": "P69",
+   "state": "ID",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "KALISPELL",
+   "site": "GPI",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Charleston",
+   "site": "CHS",
+   "state": "SC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WASHINGTON/NATIONAL",
+   "site": "DCA",
+   "state": "VA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BRUNSWICK/MALCOLM",
+   "site": "SSI",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BLYTHE AIRPORT",
+   "site": "BLH",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "ROCKY_MOUNT-WILSON_(ASOS)",
+   "site": "RWI",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "TONOPAH AIRPORT",
+   "site": "TPH",
+   "state": "NV",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "WINNEMUCCA MUNI",
+   "site": "WMC",
+   "state": "NV",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Wilmington Intl",
+   "site": "ILM",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BARSTOW-DAGGETT",
+   "site": "DAG",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "SPOKANE INTL ARPT",
+   "site": "GEG",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "WALLA WALLA RGN",
+   "site": "ALW",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "BURNS MUNI (AMO",
+   "site": "BNO",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "TAMPA INTL AIRPORT",
+   "site": "TPA",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "DAYTONA BEACH RGNL",
+   "site": "DAB",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Reno - Tahoe",
+   "site": "RNO",
+   "state": "NV",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "IMPERIAL BEACH/REAM",
+   "site": "NRS",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "ALTURAS (WAS O00)",
+   "site": "AAT",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "LONG BEACH AIRPORT",
+   "site": "LGB",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "BAKERSFIELD/MEADOWS",
+   "site": "BFL",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "YAKIMA AIR TERMINAL",
+   "site": "YKM",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "FORT MYERS/PAGE FLD",
+   "site": "FMY",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SACRAMENTO/EXECUTIV",
+   "site": "SAC",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "REDDING MUNICIPAL",
+   "site": "RDD",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "ROSEBURG MUNICIPAL",
+   "site": "RBG",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Key West",
+   "site": "EYW",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BELLINGHAM INTL",
+   "site": "BLI",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "HOQUIAM/BOWERMAN",
+   "site": "HQM",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "MEDFORD/JACKSON CO.",
+   "site": "MFR",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Oakland",
+   "site": "OAK",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Melbourne Orlando Intl",
+   "site": "MLB",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SALEM/MCNARY",
+   "site": "SLE",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "ALLENTOWN-BETHLEHEM",
+   "site": "ABE",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BUFFALO INTL ARPT",
+   "site": "BUF",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "DAYTON",
+   "site": "DAY",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Elmira / Corning",
+   "site": "ELM",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ERIE INTL AIRPORT",
+   "site": "ERI",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "PITTSBURGH/ALLEGHEN",
+   "site": "AGC",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SEATTLE/BOEING FLD",
+   "site": "BFI",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Newark Intl",
+   "site": "EWR",
+   "state": "NJ",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Jacksonville Intl",
+   "site": "JAX",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Midland Intl",
+   "site": "MAF",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ROCHESTER/MONROE CO",
+   "site": "ROC",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SYRACUSE/HANCOCK",
+   "site": "SYR",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "TRENTON/MERCER CO.",
+   "site": "TTN",
+   "state": "NJ",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Cleveland",
+   "site": "CLE",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "DOUGLAS BISBEE INTL",
+   "site": "DUG",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "PHOENIX/SKY HARBOR",
+   "site": "PHX",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "Vero Beach",
+   "site": "VRB",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MIAMI INTL AIRPORT",
+   "site": "MIA",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "IDAHO FALLS/FANNING",
+   "site": "IDA",
+   "state": "ID",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": true,
+   "label": "Wilkes-Barre/Scranton",
+   "site": "AVP",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "CROSSVILLE MEMORIAL",
+   "site": "CSV",
+   "state": "TN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "NEEDLES AIRPORT",
+   "site": "EED",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "MIDDLETOWN/OLMSTED",
+   "site": "MDT",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BOSTON/LOGAN INTL",
+   "site": "BOS",
+   "state": "MA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "HELENA REGIONAL",
+   "site": "HLN",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "PORTLAND INTL ARPT",
+   "site": "PDX",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "WILLIAMSPORT",
+   "site": "IPT",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SANTA BARBARA MUNI",
+   "site": "SBA",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "WEST PALM BEACH",
+   "site": "DJT",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "PENDLETON MUNICIPAL",
+   "site": "PDT",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "GALVESTON/SCHOLES",
+   "site": "GLS",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "RED BLUFF MUNICIPAL",
+   "site": "RBL",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Philadelphia Intl",
+   "site": "PHL",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "HARTFORD/BRADLEY",
+   "site": "BDL",
+   "state": "CT",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BANGOR INTL ARPT",
+   "site": "BGR",
+   "state": "ME",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "DOTHAN MUNICIPAL",
+   "site": "DHN",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "FRESNO AIR TERMINAL",
+   "site": "FAT",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "OLYMPIA",
+   "site": "OLM",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Everett - Paine Field",
+   "site": "PAE",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Paso Robles",
+   "site": "PRB",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "STOCKTON METRO",
+   "site": "SCK",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Salinas",
+   "site": "SNS",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Bridgeport/Sikorsky",
+   "site": "BDR",
+   "state": "CT",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MOBILE DOWNTOWN",
+   "site": "BFM",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BATTLE CREEK",
+   "site": "BTL",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "COLUMBIA METRO",
+   "site": "CAE",
+   "state": "SC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "CUT BANK (AWOS)",
+   "site": "CTB",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Greenville - Downtown",
+   "site": "GMU",
+   "state": "SC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "HOULTON INTL ARPT",
+   "site": "HUL",
+   "state": "ME",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ONTARIO INTL ARPT",
+   "site": "ONT",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "REDMOND (AWOS)",
+   "site": "RDM",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "RICHMOND/BYRD FIELD",
+   "site": "RIC",
+   "state": "VA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Griffiss AFB / Rome",
+   "site": "RME",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "VAN NUYS AIRPORT",
+   "site": "VNY",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "NAPLES MUNICIPAL",
+   "site": "APF",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BISHOP AIRPORT",
+   "site": "BIH",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "GAINESVILLE RGNL",
+   "site": "GNV",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "GROTON/NEW LONDON",
+   "site": "GON",
+   "state": "CT",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WILMINGTON",
+   "site": "ILN",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "LEESBURG MUNICIPAL AIRPORT",
+   "site": "LEE",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MOSES LAKE/GRANT CO",
+   "site": "MWH",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "PALM SPRINGS RGNL",
+   "site": "PSP",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "READING/SPAATZ FLD",
+   "site": "RDG",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Santa Rosa",
+   "site": "STS",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Beaumont - Port Arthur",
+   "site": "BPT",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "OXNARD",
+   "site": "OXR",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "PUNTA GORDA",
+   "site": "PGD",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ALBANY COUNTY ARPT",
+   "site": "ALB",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Baltimore - Wash Intl",
+   "site": "BWI",
+   "state": "MD",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "GREENSBORO/PIEDMONT_(ASOS)",
+   "site": "GSO",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "PASCO/TRI-CITIES",
+   "site": "PSC",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Raleigh / Durham",
+   "site": "RDU",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SANFORD/ORLANDO",
+   "site": "SFB",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ALICE INTL AIRPORT",
+   "site": "ALI",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Lewiston",
+   "site": "LWS",
+   "state": "ID",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "SANTA FE CO. MUNI",
+   "site": "SAF",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "NANTUCKET MEMORIAL",
+   "site": "ACK",
+   "state": "MA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ATLANTIC CITY INTL",
+   "site": "ACY",
+   "state": "NJ",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BROWNSVILLE INTL",
+   "site": "BRO",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BURLINGTON INTL",
+   "site": "BTV",
+   "state": "VT",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "CARIBOU MUNICIPAL",
+   "site": "CAR",
+   "state": "ME",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "COLUMBUS METRO ARPT",
+   "site": "CSG",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "FLORENCE REGIONAL",
+   "site": "FLO",
+   "state": "SC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "LONGVIEW/GREGG CO.",
+   "site": "GGG",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MANCHESTER AIRPARK",
+   "site": "MHT",
+   "state": "NH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Savannah - Hilton Head",
+   "site": "SAV",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "VALDOSTA REGIONAL",
+   "site": "VLD",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "DETROIT/WILLOW",
+   "site": "YIP",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "ALBANY MUNICIPAL",
+   "site": "ABY",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Anniston",
+   "site": "ANB",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "AUGUSTA STATE ARPT",
+   "site": "AUG",
+   "state": "ME",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ASHEVILLE_MUNICIPAL_(ASOS)",
+   "site": "AVL",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BRYCE CANYON",
+   "site": "BCE",
+   "state": "UT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "BINGHAMTON/BROOME",
+   "site": "BGM",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BAKER MUNICIPAL",
+   "site": "BKE",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "BOWLING GREEN",
+   "site": "BWG",
+   "state": "KY",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "NORTH MYRTLE BEACH",
+   "site": "CRE",
+   "state": "SC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "The Dalles Muni",
+   "site": "DLS",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Elizabeth City",
+   "site": "ECG",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "EUGENE/MAHLON SWEET",
+   "site": "EUG",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "NEW_BERN/CRAVEN_CO_(ASOS)",
+   "site": "EWN",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Flagstaff - Pulliam",
+   "site": "FLG",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "FLINT",
+   "site": "FNT",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "GREAT FALLS INTL",
+   "site": "GTF",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "HICKORY_REGIONAL_(ASOS)",
+   "site": "HKY",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WHITE PLAINS",
+   "site": "HPN",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WILMINGTON AIRPORT",
+   "site": "ILG",
+   "state": "DE",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "JOHNSTOWN/CAMBRIA",
+   "site": "JST",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "LAFAYETTE",
+   "site": "LAF",
+   "state": "IN",
+   "zone": "America/Indiana/Indianapolis"
+  },
+  {
+   "gauge": true,
+   "label": "Lansing",
+   "site": "LAN",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "Lumberton",
+   "site": "LBT",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "KLAMATH FALLS/KINGS",
+   "site": "LMT",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "LIVINGSTON/MISSION",
+   "site": "LVM",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "MCCOMB/LEWIS FIELD",
+   "site": "MCB",
+   "state": "MS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MANSFIELD",
+   "site": "MFD",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MARTINSBURG RGNL",
+   "site": "MRB",
+   "state": "WV",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MISSOULA/BELL FIELD",
+   "site": "MSO",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "OGDEN-HINCKLEY MUNI",
+   "site": "OGD",
+   "state": "UT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "ONTARIO MUNICIPAL",
+   "site": "ONO",
+   "state": "OR",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": true,
+   "label": "NORFOLK INTL ARPT",
+   "site": "ORF",
+   "state": "VA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Palmdate",
+   "site": "PMD",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "POUGHKEEPSIE",
+   "site": "POU",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "PITTSFIELD MUNI",
+   "site": "PSF",
+   "state": "MA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "PROVIDENCE/GREEN",
+   "site": "PVD",
+   "state": "RI",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "PORTLAND INTL JET",
+   "site": "PWM",
+   "state": "ME",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Roanoke Muni",
+   "site": "ROA",
+   "state": "VA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SALISBURY REGIONAL",
+   "site": "SBY",
+   "state": "MD",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SANTA MARIA PUBLIC",
+   "site": "SMX",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "ZANESVILLE",
+   "site": "ZZV",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ARCATA/EUREKA ARPT",
+   "site": "ACV",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "ALTOONA/BLAIR CO.",
+   "site": "AOO",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WATERTOWN INTL ARPT",
+   "site": "ART",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Crescent City",
+   "site": "CEC",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "DANVILLE REGIONAL",
+   "site": "DAN",
+   "state": "VA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "GLEN FALLS/WARREN",
+   "site": "GFL",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WHEELING/OHIO CO.",
+   "site": "HLG",
+   "state": "WV",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MORGANTOWN/HART FLD",
+   "site": "MGW",
+   "state": "WV",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MILLVILLE MUNICIPAL",
+   "site": "MIV",
+   "state": "NJ",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BARRE-MONTPELIER",
+   "site": "MPV",
+   "state": "VT",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Massena - Richards",
+   "site": "MSS",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Worcester",
+   "site": "ORH",
+   "state": "MA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "TUSCALOOSA MUNI",
+   "site": "TCL",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Ukiah",
+   "site": "UKI",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "SAN JOSE INTL A",
+   "site": "SJC",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Orlando International",
+   "site": "MCO",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ATHENS MUNICIPAL",
+   "site": "AHN",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Toledo",
+   "site": "TOL",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BRADFORD REGIONAL",
+   "site": "BFD",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "HUNTSVILLE/MADISON",
+   "site": "HSV",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CHARLOTTESVILLE",
+   "site": "CHO",
+   "state": "VA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "HUNTINGTON/TRI STAT",
+   "site": "HTS",
+   "state": "WV",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BECKLEY MEMORIAL",
+   "site": "BKW",
+   "state": "WV",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Grand Rapids",
+   "site": "GRR",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "Houston Intercontinental",
+   "site": "IAH",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TROY MUNICIPAL",
+   "site": "TOI",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Napa County",
+   "site": "APC",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "BLUEFIELD/MERCER CO",
+   "site": "BLF",
+   "state": "WV",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Bloomington",
+   "site": "BMG",
+   "state": "IN",
+   "zone": "America/Indiana/Indianapolis"
+  },
+  {
+   "gauge": true,
+   "label": "BARTLESVILLE/PHILLI",
+   "site": "BVO",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CLARKSBURG/BENEDUM",
+   "site": "CKB",
+   "state": "WV",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "CARLSBAD/PALOMAR",
+   "site": "CRQ",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "DURANGO/LA PLATA CO",
+   "site": "DRO",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "DU BOIS (AWOS)",
+   "site": "DUJ",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WENATCHEE/PANGBORN",
+   "site": "EAT",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "EVANSTON/BURNS FLD",
+   "site": "EVW",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Fayetteville",
+   "site": "FAY",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "GRAND CANYON PARK",
+   "site": "GCN",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "HIBBING",
+   "site": "HIB",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "HYANNIS/POLANDO FLD",
+   "site": "HYA",
+   "state": "MA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "IMPERIAL",
+   "site": "IPL",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "ISLIP/MACARTHUR",
+   "site": "ISP",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MCALLEN/MILLER INTL",
+   "site": "MFE",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MODESTO CITY/SHAM",
+   "site": "MOD",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "MONTROSE CO. ARPT",
+   "site": "MTJ",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "PONTIAC",
+   "site": "PTK",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "PULLMAN/MOSCOW RGNL",
+   "site": "PUW",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "RHINELANDER",
+   "site": "RHI",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SARASOTA-BRADENTON",
+   "site": "SRQ",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SOUTH LAKE TAHOE",
+   "site": "TVL",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "CLARKSVILLE/OUTLAW",
+   "site": "CKV",
+   "state": "TN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "JACKSON/J. CARROLL",
+   "site": "JKL",
+   "state": "KY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "LANCASTER",
+   "site": "LNS",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "San Luis Obispo",
+   "site": "SBP",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "SARANAC LAKE/ADIRON",
+   "site": "SLK",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "AURORA STATE",
+   "site": "UAO",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Port Angeles",
+   "site": "CLM",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Merced",
+   "site": "MCE",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "MC CALL",
+   "site": "MYL",
+   "state": "ID",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": true,
+   "label": "FORT LAUDERDALE",
+   "site": "FXE",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "RIFLE/GARFIELD RGNL",
+   "site": "RIL",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "FRENCHVILLE",
+   "site": "FVE",
+   "state": "ME",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Marathon",
+   "site": "MTH",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ANGLETON/LAKE JACKS",
+   "site": "LBX",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Whitefield",
+   "site": "HIE",
+   "state": "NH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SHEBOYGAN",
+   "site": "SBM",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CONROE/MONTGOMERY COUNTY AIRPORT",
+   "site": "CXO",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ORANGEBURG",
+   "site": "OGB",
+   "state": "SC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "HUNTSVILLE MUNICIPAL AIRPORT",
+   "site": "UTS",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "SLIDELL",
+   "site": "ASD",
+   "state": "LA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Alabaster",
+   "site": "EET",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "GUYMON",
+   "site": "GUY",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MONTICELLO",
+   "site": "LLQ",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "NOGALES INTL AIRPORT",
+   "site": "OLS",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "Panama City",
+   "site": "ECP",
+   "state": "FL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Williston Basin",
+   "site": "XWA",
+   "state": "ND",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Akron",
+   "site": "AKR",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Blue Canyon - Nyack",
+   "site": "BLU",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "MILFORD MUNICIPAL",
+   "site": "MLF",
+   "state": "UT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "CRESTVIEW/BOB SIKES",
+   "site": "CEW",
+   "state": "FL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "PALACIOS MUNICIPAL",
+   "site": "PSX",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "LOUISVILLE/BOWMAN",
+   "site": "LOU",
+   "state": "KY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "HONDO MUNICIPAL",
+   "site": "HDO",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "TAUNTON MUNI AIRPORT",
+   "site": "TAN",
+   "state": "MA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "AVALON/CATALINA",
+   "site": "AVX",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "BROOKSVILLE (ASOS)",
+   "site": "BKV",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WESTHAMPTON BEACH",
+   "site": "FOK",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Kingman",
+   "site": "IGM",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "MILLINOCKET MUNI",
+   "site": "MLT",
+   "state": "ME",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Marysville/Yuba County",
+   "site": "MYV",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "APALACHICOLA MUNI (ASOS)",
+   "site": "AAF",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BEAUFORT MCAS",
+   "site": "NBC",
+   "state": "SC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "FALLON NAS",
+   "site": "NFL",
+   "state": "NV",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "PATUXENT RIVER NAS",
+   "site": "NHK",
+   "state": "MD",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "CHINA LAKE (NAF)",
+   "site": "NID",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "WHIDBEY ISLAND NAS",
+   "site": "NUW",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "QUANTICO MCAF",
+   "site": "NYG",
+   "state": "VA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ROME/RUSSELL(RAMOS)",
+   "site": "RMG",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ALMA/BACON CO.",
+   "site": "AMG",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "DUNKIRK AIRPORT",
+   "site": "DKK",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "DILLON AIRPORT",
+   "site": "DLN",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "DANSVILLE MUNICIPAL",
+   "site": "DSV",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ELLENSBURG/BOWERS",
+   "site": "ELN",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "GOSHEN",
+   "site": "GSH",
+   "state": "IN",
+   "zone": "America/Indiana/Indianapolis"
+  },
+  {
+   "gauge": true,
+   "label": "HOBART MUNICIPAL",
+   "site": "HBR",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Lovelock / Derby Field",
+   "site": "LOL",
+   "state": "NV",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Mount Shasta City",
+   "site": "MHS",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Mullan Pass",
+   "site": "MLP",
+   "state": "ID",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "SANDBURG (AUT)",
+   "site": "SDB",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "Sexton Summit",
+   "site": "SXT",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "ROME",
+   "site": "REO",
+   "state": "OR",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": true,
+   "label": "SELINSGROVE",
+   "site": "SEG",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MARIANA",
+   "site": "MAI",
+   "state": "FL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Montague/Siskiyou",
+   "site": "SIY",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "NEW_RIVER_MCAS",
+   "site": "NCA",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "HATTERAS_(ASOS)",
+   "site": "HSE",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "LEMOORE NAS/REEVES",
+   "site": "NLC",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "HOUGHTON LAKE",
+   "site": "HTL",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "QUILLAYUTE STATE",
+   "site": "UIL",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "WALLOPS ISLAND STN",
+   "site": "WAL",
+   "state": "VA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "PASCAGOULA",
+   "site": "PQL",
+   "state": "MS",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Andalusia",
+   "site": "79J",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BENTON HARBOR",
+   "site": "BEH",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "CORTEZ/MONTEZUMA CO",
+   "site": "CEZ",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "DEER PARK",
+   "site": "DEW",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "MUNCIE",
+   "site": "MIE",
+   "state": "IN",
+   "zone": "America/Indiana/Indianapolis"
+  },
+  {
+   "gauge": true,
+   "label": "OMAK AIRPORT",
+   "site": "OMK",
+   "state": "WA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "EUREKA (RAMOS)",
+   "site": "P68",
+   "state": "NV",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "SAFFORD MUNICIPAL",
+   "site": "SAD",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "Greenville",
+   "site": "GNR",
+   "state": "ME",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "HAGERSTOWN REGIONAL",
+   "site": "HGR",
+   "state": "MD",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MARTHAS VINEYARD",
+   "site": "MVY",
+   "state": "MA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SPRINGFIELD/HARTNES",
+   "site": "VSF",
+   "state": "VT",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MERIDEN MARKHAM MUNI AIRPORT",
+   "site": "MMK",
+   "state": "CT",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "GARRISON",
+   "site": "N60",
+   "state": "ND",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "YUMA MCAS",
+   "site": "NYL",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "MERCURY/DESERT ROCK",
+   "site": "DRA",
+   "state": "NV",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "MEEKER",
+   "site": "EEO",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Wellsville Municipal",
+   "site": "ELZ",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Copper Harbor",
+   "site": "P59",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "GREYBULL/SOUTH BIG HORN CNTY APT",
+   "site": "GEY",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "HOLLAND",
+   "site": "BIV",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "BAUDETTE",
+   "site": "BDE",
+   "state": "MN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ROCKPORT/ARANSAS CO",
+   "site": "RKP",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "CLINES CORNERS",
+   "site": "CQC",
+   "state": "NM",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "GEORGETOWN/SUSSEX",
+   "site": "GED",
+   "state": "DE",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WISCASSET",
+   "site": "IWI",
+   "state": "ME",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "JAFFREY MUNICIPAL",
+   "site": "AFN",
+   "state": "NH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BURNET MUNICIPAL/KATE CRADDOCK",
+   "site": "BMQ",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Destin - Fort Walton Beach",
+   "site": "DTS",
+   "state": "FL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "WINTER HAVEN (ASOS)",
+   "site": "GIF",
+   "state": "FL",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "GAINSVILLE",
+   "site": "GVL",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WILLIMANTIC (ASOS)",
+   "site": "IJD",
+   "state": "CT",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "WISCONSIN RAPIDS",
+   "site": "ISW",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "FRYEBERG",
+   "site": "IZG",
+   "state": "ME",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Vicksburg / Tallulah",
+   "site": "TVR",
+   "state": "LA",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "WAKEFIELD (NEXRAD)",
+   "site": "AKQ",
+   "state": "VA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "CORSICANA",
+   "site": "CRS",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "MEADVILLE",
+   "site": "GKJ",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BURLINGTON",
+   "site": "ITR",
+   "state": "CO",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "Penn Yan",
+   "site": "PEO",
+   "state": "NY",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "MC KINNEY",
+   "site": "TKI",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "VALPARAISO",
+   "site": "VPZ",
+   "state": "IN",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ANDOVER/AEROFLEX-ANDOVER AIRPORT",
+   "site": "12N",
+   "state": "NJ",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "LIMA",
+   "site": "AOH",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Ashland",
+   "site": "ASX",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "NEW BRAUNFELS MUNI APT (WAS 3R5)",
+   "site": "BAZ",
+   "state": "TX",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BAKER",
+   "site": "BHK",
+   "state": "MT",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "BURLINGTON-ALAMANCE_REG_(ASOS)",
+   "site": "BUY",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "BUFFALO/JOHNSON COUNTY",
+   "site": "BYG",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "SHELBYVILLE",
+   "site": "GEZ",
+   "state": "IN",
+   "zone": "America/Indiana/Indianapolis"
+  },
+  {
+   "gauge": true,
+   "label": "GAYLORD",
+   "site": "GLR",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "GUTHRIE",
+   "site": "GOK",
+   "state": "OK",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "ASHTABULA",
+   "site": "HZY",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Madera",
+   "site": "MAE",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "MARION",
+   "site": "MNN",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "OROVILLE",
+   "site": "OVE",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": true,
+   "label": "NEW PHILADELPHIA",
+   "site": "PHD",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Stanley Ranger Station",
+   "site": "SNT",
+   "state": "ID",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": true,
+   "label": "TORRINGTON MUNICIPAL AIRPORT",
+   "site": "TOR",
+   "state": "WY",
+   "zone": "America/Denver"
+  },
+  {
+   "gauge": true,
+   "label": "ADRIAN",
+   "site": "ADG",
+   "state": "MI",
+   "zone": "America/Detroit"
+  },
+  {
+   "gauge": true,
+   "label": "MOUNT IDA",
+   "site": "MWT",
+   "state": "AR",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "BOSCOBEL",
+   "site": "OVS",
+   "state": "WI",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Somerville",
+   "site": "SMQ",
+   "state": "NJ",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "ROCHESTER (WAS 6B1)",
+   "site": "DAW",
+   "state": "NH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "CLEARFIELD-LAWRENCE APT(WAS N97)",
+   "site": "FIG",
+   "state": "PA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "GREENWOOD COUNTY AIRPORT",
+   "site": "GRD",
+   "state": "SC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "SMITH_FIELD/BEAUFORT_(ASOS)",
+   "site": "MRH",
+   "state": "NC",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "CARTERSVILLE AIRPORT",
+   "site": "VPC",
+   "state": "GA",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": true,
+   "label": "Greenville",
+   "site": "PRN",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Tri-County",
+   "site": "BCR",
+   "state": "FL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": true,
+   "label": "Pioneer Airfield",
+   "site": "ALK",
+   "state": "AZ",
+   "zone": "America/Phoenix"
+  },
+  {
+   "gauge": true,
+   "label": "Eufaula",
+   "site": "EUF",
+   "state": "AL",
+   "zone": "America/Chicago"
+  },
+  {
+   "gauge": false,
+   "label": "BURLEY MUNICIPAL",
+   "site": "BYI",
+   "state": "ID",
+   "zone": "America/Boise"
+  },
+  {
+   "gauge": false,
+   "label": "THERMAL AIRPORT",
+   "site": "TRM",
+   "state": "CA",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": false,
+   "label": "ASTORIA/CLATSOP",
+   "site": "AST",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": false,
+   "label": "Meacham",
+   "site": "MEH",
+   "state": "OR",
+   "zone": "America/Los_Angeles"
+  },
+  {
+   "gauge": false,
+   "label": "Bennington More State",
+   "site": "DDH",
+   "state": "VT",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": false,
+   "label": "DEFIANCE",
+   "site": "DFI",
+   "state": "OH",
+   "zone": "America/New_York"
+  },
+  {
+   "gauge": false,
+   "label": "Peason Ridge - Ft Polk",
+   "site": "AQV",
+   "state": "LA",
+   "zone": "America/Chicago"
+  }
+ ],
+ "source": "d4edc25f66ebf24431611db610d125a1b9b0cccc09a19aa42853080e3233819d",
+ "stamp": "2026122820",
+ "time": "2026-12-28T21:21:29.826614+00:00"
+}

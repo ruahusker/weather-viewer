@@ -2,6 +2,10 @@
 
 **Yes, at the scale of a few hours.** The most useful forecast beyond tomorrow is the chance of a wet period. The closer you get to the event, the more useful the specific three-hour time slot becomes. These are research results from historical observations. The live viewer has not changed.
 
+[Download the point forecast](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-precipitation-windows-20261228/preview/review.html). Save the file, open it in a browser and choose a station or date. No server is needed. The **Auto** view shows three-hour probabilities through F36 and six-hour probabilities after it. The wider view is a display choice based on the decline in exact timing skill. There are 655 locations, 30 historical replays with gauge checks and a December 28 snapshot. A missing comparison is shown as a dash. [File receipt](fart-precipitation-windows-20261228/preview/review.json)
+
+At Boston Logan on the May 14 06Z replay, the 5–8 AM local forecast gave 57% odds. The first measured precipitation fell in the 2–5 PM window. The gauge recorded 0.08 and 0.11 inch during two successive three-hour windows. June 4 at 18Z shows a different error. FART gave the last three-hour window a 4% chance, and the airport measured 0.05 inch. These examples were selected for inspection after scoring.
+
 ## Results from the 30 earlier launches
 
 At hours 13–60, a three-hour probability made from FART's existing hourly probabilities reduced mean squared probability error by **16.68%** compared with local seasonal odds. It won on 29 of 30 launch days. Of 297,874 station windows, 24,040 were wet. The average probability was 8.63% and the observed frequency was 8.07%. The method leaned wet, especially beyond hour 36.
@@ -81,3 +85,29 @@ The M5 made the [fixed forecasts](fart-precipitation-windows-20261228/independen
 Across F13–60, the three-hour forecast reduced probability error by 15.10% vs nearby seasonal odds (95% interval 9.97–21.02%), 1.51% vs flat timing (0.97–2.14%) and 5.15% vs reversed timing (3.82–6.73%). Among the 14,833 complete 12-hour periods, 1,252 had exactly one wet slot. That slot ranked first 40.65% of the time (37.17–44.12%). At F37–60 the mean chance of 8.36% exceeded the observed 7.24%. A wider view is appropriate at those leads.
 
 [Forecast method](../scripts/fart_windows/instruments.py) · [Gauge check](../scripts/fart_windows/check_instruments.py) · [Complete outcome](fart-precipitation-windows-20261228/independent/report.json)
+
+## Consistency check after scoring at 21:27 UTC
+
+The first private preview compared the new three-hour probability with the existing six-hour chance. At the Kansas City International pixel of the 20Z launch, the F01–03 estimate was 26.25%, while the official F01–06 chance was 14.89%. The most likely individual hour also had a 14.89% chance. A shorter window cannot have a higher chance if the definitions are the same.
+
+This was found after inspecting results. Keep the original sample, scores, calibration and timing evidence. For a separate display calculation make the smallest squared change to the two three-hour chances subject to the existing hourly and six-hour bounds. The new values must each be at least the largest chance of any hour they contain and at most the smaller of their summed hourly chances and the full six-hour chance. The two chances together must sum to at least the six-hour event. First absorb numerical storage roundoff if the displayed grid's six-hour chance is just beyond the hourly bounds. Only use the non-overlapping F01–06, F07–12 and subsequent periods. Repeat all three-hour tests and describe any loss. No re-fitting. No adjustment may use the verifying weather.
+
+For the [20Z site snapshot](../scripts/fart_windows/live_case.py), the underlying 1 h and 6 h grid values were read at 21:21 UTC. Treat F01–03 as retrospective and test the new adjustment prospectively from F04 onward once frozen. This is a separate probability calculation, with no influence on any issued weather field.
+
+### Corrected odds in the point preview at 21:38 UTC
+
+The 2026 airport archive had 196,500 pairs. At least one half exceeded the full chance in 10,553 pairs. The two halves summed to less than the full chance in 43,695 pairs. Average absolute change per three-hour slot was 0.081 percentage point. In 1,088 of 393,000 slots the change exceeded five points. For Kansas City the two displayed chances now agree at 15% for the first three and first six hours.
+
+One early internal check incorrectly required all solutions to lie on the line where the two chances add up exactly to the six-hour chance. When both halves can be wet, that line can lie entirely outside the feasible region. The check stopped before writing an adjusted forecast. The [fixed calculation](../scripts/fart_windows/coherence.py) uses the line only when the sum would be too low. The [replay](fart-precipitation-windows-20261228/independent/replay.json) of 237,600 independent-gauge hourly estimates matched the original exactly. The [forecast-only receipt](fart-precipitation-windows-20261228/aligned/prediction.json) includes the [20Z snapshot](fart-precipitation-windows-20261228/current/sample.json). It was frozen at 21:28 UTC. Small rounding adjustments to the issued six-hour chance in that snapshot reached at most 0.0201 percentage point.
+
+| Period and network | Original Brier error | Corrected Brier error | Gain vs seasonal odds | Gain vs flat timing |
+|---|---:|---:|---:|---:|
+| F01–12 ASOS | .042444 | .042468 | 38.93% | 11.11% |
+| F13–36 ASOS | .057174 | .057131 | 22.24% | 2.24% |
+| F37–60 ASOS | .064003 | .064002 | 11.04% | 0.58% |
+| F13–60 ASOS | .060585 | .060563 | 16.71% | 1.37% |
+| F13–60 USCRN | .059151 | .059110 | 15.16% | 1.52% |
+
+The first twelve hours worsened slightly at ASOS. Interpret the correction as a consistency fix. Both gauges indicate too much persistence. Across 147,740 complete ASOS pairs at F13–60, the implied chances predicted 7,796 wet in both halves against 6,698 observed. At USCRN the figures were 1,532 and 1,261. There were also 289 ASOS pairs and 57 USCRN pairs where the observed combination had zero implied probability. Avoid using that implied joint distribution to assert an exact onset or duration. [Full adjusted check](fart-precipitation-windows-20261228/aligned/checked.json) · [Test calculation](../scripts/fart_windows/consistency_check.py)
+
+The [preview generator](../scripts/fart_windows/preview.py) uses the adjusted three-hour and original six-hour odds with consistency-preserving whole-percent rounding. The amounts are the sum of the existing hourly liquid predictions, rounded independently in each view. Measurement coverage and event counts agree with the scored samples. The [offline browser test](../tests/fart-precipitation.browser.cjs) checks all 203,050 pairs, measured counts, local clocks, missing measurements, example dates and eight browser widths. The viewer and operational fields are unchanged.

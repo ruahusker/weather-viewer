@@ -6,11 +6,11 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 21:16 UTC
+### Current status · 28 December 2026 at 21:38 UTC
 
 **r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe [finished the 17Z issue](fart-storm-formation-20261228.md#live-run-and-next-matched-hours-at-1810-utc) with 398 seconds to spare. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
 
-**Direction under study.** [When will precipitation reach a gauge?](fart-precipitation-windows-20261228.md) A three-hour chance reduced Brier error 16.68% versus station climatology during F13–60. There is more evidence for a broad wet period than for precise timing. No viewer changes.
+**Direction under study.** [When will precipitation reach a gauge?](fart-precipitation-windows-20261228.md) [Try the point forecast](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-precipitation-windows-20261228/preview/review.html). A three-hour chance consistent with the six-hour product reduced Brier error 16.71% versus station climatology during F13–60. Exact timing added little after F36. No public changes.
 
 **Astra comparison.** [Two direct F00–84 runs](fart-astra-versus-r29-20261228.md), [prospective 20Z sheets](fart-astra-2026122820/README.md), [portable forecast on archived observations](fart-astra-archive-20261228/README.md) and [measured liquid and snow](fart-astra-archive-20261228/precipitation.md). The 30-launch archive rejected replacement of r29a. The archive measurements and 18Z direct program are separate experiments. Do not pool either with the earlier four-hour trial.
 
@@ -28,6 +28,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Point forecast preview](fart-precipitation-windows-20261228.md#corrected-odds-in-the-point-preview-at-2138-utc) | Consistent F13–60 probabilities retained 16.71% skill against local odds at ASOS and 15.16% at USCRN. Slight short-range loss. Too many consecutive wet periods. | Check independent dates and calibration. No forecast of exact onset or duration. |
 | [Independent USCRN timing](fart-precipitation-windows-20261228.md#independent-gauge-result-at-2119-utc) | The same wet forecast reduced probability error by 15.10% vs nearby historical odds and 1.51% vs flat timing on 59,671 F13–60 windows. | Separate gauges confirm the timing signal on these dates. Validate on different weather, especially the small timing gain after F36. |
 | [Three-hour ground precipitation](fart-precipitation-windows-20261228.md) | At F13–60 the chance of a measurable hour reduced error 16.68% vs station climate and 1.37% vs flat probabilities over 12 hours. Timing benefit declines sharply. | Test a probability timeline against independent gauges. Keep a wet-window forecast distinct from simulated radar or an exact arrival prediction. |
 | [Direct disagreements in the 30-date archive](fart-astra-archive-20261228/README.md#when-the-forecasts-disagreed) | Astra with decisions found 2.10% of r29a misses at 20 dBZ. Added false coverage 7.76 per thousand clear cells, interval 4.81–11.06. | Do not add Astra-only echoes. Even decision-specific additions had a higher false share. |
@@ -133,6 +134,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**Dec 28, 21:38 UTC.** [Point timeline](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-precipitation-windows-20261228/preview/review.html) saved as a separate review file. The displayed correction from 21:28 preserved the F13–60 ground skill on the same dates. Current launch fixture is under `unified/qc/windows/current` with its forecast-only adjusted version under `aligned`. Tags F01–03 retrospective, F04 and later eligible for the first time-forward checks. No live changes.
 
 **28 December · 21:16 UTC.** [Ground precipitation timing](fart-precipitation-windows-20261228.md). The 2025 adjustment of existing FART wet chances reduced 2026 Brier error relative to station climatology by 16.68% across 297,874 late three-hour windows. Improvement over a flat 12-hour period was 1.37%, just 0.60% at F37–60. Use a probability timeline for the next private check. No new forecast service or release. The [20Z forecast and FART evidence](fart-astra-versus-r29-20261228.md#control-and-first-station-checks-at-2115-utc) passed all 276 comparisons with the early inventory.
 

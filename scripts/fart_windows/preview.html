@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>FART • Precipitation timing | WX Viewer research</title>
+<style>
+:root{color-scheme:dark;--back:#0c121a;--panel:#121c29;--line:#2e4050;--main:#f1f6fc;--muted:#a9bbce;--blue:#80caff;--water:#69e3c3;--accent:#ffd68d;--bar:#24384c;--focus:#aae0ff}
+*{box-sizing:border-box}
+body{margin:0;padding:0 24px 42px;background:var(--back);color:var(--main);font:15px/1.46 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1060px}
+header,.row,.band,.heading,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:19px 0;border-bottom:1px solid var(--line);font-weight:680;letter-spacing:.025em}
+.brand{color:var(--blue)}
+.brand span{color:var(--muted);font-size:13px;font-weight:450;margin-left:.7em}
+.archive{font-size:13px;color:var(--accent)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3.2vw,36px);letter-spacing:-.04em;line-height:1.15}
+h2{font-size:21px;line-height:1.2;letter-spacing:-.025em;overflow-wrap:anywhere}
+p,.muted,small{color:var(--muted)}
+.lede{margin:22px 0 18px}
+.lede p{margin-top:7px;font-size:15px}
+.controls{display:grid;grid-template-columns:1fr 1.7fr 1.3fr;gap:12px}
+.controls label,.switch label{color:var(--muted);display:block;min-width:0;font-size:13px;font-weight:550}
+input,select,button{max-width:100%;min-width:0;border:1px solid #3d5368;color:var(--main);background:var(--panel);border-radius:8px;font:inherit;min-height:43px}
+input,select{padding:0 10px;margin-top:5px;width:100%;font-size:15px;font-weight:450}
+input::placeholder{color:var(--muted)}
+button,select{cursor:pointer}
+button:hover,select:hover,input:hover{border-color:var(--blue)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+#filterNote{min-height:20px;font-size:12px;display:block;margin-top:4px;color:var(--muted)}
+.heading{margin:8px 0 15px;gap:15px}
+#info{font-size:13px;margin-top:5px}
+.tabs{display:flex;gap:3px;border-radius:9px;background:var(--panel);padding:3px;border:1px solid var(--line)}
+.tabs button{min-height:35px;border:0;font-size:14px;padding:0 16px;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--blue);color:#0c2333;font-weight:700}
+.tabs button[aria-pressed=false]:hover{color:var(--main);background:var(--bar)}
+.board{border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden}
+table{border-spacing:0;width:100%;table-layout:fixed}
+thead{color:var(--muted)}
+th,td{padding:8px 18px;text-align:right;font-size:14px;overflow-wrap:anywhere}
+th{font-weight:510}
+th:first-child,td:first-child,th:nth-child(2){text-align:left}
+thead th{padding-top:12px;padding-bottom:12px;font-size:13px}
+tbody tr+tr>*,tbody tr:first-child>*{border-top:1px solid #223345}
+tr.slot:hover{background:#1a293a}
+#body tr.bandrow>th{background:#1c2b3b;padding:7px 18px;color:var(--blue);font-size:13px;text-align:left}
+.band{gap:4px;font-weight:620}
+.band small{font-size:12px;font-weight:450}
+.period{width:23%}.odds{width:42%}.qpf{width:17%}.obs{width:18%}
+.rate{display:flex;align-items:center;gap:12px;font-weight:650;color:var(--blue)}
+.rate .num{width:46px;flex:none}
+.track{flex:1;background:var(--bar);height:10px;border-radius:3px;overflow:hidden}
+.track div{height:100%;background:var(--blue);border-radius:3px}
+.gauge{color:var(--muted)}
+.gauge.hit{color:var(--water);font-weight:680}
+.gauge.hit::before{content:"";display:inline-block;margin-right:7px;width:7px;height:7px;border-radius:50%;background:var(--water);vertical-align:middle}
+#gaugeNote{padding:13px 18px;border-top:1px solid var(--line);font-size:13px}
+#info,#gaugeNote,summary{overflow-wrap:anywhere}
+details{margin-top:15px;line-height:1.55;font-size:14px}
+summary{cursor:pointer;font-weight:550;display:list-item;color:var(--blue)}
+details p{margin-top:9px;max-width:88ch}
+footer{font-size:12px;margin-top:18px;color:var(--muted)}
+#error{color:var(--accent);padding:8px 0}
+[hidden]{display:none!important}
+@media(max-width:780px){
+ body{padding:0 14px 26px}.controls{grid-template-columns:1fr 2fr}.controls label:last-child{grid-column:1/-1}
+ .period{width:25%}.odds{width:39%}.obs{width:19%}
+ th,td{padding:9px 12px}
+ .tabs button{min-height:43px}
+ input,select{font-size:16px;min-height:44px}
+}
+@media(max-width:565px){
+ .brand span{display:none}
+ body{padding:0 10px 24px}
+ header{padding:13px 0;gap:6px}.archive{font-size:12px}
+ .lede{margin:17px 0 14px}.lede p{font-size:14px}
+ .controls{grid-template-columns:1fr;gap:8px}
+ input,select{margin-top:3px}
+ .heading{gap:10px;margin:6px 0 10px}
+ h2{font-size:18px}
+ .tabs{width:100%}.tabs button{flex:1;padding:0 4px}
+ .period{width:29%}.odds{width:31%}.qpf{width:19%}.obs{width:21%}
+ th,td{padding:9px 5px;font-size:13px}
+ td:last-child,th:last-child{padding-right:9px}
+ td:first-child,th:first-child{padding-left:9px}
+ thead th{font-size:12px}
+ .rate{gap:4px}.rate .num{width:37px}
+ .track{height:8px}
+ #body tr.bandrow>th,#gaugeNote{padding:8px 9px}
+ .band small{font-size:11px}
+ .gauge.hit::before{display:none}
+ .extra{display:none}
+}
+@media(max-width:365px){body{padding:0 7px 20px}th,td{padding:8px 3px;font-size:12px}thead th{font-size:11px}.rate .num{width:33px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">WX VIEWER<span>FART • Experimental</span></div><div class="archive">Research archive · 2026</div></header>
+<div class="lede">
+<h1>When is precipitation most likely?</h1>
+<p>Chance of at least 0.01 in during any one hour of the period. Rain and snow count as liquid water.</p>
+</div>
+<div class="controls">
+<label>Find a station<input type="search" id="find" autocomplete="off" placeholder="City, code or state"></label>
+<label>Weather station<select id="station"></select></label>
+<label>Forecast start (UTC)<select id="issue"></select></label>
+</div>
+<div id="filterNote" role="status"></div>
+<div id="error" role="alert" hidden></div>
+<section class="heading">
+<div aria-live="polite"><h2 id="location"></h2><p id="info"></p></div>
+<div class="tabs" role="group" aria-label="Period length">
+<button type="button" data-view="auto" aria-pressed="true">Auto</button>
+<button type="button" data-view="3" aria-pressed="false">3 hours</button>
+<button type="button" data-view="6" aria-pressed="false">6 hours</button>
+</div>
+</section>
+<section class="board" id="board">
+<table aria-labelledby="location info">
+<colgroup><col class="period"><col class="odds"><col class="qpf"><col class="obs"></colgroup>
+<thead><tr><th scope="col">Local time</th><th scope="col">Wet chance</th><th scope="col">Forecast<span class="extra"> (in)</span></th><th scope="col">Gauge<span class="extra"> (in)</span></th></tr></thead>
+<tbody id="body"></tbody>
+</table>
+<p id="gaugeNote"></p>
+</section>
+<details id="about">
+<summary>How to read the forecast and gauge</summary>
+<p>Auto shows three-hour periods through hour 36 and six-hour periods after that. The time shown starts the period. A period that crosses midnight ends the next day. The wider periods reflect the weaker timing results farther out.</p>
+<p>Each blue bar is the probability that at least one hour in the period gets measurable precipitation. Forecast and gauge columns show total liquid inches for that period. A low forecast amount can accompany a real chance of precipitation. Chances are rounded to whole percentages. Amounts are rounded separately for each period.</p>
+<p>A highlighted gauge reading means at least one hour was wet. A dash means no complete comparison was available. A report of 0.00 can include a trace. The comparison requires a qualifying gauge, a launch report and every hourly report in the period.</p>
+<p>The earlier 30 dates replay observations through FART. The Dec 28 snapshot uses the saved 20 UTC FART run. These are archived experiments for evaluation. For current conditions and warnings use your usual weather service.</p>
+</details>
+<footer><span>FART · Forecasts from Atmospheric Reports and Trends</span><span>60 hours · 655 stations</span></footer>
+<noscript>This archive needs JavaScript enabled to read the local forecasts.</noscript>
+</main>
+<script id="payload" type="application/json">%%DATA%%</script>
+<script>
+'use strict';
+(function run(){
+const node = id => document.getElementById(id);
+try {
+    const {sites, dates, ...blocks} = JSON.parse(node('payload').textContent);
+    const picker = node('station'), issues = node('issue'), filter = node('find');
+    const tabs = Array.from(document.querySelectorAll('[data-view]'));
+    const fields = {};
+    for(const w of [3,6]){
+        const n = dates.length * sites.length * (60/w);
+        const get = name => {
+            const bytes = Uint8Array.from(atob(blocks[w][name]),c => c.charCodeAt(0));
+            if(bytes.length !== n * (name==='prob'?1:2)) throw new Error('Data size');
+            return name==='prob'?bytes:new DataView(bytes.buffer);
+        };
+        fields[w] = {p:get('prob'), rain:get('qpf'), gauge:get('obs')};
+    }
+    const siteName = site => {
+        if(site.label !== site.label.toUpperCase()) return site.label;
+        return site.label.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase())
+            .replace(/\bIntl\b/g,'International').replace(/\bArpt\b/g,'Airport')
+            .replace(/\bAfb\b/g,'AFB').replace(/\s*\/\s*/g,' / ');
+    };
+    const siteLabel = s => siteName(s) + ', ' + s.state + ' · ' + s.site;
+    const sorted = sites.map((s,i)=>({i,s,name:siteLabel(s)})).sort((a,b)=>a.name.localeCompare(b.name));
+    const stamps = dates.map(s=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8),+s.slice(8)));
+    const stampLabel = t=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'}).format(t)
+        +' · '+new Date(t).toISOString().slice(11,16)+' UTC';
+    let index = sites.findIndex(s=>s.site==='BOS'), view = 'auto';
+    for(let i=dates.length-1;i>=0;i--){
+        const hint = i===dates.length-1?' · Snapshot':' · Replay';
+        issues.add(new Option(stampLabel(stamps[i])+hint,dates[i]));
+    }
+    // Start with the reported Logan example rather than a forecast-only period.
+    issues.value = '2026051406';
+    const pad = n=>String(n).padStart(2,'0');
+    const labels = (tr,tag,text,kind='')=>{
+        const cell=document.createElement(tag);
+        cell.className=kind;
+        if(text) cell.textContent=text;
+        tr.appendChild(cell);
+        return cell;
+    };
+    function paint(){
+        const site = sites[index];
+        const dateIndex = dates.indexOf(issues.value);
+        const snapshot = dateIndex===dates.length-1;
+        const instant = h => stamps[dateIndex]+h*3600000;
+        const fmt = options=>new Intl.DateTimeFormat('en-US',{...options,timeZone:site.zone});
+        const day=fmt({weekday:'short',month:'short',day:'numeric'});
+        const time=fmt({hour:'numeric',hour12:true});
+        const zone=fmt({timeZoneName:'short'});
+        const abbrev=t=>zone.formatToParts(t).find(x=>x.type==='timeZoneName').value;
+        const title=time.format(instant(0))+' '+abbrev(instant(0));
+        node('location').textContent=siteLabel(site);
+        node('info').textContent='Starts '+day.format(instant(0))+' at '+title+' · '+(snapshot?'Dec 28 snapshot':'Historical replay')+' · Inches';
+        const body=node('body');
+        body.replaceChildren();
+        let last='', wet=0, valid=0, shown=0;
+        for(let h=0;h<60;){
+            const w=view==='auto'?(h<36?3:6):Number(view);
+            const start=instant(h), end=instant(h+w);
+            const offset=(dateIndex*sites.length+index)*(60/w)+h/w;
+            const f=fields[w];
+            const prob=f.p[offset], q=f.rain.getUint16(offset*2,true), g=f.gauge.getUint16(offset*2,true);
+            if(!Number.isFinite(prob)||prob>100||q===65535) throw new Error('Invalid value');
+            const date=day.format(start)+' · '+abbrev(start);
+            const header=date+'-'+w;
+            if(last!==header){
+                const band=body.insertRow();
+                band.className='bandrow';
+                const cell=labels(band,'th','');
+                cell.colSpan=4;
+                const line=labels(cell,'div','','band');
+                labels(line,'span',date);
+                labels(line,'small',w+' h periods'+(h>=36 && w===6?' · Broader timing':''));
+                last=header;
+            }
+            const tr=body.insertRow();
+            tr.className='slot';
+            tr.dataset.hour=String(h);
+            tr.dataset.width=String(w);
+            const t=time.format(start).replace(/\s/g,'')+'–'+time.format(end).replace(/\s/g,'');
+            const cell=labels(tr,'th',t);
+            cell.scope='row';
+            cell.setAttribute('aria-label',date+', '+t+', forecast hours '+pad(h+1)+' to '+pad(h+w));
+            const r=labels(labels(tr,'td',''),'div','','rate');
+            const rail=labels(r,'div','','track');
+            rail.setAttribute('aria-hidden','true');
+            labels(rail,'div','').style.width=prob+'%';
+            labels(r,'span',prob===0?'<1%':prob===100?'>99%':prob+'%','num');
+            labels(tr,'td',q===0?'0.000':(q/1000).toFixed(3),'amount');
+            const missing=g===65535;
+            const observed=labels(tr,'td',missing?'—':(g/100).toFixed(2),'gauge'+(!missing && g>0?' hit':''));
+            if(missing) observed.setAttribute('aria-label',snapshot?'Snapshot only':'Missing gauge record');
+            else {valid++; if(g>0)wet++;}
+            h+=w;
+            shown++;
+        }
+        node('gaugeNote').textContent=snapshot?'Forecast snapshot only. Select a replay date to compare with gauge readings.':
+            !site.gauge?'This station has no qualifying precipitation gauge. Forecast amounts are shown in inches.':
+            valid+' of '+shown+' periods have complete gauge records. '+(valid?wet+' measured at least 0.01 in. ':'')+'A dash means no comparison.';
+        document.body.dataset.ready=issues.value+'-'+site.site+'-'+view;
+    }
+    function options(){
+        const query=filter.value.trim().toUpperCase();
+        const matches=sorted.filter(x=>!query || x.name.toUpperCase().includes(query) || ('K'+x.s.site)===query);
+        const rank=x=>x.s.site===query || ('K'+x.s.site)===query?0:x.s.state===query?1:x.name.toUpperCase().startsWith(query)?2:3;
+        if(query) matches.sort((a,b)=>rank(a)-rank(b));
+        picker.replaceChildren();
+        for(const x of matches) picker.add(new Option(x.name,x.s.site));
+        const empty=!matches.length;
+        picker.disabled=empty;
+        node('filterNote').textContent=empty?'No matching station. Clear the search to see all stations.':
+          query?matches.length+' matching station'+(matches.length===1?'':'s'):'';
+        node('board').hidden=empty;
+        document.querySelector('.heading').hidden=empty;
+        if(empty) return;
+        if(query || !matches.some(x=>x.i===index)) index=matches[0].i;
+        picker.value=sites[index].site;
+        paint();
+    }
+    function setStation(){index=sites.findIndex(s=>s.site===picker.value);paint();}
+    function setView(event){
+        view=event.currentTarget.dataset.view;
+        for(const b of tabs) b.setAttribute('aria-pressed',String(b.dataset.view===view));
+        paint();
+    }
+    for(const tab of tabs) tab.addEventListener('click',setView);
+    issues.addEventListener('change',paint);
+    picker.addEventListener('change',setStation);
+    filter.addEventListener('input',options);
+    options();
+} catch(error){
+    node('error').textContent='Could not read this saved comparison. Open the complete file in a current browser.';
+    node('error').hidden=false;
+    node('board').hidden=true;
+    throw error;
+}
+})();
+</script>
+</body>
+</html>

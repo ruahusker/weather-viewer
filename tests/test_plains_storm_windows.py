@@ -4,7 +4,16 @@ import unittest
 
 import numpy as np
 
-from scripts.fart_windows import check_instruments, fit, gauges, recount, verify
+from scripts.fart_windows import (
+    check_instruments,
+    coherence,
+    consistency_check,
+    fit,
+    gauges,
+    preview,
+    recount,
+    verify,
+)
 
 
 class GaugeTests(unittest.TestCase):
@@ -132,3 +141,115 @@ class IndependentGaugeTests(unittest.TestCase):
         )
         self.assertEqual(loc[0], 2)
         self.assertAlmostEqual(km[0], 211.27, places=1)
+
+
+class ConsistencyTests(unittest.TestCase):
+    @staticmethod
+    def periods(values: list[float]) -> np.ndarray:
+        return np.array(values, dtype="d")[None, :, None]
+
+    def test_overlapping_events_do_not_require_a_fixed_sum(self) -> None:
+        h = self.periods([0.7, 0.3, 0.4, 0.6, 0.05, 0.0])
+        x = self.periods([0.9, 0.64])
+        p, total, info = coherence.project(h, x, self.periods([0.75]))
+        np.testing.assert_allclose(p.ravel(), [0.75, 0.64])
+        np.testing.assert_allclose(
+            coherence.joint(p, total).ravel(), [0.25, 0.11, 0, 0.64]
+        )
+        self.assertEqual(info["original_short_above_six"], 1)
+
+    def test_projection_on_line_and_endpoint(self) -> None:
+        x = self.periods([0.3, 0.2, 0.2, 0.2])
+        h = self.periods([0.2] * 6 + [0, 0, 0.2, 0.3, 0.3, 0.3])
+        s = self.periods([0.7, 0.8])
+        p, total, info = coherence.project(h, x, s)
+        np.testing.assert_allclose(p.ravel(), [0.4, 0.3, 0.2, 0.6])
+        self.assertEqual(info["original_sum_below_six"], 2)
+        np.testing.assert_allclose(total, s)
+        again, _, _ = coherence.project(h, p, s)
+        np.testing.assert_allclose(again, p)
+        np.testing.assert_array_equal(x.ravel(), [0.3, 0.2, 0.2, 0.2])
+
+    def test_bounds_and_proximity_vs_feasible_points(self) -> None:
+        rng = np.random.default_rng(105)
+        h = rng.integers(0, 6, size=(12, 6, 2)) / 10
+        s = np.minimum(1, h.sum(1, keepdims=True))
+        s = np.maximum(
+            h.max(1, keepdims=True),
+            np.minimum(s, rng.integers(0, 11, size=s.shape) / 10),
+        )
+        x = rng.uniform(0, 1, (12, 2, 2))
+        p, _, _ = coherence.project(h, x, s)
+        opts = np.mgrid[0:101, 0:101].reshape(2, -1) / 100
+        for t in range(len(h)):
+            for i in range(h.shape[2]):
+                hourly = h[t, :, i].reshape(2, 3)
+                union = s[t, 0, i]
+                valid = (
+                    (opts >= hourly.max(1, keepdims=True) - 1e-10)
+                    & (opts <= hourly.sum(1, keepdims=True) + 1e-10)
+                    & (opts <= union + 1e-10)
+                ).all(0) & (opts.sum(0) >= union - 1e-10)
+                self.assertTrue(valid.any())
+                closest = np.square(opts[:, valid] - x[t, :, i, None]).sum(0).min()
+                self.assertLessEqual(
+                    np.square(p[t, :, i] - x[t, :, i]).sum(), closest + 1e-10
+                )
+
+    def test_precision_and_malformed_grids(self) -> None:
+        h = self.periods([0.1] * 6)
+        x = self.periods([0.3, 0.3])
+        s = self.periods([0.6002])
+        with self.assertRaises(ValueError):
+            coherence.project(h, x, s)
+        p, total, _ = coherence.project(h, x, s, published=True)
+        np.testing.assert_allclose(total, 0.6)
+        np.testing.assert_allclose(p, x)
+        for bad in [
+            self.periods([0.601]),
+            self.periods([0.09]),
+            self.periods([np.nan]),
+            s[0],
+            self.periods([0.4, 0.4]),
+        ]:
+            with self.assertRaises(ValueError):
+                coherence.project(h, x, bad, published=True)
+        with self.assertRaises(ValueError):
+            coherence.joint(x, s)
+        with self.assertRaises(ValueError):
+            coherence.matrix(s)
+
+    def test_count_joint_outcomes_skipping_incomplete_pairs(self) -> None:
+        y = self.periods([0, 0, 1, 0, 0, 1, 1, 1, np.nan, 1])
+        report = consistency_check.check_groups(
+            y, self.periods([0.4, 0.6] * 5), self.periods([1] * 5)
+        )
+        self.assertEqual([r["observed"] for r in report.values()], [1, 1, 1, 1])
+        self.assertEqual(
+            [r["issued_zero_but_observed"] for r in report.values()], [1, 0, 0, 1]
+        )
+
+
+class PreviewTests(unittest.TestCase):
+    def test_quantized_odds_remain_coherent(self) -> None:
+        three = np.array([0.202, 0.303, 0.61, 0.65]).reshape(1, 4, 1)
+        six = np.array([0.505, 0.7]).reshape(1, 2, 1)
+        raw = three.copy()
+        p, s = preview.percent(three, six)
+        self.assertTrue((p[:, ::2] + p[:, 1::2] >= s).all())
+        self.assertTrue((np.maximum(p[:, ::2], p[:, 1::2]) <= s).all())
+        np.testing.assert_array_equal(raw, three)
+        v, t = preview.percent(three + 0.001, six + 0.001)
+        self.assertEqual(v[0, 0, 0] + v[0, 1, 0], t[0, 0, 0])
+        self.assertEqual(t[0, 0, 0], 51)
+
+    def test_gauge_windows_skip_missing(self) -> None:
+        x = np.zeros((1, 60, 1), "f2")
+        x[0, 1] = np.nan
+        x[0, 4:6] = [0.04]
+        self.assertEqual(preview.amount(x, 3, gauge=True)[0, 0, 0], preview.MISSING)
+        self.assertEqual(preview.amount(x, 3, gauge=True)[0, 1, 0], 8)
+        self.assertEqual(preview.amount(x, 6, gauge=True)[0, 0, 0], preview.MISSING)
+        with self.assertRaises(ValueError):
+            preview.amount(x, 6, gauge=False)
+        self.assertEqual(preview.amount(np.nan_to_num(x), 6, gauge=False)[0, 0, 0], 80)
