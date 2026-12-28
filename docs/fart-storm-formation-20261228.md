@@ -626,3 +626,46 @@ The [second pass](../scripts/fart_unified/supply_extent.py) exactly reproduced a
 With no reversed path required, upstream coverage could be measured for 22,764 of 29,882 common hits (76.2%). The estimate was +187 hits [−69, +460]. Leaving one week out at a time gave +108 to +251. The 15,082 additional positions beyond the original area accounted for an estimated +100 hits [−102, +336] if ranked on their own. On two-hour *additional initial hits* the expanded test gave just +4 [−44, +54]. One-hour additional initial hits in the **earlier** band still lost 80 [−170, −4].
 
 Keep this as an exploratory late-lead signal on the previously forecast area. Verify 2024, and test selecting forecasts without access to any radar-defined group before considering use. The conditional results do not establish a full-map improvement. Vibe `$J/unified/forcing/fit/diagnostics/supply-area.json` has digest `2bc44facde7c7cd02ef6402974fe319fc24711dad19adcf4a06020f43e11167c`. All 736 checks passed with the same import warning.
+
+## Selecting what to keep without radar
+
+Test the 33 km upstream measure as an actual final-frame ranking. Use both earlier forecasts at the start of a two-hour interval. The main group is locations where r29a and gentle **forecast** at least 20 dBZ, whether those forecasts are right or wrong. Let only the last gentle forecast's 5 to <35 dBZ pixels in that group compete. Leave F13–35, other locations, weak visibility and intense echoes unchanged. Reassign the same list of dBZ values within the eligible group in each frame. Average the rank of current gentle intensity and the rank of earlier gentle wet coverage with equal weights. Resolve equal scores in favor of the original intensity. Use no measured footprint, weather reports from the future or storm knowledge.
+
+Compare fixed and reversed prior locations against upstream with both trajectories required. Also try coverage rank alone, then equal weights with only upstream required, and finally repeat that wider ranking in a separate group of additional earlier gentle forecasts. Keep the two populations' counts separate. These comparisons are diagnostic on radar-sized windows. A national version would need overlapping windows with smooth transitions. Freeze the resulting last frames before evaluating placement and timing versus gentle, with common and additional earlier hits fixed. Recheck r29a on the same frames. A positive result here would still require whole-sequence tests.
+
+## Final frequency controls at 08:32 UTC
+
+The [simple forecast-history test](#turning-the-frequency-control-into-maps) now has both complete 2025 reports, including earlier predicted maps for the start of every window. The M5 and Vibe hashes of both 2025 forecast histories agreed. The table shows F36–60 changes relative to r29a. Lingering and retention are percentage point changes.
+
+| Calendar and method | FSS gain | Equal area | False per 1,000 | Lingering 1h / 2h | Retention 1h / 2h |
+|---|---:|---:|---:|---:|---:|
+| 24 launches, joint | +.02459 | +.00204 | +3.267 | +5.59 / +3.59 | +5.80 / +3.96 |
+| 24 launches, relative | +.02088 | +.00198 | +2.759 | +3.63 / +1.62 | +3.61 / +2.18 |
+| 24 launches, reversed | +.02430 | +.00211 | +3.215 | +4.21 / +4.35 | +4.43 / +4.75 |
+| Daily, joint | +.03862 | +.00793 | +1.944 | +5.20 / +3.09 | +7.72 / +5.47 |
+| Daily, relative | +.03643 | +.00848 | +1.717 | +3.32 / +1.42 | +6.48 / +4.29 |
+| Daily, reversed | +.03840 | +.00822 | +1.916 | +3.71 / +4.28 | +6.53 / +6.13 |
+
+All failed clearing in both main samples and the separated subset. Joint and reversed also failed the coverage cap on the 24 launches. The relative control still increased lingering by 4.43 and 4.49 points after one and two hours on separated daily cases. **Reject the history-only adjustment.** Higher absolute FSS does not establish motion skill when reversing the order barely changes placement. Keep this as a control for the neural models. Vibe reports are under `$J/unified/models/regional/fit/history-*/report.json` and `$J/unified/models/pairs-matched/triplets/history-*/timing/report.json`.
+
+## Forecast-only two-hour selection at 08:34 UTC
+
+[Selecting by incoming rain](../scripts/fart_unified/supply_maps.py) did help on the 24 historical launches. Each result below uses only the **final frame** of each F36–60 window. Unlike the earlier diagnostic, selection counts include every eligible forecast cell, even when the original forecast was wrong. All forecast histograms were preserved before measuring on radar. The observed subset can still have a different count. Timing changes in percentage points are relative to r29a, on the same initially correct r29a and gentle predictions. Higher retention and lower lingering are favorable.
+
+| Rank used | FSS change vs gentle | Equal-area change vs gentle | FSS change vs r29a | Extra false per 1,000 vs r29a | 1 h lingering / retained | 2 h lingering / retained |
+|---|---:|---:|---:|---:|---:|---:|
+| Gentle unchanged | 0 | 0 | +.02155 | +2.742 | +.81 / +.62 | +.56 / +.66 |
+| Same place | +.00027 | +.00041 | +.02183 | +2.767 | +2.26 / +1.19 | +.19 / +.59 |
+| Reversed | −.00012 | −.00061 | +.02143 | +2.779 | +1.81 / +1.56 | +1.07 / +1.68 |
+| Upstream and current ranks | +.00169 | +.00235 | +.02324 | +2.728 | +.62 / +1.16 | +.31 / +1.97 |
+| Upstream rank alone | +.00263 | +.00436 | +.02418 | +2.736 | +.25 / +1.50 | +.67 / +2.24 |
+| Upstream and current, wider sample | +.00089 | +.00145 | +.02244 | +2.631 | −.08 / +1.20 | −.82 / +1.84 |
+| Wider, including added echoes | +.00080 | +.00172 | +.02235 | +2.617 | −.15 / +1.17 | −.82 / +1.84 |
+
+On common trajectories the paired FSS gain over gentle was +.00169 [.00057, .00313] and +.00263 [.00090, .00446] with upstream alone. Their equal-area changes were also positive in the weekly intervals. The wider interval for FSS spanned zero, as did both variants' two-hour separation intervals. Extending to additional initial echoes increased their two-hour lingering from +30.01 to +30.48 points. **Do not extend to that population by default.** These are multiple exploratory comparisons after inspecting the same 24 development launches. Repeat without changing definitions on 2024 and evaluate all hours. No rollout.
+
+Vibe froze forecasts `d2b71d1ee59c47cc79ac18e457d815cacbe7a01c46dd36b5d737f55e1283c54b` before verification `75e5dbc25cb40cd2a46494f85148481091ecfe99bf882848274e41032c75c68b` under `$J/unified/forcing/fit/supply-forecasts/`. All 739 tests passed including [forecast population, ordering and protections](../tests/test_plains_storm_supply_maps.py) with the existing NumPy warning. Vibe checked 240 public files and 15 companions against r29a at 08:31 UTC.
+
+### Whole-window wind test
+
+The first two **gentle** predecessors before a window have not been saved. The corresponding **r29a** predecessors are available. Test the full-window variant explicitly on those original forecasts first. At F36–60 only, use the forecast from two hours earlier and require that it predicted 20 dBZ at the same position. Rank visible, non-intense gentle predictions using the same 33 km previous forecast fractions. Every earlier and new map is from the same issue. Use fixed and reversed comparisons, the equal mixture, the pure upstream rank, and the wider footprint with the equal mixture. Also test the identical r29a-based rules with FART's projected 700–500 hPa steering from the original station-based forecast on all calendars including separated days. Check each full scorecard against r29a with the original release rules. If needed, distinguish a difference caused by changing the initial forecast from one caused by the earlier hours or the velocity source. Do not allow missing trajectories to supply a dry forecast.
