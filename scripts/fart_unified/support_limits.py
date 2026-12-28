@@ -1,6 +1,6 @@
 """How many zero-support misses can a dry-cell head possibly reach?
 
-This is a code-path diagnostic on published research archives. Extreme
+This is a code-path diagnostic on private research archives. Extreme
 uniform probabilities and the 80 dBZ ceiling are bounds, never forecasts.
 All terms are calculated before radar is read. No operational output.
 """
@@ -37,6 +37,8 @@ from scripts.fart_unified import (
 
 LOG = logging.getLogger(__name__)
 ARMS = ("existing", "capped", "joint")
+LIMITED = ("existing", "bounded", "coupled")
+INITIAL = "136374420e150435bcd29bbe16e69fd38c99c9e539d53a0409bc571fab26afbb"
 STAGES = ("weak_above_10", "direct_gain", "can_blend", "can_allocate")
 OBS = (
     "measured",
@@ -49,13 +51,26 @@ BANDS = (("earlier", 16, 35), ("late", 36, 60))
 GROUP = "triplets"
 
 
-def targets(p: np.ndarray, dry: np.ndarray, mask: np.ndarray) -> tuple:
+def highest(p: np.ndarray) -> np.ndarray:
+    """Optimistic log-odds limit with one float16 bin for storage rounding."""
+    if not np.all((p >= 0) & (p <= 1)):
+        raise ValueError("Not a forecast probability")
+    x = p.astype("d").clip(0.001, 0.999)
+    maximum = (1 / (1 + ((1 - x) / x) * np.exp(-1.6))).astype("f2")
+    high = np.nextafter(maximum, np.float16(1)).astype("f")
+    return np.maximum(high, p).clip(0, 1)
+
+
+def targets(
+    p: np.ndarray, dry: np.ndarray, mask: np.ndarray, bounded: bool = False
+) -> tuple:
     """Use the exact proposed dry-head update. Then relax only its p5 ceiling."""
     x = p.astype("f")
-    cap = formation.modify(x, np.ones_like(x[..., 1]), dry, mask)
+    proposal = highest(x[..., 1]) if bounded else np.ones_like(x[..., 1])
+    cap = formation.modify(x, proposal, dry, mask)
     free = x.copy()
     area = risk.pool(dry & mask) / np.maximum(risk.pool(mask), 0.01)
-    free[..., 1] += 0.5 * area * (1 - free[..., 1])
+    free[..., 1] += 0.5 * area * (proposal - free[..., 1])
     free[..., 0] = np.maximum(free[..., 1], free[..., 0])
     forecast.check(free)
     if np.any(cap[..., 1] < x[..., 1]) or np.any(free[..., 1] < cap[..., 1]):
@@ -95,11 +110,11 @@ def reachable(row: choices.Pair, p: np.ndarray) -> tuple:
     return weak, opened, maximum >= 20, gated >= 20
 
 
-def evaluate(row: choices.Pair, dry: np.ndarray) -> np.ndarray:
+def evaluate(row: choices.Pair, dry: np.ndarray, bounded: bool = False) -> np.ndarray:
     row.validate(row.m)
     if dry.shape != row.mask.shape or dry.dtype != bool or np.any(row.b[dry] >= 5):
         raise ValueError("Changed support")
-    checks = [reachable(row, p) for p in targets(row.p, dry, row.mask)]
+    checks = [reachable(row, p) for p in targets(row.p, dry, row.mask, bounded)]
     stack = np.stack([np.stack(a, axis=1) for a in checks], axis=1)
     active = dry & row.mask
     if (
@@ -146,7 +161,7 @@ def measured(
     return np.stack(tab, axis=1)
 
 
-def run(root: Path) -> None:
+def run(root: Path, bounded: bool = False) -> None:
     cv2.setNumThreads(1)
     folder = window_maps.folder(root, GROUP, "centered").parent
     rec = archive.read(folder / "receipt.json", region_preds.TRIPLETS)
@@ -169,7 +184,7 @@ def run(root: Path) -> None:
             dry = z["dry"]
         if arrays.training_split(t, row.h) != 2025:
             raise ValueError("Development year required")
-        possible = evaluate(row, dry)
+        possible = evaluate(row, dry, bounded)
         y = trio_score.retrieve(root, pairs, t, obs["files"], latest, row.mask)[0]
         counts = measured(y, row, dry, possible)
         separate = np.repeat(daily.distant(t + row.h, ref).reshape(-1, 3).all(1), 3)
@@ -184,6 +199,7 @@ def run(root: Path) -> None:
         "radar": timing_examples.SCANS,
         "outcomes": arrays.OUTCOMES["development"],
         "code": digest(Path(__file__)),
+        "maximum": "residual" if bounded else "unbounded",
         "dependencies": {
             m.__name__: digest(Path(m.__file__))
             for m in (
@@ -198,7 +214,8 @@ def run(root: Path) -> None:
             )
         },
     }
-    names = OBS + tuple(arm + "_" + stage for arm in ARMS for stage in STAGES)
+    arms = LIMITED if bounded else ARMS
+    names = OBS + tuple(arm + "_" + stage for arm in arms for stage in STAGES)
     for k, sel in (("all", np.ones(len(h), bool)), ("separated", far)):
         out = result[k] = {}
         for band, low, high in BANDS:
@@ -210,11 +227,30 @@ def run(root: Path) -> None:
             }
     where = root / "unified" / "forcing" / "audit"
     where.mkdir(parents=True, exist_ok=True)
-    LOG.info("Reachable %s", freeze(where / "triplet-ceilings.json", result))
+    filename = "support-unbounded.json"
+    if bounded:
+        previous = archive.read(where / "triplet-ceilings.json", INITIAL)
+        result["replication"] = INITIAL
+        for sample in ("all", "separated"):
+            for band, _, _ in BANDS:
+                old = previous[sample][band]["measured_and_wet"]
+                new = result[sample][band]["measured_and_wet"]
+                if any(new[key] != old[key] for key in old.keys() & new.keys()):
+                    raise ValueError("Original forecast or radar sample changed")
+                for a, b in zip(LIMITED[1:], ARMS[1:], strict=True):
+                    for stage in STAGES:
+                        if np.any(
+                            np.asarray(new[a + "_" + stage]) > old[b + "_" + stage]
+                        ):
+                            raise ValueError("Unbounded ceiling exceeded")
+        filename = "support-bounded.json"
+    LOG.info("Reachable %s", freeze(where / filename, result))
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
-    run(p.parse_args().root)
+    p.add_argument("--bounded", action="store_true")
+    a = p.parse_args()
+    run(a.root, a.bounded)

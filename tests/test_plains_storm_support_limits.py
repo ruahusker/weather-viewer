@@ -59,3 +59,30 @@ class SupportCeilings(unittest.TestCase):
         self.x.b[-1, 1, 1] = 5
         with self.assertRaises(ValueError):
             limits.evaluate(self.x, self.dry)
+
+    def test_residual_ceiling_matches_neural_parameterization(self) -> None:
+        import torch
+
+        test = np.linspace(0, 1, 16385, dtype="f2").astype("f")
+        logits = limits.formation.logit(torch.from_numpy(test))
+        expected = (logits + 1.6).sigmoid().numpy().astype("f2").astype("f")
+        bound = limits.highest(test)
+        self.assertTrue((bound >= expected).all())
+        self.assertTrue((bound >= test).all())
+        self.assertLessEqual(float(np.max(bound - expected)), 0.001)
+        self.assertLess(limits.highest(np.array([0.01]))[0], 0.048)
+        with self.assertRaises(ValueError):
+            limits.highest(np.array([1.5]))
+
+    def test_residual_bound_is_no_larger_than_unbounded(self) -> None:
+        rng = np.random.default_rng(9923)
+        self.x.p[..., :3] = (
+            np.sort(rng.random(self.x.p[..., :3].shape), axis=-1)[..., ::-1] ** 3
+        )
+        self.x.p[..., 3:] = rng.random(self.x.p[..., 3:].shape)
+        dry = rng.uniform(size=self.dry.shape) > 0.2
+        top = limits.evaluate(self.x, dry)
+        capped = limits.evaluate(self.x, dry, True)
+        self.assertTrue((top >= capped).all())
+        np.testing.assert_array_equal(top[:, 0], capped[:, 0])
+        self.assertGreater(int((top != capped).sum()), 0)

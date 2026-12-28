@@ -530,3 +530,21 @@ The separated late sample gave 26,286 theoretically reachable and 6,783 issued o
 The [four new checks](../tests/test_plains_storm_support_limits.py) include masking, the weak-probability ceiling, the regional floor and a deliberate inconsistency that must fail. All 725 Vibe tests passed with the existing NumPy warning. The first audit is `$J/unified/forcing/audit/triplet-ceilings.json`, SHA-256 `136374420e150435bcd29bbe16e69fd38c99c9e539d53a0409bc571fab26afbb`. The label `observed20` in its paired counts denotes the original forecast at 20 dBZ and its overlap with measured echoes. Use `measured` for the measured total and observed wet count.
 
 Next apply the actual bounded log-odds shift from the dry head to these same forecasts. Check how much the final decision can respond under the original half weight. Confirm whether the 5 dBZ ceiling or the bounded residual is the stronger restriction. Interpret this as a test of the architecture and keep the scheduled neural comparison unchanged.
+
+## Actual initiation head ceiling at 08:09 UTC
+
+The matched-network experiment uses a 1.6 limit on log-odds changes. [The second diagnostic](../scripts/fart_unified/support_limits.py) sets the adjustment to that limit everywhere with a one-bin margin for half-precision storage, still mixing half the change in proportion to the unsupported area. The coupled column raises the weak probability only where the capped increase would otherwise violate probability ordering. Both use the optimistic 80 dBZ intensity and ignore competing existing rain. Counts in common with the original audit reproduced exactly.
+
+| Originally unsupported cells with 20 dBZ on radar | Original maximum | Bounded head maximum | Bounded, allowing higher weak chance |
+|---|---:|---:|---:|
+| F16–35 daily | 3.31% | 28.29% | 28.99% |
+| F36–60 daily | 5.20% | 34.18% | 34.77% |
+| F36–60 separated | 5.56% | 31.71% | 32.43% |
+
+The late daily upper limit expanded from 48,443 to 318,712 of 932,433 wet cells. Only another 5,474 wet cells could be reached by relaxing the weak probability. **Keep the weak protection.** Selectivity is essential. Across 3,702,320 theoretically reachable cells, only 318,712 were wet. The newly reachable pool has 270,269 wet out of 3,491,380, or 7.74%. The original 20 dBZ forecast verified on 61,594 of 319,494, or 19.28%. Taking the new pool indiscriminately would worsen the false alarm share. The original issue, radar and actual trained result remain separate.
+
+The first calculation is reproducible at commit `ef8b075`. The later program with `--bounded` verifies the signed first calculation before sealing `$J/unified/forcing/audit/support-bounded.json` with SHA-256 `ecab2d3af870a50230431fcb6c3d402cb652253ea5e7c02f1cabf59177d1ca59`. All 727 related tests passed, including checks against the actual network transformation and nested bounds. The existing NumPy import warning remains.
+
+## Independent check of last-hour decisions
+
+The Vibe archive already has three successive original and gentle maps in each triplet. It supplies both earlier r29a predictions needed for a decision at the final hour. Use that to compare the half, tenth, area and rotated-area corrections at the final hour only, independently of the earlier forecast transfer. Check 2024 against the complete maps byte for byte. Freeze the 2025 endpoints before scoring. Evaluate late placement, false volume, one- and two-hour lingering and retention on three separate initial groups, using common r29a/gentle hits, all r29a hits and the *additional* initial gentle hits. Keep all groups fixed while comparing final maps. Report the separated daily set separately. This is a diagnostic of the final decision, with no use of a synthetic initial hour or changes to the official whole-map gate.
