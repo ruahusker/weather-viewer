@@ -16,10 +16,34 @@ from scripts.fart_storm import archive, cases, dataset, signals, targets
 LOG = logging.getLogger(__name__)
 
 
+def pilot_dates(times: list[int], limit: int, positions: list[int] | None) -> list[int]:
+    """Allow disjoint CPU assignments to supply a fixed development subset."""
+    if not 1 <= limit < len(times):
+        raise ValueError("Pilot size must be smaller than a sealed cohort")
+    if positions is None:
+        return times[:limit]
+    if (
+        len(positions) != limit
+        or positions != sorted(set(positions))
+        or positions[0] < 1
+        or positions[-1] > len(times)
+    ):
+        raise ValueError("Expected ascending, distinct, one-based positions")
+    return [times[j - 1] for j in positions]
+
+
 def manifest(
-    root: Path, group: str, plan: str, labels: str, limit: int, complete: str | None
+    root: Path,
+    group: str,
+    plan: str,
+    labels: str,
+    limit: int,
+    complete: str | None,
+    positions: list[int] | None = None,
 ) -> dict:
     dataset.training_only(group)
+    if positions is not None and (group != "fit" or complete or not limit):
+        raise ValueError("Only 2025 pilots accept a position list")
     info = cases.load(root, group, plan)
     times = cases.launches(info)
     if limit and (complete or not 1 <= limit < len(times)):
@@ -36,7 +60,7 @@ def manifest(
         raise ValueError("Unexpected training truth")
     expected = dataset.schema(root, info, plan, labels)
     if limit:
-        times = times[:limit]
+        times = pilot_dates(times, limit, positions)
         marks = {str(t): digest(folder / f"{t}.json") for t in times}
     else:
         if not complete:

@@ -309,6 +309,23 @@ class StormLearningTest(unittest.TestCase):
 
 
 class WeatherSplits(unittest.TestCase):
+    def test_disjoint_pilots_cannot_change_final_or_extra_data(self) -> None:
+        days = [42, 17, 101, 38]
+        self.assertEqual(examples.pilot_dates(days, 3, None), [42, 17, 101])
+        self.assertEqual(examples.pilot_dates(days, 3, [1, 3, 4]), [42, 101, 38])
+        for bad in ([], [0, 1, 2], [1, 1, 2], [2, 1, 3], [1, 2, 5]):
+            with self.assertRaises(ValueError):
+                examples.pilot_dates(days, 3, bad)
+        for cohort, number, receipt in (
+            ("extra", 3, None),
+            ("fit", 3, "sealed"),
+            ("fit", 0, None),
+        ):
+            with self.assertRaisesRegex(ValueError, "2025 pilots"):
+                examples.manifest(
+                    Path("."), cohort, "p", "l", number, receipt, [1, 2, 3]
+                )
+
     def test_days_and_wet_or_dry_coverage(self) -> None:
         d = np.array([482202, 482410, 482622, 482832])
         lookup = examples.split(d.tolist(), 2)
@@ -411,6 +428,48 @@ class ConditioningTest(unittest.TestCase):
         self.assertEqual(c[0, -1], 27)
         self.assertEqual(c[0, 4], 12)
         self.assertGreater(c[0, 0], 20)
+
+    def test_linear_reflectivity_and_bounded_withdrawal(self) -> None:
+        ref = np.array([[-32.0, 20.0, 28.0, 19.0, 35.0, 34.0, 8.0, -32.0]], "f")
+        drawn = np.array([[30.0, -32.0, -32.0, 29.0, -32.0, 65.0, 8.0, 30.0]], "f")
+        active = np.array([[1, 0, 1, 0, 0, 1, 1, 1]], "f")
+        mask = np.ones_like(ref, bool)
+        mask[0, -1] = False
+        blended = render.protect(ref, drawn, mask, active, 1 - active, 48, active * 0.2)
+        self.assertAlmostEqual(float(blended[0, 0]), 10 * np.log10(200.0), places=5)
+        self.assertAlmostEqual(float(blended[0, 1]), 10 * np.log10(57.0), places=5)
+        np.testing.assert_array_equal(
+            blended[0, [2, 3, 4, 5, 6, 7]], ref[0, [2, 3, 4, 5, 6, 7]]
+        )
+        for bad in (active * 1.5, active - 1, np.zeros((4, 4))):
+            with self.assertRaises(ValueError):
+                render.protect(ref, drawn, mask, active, 1 - active, 44, bad)
+
+    def test_low_marginal_wet_risk_does_not_force_decay_when_keep_is_high(self) -> None:
+        p = np.zeros((128, 128, len(network.NAMES)), "f")
+        p[..., 3] = 26
+        p[:64, :64, 14] = 0.78
+        p[:64, 64:, 17] = 0.71
+        p[64:, 64:, 0] = 0.5
+        a = render.forcing(p, np.ones((128, 128), bool), 38, render.Recipe(power=1.0))
+        self.assertFalse(a[0].any())
+        self.assertFalse(a[1][:64].any())
+        self.assertFalse(a[1][:, 64:].any())
+        self.assertTrue((a[1][64:, :64] > 0).all())
+        for recipe in (render.Recipe(power=-1.0), render.Recipe(weak_weight=1.0)):
+            with self.assertRaises(ValueError):
+                recipe.validate()
+
+    def test_weather_forcing_only_changes_inside_confident_region(self) -> None:
+        p = np.zeros((128, 128, len(network.NAMES)), "f")
+        p[30:60, 30:60, :4] = [0.4, 0.22, 0.015, 27]
+        mask = p[..., 3] > 0
+        cfg = render.Recipe(power=1.0, rise=0.11, span=0.10, weak_weight=0.1)
+        u, d, _, _, dbz = render.forcing(p, mask, 48, cfg)
+        self.assertTrue(np.allclose(u[mask], cfg.lift))
+        self.assertFalse(u[~mask].any())
+        self.assertFalse(d.any())
+        self.assertTrue((dbz[mask] > 19).all())
 
     def test_protect_full_frames_including_unobserved_pixels(self) -> None:
         rng = np.random.default_rng(9)

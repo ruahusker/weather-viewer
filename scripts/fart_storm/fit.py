@@ -47,7 +47,9 @@ def sources() -> dict:
 
 def specification(a: argparse.Namespace) -> dict:
     groups = {
-        "fit": examples.manifest(a.root, "fit", a.plan, a.labels, a.limit, a.sealed)
+        "fit": examples.manifest(
+            a.root, "fit", a.plan, a.labels, a.limit, a.sealed, a.positions
+        )
     }
     if a.extra:
         groups["extra"] = examples.manifest(
@@ -83,6 +85,7 @@ def specification(a: argparse.Namespace) -> dict:
         "batch": BATCH,
         "clip": MAX_GRAD,
         "pilot": bool(a.limit),
+        "pilot_positions": a.positions,
         "r29a": cases.REF,
     }
 
@@ -299,6 +302,12 @@ if __name__ == "__main__":
     p.add_argument("--sealed")
     p.add_argument("--extra", nargs=3)
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument(
+        "--positions",
+        type=int,
+        nargs="+",
+        help="Ordered one-based 2025 pilot positions, used with --limit only",
+    )
     p.add_argument("--final", action="store_true")
     p.add_argument("--width", default=24, type=int, choices=(8, 16, 24, 32))
     p.add_argument("--drop", default=0.08, type=float)

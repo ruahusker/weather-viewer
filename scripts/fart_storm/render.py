@@ -27,6 +27,8 @@ class Recipe:
     margin: float = 0.10
     start: int = 16
     ramp: int = 6
+    power: float = 0.0
+    weak_weight: float = 0.0
 
     def validate(self) -> None:
         if not all(np.isfinite(v) for v in asdict(self).values()) or not (
@@ -39,6 +41,8 @@ class Recipe:
             and 0 <= self.margin <= 0.5
             and 16 <= self.start <= 60
             and 1 <= self.ramp <= 12
+            and 0 <= self.power <= 4
+            and 0 <= self.weak_weight <= 0.5
         ):
             raise ValueError("Invalid conditioning recipe")
 
@@ -97,7 +101,12 @@ def forcing(a: np.ndarray, valid: np.ndarray, h: int, recipe: Recipe) -> tuple:
     tendency = np.clip(0.55 * local + 0.45 * upstream, -0.15, 0.15)
     # A relative local peak can preserve a narrow band within a broad wet area.
     surrounding = cv2.GaussianBlur(wet, (0, 0), 6.0)
+    if recipe.power:
+        # Avoid treating holes in support near the coast as adjacent dry air.
+        area = cv2.GaussianBlur((valid & (intensity >= 19.9)).astype("f"), (0, 0), 6.0)
+        surrounding /= np.maximum(area, 0.01)
     score = wet + recipe.trend * tendency + recipe.margin * (wet - surrounding)
+    score += recipe.weak_weight * (weak - wet)
     amount = float(smooth((h + 1 - recipe.start) / recipe.ramp))
     domain = valid & (intensity >= 19.9)
     up = domain * (amount * recipe.lift) * smooth((score - recipe.rise) / recipe.span)
@@ -114,6 +123,16 @@ def forcing(a: np.ndarray, valid: np.ndarray, h: int, recipe: Recipe) -> tuple:
     chance = np.clip(0.8 * weak + 0.25 * wet + 0.15 * core, 0.0, 0.9)
     rate = np.clip((wet * mm + 0.12 * np.maximum(weak - wet, 0.0)) / 25.4, 0.0, 0.3)
     intensity_prior = peak * np.clip(0.40 + 0.96 * wet + 0.2 * core, 0.40, 0.93)
+    if recipe.power:
+        # Sample a locally wetter realization, conditional on development,
+        # then limit how much linear reflectivity it can contribute. A low
+        # marginal P20 alone is weak evidence that an existing echo will end.
+        # The last two inputs here are inferred conditional probabilities.
+        keep = np.maximum(a[..., 14], a[..., 17])
+        down *= smooth((0.50 - keep) / 0.30) * smooth((0.35 - weak) / 0.23)
+        chance = np.clip(0.28 + 0.72 * wet + 0.06 * core, 0.28, 0.85)
+        rate = np.minimum(chance * mm / 25.4, 0.30)
+        intensity_prior = peak * (0.65 + 0.35 * wet)
     return tuple(
         np.asarray(x, dtype="f") for x in (up, down, chance, rate, intensity_prior)
     )
@@ -142,6 +161,7 @@ def protect(
     up: np.ndarray,
     down: np.ndarray,
     h: int,
+    power: np.ndarray | None = None,
 ) -> np.ndarray:
     """Restore untouched cells and protect membership and intensity of the old cores."""
     if h <= 15:
@@ -151,6 +171,23 @@ def protect(
     a = np.maximum(base, 0.0)
     b = np.maximum(drawn, 0.0)
     proposal = a + (b - a) * w
+    if power is not None:
+        if (
+            power.shape != a.shape
+            or not np.isfinite(power).all()
+            or (power < 0).any()
+            or (power > 1).any()
+        ):
+            raise ValueError("Invalid member weight")
+        # With no echo, Z is zero. Only allow additions under positive forcing
+        # and withdrawals under negative forcing. Even a completely dry draw
+        # can take away at most 43% of Z (2.44 dBZ before the display floor).
+        old = np.where(a >= gen.MIN_DBZ, 10.0 ** (a * 0.1), 0.0)
+        new = np.where(b >= gen.MIN_DBZ, 10.0 ** (b * 0.1), 0.0)
+        w = np.where(new > old, power, np.minimum(down, 0.43))
+        w = np.where(new == old, 0.0, w)
+        proposal = 10.0 * np.log10(np.maximum(1.0, old + w * (new - old)))
+        proposal = np.clip(proposal, np.minimum(a, b), np.maximum(a, b))
     # Saturate an emerging core smoothly before it would cross the protected threshold.
     top = 30.0 + 4.0 * np.tanh(np.maximum(proposal - 30.0, 0.0) / 4.0)
     proposal = np.where((proposal > 30) & (proposal > a), np.maximum(a, top), proposal)
@@ -202,11 +239,14 @@ def sample(
             aux = gen.make_scalar_cond(h, 0.0, dt.hour, dt.timetuple().tm_yday)
             prior = gen.smooth_prior_from_env(*np.moveaxis(x[..., :3], -1, 0))
             inputs = condition(x, prior, h, guide)
-            calls.append((inputs, aux, noise[i, k], i, k, h, up, down))
+            power = None
+            if recipe.power:
+                power = up * np.clip(recipe.power * a[..., 1], 0, 1)
+            calls.append((inputs, aux, noise[i, k], i, k, h, up, down, power))
             changed[i, k] = np.count_nonzero(up), np.count_nonzero(down)
         if not calls:
             continue
         raw = model.apply(*([c[j] for c in calls] for j in range(3)))
-        for (_, _, _, i, k, h, up, down), new in zip(calls, raw, strict=True):
-            output[i, k] = protect(base[i, k], new, valid[i], up, down, h)
+        for (_, _, _, i, k, h, up, down, power), new in zip(calls, raw, strict=True):
+            output[i, k] = protect(base[i, k], new, valid[i], up, down, h, power)
     return output, changed
