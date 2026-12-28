@@ -1,0 +1,23 @@
+{
+ "files": {
+  "dewpoint_2m.z16": "6ccc68f18feebd0c5be509555c4cba89bb35c3d8b89f14defa4a40408769e586",
+  "index.json": "562729f7fe31fdfb5e381790695bbfc023693f8c1ab1767c6f19a8f74ee86394",
+  "kuchera_total.z16": "0d6ff5f6c20b6432eefedf2e61fbc683e8175630fa967b4506c077608ba28c04",
+  "mslp.z16": "2f07bb1f131890cfefed26992edb147bd1c547d9dfe43c62e71fbcf6b6ab0705",
+  "precip.z16": "e9ba77266385649d9839d4697da4abc3a3215a901d5e86c138148b3d4c74252c",
+  "precip_total.z16": "84945e1d036555d4d231a3e81ed0377e8ad8af0142e3ffafe852d196aad488ae",
+  "refl_1km.z16": "aa4aad299c1108f2393556a9df56e8376b4fcf2995985d85a6507baa34b153d5",
+  "reflectivity.z16": "2b6eeedd4f3f49500bef7061cbbc69cf83d5a2ede08cee59bdfae0182958720d",
+  "snow_10to1_total.z16": "87f46fc1a16a6ebacec463844ae5b8c1273095e43be4b98be647537e9ed7772d",
+  "temp_2m.z16": "31fa1ea36f1e8803566d10bbe6d9ce45949fe1e51f6de6fb8139adec5cea1265",
+  "wind_gusts.z16": "932fc5a9ed681dad1c5ca8dba37a11c9ce64baace494e7c0c2d72c295cbc3319",
+  "wind_speed.z16": "76d496f3f0a29f923d16ce27c69991914967b5cfe77bb05b1e76976657514424",
+  "wind_speed_dir.z16": "a0edf9e53df8284e15c7cdfdc4864eda571fa9ab14167650c07e247db8ba7089"
+ },
+ "issue": "2026122818",
+ "reference": "r29a",
+ "release": "9ef280c7bd81b3769af742d161588aace04a8dd779cb82436a0be9dd7b8f2af2",
+ "same_echo_source_as": "2ecbcfc25f034b7bd19e6a85e87bc00ba45e9f10f98fcc39732505cbf10ea742",
+ "seal": "0acd194ada855d05068857a0a00c99423e507f01a7b66d0e07e240dd960f7d8d",
+ "time": "2026-12-28T19:27:35.294614+00:00"
+}

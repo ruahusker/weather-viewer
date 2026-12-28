@@ -1,5 +1,7 @@
 # Choosing a drier three-hour period
 
+[Download the station comparison](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-precipitation-windows-20261228/preview/review.html). Save the file and open it in a browser. Select any daytime choice for its three-hour forecast and available gauge result. At Boston on May 14, the two lowest displayed chances are both 68%. Only one of those periods stayed dry. The archive includes examples of missed events as well as good choices. [Daytime results](#daytime-results-at-2219-utc)
+
 ## Question set at 22:12 UTC on December 28
 
 If someone has four interchangeable three-hour periods, how often can they avoid measurable precipitation by picking the lowest chance in the [point forecast](fart-precipitation-windows-20261228.md)? A good average probability score does not guarantee useful choices.
@@ -40,3 +42,24 @@ The table shows the **percent of choices that got wet**, so lower is better. The
 The comparison assumes complete flexibility within each block. For everyday use, check how it works with choices restricted to waking hours. The score misses drizzle below the hourly threshold. It gives equal weight to light and heavy precipitation and cannot assess lightning or other hazards. The campaign includes many related locations and multiple starts on some dates. The number of decisions greatly exceeds the number of independent weather events.
 
 [Scorer](../scripts/fart_windows/choose.py) · [Checks](../tests/test_plains_storm_dry_choice.py) · [Launch-level counts and all intervals](fart-precipitation-windows-20261228/choices.json). A separate recount verified all totals from the launch-level data. The score uses the frozen gauge lists and a repeat of the prior probabilities on Vibe. The three-hour and six-hour error scores and counts for the 164 launches matched the earlier check. The 31 additional launches used the already saved probabilities. Neither test changes the public model.
+
+## Local daytime test specified at 22:16 UTC
+
+Repeat the decision on each local calendar date within F01–60. Use only complete three-hour slots within 7 AM–7 PM at that station. Airport clocks use the same time zones as the preview. Independent gauges supply local standard time, so use that clock throughout the year and state the distinction. Treat a partial first or last date the same way if two or more eligible slots remain. Compare the lowest displayed chance to a random eligible choice, the earliest slot, station climate and peak hourly odds. Average ties equally and report separately what happens when always taking the earliest tied choice. Use all eligible options before reading whether gauges are complete. If any eligible slot is missing a measured hour or the launch report is missing, exclude that entire decision. Group by lead of the first eligible slot even when later options cross a lead boundary. Keep the two earlier samples separate.
+
+The main question is whether the lowest displayed chance beats random selection and the earliest eligible choice over all usable days. Look at ties, days with only two possible slots, and gaps of at least 20 percentage points descriptively. Do not search for a threshold or refit the forecast. Use the same paired whole-day confidence intervals. This is a usability check on weather already studied.
+
+## Daytime results at 22:19 UTC
+
+**The benefit survived the 7 AM–7 PM restriction.** On the larger airport sample, 5.07% of the chosen periods were wet, compared with 6.52% for taking the first available time. When there were only two options, choosing the lower chance still helped. On those 24,293 airport decisions the wet rate fell from 6.36% at random to 5.39%. On 4,897 corresponding independent gauge decisions it fell from 7.58% to 6.21%.
+
+| Starts | Network | Scored days at stations | Random | Earliest | Local climate | Lowest chance | Ties at lowest | Gain vs earliest in points (95% interval) |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 164 | ASOS | 254,992 | 6.76% | 6.52% | 6.31% | 5.07% | 52.2% | 1.44 (1.03–1.93) |
+| 164 | USCRN | 51,436 | 7.25% | 7.02% | 6.57% | 5.44% | 49.7% | 1.58 (1.05–2.18) |
+| 31 | ASOS | 51,853 | 7.81% | 7.36% | 7.01% | 6.11% | 48.6% | 1.25 (0.97–1.52) |
+| 31 | USCRN | 10,465 | 7.96% | 7.88% | 7.29% | 6.15% | 46.4% | 1.74 (1.22–2.32) |
+
+Round to whole percentages for display before choosing. If someone always chose the earliest tied option, the wet rates in table order would be 5.06%, 5.63%, 6.04% and 6.32%. Show all equal choices. In the larger airport sample only 7,659 of 254,992 choices had a 20-point spread. For those the wet rate was 32.66% at random and 15.48% for the lowest chance. On the separate airport dates the figures were 30.22% and 18.38%. Timing sometimes mattered a lot, but even a clear preference left appreciable risk of rain.
+
+[Clock and decision logic](../scripts/fart_windows/daytime.py) · [Tests](../tests/test_plains_storm_daytime.py) · [All results, exclusions and launch totals](fart-precipitation-windows-20261228/daytime.json). The airport day uses local civil time including daylight saving. The independent day uses the gauge's standard-time offset. All 12-hour results above remain unchanged.

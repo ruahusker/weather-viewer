@@ -117,3 +117,23 @@ A separate [wet-window check](fart-precipitation-windows-20261228.md) on the sam
 ### Direct precipitation amounts at 21:58 UTC
 
 For the prospective 20Z run, add [a wet-period comparison](fart-precipitation-windows-20261228.md#forward-check-planned-at-2158-utc) against the same station observations. Keep probability and amount scores separate. Several adjacent wet hours count as one wet period. This cannot affect either forecast.
+
+## Pause at 22:22 UTC
+
+The two direct forecasts are complete through F84. The last available verification at the pause was 22Z on December 28. Its radar archive included 104 sites. Each row below compares the forecasts over measured cells using 33 km fractions skill. Larger values indicate better neighborhood placement. Both last rows use the same 22Z observation.
+
+| Start and valid time | Lead | r29a 20 dBZ | Astra 20 dBZ | r29a 35 dBZ | Astra 35 dBZ |
+|---|---|---:|---:|---:|---:|
+| 18Z to 19Z | F01 | .8335 | .8730 | .7053 | .8096 |
+| 18Z to 20Z | F02 | .7810 | .7623 | .5764 | .5896 |
+| 18Z to 21Z | F03 | .7251 | .6533 | .4910 | .5060 |
+| 18Z to 22Z | F04 | .6762 | .5715 | .4001 | .4880 |
+| 20Z to 21Z | F01 | .7641 | .8488 | .5968 | .7218 |
+| 20Z to 22Z | F02 | .6757 | .7178 | .5106 | .6184 |
+
+The prospective 20Z run led on this placement measure in the first two hours. At F01, leaving the launch radar stationary scored .9096 on cells measured twice, above both forecasts on that common coverage. The short comparison cannot establish long-range performance. No selection or training should use these results.
+
+* [18Z provisional radar and station report](fart-astra-2026122818/provisional-4.json) and [r29a reference](fart-astra-2026122818/reference.json).
+* [20Z provisional radar and station report](fart-astra-2026122820/provisional-2.json) and [r29a reference](fart-astra-2026122820/reference.json).
+
+The secondary comparison with stationary radar and the extended surface checks stopped at F03 and F01 respectively for the 18Z and 20Z runs. The last station reports can still be revised. See the [pause notes](fart-storm-formation-20261228.md#pause-and-restart-notes-at-2222-utc) for local inputs. No further live collection is scheduled for this experiment.

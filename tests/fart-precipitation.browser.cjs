@@ -72,8 +72,32 @@ async function run() {
             assert.equal(h,60);
             assert.deepEqual(errors,[]);
         };
+        const dayCheck=async(stamp,site,clockOffset)=>{
+            const m=data.sites.length, rec=data.dates.indexOf(stamp)*m+data.sites.findIndex(s=>s.site===site);
+            const values=Buffer.from(data['3'].prob,'base64');
+            const groups=new Map();
+            // Examples below do not include a clock change. Independent local offsets.
+            for(let h=0;h<60;h+=3){
+                const local=Number(stamp.slice(-2))+h+clockOffset+24;
+                if(local%24<7 || local%24>16) continue;
+                const key=Math.floor(local/24);
+                if(!groups.has(key)) groups.set(key,[]);
+                groups.get(key).push({h,p:values[rec*20+h/3]});
+            }
+            const expected=[];
+            for(const list of groups.values()){
+                if(list.length<2)continue;
+                const min=Math.min(...list.map(s=>s.p));
+                const count=list.filter(s=>s.p===min).length;
+                for(const {h,p} of list)expected.push([h,p===min,(p===0?'<1%':p===100?'>99%':p+'%')+(p===min?(count>1?' · Tied low':' · Lowest'):'')]);
+            }
+            assert.ok(expected.length>=2);
+            assert.deepEqual(await page.locator('.choices button').evaluateAll(b=>b.map(x=>[+x.dataset.start,x.classList.contains('low'),x.querySelector('b').textContent])),expected);
+            return expected;
+        };
         await page.goto(pathToFileURL(file).href);
         await periods('2026051406','BOS','auto');
+        await dayCheck('2026051406','BOS',-4);
         await select('issue','2026122820');
         await periods('2026122820','BOS','auto');
         assert.match(await text('#info'),/3 PM EST/);
@@ -83,11 +107,13 @@ async function run() {
         await page.fill('#find','KMCI');
         await periods('2026122820','MCI','auto');
         assert.match(await text('#info'),/2 PM CST/);
+        await dayCheck('2026122820','MCI',-6);
         assert.equal(await text('tr[data-hour="0"] .num'),'15%');
         await view('6');
         assert.equal(await text('tr[data-hour="0"] .num'),'15%');
         await page.fill('#find','zyxzzzz');
         assert.ok(!await page.locator('#board').isVisible());
+        assert.ok(!await page.locator('#daytime').isVisible());
         await page.fill('#find','');
         await select('station','AST');
         await select('issue','2026060418');
@@ -129,6 +155,17 @@ async function run() {
             assert.deepEqual(clipped,[],'Overflow at '+width+': '+clipped.join(' '));
             if(out && [1160,390,320].includes(width))await page.screenshot({path:path.join(out,(width===1160?'desktop':'phone'+width)+'.png'),fullPage:true});
         }
+        await view('6');
+        const options=await dayCheck('2026051406','BOS',-4);
+        const last=options.at(-1);
+        await page.locator('.choices button').last().press('Enter');
+        await periods('2026051406','BOS','3');
+        assert.equal(await page.locator('tr.target').getAttribute('data-hour'),String(last[0]));
+        assert.equal(await text('tr.target .num'),last[2].split(' · ')[0]);
+        assert.ok(await page.locator('tr.target').evaluate(t=>t===document.activeElement));
+        await page.locator('.choices button.low').first().click();
+        assert.equal(await page.locator('tr.target').count(),1);
+        assert.equal(await page.locator('tr.target').getAttribute('data-hour'),String(options.find(x=>x[1])[0]));
         await page.locator('summary').click();
         assert.equal(await page.locator('details[open]').count(),1);
         assert.ok(!await page.isVisible('#error'));
