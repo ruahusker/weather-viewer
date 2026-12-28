@@ -6,13 +6,13 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 13:48 UTC
+### Current status · 28 December 2026 at 14:11 UTC
 
-**Keep r29a public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. No public, service or retention change. Vibe is the production host. Its 12Z run completed and 13Z was publishing. Use the [experiment log](fart-storm-formation-20261228.md) for methods, negative results and locations.
+**Keep r29a public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. No public, service or retention change. Vibe is the production host. At the latest check its 13Z run had published through F84 and six complete cycles were visible. Use the [experiment log](fart-storm-formation-20261228.md) for methods, negative results and locations.
 
 **[The leading development forecast](fart-storm-formation-20261228.md#conditional-amount-results-at-1150-utc) needs a quality check.** Regional placement with half the proposed change near recent simulated rain gained .01529 late FSS on 24 starts and .02625 on 2,835 daily sequences. It passed the original pooled checks. [All 21 alternatives using transition networks](fart-storm-formation-20261228.md#transition-decision-at-1334-utc) lingered too often on separated cases. [The 6 km inputs](fart-storm-formation-20261228.md#native-initiation-forecasts-at-1318-utc) and flow-relative geography did not establish a useful placement gain. See [four radar comparisons](fart-radar-placement-2025.png) and [national examples](fart-continental-10z-20261228.png).
 
-**[New concern](fart-storm-formation-20261228.md#quality-sensitivity-and-next-check-at-1341-utc)** · The 2025 false-alarm advantage reverses under stricter screening of direct radar measurements. In 15 km squares, [ASOS reported precipitation](fart-storm-formation-20261228.md#station-check-at-1348-utc) near only 5 of 42 new unsupported radar hits on two samples. Test the [single training change](fart-storm-formation-20261228.md#one-training-change-registered-at-1348-utc) before spending the one independent comparison. Preserve the original score and avoid calling weakly corroborated echoes rain.
+**[New concern](fart-storm-formation-20261228.md#quality-sensitivity-and-next-check-at-1341-utc)** · The 2025 false-alarm advantage reverses under stricter screening of direct radar measurements. In 15 km squares, [ASOS reported precipitation](fart-storm-formation-20261228.md#station-check-at-1348-utc) near only 5 of 42 new unsupported radar hits on two samples. The [single training change](fart-storm-formation-20261228.md#one-training-change-registered-at-1348-utc) is under way. [First checks](fart-storm-formation-20261228.md#first-completed-label-year-and-public-status-at-1411-utc) passed on the 2020 labels. Preserve the original score and avoid calling weakly corroborated echoes rain.
 
 **[Release rules](fart-echo-lifetime-20261227.md#release-criteria)** · Use only primary observations, geography and FART's own calculations. HRRR is for separate comparison only. Of 2,207 possible launch radar pairs, 2,138 are present. The 30-launch sensor inventory is frozen. No independent forecasts issued or verification volumes opened. Keep those outcomes separate until a single candidate has earned the trial. [National timing, seam checks and delivery](fart-storm-formation-20261228.md#national-input-correction-and-vibe-replay-at-1245-utc) remain necessary before promotion.
 
@@ -101,6 +101,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December 2026, 14:11 UTC · [Training target rehearsal](fart-storm-formation-20261228.md#target-only-comparison-and-rehearsal-at-1408-utc)**. M5 replayed 20,601 existing maps with no change at any of the three scoring thresholds. M1 completed the first of five years of replacement radar labels. The M5 join reproduced all 4,185 original 2020 examples. The new screen removes 8.85% of ≥20 dBZ observations in the unique 2020 scans. Keep it confined to the private comparison. All 928 FART tests passed. Vibe published 13Z r29a through F84 and retired 07Z on schedule. No independent outcomes have been read.
 
 **28 December, 13:53 UTC.** [M1 completed the 2024 robustness check](fart-storm-formation-20261228.md#2024-quality-check-at-1353-utc). The false-alarm share remained better than r29a on 2024, even after many apparent new hits dropped out. This differs from 2025. The M5 is rebuilding 20 dBZ quality masks. The M1 is reconstructing 2020–22 labels. The new code passed 919 tests on Vibe. Independent verification stays closed.
 
