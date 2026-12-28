@@ -1286,3 +1286,140 @@ The first equal-area check with no count limit had a 31-match gain. More candida
 - At 32, 96 and 128 cells, boundary density ratios were .992, .975 and .983. The longest late line at 20 dBZ was still 60 km at F60. Both sides are wet and the original contained 16 of those 20 crossings. The nine saved F16–60 examples had 242 lines of eight or more cells vs 229 in the original and 243 under the earlier two-radar policy. Boundary receipt `56ed9255535d`.
 - End-to-end private replay took 459.1 s on one Vibe CPU, peak process RSS 4,460 MiB. The sums of measured feature assembly, inference, generator, regional placement and late correction were 29.2, 74.9, 166.5, 19.3 and .83 s respectively. The 290.7 s total of those five steps excludes setup, observation collection and output. It is not an integrated operational latency measurement.
 - The first development CPU pair built with independent Vibe radar and atmospheric predictors differed from the stored candidate by one of 17,622 decisions at 20 dBZ, two at 5 and zero at 35. The original r29a had zero moderate or strong changes and a single 5 dBZ difference. No dry mask changed. File `unified/portable-pairs-v3/extra/473402.npz`, SHA-256 `c602cfb0d745`. Since 12:44 both calendars have been running on Vibe. The mounted r29a release passed all 240 file and 15 companion checks. Vibe passed 891 analysis, moisture, lifetime, echo and storm tests with the existing NumPy warning. Public forecasts remain unchanged.
+
+## Entire scenes with no forecast echoes at 12:55 UTC
+
+[Case audit](../scripts/fart_unified/scene_audit.py) and [reproducible comparison](../scripts/fart_unified/scene_plot.py) for the original matched `survival-constant` experiment. Use the same archived radar observations and intersect both forecasts with the same measured footprint. Check the recorded scores and every forecast file digest before selecting examples. Each scene is one site, launch and valid hour, so nearby sites and repeated hours can describe the same system. A substantial scene here means at least 121 grid cells at 20 dBZ or higher within the measured area, regardless of connectivity. The distinct storm object test above uses a different definition.
+
+| F36–60 | 12 launches in 2024 | 24 launches in 2025 |
+|---|---:|---:|
+| Radar scenes | 2,032 | 4,088 |
+| Substantial | 636 | 1,406 |
+| No 20 dBZ forecast in either version inside measured area | 373 | 868 |
+| Observed 20 dBZ cells in those misses | 305,541 | 825,853 |
+| Of those, original weather support prohibited echoes | 278,519 | 796,588 |
+| Measured 20 dBZ cells across substantial scenes | 647,279 | 1,603,494 |
+
+In 2025 the candidate alone put at least one moderate cell somewhere in the measured area in 186 substantial scenes, the original alone in three. Neither forecast reached even 5 dBZ in 813 of the 868 misses within the measured area, or in 731 anywhere in the valid 384 km square. Of the missed cells, 96.46% had no r29a support. These counts measure absence. A return in the wrong part of a square can still count as present.
+
+![Four comparisons of r29a, the candidate and 2025 measured radar at 3 km](fart-radar-placement-2025.png)
+
+The first three examples are the 10th, 50th and 90th percentiles of the change in 33 km FSS for the 406 substantial 2025 scenes with at least one forecast also reaching 121 moderate cells. The last is the median by observed area among the 868 complete misses. The gray background excludes unmeasured locations. In storage use `$J/unified/scenes/{extra,fit}.json` with hashes `3ace8b0619d6` and `9b4d01fa0cc0`. No hand-selected improvements, later weather inputs or model-derived observations were used.
+
+## What the forecast knew in blank regions at 13:01 UTC
+
+[Regional risk](../scripts/fart_unified/silent_risk.py) measures what the networks knew before rendering. The primary diagnostic uses the average of four central 96 km coverage estimates in each forecast square. Restrict to F36–60 with both forecasts entirely below 5 dBZ. A second target requires nine connected 3 km cells reaching 30 dBZ, using eight-way connectivity. Compare sites sharing an issue and valid hour. An AUC of .5 corresponds to a tied or random ordering. Intervals use 4,000 paired resamples of launch dates. Development only.
+
+| Calendar | Entirely blank | Substantial | Same hour AUC | At least one 30 dBZ core | Core AUC |
+|---|---:|---:|---:|---:|---:|
+| 2024 | 1,477 | 296 | .7233 [.6597, .7812] | 234 | .7425 |
+| 2025 | 2,937 | 731 | .6856 [.6529, .7212] | 547 | .6975 |
+
+On 2025 the raw forecast achieved .6851. The multi-scale network's difference from raw spanned −.00178 to +.00324. Broad wet risk exists even in blank forecasts. The regional head added little here. The 2024 80th percentile of mean coverage (.049672) identified 451 blank 2025 scenes, of which 243 (53.9%) were substantial and 207 had a core. The overall substantial fraction was 24.9%. These 451 accounted for 254,944 of the 676,277 measured moderate cells across blank scenes. The 95th percentile identified 52 substantial scenes in 106. These cutoffs describe risk and are not a new production threshold.
+
+[Within-scene ranking](../scripts/fart_unified/silent_location.py) then gave each method the same fraction of the measured area. The test uses observed coverage only to score placement. Never pass this footprint to a running model. For each selected scene at the 80th percentile cutoff, rank by the point network and take its top 1%. Compare a uniform draw of the same size and an equal quota from the same predicted field rotated 180 degrees. The radar stays fixed.
+
+| Calendar | Selected | Hits / slots | Actual | Uniform expected | Turned 180° | Difference vs turned, 95% interval in points |
+|---|---:|---:|---:|---:|---:|---:|
+| 2024 | 296 | 1,788 / 21,172 | 8.45% | 4.91% | 10.30% | −2.91 to −.91 |
+| 2025 | 451 | 4,381 / 32,276 | 13.57% | 7.90% | 11.78% | −.02 to +3.65 |
+
+The 2025 precision range was 13.04–13.86% across .5%, 1%, 2% and 5% area quotas. Turning the forecast scored better in 2024. A 13.57% hit rate in blank regions would worsen the candidate's pooled false-alarm share if the rest stayed fixed. It needs approximately 19.6% marginal precision for that comparison. **Do not simply light up high-risk blank regions.** This is useful evidence for a probabilistic product or better initiation inputs. For deterministic maps keep testing the generator before allocation. Files under `$J/unified/scenes` include `silent-report.json` (`c2f8037c090b`) and `location-report.json` (`436e287c2c35`). Nine scene and risk unit tests passed on Vibe.
+
+## Are the missed radar returns reliable at 13:08 UTC
+
+The figure's KDIX example suggested a second issue. [Native-gate sensitivity](../scripts/fart_unified/polar_audit.py) recovered each original NEXRAD Archive II volume and compared every measured 3 km composite cell with the frozen development target. It also verified the five-gate range maximum and sweep selection beam by beam. All four examples matched. One regenerated KFTG compressed file differed in bytes across hosts. The actual verification array matched including the missing mask. No archived labels, inputs or release scores were changed.
+
+The original screen removes reported correlation below .78 for reflectivity under 50 dBZ, retaining missing correlations and strong returns. Compare .90 and .95 with these exceptions and a further .95 variant that drops missing correlation under 50. A low correlation can occur with biological targets, mixed precipitation and hail. Treat this as a sensitivity check only. See the [NOAA dual polarization guide](https://www.noaa.gov/jetstream/dual-polarization) and [NWS dual polarization reference](https://www.weather.gov/media/crp/DualPol_OnePager.pdf#page=1).
+
+| Example | Original 20 dBZ cells | At .90 | At .95 |
+|---|---:|---:|---:|
+| KEOX | 768 | 768 | 766 |
+| KDVN | 1,650 | 1,649 | 1,647 |
+| KFTG | 1,771 | 1,762 | 1,751 |
+| KDIX | 497 | 165 | 55 |
+
+Use a fixed hash of site, launch and lead to sample 48 substantial scenes in each group in 2025. The groups use forecast presence anywhere within the measured support. They say nothing about the exact location of the hit.
+
+| Group | Launches represented | Total cells originally | Cells at .95 | Scenes still substantial at .95 | Scenes losing over half their area |
+|---|---:|---:|---:|---:|---:|
+| Neither forecast had ≥20 | 22 | 47,687 | 45,518 | 43 / 48 | 5 |
+| Candidate alone had ≥20 | 11 | 41,832 | 27,815 | 26 / 48 | 26 |
+| r29a had ≥20 | 17 | 76,149 | 75,123 | 45 / 48 | 4 |
+
+The additional zero-observed candidate-only stratum had one eligible scene and no hits to test. The complete misses mostly survived. The selected KDIX example was unusually sensitive. The candidate-only sample was also highly sensitive, particularly in a few launches. Check exact matched cells before interpreting. The [M1 audit](../scripts/fart_unified/polar_hits.py) is measuring each 2025 late scene where either forecast received credit. It retains the original denominator and includes all zero-hit forecasts. A stricter screen cannot add a hit. Store raw volumes only in memory. The 4- and 145-scene receipts in `$J/unified/qc/{examples,sample}` are `15ebf2e48694` and `c31fc1b8e24d`.
+
+## Native initiation forecasts at 13:18 UTC
+
+The [48 formation fits](../scripts/fart_unified/formation_fit.py) were applied on M5 to all 12 and 24 launches. All arms used the same generator, noise and final allocation. The matched parent uses three lead groups and the same fixed allocation. Compare it separately with the original published r29a method. `weather` adds the initiation head without the 6 km predictors. `rotated` deliberately misplaces the native inputs. For these development results, FSS and the equal-area change are 20 dBZ at 33 km for F36–60, relative to r29a. Positive false coverage is extra alarms per 1,000 radar-clear cells.
+
+| Initiation input | 2024 ΔFSS | 2024 equal | 2024 false | 2025 ΔFSS | 2025 equal | 2025 false |
+|---|---:|---:|---:|---:|---:|---:|
+| Weather | +.01045 | +.00179 | −.302 | +.01381 | −.00072 | +1.124 |
+| Point | +.01030 | +.00178 | −.329 | +.01350 | −.00071 | +1.099 |
+| Mean | +.01029 | +.00179 | −.328 | +.01350 | −.00071 | +1.098 |
+| Tail | +.01036 | +.00179 | −.320 | +.01360 | −.00071 | +1.109 |
+| Rotated tail | +.01038 | +.00179 | −.323 | +.01359 | −.00072 | +1.109 |
+
+All five passed the pooled 2024 development checks. All five failed equal-area placement on 2025. The 2025 tail arm increased FSS from .13764 to .15124 with interval [+.0048, +.0253] for the change. Its false-alarm share fell .685 percentage points. The [probability evaluation](../scripts/fart_unified/formation_score.py) showed a modest 2025 onset Brier change from .022551 to .022187, almost identical under point and rotated inputs. With no r29a support the 2025 Brier scores were .038804 matched, .038796 point and .038796 tail. Paired tail vs point intervals included zero for all three tasks on both calendars. No persuasive reason to incur native physics cost for this version.
+
+[Trace through the generator](../scripts/fart_unified/dry_diagnosis.py) for measured F36–60 cells where r29a weather support was zero. Each entry is hits / predicted cells at 20 dBZ for tail inputs.
+
+| Stage | 2024 | 2025 |
+|---|---:|---:|
+| Raw generator | 18,387 / 106,771 | 38,215 / 243,950 |
+| After intensity blend | 8,135 / 35,015 | 18,967 / 97,286 |
+| After final allocation | 2,814 / 10,337 | 9,331 / 37,872 |
+| Discarded during blend | 10,252 / 71,756 | 19,248 / 146,664 |
+| Discarded during allocation | 5,321 / 24,678 | 9,636 / 59,414 |
+
+On 2025 the last filter kept cells with 24.64% precision. The cells it removed had 16.22% precision, down from 21.56% in 2024. Avoid dropping that filter. Of 1,068,130 measured wet cells in the original unsupported area, the matched parent hit 9,104, weather 9,502, point 9,250, mean 9,249, tail 9,331 and rotated 9,319. Tail added 233 hits and lost six versus the matched parent. Just 20 hits came from locations previously ineligible.
+
+**[Maximum possible reach](../scripts/fart_unified/formation_reach.py)** with the same probabilities and an artificial 80 dBZ proposal was 95,222 eligible hits after blending and 34,643 after allocation on 2025. Even an unlimited intensity proposal would only reach 3.24% of those unsupported wet cells under this rule. This upper bound concerns the tested tail inputs, thresholds and drawing process. It is separate from the actual hit rate of .87%. The corresponding 2024 figures were 42,337, 10,732 and 2,814 of 421,999. Test conditional persistence upstream of the generator next.
+
+Files under `$J/unified/models/formation/{extra,fit}` include forecasts `2ea00142c3de`, `9f53c0baedc2`, `dry.json` `fd7d2652aec8`, `e3f836d543cf`, and `reach.json` `412bf965315c`, `a3452ad12cb8`. M5 retains the probabilities and Vibe holds the 3 km maps and completed scores. The Vibe stage reports are `$J/unified/dry-diagnosis/{extra,fit}-raw.json` `1d0fd30fd64d`, `c0a3ce5c8ff7`.
+
+## Forecast history and the first timing tests at 13:22 UTC
+
+**The first map test does not establish a benefit from advecting forecast echoes.** M5 completed all three [families of fits](../scripts/fart_unified/transition_fit.py). Five configurations × three seeds in `transition` (`16f6b2aea28f`), three supervised fits in `transition-observed` (`b058a6cd9af2`) and two path configurations × three seeds in `transition-path` (`60f60eea94aa`). They fit 2020–23 and use disjoint parts of 2024 for epoch selection and calibration. There are 24,513 training and calibration windows. Training radar at preceding hours supplies targets for the extra supervision. In operation only forecasts from the same FART issue and measurements available by launch are allowed.
+
+[History](../scripts/fart_unified/transition_model.py) includes one and two earlier r29a forecasts, with static or flow-relative positions. Check a shared forecast against an interpolated lead embedding from F04 through F60. Conditions select persistence or initiation, with clearing as the complement of persistence. A missing upstream observation or absent forecast support is represented separately. The [latent path network](../scripts/fart_unified/path_model.py) sums over the four possible wet and dry histories. No verifying radar selects a forecast branch. Original 5 and 35 dBZ classifications stay fixed for these [late adjustments](../scripts/fart_unified/transition_forecast.py).
+
+| Map variant | 2024 ΔFSS | 2025 ΔFSS | 2025 equal-area change | 2025 false per 1,000 change | Failed pooled checks in 2025 |
+|---|---:|---:|---:|---:|---|
+| Weather only | +.02149 | +.02017 | +.00131 | +2.756 | None |
+| Previous forecast in place | +.02090 | +.01928 | +.00135 | +2.608 | Retention |
+| Advected forecast | +.02117 | +.01952 | +.00131 | +2.665 | Continuing vs clearing |
+| Both, shared across leads | +.02141 | +.02007 | +.00125 | +2.714 | Continuing vs clearing |
+| Both, conditioned by lead | +.02149 | +.02010 | +.00125 | +2.718 | Continuing vs clearing |
+| Both, reversed flow | +.02156 | +.02026 | +.00126 | +2.737 | Continuing vs clearing |
+| Both, history disabled at inference | +.01973 | +.01793 | +.00123 | +2.420 | None |
+| Both, location adjustment only | +.02158 | +.02044 | +.00119 | +2.766 | None |
+| Both, conditional adjustment only | +.02665 | +.02680 | +.00135 | +3.707 | False coverage, two-hour lingering and separation |
+| Advected, conditional adjustment only | +.02722 | +.02759 | +.00157 | +3.815 | False coverage, both lingering checks and separation |
+
+On 2024 only the static history arm failed a pooled check, for retention. In 2025 the last two rows have the highest unadjusted gain and exceed the owner's +3 limit. Weather alone had an FSS change interval of +.0097 to +.0332 but a fragile −.033 percentage point change in false-alarm share. With both histories the late separation of continuing and clearing cases fell. Reversing the wind did not make placement detectably worse. Use daily and separated cases before selecting a forecast. Review `$J/unified/models/regional/{extra,fit}/shift-*/report.json` on Vibe.
+
+### F04 to F12 rankings
+
+[Short forecasts](../scripts/fart_unified/transition_short.py) cover 272 launches and 1,371 examples from 2025. When each network must select the same number of cells within the projected footprint, the spatial ranking improves for F04–09. The lowest probability error over all measured cells still comes from the original uncalibrated network. The two diagnostics answer different questions.
+
+| 2025 arm | F04–09 hits of 50,144 calls | F04–09 FSS | F04–09 Brier | F10–12 hits | F10–12 FSS |
+|---|---:|---:|---:|---:|---:|
+| Raw | 11,771 | .14391 | .029638 | 2,356 | .04340 |
+| Calibrated | 11,772 | .14391 | .029888 | 2,357 | .04339 |
+| Static | 12,287 | .15186 | .029986 | 2,331 | .04286 |
+| Advected | 12,022 | .15045 | .029986 | 2,283 | .04548 |
+| Both | 12,102 | .15018 | .029892 | 2,348 | .04410 |
+| Extra radar supervision | 12,176 | .15151 | .029909 | 2,330 | .04388 |
+| Path | 12,128 | .15225 | .029941 | 2,287 | .04220 |
+| Latent path | 12,092 | .15150 | .030007 | 2,327 | .04287 |
+
+For the 882 earlier cases the placement gain over calibrated was +.00795 [.00271, .01348] for static history and +.00834 [.00295, .01398] for path. For 489 later cases both intervals included zero. Keep the F04–12 maps unchanged. A separate short-range development test could use these signals to rank the existing echo area for F04–09 only. The short reports under `$J/unified/models/{transition,transition-observed,transition-path}/short` have hashes `22aacab08195`, `1b058cb6a1fe` and `910149f042ef`.
+
+### Recovery and storage at 13:22 UTC
+
+- Vibe restarted around 13:12 UTC. All six core services returned, the public API still listed a complete 12Z F00–84 run, and the 13Z cycle began normally. Vibe resumed the private v3 forecasts after eight and six completed launches respectively. Verification resumed after eleven 2025 launches. M5 finished the remaining training and the M1 radar audit continued. No production code, units, weights or retention changes were made.
+- A verified duplicate of the earlier, separate `$D/episodes/future/b*.npz` research cache was removed only from M5. The complete 1,500 files remain on Vibe with 4,863,908,838 bytes and a matching `$J/unified/cache-check/episodes-future.json` inventory on both machines (`6dad76be995d`). Free space on M5 did not immediately rebound. No system snapshots or backups were changed.
+- Current practice is to score the smaller 12/24 development sets on Vibe when possible. After copying a forecast set, read each file's hash against the same receipt on both hosts before releasing just the experimental M5 map copies. Vibe retains the 3 km arrays, M5 retains the method, receipts and trained weights. To restore, copy the numbered NPZs to the same relative directory. The paired CPU replays on Vibe use independent copies of original inputs.
+- Vibe passed 902 related tests with the existing NumPy import warning. Public r29a remains unchanged. The independent 2026 check has not been opened.
