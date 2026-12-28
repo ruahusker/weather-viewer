@@ -36,6 +36,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 ### Chronological updates
 
+**28 Dec 00:56 UTC · [Early stopping decision](fart-storm-network-20261228.md#smaller-network-and-early-stop-checkpoint--0056-utc).** The owner approved ending a poor run early. Stopped the spatial-loss and low-width variants on six dates. Retain one larger cross-validated comparison of the strongest setting within the false-coverage budget. Stop at 12 if it fails the listed criteria. No public changes, no 2026 radar retrieval or scoring. No changes to regular training.
+
 **28 Dec 00:46 UTC · [Six-day storm pilot](fart-storm-network-20261228.md#six-date-development--0043-utc).** M5 owns all fitting and two historical physics runs at once. The M1 assists on separate dates. Joint conditioning added 5.22 false 20 dBZ echoes per 1,000 clear cells. Earlier checkpoints gave 4.19. Limiting growth in previously supported air and requiring stronger evidence reduced that to 2.13, but equal-area placement, false share and discrimination of clearing still failed. Check within-storm placement on more dates. r29a unchanged. Reserved observations remain sealed.
 
 **28 December 00:30 UTC · private comparison viewer.** [Reproduction and fixed case selection](fart-storm-network-20261228.md#how-to-inspect-all-three-hours-without-cherry-picking-a-storm). A local report shows r29a, the experiment and radar over three hours with a shared mask. The median and both extremes are chosen by a fixed rule. No site or service change.

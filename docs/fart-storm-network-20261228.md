@@ -301,3 +301,26 @@ For example, after providing the plan, label, completed examples and model diges
   --truth "$TRUTH" --labels "$FIT_LABELS" --workers 3
 "$P" -B -m scripts.fart_storm.spatial "$J" "$NAME" --report "$REPORT"
 ```
+
+### Early stop for the extra placement loss · 00:54 UTC
+
+On the same six launches the 10× auxiliary loss increased the fraction of correctly ranked wet–dry pairs in each scan from .562 to .565, but decreased the late spatial Brier gain from .000144 to .000102. The physical probabilities beat both controls on that local gain on only one of six dates. The late probability error rose from .048537 to .049013. Weather alone scored .048400. Epochs, seeds, folds and forecast data were held fixed.
+
+| Placement-weighted trial | Late ΔFSS | Δ equal area | Δ false per 1,000 | Δ false share, points | Δ retention 1h, points |
+|---|---|---|---|---|---|
+| Original joint | +.02812 | −.00059 | +8.111 | +1.446 | +.82 |
+| Narrower and inhibit | +.01784 | −.00033 | +4.114 | +.642 | −.07 |
+| Stronger clearing | +.01549 | −.00001 | +3.640 | +.623 | −1.32 |
+| Stronger clearing plus local peaks | +.01571 | −.00019 | +3.727 | +.650 | −1.35 |
+
+The last two settings use a cut of .10 and fade .80 in place of .055 and .33, keeping the linear power cap. The last uses inhibition .80 and local margin .45. These trials removed too many returns that should continue. Stop this objective. Do not continue it to the entire calendar. The owner approved stopping early if the results remain poor. M5 `local06` model receipt `74d2e84fa2bac55631c88521ad3c9d7268a8a2fb2cc0d9dbd4e97e28ab7d85bf`, `location06` report `00c27d5e3f521fce8f794575373bd747ca39727e213964cac35bc156523b210e`, spatial report `41a29cc96328475e65168bea770f085c621145041be518c55355da66998da10a`. The separate 2026 measurements are still unused.
+
+### Smaller network and early-stop checkpoint · 00:56 UTC
+
+Reduced width from 24 to 8, with dropout raised from .08 to .20. No added spatial loss. This used the same two seeds, three folds and epochs 4, 7 and 10. Late Brier error was .048720 with aligned physics, .048851 with only weather and .048722 with displaced physics. Within-scan location fell to .541 with physics, versus .559 using only weather. The smaller network's original joint recipe scored +.01365 late FSS but added 3.688 false per 1,000 and lost .00157 equal-area skill. Narrowing and inhibiting growth reduced that to .509 additional false, but gained only .00191 in FSS with −.00023 equal-area change. With stronger clearing the changes were +.00135, +.454 false and −.00040 equal area. Stronger clearing plus the local margin gave +.00145, +.492 and −.00043. All four raised the false share. **Stop the smaller variant too.** Training receipt `a3199f9c186a53f8baf4239169da6e8448c1ebbd7232caeff1e49eadfb172692`, `compact06` report `4e503b6a77b4ac1a2c359d7e3afb7fc6bb6a52cb2d1c403c1a50481059357c88`, spatial report `d52f5ba55de6377f90184f1452647752c86153012a8d1070f1e9e9682425fa5e`.
+
+The owner approved stopping early if the network is unpromising. Finish the 12 already running development dates on the two Macs. Pause further integrations. Do not start reserve radar retrieval or reserve fitting. Preserve the 2024 radar inventory already under way. Keep Vibe publishing and the normal training services running.
+
+**Decision before fitting the 12-day pilot**. Give the best six-date setting inside the false-coverage budget one larger matched test. Use `pilot12`, width 24, dropout .08, three interleaved folds, seeds 38 and 219, ten epochs, mean forecasts from epochs 4, 7 and 10. Test `check12` with the exact `gate06/combined` recipe. Use the same recipe for aligned, weather-only and displaced. Compare them against the unchanged r29a replay. Split the 2025 roster into the original pilot positions 1–4 and 11–12 and additional positions 5–6 and 13–16. Report the additional launches separately as a diagnostic. All 12 count in the development decision. They are cross-validated development dates and six have already informed this choice.
+
+Proceed to more processing only if the 12 dates show credible evidence for the mechanism. Require at least .010 F36–60 FSS improvement at 20 dBZ, positive equal-area improvement, no increase in false share, at most 3 extra false per 1,000 clear, and aligned FSS above both controls. Check development, continuation and the earlier protection tests as before. If these basic signals fail, close this trial, keep the 2026 verification unused and document the specific failure. There is no release option from these pilots alone. The original independent decision still applies to any later release.
