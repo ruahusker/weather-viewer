@@ -574,3 +574,43 @@ extra    235a7bd929a1319557c14d02c641d7150972f3d64525ed0b2261b1cead4fa685
 fit      7ec831b8952f53fcd4dc1b37a170fe325848b0a6d26623de6ef94d93a695b89c
 triplets 9319ba5750e052c5c6738d9cc7363a7c94befafbf4a0046962c3d520135cec91
 ```
+
+## Does the earlier revised forecast have more rain moving in
+
+Test an extra implication of the requested transition method while the Mac completes training. An echo should have a better chance of continuing at a given spot if more rain is upstream. Take **previous gentle forecasts** as well as r29a. At the final hour, follow each 6 km FART steering wind back one and two hours through the saved hourly native atmosphere. Interpolate velocity in space and time, including the half step. Sample 20 dBZ fractional coverage on the earlier 3 km forecast in 33 and 99 km windows. Compare the same point without transport, and with the steering direction reversed. Use the identical set of complete trajectories and neighborhoods on every arm, report excluded measurements, and count no outside data as dry. Measure whether these fields can sort continuing from cleared radar cells within a scene. Hold the number of final wet cells equal to the gentle version in each scoring subset. Include the final gentle and r29a intensities as comparison rankings.
+
+Report initial hits shared by r29a and gentle separately from those found only by gentle. Use equal weights for informative scenes in AUC, credit ties fractionally and resample by week. Keep both 2025 and 2024 calendars, with the latter serving as an implementation cross-check. This diagnostic uses radar only in scoring and cannot itself generate maps. A gain should hold beyond fixed and reversed transport on both schedules before crediting steering. This is a different test from transporting relative humidity, or from the neural run using the pressure-level winds.
+
+## Complete compromise forecasts at 08:23 UTC
+
+The [full sequence evaluation](../scripts/fart_unified/continuation_maps.py) now uses the same two earlier r29a maps at **each** eligible decision, including the first hour of the evaluation windows. All four variants passed the daily pooled checks and all failed the no-increase rule for the false alarm share on the 24 main launches. The 3-per-1,000 cap is a separate check. No trade between these rules.
+
+| F36–60 | 24 starts FSS gain | Equal area | False per 1,000 | False share change, pp | Daily FSS gain | Separated 2 h lingering / retention, pp |
+|---|---:|---:|---:|---:|---:|---:|
+| One half | +.01999 | +.00091 | +2.863 | +.042 | +.03278 | +2.07 / +1.07 |
+| One tenth | +.01918 | +.00056 | +2.874 | +.113 | +.02957 | +.83 / +.17 |
+| Predicted from area | +.01992 | +.00089 | +2.842 | +.032 | +.03288 | +2.11 / +1.03 |
+| Rotated area control | +.01984 | +.00087 | +2.834 | +.036 | +.03271 | +2.07 / +1.00 |
+
+At one tenth, the separation of continuing and clearing cases deteriorated in the separated group. A conditional area estimate added little beyond the half adjustment or the rotated map. Keep all four private. Scorecards are under `$J/unified/models/regional/fit/stay-*/report.json` and `$J/unified/models/pairs-matched/triplets/stay-*/timing/report.json` on Vibe.
+
+## Wind direction and continuing echoes at 08:24 UTC
+
+The [6 km transport](../scripts/fart_unified/supply.py) and [independent ranking check](../scripts/fart_unified/supply_score.py) measured earlier gentle coverage at 33 km on 24 launches. At F36–60, higher values correctly ranked a continuing echo above a cleared one with these frequencies. The last column gives the change in hits from using upstream coverage to sort the same forecast count as the final gentle intensity, with fractional credit for ties. This diagnostic uses a radar-defined sample. It cannot issue maps.
+
+| Previous correct forecast | Covered / all hits with measured endpoints | Informative scenes | Fixed | Upstream | Reversed | Final gentle | Change in hits and paired 95% interval |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| One hour, common | 22,447 / 30,746 | 75 | .4870 | .5078 | .4590 | .5032 | +194 [−49, +435] |
+| One hour, additional | 6,183 / 6,963 | 90 | .4653 | .5236 | .4926 | .5142 | +8 [−38, +54] |
+| Two hours, common | 7,682 / 29,882 | 45 | .4428 | .5654 | .4931 | .5594 | +88 [+1, +207] |
+| Two hours, additional | 6,223 / 8,308 | 72 | .4621 | .5191 | .4927 | .5121 | −2 [−53, +50] |
+
+On common hits at two hours the AUC gain was +.1226 over fixed [+.0473, +.2103] and +.0723 over reversed [−.0310, +.1649]. Only 25.7% of those initial hits had room for both trajectories and the full 99 km neighborhood. Earlier leads behaved differently. For F15–35 additional hits at one hour, upstream lost about 100 hits [−219, −6]. These are exploratory intervals across many comparisons. Replicate on 2024, check narrower footprints and protect early leads. No credit yet for wind direction as a reliable rule.
+
+Vibe saved `$J/unified/forcing/fit/diagnostics/supply.json` at `7d37d0bda9e9e0c1f1e37ccb96209b178afe5ec7dafd964309513c5789f2ef4f`. The [tests](../tests/test_plains_storm_supply.py) include direction, variable hourly velocity, missing cells and matched counts. All 734 checks passed with the existing NumPy warning.
+
+### Replication across machines
+
+Both machines have the same signed native physics fields on the 24 launches. Comparing the full summary arrays found 909 differences out of 867,041,280 values. Every difference was one representable half-precision step. The largest absolute difference was .001953125. The mean absolute difference was 1.32 × 10⁻¹⁰. Preserve both hashes. Vibe's `$J/unified/cache-check/summaries-diff.json` has digest `b9f37c6c2952a8986e78d7c90568df0d5a386f5faa1c128c24a42ea1c634ed94`. No identical forecast claim follows from these numbers.
+
+The M5 finished the first seven 2024 launches. At 08:20 UTC the eighth was only one forecast hour into 60 after several brief wakes. I interrupted that research process to release its 1.7 GiB scratch space and reassigned #8 to the M1 after #9–12. M5 training and earlier radar retrieval are separate and remained active. At 08:22 all six prior forecast archives were present on Vibe. Do not restart the M5 national loop until #8–12 are copied and verified there. Finish by validating all files and creating the receipt.
