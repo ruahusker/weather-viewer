@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from scripts.fart_agent import atlas, bundle, contrast, evaluate
+from scripts.fart_agent import atlas, bundle, contrast, evaluate, replay
 from scripts.fart_agent import files as f
 
 
@@ -88,6 +88,25 @@ class OutcomeIsolation(unittest.TestCase):
         self.assertFalse(results["4"]["agent-r29a"]["within_limits"])
         with self.assertRaises(ValueError):
             evaluate.incremental(pooled["physics"], dict(pooled["agent"], observed=44))
+
+
+class Replay(unittest.TestCase):
+    def test_threshold_flips_and_units(self) -> None:
+        earlier = {"reflectivity": np.array([[-32.0, 5, 20, 35]], dtype="f")}
+        later = {"reflectivity": np.array([[5.0, 6, 19, 35]], dtype="f")}
+        row = replay.delta(earlier, later)["reflectivity"]
+        self.assertEqual(row["threshold_flips"], {"5": 1, "20": 1, "35": 0})
+        self.assertEqual(row["changed"], 3)
+        self.assertEqual(row["max_abs"], 37)
+        self.assertEqual(replay.delta(earlier, earlier)["reflectivity"]["mean_abs"], 0)
+        for bad in (
+            {},
+            {"reflectivity": np.array([1])},
+            {"reflectivity": later["reflectivity"].astype("d")},
+            {"reflectivity": later["reflectivity"] * np.nan},
+        ):
+            with self.assertRaises(ValueError):
+                replay.delta(earlier, bad)
 
 
 class Comparison(unittest.TestCase):

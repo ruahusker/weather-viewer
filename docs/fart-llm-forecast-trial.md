@@ -2,7 +2,7 @@
 
 **Private design, 28 December 2026.** This is a proposed experiment. It makes no model requests, has no timer and does not feed the viewer. The purpose is to learn whether an LLM can make better decisions about where and when precipitation begins, intensifies, moves or ends. Smooth animation by itself earns no credit.
 
-[One regional demonstration](fart-llm-northeast-20261228.md) tests part of the proposal with decisions from the current coding session. It does not invoke a separate hourly Astra service.
+[One regional demonstration](fart-llm-northeast-20261228.md) tests part of the proposal with decisions from the current coding session. Its [four-hour decision instructions](fart-llm-storm-instructions.md) describe the exact allowed fields. It does not invoke a separate hourly Astra service.
 
 ## What Astra would do
 
