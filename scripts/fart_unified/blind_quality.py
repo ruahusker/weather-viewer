@@ -36,6 +36,42 @@ from scripts.fart_unified import (
 )
 
 LOG = logging.getLogger(__name__)
+# The final holdout adds a positive lower confidence bound to the 16
+# development checks. A properly completed test may have a failing result.
+INDEPENDENT_CHECKS = frozenset(
+    {
+        "primary",
+        "equal_area",
+        "detection",
+        "critical_success",
+        "false_alarm_ratio",
+        "false_coverage",
+        "stale",
+        "retained",
+        "weak_fss",
+        "strong",
+        "earlier_fss",
+        "earlier_csi",
+        "paired_gain",
+        "two_hour_stale",
+        "two_hour_retained",
+        "separates_continuing_and_clearing",
+        "development_or_exit",
+    }
+)
+
+
+def complete(group: dict) -> bool:
+    summary = group.get("summary", {})
+    checks = summary.get("checks", {})
+    failed = summary.get("failed")
+    return (
+        set(checks) == INDEPENDENT_CHECKS
+        and all(type(v) is bool for v in checks.values())
+        and isinstance(failed, list)
+        and sorted(failed) == sorted(k for k, v in checks.items() if not v)
+        and summary.get("false_allowance_per_1000") == 3.0
+    )
 
 
 def check(root: Path, pin: str) -> tuple:
@@ -46,8 +82,7 @@ def check(root: Path, pin: str) -> tuple:
         published.get("independent") is not True
         or len(published["files"]) != 30
         or not all(
-            len(published[group]["summary"]["checks"]) == 16
-            for group in ("main", "sensitivity")
+            complete(published.get(group, {})) for group in ("main", "sensitivity")
         )
     ):
         raise ValueError("Completed independent results required")
@@ -257,7 +292,7 @@ def run(root: Path, pin: str, workers: int) -> str:
                 measured = []
                 for j, field in enumerate(y[sl]):
                     wet = field >= 20
-                    mask = answered[f"{s}-{t + h + j}"] if wet.any() else wet
+                    mask = answered[f"{s}-{t + int(h) + j}"] if wet.any() else wet
                     measured.append(labels(field, mask))
                 a, b = evaluation.compare(
                     np.stack(measured),

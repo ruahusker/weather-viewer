@@ -11,9 +11,11 @@ import argparse
 import fcntl
 import json
 import logging
+import multiprocessing as mp
 import shutil
 import time
 from collections.abc import Iterator
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -25,7 +27,13 @@ from scripts.fart_analysis.calendar import digest, freeze
 from scripts.fart_moisture import following_verify, samples
 from scripts.fart_storm import archive, cases, legacy, radar, score
 from scripts.fart_unified import blind_inputs as launch
-from scripts.fart_unified import portable_model, portable_score, verification
+from scripts.fart_unified import (
+    check_workers,
+    dry_diagnosis,
+    portable_model,
+    portable_score,
+    verification,
+)
 from scripts.fart_unified import portable_pairs as pairs
 
 LOG = logging.getLogger(__name__)
@@ -101,7 +109,47 @@ def development(root: Path) -> None:
             passed(report["separate"])
 
 
-def design(input_pin: str) -> dict:
+def verify_choice(root: Path, choice: str, workers: str | None) -> None:
+    """Only the locked development choice may use this one-shot calendar."""
+    decision = archive.read(root / "unified/selection-20261228.json", choice)
+    if (
+        decision["locked"] is not True
+        or decision["comparison_only"] is not True
+        or decision["qualified_for_release"] is not False
+        or decision["name"] != portable_model.NAME
+        or decision["reference"] != "r29a"
+        or decision["maps"] != dry_diagnosis.PINS["triplets"]
+        or decision["daily"] != DEVELOPMENT["triplets"]
+        or decision["decision"] != "independent check"
+        or decision["concerns"]
+        or decision["development"] != DEVELOPMENT
+    ):
+        raise ValueError("The development decision does not permit a trial")
+    if workers is not None:
+        check_parallel(root, workers)
+
+
+def check_parallel(root: Path, pin: str) -> None:
+    """Require an exact concurrent reproduction on both development calendars."""
+    home = root / "unified"
+    trial = archive.read(home / "qc/worker-check.json", pin)
+    if (
+        trial["inputs"] != check_workers.PINS
+        or trial["source"] != digest(Path(check_workers.__file__))
+        or [r["group"] for r in trial["records"]] != list(check_workers.PINS)
+    ):
+        raise ValueError("Missing or different parallel check")
+    for record in trial["records"]:
+        group = record["group"]
+        item = archive.read(
+            home / "portable-pairs-v3" / group / "receipt.json",
+            check_workers.PINS[group],
+        )
+        if record["frames"] != 336 or record["sha"] != item["files"][str(record["t"])]:
+            raise ValueError("Worker did not reproduce its complete development launch")
+
+
+def design(input_pin: str, choice: str, workers: str | None) -> dict:
     modules = (
         calendar,
         launch,
@@ -120,6 +168,8 @@ def design(input_pin: str) -> dict:
         "reference": cases.REF,
         "group": "reserve",
         "inputs": input_pin,
+        "choice": choice,
+        "parallel_check": workers,
         "runtime": "cpu-1",
         "development": DEVELOPMENT,
         "forecast": portable_model.design(),
@@ -133,7 +183,8 @@ def design(input_pin: str) -> dict:
 
 def validate(root: Path, method: str) -> tuple[dict, dict]:
     spec = archive.read(folder(root) / "method.json", method)
-    if spec != design(spec["inputs"]):
+    verify_choice(root, spec["choice"], spec["parallel_check"])
+    if spec != design(spec["inputs"], spec["choice"], spec["parallel_check"]):
         raise ValueError("Independent recipe changed")
     info = cases.load(root, "reserve", launch.PLAN)
     selected(root, info)
@@ -144,10 +195,15 @@ def validate(root: Path, method: str) -> tuple[dict, dict]:
     return info, rec["inputs"]
 
 
-def register(root: Path, pin: str) -> str:
+def register(
+    root: Path, pin: str, choice: str | None = None, parallel: str | None = None
+) -> str:
     path = folder(root)
     with exclusive(path):
         require_blind(root)
+        if not choice:
+            raise ValueError("Missing development choice")
+        verify_choice(root, choice, parallel)
         if any(path.glob("*.npz")) or (path / "receipt.json").exists():
             raise ValueError("Forecasts have already begun")
         info = cases.load(root, "reserve", launch.PLAN)
@@ -156,7 +212,7 @@ def register(root: Path, pin: str) -> str:
         source = archive.read(launch.folder(root) / "inventory.json", pin)
         if source != launch.inventory(root, info):
             raise ValueError("Mismatched launch data")
-        return freeze(path / "method.json", design(pin))
+        return freeze(path / "method.json", design(pin, choice, parallel))
 
 
 def require_all(path: Path, info: dict, method: str) -> dict:
@@ -171,36 +227,70 @@ def require_all(path: Path, info: dict, method: str) -> dict:
     return {"plan": launch.PLAN, "method": method, "files": all_files}
 
 
-def issue(root: Path, method: str) -> str:
+def partition(launches: list[int], workers: int) -> tuple[list[int], ...]:
+    """Disjoint, deterministic scheduling, independent of weather and predictions."""
+    if workers not in (1, 2) or len(set(launches)) != len(launches):
+        raise ValueError("Invalid issue scheduling")
+    return tuple(launches[j::workers] for j in range(min(workers, len(launches))))
+
+
+def batch(job: tuple) -> int:
+    """One model instance per CPU, never divide the work within a launch."""
+    root, method, info, sources, work = job
+    path = folder(root)
+    require_blind(root)
+    if torch.get_num_threads() != 1 or cv2.getNumThreads() != 1:
+        raise ValueError("Single-thread forecast required")
+    model = portable_model.Model(root)
+    for i, t in enumerate(work):
+        require_blind(root)
+        if shutil.disk_usage(path).free < 25 * 2**30:
+            raise RuntimeError("Low disk space")
+        begin = time.monotonic()
+        x = model.inputs(root, info, t, launch.folder(root), check=i == 0)
+        if x.inputs != sources[str(t)]:
+            raise ValueError("Different independent predictors")
+        control = time.monotonic()
+        x.row.m = model.forecast(x)
+        require_blind(root)
+        pairs.save(path, method, info, x.row, x.dry)
+        del x
+        LOG.info(
+            "Reserve issue %d, control %.1fs, total %.1fs",
+            t,
+            control - begin,
+            time.monotonic() - begin,
+        )
+    return len(work)
+
+
+def issue(root: Path, method: str, workers: int = 1) -> str:
     path = folder(root)
     with exclusive(path):
         require_blind(root)
         info, sources = validate(root, method)
-        model = portable_model.Model(root)
-        checked = False
-        for i, t in enumerate(cases.launches(info), 1):
-            if pairs.completed(path, method, info, t):
-                continue
-            require_blind(root)
-            if shutil.disk_usage(path).free < 25 * 2**30:
-                raise RuntimeError("Low disk space")
-            begin = time.monotonic()
-            x = model.inputs(root, info, t, launch.folder(root), check=not checked)
-            if x.inputs != sources[str(t)]:
-                raise ValueError("Different independent predictors")
-            checked = True
-            control = time.monotonic()
-            x.row.m = model.forecast(x)
-            require_blind(root)
-            pairs.save(path, method, info, x.row, x.dry)
-            del x
-            LOG.info(
-                "Reserve %d/30 issue %d, control %.1fs, total %.1fs",
-                i,
-                t,
-                control - begin,
-                time.monotonic() - begin,
-            )
+        policy = archive.read(path / "method.json", method)
+        if workers == 2 and not policy["parallel_check"]:
+            raise ValueError("Two-date processing has not been verified")
+        pending = [
+            t
+            for t in cases.launches(info)
+            if not pairs.completed(path, method, info, t)
+        ]
+        jobs = [
+            (root, method, info, sources, part) for part in partition(pending, workers)
+        ]
+        if len(jobs) > 1:
+            # Linux CLI only. Each child inherits the process lock. A parent
+            # exit cannot let a competing writer begin during a forecast.
+            with ProcessPoolExecutor(
+                max_workers=2, mp_context=mp.get_context("fork")
+            ) as pool:
+                completed = sum(pool.map(batch, jobs))
+        else:
+            completed = sum(map(batch, jobs))
+        if completed != len(pending):
+            raise ValueError("Missing independent launch")
         require_blind(root)
         validate(root, method)
         return freeze(path / "receipt.json", require_all(path, info, method))
@@ -214,6 +304,18 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("action", choices=("register", "issue"))
     parser.add_argument("pin")
+    parser.add_argument("--choice")
+    parser.add_argument("--parallel-check")
+    parser.add_argument("--workers", type=int, choices=(1, 2), default=1)
     a = parser.parse_args()
-    fn = register if a.action == "register" else issue
-    LOG.info("%s %s", a.action, fn(a.root, a.pin))
+    if a.action == "register":
+        if a.workers != 1 or not a.choice:
+            parser.error(
+                "register requires --choice and uses --parallel-check to authorize two workers"
+            )
+        receipt = register(a.root, a.pin, a.choice, a.parallel_check)
+    else:
+        if a.choice or a.parallel_check:
+            parser.error("Choice and proof must be fixed at registration")
+        receipt = issue(a.root, a.pin, a.workers)
+    LOG.info("%s %s", a.action, receipt)

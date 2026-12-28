@@ -34,6 +34,69 @@ class AfterScoreTests(unittest.TestCase):
                 q.check(self.root, pin)
             check.assert_not_called()
 
+    def test_paired_gain_is_an_extra_independent_gate(self) -> None:
+        checks = dict.fromkeys(q.INDEPENDENT_CHECKS, True)
+        summary = {"checks": checks, "failed": [], "false_allowance_per_1000": 3}
+        card = {"summary": summary}
+        self.assertEqual(len(checks), 17)
+        self.assertTrue(q.complete(card))
+        del checks["paired_gain"]
+        self.assertFalse(q.complete(card))
+        checks["paired_gain"] = False
+        self.assertFalse(q.complete(card))
+        summary["failed"] = ["paired_gain"]
+        self.assertTrue(q.complete(card))
+        checks["unexpected"] = checks.pop("paired_gain")
+        summary["failed"] = ["unexpected"]
+        self.assertFalse(q.complete(card))
+
+    def test_completed_failure_requires_exact_reproduction_before_reading(self) -> None:
+        parent = q.blind_run.folder(self.root)
+        work = parent / "verification"
+        work.mkdir(parents=True)
+        method = q.freeze(
+            work / "method.json",
+            {
+                "reader": q.digest(Path(q.blind_score.__file__)),
+                "forecast": "a",
+                "fields": "b",
+            },
+        )
+        checks = dict.fromkeys(q.INDEPENDENT_CHECKS, True)
+        checks["primary"] = False
+        report = {
+            "summary": {
+                "checks": checks,
+                "failed": ["primary"],
+                "false_allowance_per_1000": 3.0,
+            }
+        }
+        pairs = {str(i): "test" for i in range(30)}
+        pin = q.freeze(
+            parent / "report.json",
+            {
+                "independent": True,
+                "files": pairs,
+                "signature": method,
+                "main": report,
+                "sensitivity": report,
+            },
+        )
+        with (
+            patch.object(
+                q.blind_score, "locked", return_value=({}, {"files": pairs}, {})
+            ),
+            patch.object(q.blind_score, "outcome", return_value={}),
+            patch.object(q.verification, "join", return_value={}),
+            patch.object(q.blind_run, "selected", return_value=[]),
+            patch.object(
+                q.blind_score, "compare_all", return_value={"main": {"changed": True}}
+            ) as repeat,
+            self.assertRaisesRegex(ValueError, "not reproduced"),
+        ):
+            q.check(self.root, pin)
+        repeat.assert_called_once()
+
     def test_different_day_or_station_cannot_change_source(self) -> None:
         with patch.object(q.winds, "SESSION") as mock:
             for key in (
