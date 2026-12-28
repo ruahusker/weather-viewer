@@ -1,0 +1,13 @@
+{
+ "action": "7275289a31b0cf45787de82e2d89fd1bc52777b43b6f632e18da7c8522e68088",
+ "original": "5f58e0bb5360690f42af91520ac9b44f4a89e3559941986658c0cb15ab55f7f8",
+ "program": "ca8b963f833da7ec34925381d7f076f0664e712914af2bb1da9d225f94d1bd9e",
+ "rule": {
+  "accounting": "For each metric average each factor's effect with the other factor off and on. Report both contrasts, their interaction, and check the two averaged effects sum to the original agent difference.",
+  "changes": "Neutralize only the multiplier or only both velocity components. Keep all widths, overlaps, times, physics and weather exactly fixed.",
+  "deadline": "Complete both diagnostics before 18:50 UTC. Use only original 18Z observations and decisions.",
+  "purpose": "Explain the previously frozen agent minus physics scores. No additional forecast choices and no promotion.",
+  "score": "Both radar layers at 5, 20 and 35 dBZ, 33 km FSS and hit and false counts, ASOS hourly and cumulative error. Primary explanation is composite F04 at 20 dBZ."
+ },
+ "start": "2026-12-28T18:40:30.004676+00:00"
+}

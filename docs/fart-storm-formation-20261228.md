@@ -1978,3 +1978,7 @@ The [17Z Northeast trial at F01](fart-llm-northeast-20261228.md#first-northeast-
 ### Second method of filling missing radar at 18:36 UTC
 
 [Unchanged inputs and results before verification](fart-llm-national-20261228.md#independent-check-of-the-extra-forecasts-at-1836-utc). Additional forecasts reached Vibe before 19Z. Receipt `4e061d4ee488c11aa09c0e90512f06fc14c2b4e8bb6d22cc50e7a50deb50025b`, counts and map `b8a22b35ec33e558faffd342b89b10d83ed083e534f502641e34d51f7d40397d`. The West Coast ring shrank while a smooth eastern halo remains. Check actual hits and false alarms separately from missing observations. All 67 agent, radar-extension and handoff checks passed. The SSH wrapper for the M5 collection ended with status 143. The worker survived, so no second reader was started.
+
+### Split the effect of the national decisions at 18:40 UTC
+
+[Attribution protocol](fart-llm-national-20261228.md#how-much-came-from-storm-placement) `11318ca5070be83d3ea7718b19d5d416733d10bd15dd3fab676f3e4459c75559`. M1 uses the original 18Z observations and decisions to separate motion from condensation. Do not change the forecasts or use these explanatory replays as additional candidates.

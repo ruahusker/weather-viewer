@@ -111,3 +111,9 @@ The M1 finished [both forecasts](fart-national-2026122818/edge/issued.json) at 1
 | F04 | 78,822 | 72,460 | 315 | 6,677 | 6,582 |
 
 These [changes to forecasts](fart-national-2026122818/edge/preview.json) include areas where actual weather may remain unmeasured. The [scorer](../scripts/fart_agent/edge_evaluate.py) separates changes in measured rain, measured clear air and unknowns, and makes a second comparison at equal wet area. It checks physics against physics and agent against agent and keeps the original operational forecast, radar and gauge files identical in both tests.
+
+### How much came from storm placement?
+
+The agent made two types of decisions. It changed the direction and speed of the echoes, and it changed how quickly vapor could condense. The main comparison answers whether the decisions helped taken together. Additional [diagnostic replays](../scripts/fart_agent/action_replay.py) can show whether one type helped and the other hurt. The original 40 hourly decisions, starting observations, physics and verification masks stay fixed. No score can change the selected forecasts.
+
+The [attribution plan](fart-national-2026122818/attribution/plan.json) was locked at 18:40:30 UTC, after inspecting the maps and the earlier Northeast F01 score. It requires two diagnostic calculations before 18:50 UTC. Switch the multipliers to one for the first and the velocity corrections to zero for the second. For each score measure the effect of motion twice, once with the condensation changes enabled and once with them disabled. Average the two differences. Do the same for condensation. This divides any interaction equally and reconstructs the overall change in score exactly. Keep both individual differences visible because the two mechanisms can interact. These are case-specific explanations, with no selection or promotion.
