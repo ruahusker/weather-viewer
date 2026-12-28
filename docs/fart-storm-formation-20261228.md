@@ -1189,3 +1189,27 @@ On the 24 starts 49,552 of the 56,394 net extra false cells were in originally u
 ## Where to check false coverage at 11:55 UTC
 
 Focus next on F36–60 cells where the original drawing step has no support. Check the raw 3 km suggestions captured on the M5 before blending, after blending and after allocation. Compare weather, point, mean, tails and rotated inputs with identical masks. Count 20 and 25 dBZ, a small group of at least four 20 dBZ cells in 3×3, and the two later filter stages. As a proximity control compare new draws with other dry candidates in the same 33 km neighborhood, site and valid time. Show the full eligible population, hits, false alarms, retained fraction and contribution by week. The comparison asks whether the raw guidance knows where to draw more precisely than its surroundings. Generate the locations without radar, then use radar solely to score. Look at 2024 before 2025. No change to the amount allowed on the basis of the diagram alone.
+
+### Dry forecasts on the 2024 comparison at 11:58 UTC
+
+The [dry cell diagnostic](../scripts/fart_unified/dry_diagnosis.py) on the signed half adjustment found 4,484 hits in 15,329 late moderate echo calls on unsupported ground. Their observed wet fraction exceeded nearby unselected locations on dry terrain by 3.73 percentage points. It differed for small groups (fewer than four 20 dBZ calls in a 3 by 3 window, −.08 points, 174/872 hits) versus larger groups (+3.94 points, 4,310/14,457). The former represent under 6% of all additions. A single week had more than half of the total dry-area hits. Only 374 calls had an original ≥20 dBZ echo within the 33 km box at either prior hour. Check whether the contrast in groups and the evidence for calls at or above 25 dBZ also appear on 2025 before considering a size or strength test. Any such test must include matched coverage and a timing check. No candidate tuning from the later 2026 sample.
+
+### 2025 check on small echoes at 12:03 UTC
+
+**Keep the small echoes.** On 24 starts at F36–60, the half adjustment made 60,475 calls at 20 dBZ where forecast support was absent. It hit 10,923 of 1,068,130 measured wet cells there (1.02% of them). Precision on the calls was 18.06%, versus the regional wet frequency of 4.18%. Comparing only calls with at least one nearby unselected measured location, the average difference was +1.87 percentage points [+1.10, +2.43]. The comparison uses a separate control average for each call in the same 11×11 square at the same valid time and site. A hit here does not imply an entire storm was correctly forecast.
+
+| 2025 group | Calls | Hits | Precision | Lift against nearby unselected dry ground |
+|---|---:|---:|---:|---:|
+| Four or more in 3×3 | 57,815 | 10,457 | 18.09% | +1.87 pp |
+| Fewer than four | 2,660 | 466 | 17.52% | +1.00 pp |
+| At least 25 dBZ | 29,188 | 5,406 | 18.52% | +1.80 pp |
+| Fewer than six in 11×11 | 376 | 60 | 15.96% | −.35 pp |
+| No prior visible echo within 11×11 | 58,796 | 10,646 | 18.11% | +1.82 pp |
+
+The group contrast on 2024 barely carried over. Removing the smaller groups would cost 466 hits in return for avoiding 2,194 false cells, an improvement in whole-map precision of just .01 percentage point. Almost all additions are far from the recent forecast footprint. Altering the treatment of small areas or weak echoes alone is unlikely to close the gap. The 2024 and 2025 `dry-diagnosis/{extra,fit}-comparison.json` receipts start `9ee7a2ed4e16` and `4d97f1b4928a`. The onset calculation requires a measured clear previous hour within the same three-hour sequence. Forecast selection does not read that information.
+
+## Checking the 60 km line at 12:03 UTC
+
+[The saved maps](../scripts/fart_unified/continental_boundaries.py) let us trace the longest late 20 dBZ line to F60 near 36.834° N, 120.672° W in central California. The line separates **different intensities of rain**. Every cell along both sides is above 14 dBZ. Median intensity on one side is 16.74, on the other 21.74. The original had the same crossing at 16 of 20 positions, the fixed three-part map at 19, the location variant at 18 and the mild coverage adjustment at 20. The later local count and two-hour adjustment kept all 20. The edge is between columns 221 and 222, away from a 32, 96 or 128 column boundary.
+
+On the nine saved examples between F16 and F60, there were 229 straight 20 dBZ stretches of at least eight cells on the original and 243 on the revised version. Seven versus eight reached 12 cells, zero versus one reached 16. The [boundary check](../scripts/fart_unified/continental_boundaries.py) matched the independently measured maximum on both axes on all 12 saved examples at 5 and 20 dBZ across seven forecasts. Receipt `a4df7dc59842` in the national experiment's `survival-constant/boundaries.json`. One launch is insufficient to establish the frequency of hard edges. Vibe passed 871 tests, with the known import warning.

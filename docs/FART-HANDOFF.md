@@ -22,6 +22,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Late moderate echoes on previously dry ground](fart-storm-formation-20261228.md#2025-check-on-small-echoes-at-1203-utc) | Retain small groups. Precision was 17.52% for small and 18.09% for larger groups on 24 launches. The adjustment recovered only 1.02% of measured late wet pixels on unsupported ground. | Evaluate pre-draw proposals and filter losses separately. |
 | [Dampen changes near forecast rain](fart-storm-formation-20261228.md#conditional-amount-results-at-1150-utc) | Carry forward `survival-constant`. FSS +.01529 on 24 starts, +.02625 daily. Extra false per thousand +2.044 and +1.266. Separated two-hour lingering +.193 points survives individual week omissions. | False-alarm share improved by only .017 percentage points in the 24 starts. Check new echoes on forecast dry ground. |
 | [Motion ranking and survival calibration](fart-storm-formation-20261228.md#placement-with-learned-motion-at-1141-utc) | Reject movement swaps. Separated two-hour lingering rose by ≥2.17 points. Probability calibration from 2024 also lost on 2025. Learned changes in intensity added little over a constant fraction. | Compare the independently supervised transition tests before spending more time on steering. |
 | [New raw echo locations](fart-storm-formation-20261228.md#which-filter-removed-the-new-echoes-at-1130-utc) | At F16, F36 and F60, 2,881 raw ≥20 dBZ cells on newly opened ground became 23 at the first blend and zero after allocation. This is a forecast trace. | Verify raw suggestions against historical radar before considering a change in allocation. |
@@ -93,6 +94,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December 2026, 12:03 UTC.** The [small echo comparison](fart-storm-formation-20261228.md#2025-check-on-small-echoes-at-1203-utc) showed almost no difference in hit rate between large and small groups in 2025. Keep the small echoes. The [60 km straight boundary](fart-storm-formation-20261228.md#checking-the-60-km-line-at-1203-utc) separated light and moderate rain. It appeared before the timing adjustment. 871 regression checks passed.
 
 **28 December 2026, 11:55 UTC.** All [nine M1 fits](fart-storm-formation-20261228.md#m1-path-forecasts-at-1132-utc) and [five timing adjustments](fart-storm-formation-20261228.md#conditional-amount-results-at-1150-utc) completed. Learned movement still left too many trails when used to place echoes. Half changes near original rain passed the timing checks even when omitting individual weeks. The [false-alarm ratio](fart-storm-formation-20261228.md#false-alarm-sensitivity) remains uncertain. The [second national implementation](fart-storm-formation-20261228.md#second-national-forecast-with-the-timing-adjustment-at-1155-utc) reproduced the earlier controls. On M5, all 48 native formation fits completed. Continue the private map and transition comparisons. No public update.
 
