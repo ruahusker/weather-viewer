@@ -48,7 +48,7 @@ Compared to its own fixed program, the fresh Astra decision added .00465 FSS, pa
 | Six-hour liquid, mm | 1,023,821 | .672 | .613 | .620 |
 | F60 total liquid, mm | 16,878 | 4.39 | 5.52 | 5.52 |
 
-The hourly liquid result is sensitive to the many dry hours. Astra with decisions detected 7.1% of measured wet hours at 0.01 inch. FART detected 46.9%. When a gauge actually reported that much, errors were 1.84 mm versus 1.63 mm. Mean measured F60 totals were 5.37 mm. FART forecast 4.24 mm and Astra with decisions forecast 1.32 mm. The latter's mean absolute error was 1.13 mm higher, with a paired interval of +.59 to +1.77 mm. Snow totals passed consistency checks only. These archive scores do not establish snow accuracy or skill at F61–84.
+The hourly liquid result is sensitive to the many dry hours. Astra with decisions detected 7.1% of measured wet hours at 0.01 inch. FART detected 46.9%. When a gauge actually reported that much, errors were 1.84 mm versus 1.63 mm. Mean measured F60 totals were 5.37 mm. FART forecast 4.24 mm and Astra with decisions forecast 1.32 mm. The latter's mean absolute error was 1.13 mm higher, with a paired interval of +.59 to +1.77 mm. A [separate check against volunteer rain and snowfall reports](precipitation.md) verified 24-hour amounts from 29 of the 30 launches. Reconstructed FART detected 54% of measurable Kuchera snow events compared to 7% with fresh Astra decisions. These archive scores do not establish skill at F61–84.
 
 ### Map sheets and cost
 

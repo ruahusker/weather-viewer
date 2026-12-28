@@ -2072,3 +2072,22 @@ The [second direct trial](fart-astra-versus-r29-20261228.md#scoring-plan-before-
 ### First-hour persistence at 20:21 UTC
 
 [Direct 18Z check](fart-astra-versus-r29-20261228.md#one-hour-cross-check-at-2020-utc). `scripts.fart_astra.direct` re-read both sealed numerical fields and the paired sensor images. Recount matched the published 20 dBZ statistics exactly. Zero-motion placement .9061 beat both models in the first hour. Unchanged echoes dominate. Receipt `f0c682a36c7530b116adab82111c7240e1c3b44d6d80b0377f131b12148229c9`. The 29 focused tests passed including the new missing-coverage and transition checks. No changes to the two forecasts.
+
+### Archived 24-hour precipitation and snow at 20:38 UTC
+
+[Per-date counts, uncertainty, and original report checks](fart-astra-archive-20261228/precipitation.md). Vibe built the sample list in `$J/unified/qc/astra/batch/daily`. The final date is outside the available observer archive. M5 ran 58 unchanged forecasts over the other 29 dates, in `results/analysis-20261227/unified/qc/astra/batch/daily` in its existing research checkout. No further LLM inference. The first control attempt needed the static HADS registry. Including the station registries in the isolated Python source copy fixed it. The previous archive station path on Vibe agrees with the recovered M5 control to within 0.000006 mm over 1,139,700 hourly values. Original annual GHCN measurements, station coordinates and local civil times confirmed every interval.
+
+For reproduction, use the project's single-thread numerical environment. Run `scripts.fart_astra.daily_plan "$J"` on Vibe, copy the plan and locations to the existing M5 batch under `daily/` with `daily_extract.py`, then run `"$P" -I -B "$B/daily/daily_extract.py" "$B" "$PLAN" --workers 4` on the M5. Here `B=$J/unified/qc/astra/batch` on each host, with `J` set to that machine's analysis folder. Run `scripts.fart_astra.daily_control "$J" "$PLAN" --workers 3` on the M5 using the matching source snapshot and 60-hour archive configuration. Bring back only `daily/sample` and `daily/control`. Use Vibe modules `daily_check "$J" "$PLAN" "$CONTROL" "$SAMPLE"`, `daily_score "$J" "$DELIVERY"` and `daily_raw "$J" "$SUMMARY"` with the same module prefix. Each output names its predecessor by SHA-256.
+
+| Record | SHA-256 |
+|---|---|
+| PLAN | `b858394862352e0aebbc6f8259cc9b9bfc22ecfefc7f16f44902f498dad8ac1a` |
+| CONTROL | `4a5756567be348042d0ff71948510c3761a8ea8113696bb9db2486bc7df7e7ab` |
+| SAMPLE | `6da697cdad3d4b33d05858ab61a2f938a21ff68f07f8314c8f0e8e739fc12705` |
+| DELIVERY | `880f62a3e89424830af4954c8a18c0bdee9a85e46479e7f4578b42e573e5adcc` |
+| SUMMARY | `b21be4ff2113b08f2971718987bd899217c85f27ad579f84b47e6b2ef353f582` |
+| RAW | `2bb3789541ca8796f9830363863c2bd2797c1d0fb83ccedc6e4f41804ec68f01` |
+
+The precipitation comparison favors the archived FART reference. Much of the apparent Astra improvement in average absolute snow error disappears once reports of measurable snow are scored separately. No forecast or service changes.
+
+The 38 focused Astra checks and all 1,110 analysis, lifetime, moisture, echo and storm tests passed. The existing NumPy binary-size warning at import remains.

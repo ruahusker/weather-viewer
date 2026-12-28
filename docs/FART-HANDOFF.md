@@ -26,6 +26,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Daily gauge and snow reports](fart-astra-archive-20261228/precipitation.md) | At 0.01 inch liquid and 0.1 inch Kuchera snow, FART detected 71% and 54% of events, Astra with decisions 11% and 7%. 29 sampled launches. | Keep r29a. Show snowy-day performance and a zero-snow comparison with overall snowfall error. |
 | [Astra and r29a on 30 launches](fart-astra-archive-20261228/README.md) | Keep r29a. F13–60 skill .22292 vs .05581 with fresh Astra decisions. 25 of 30 dates favored FART. False share 73.58% vs 87.14%. | Most observed echoes occurred in radar scenes the program left entirely below threshold. Examine broad storm development first. |
 | [Independent 0.90 radar screen](fart-independent-20261228/README.md#stricter-radar-check-after-the-decision) | F36–60 gain fell from .01801 to .00814 with an interval crossing zero. False share increased 1.84 points. No promotion. | Keep the original release decision. Use gauge corroboration to diagnose unsupported new echoes. |
 | [Astra archive design](fart-astra-archive-20261228/README.md) | Frozen separate 18 km development / 3 km output program. Practice launch ran twice end to end on M5. Fresh Astra decision took 10.96 s on that issue. | Compare both modes on all 30 archived launches. No training, promotion or date selection. |
@@ -127,6 +128,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December, 20:38 UTC.** [Daily rain and snow comparison](fart-astra-archive-20261228/precipitation.md) verified 475,585 daily liquid reports and 348,822 snow reports against the annual archive. M5 reproduced every original hourly digest on the 29 eligible launch dates. The December 12 launch has no matching 24-hour interval. FART won the detection comparison. The direct 20Z experiment is separate. No live changes.
 
 **December 28, 20:06 UTC.** [Archived Astra decision and replay instructions](fart-storm-formation-20261228.md#astra-archive-finished-at-2004-utc). The M5 finished 60 national F00–84 runs and Vibe verified all 30 launch pairs. Astra's fresh per-issue decisions slightly beat its own fixed program. Both failed against r29a. The separate late FART variant also failed its stricter 0.90 radar check. No promotion.
 

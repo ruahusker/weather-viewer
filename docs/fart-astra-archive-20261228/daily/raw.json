@@ -1,0 +1,15 @@
+{
+ "code": "23dc6b7c1cd063b888f271ca29892f62d08c3d3d3809fd86fc596c6e4e0623e9",
+ "endpoints": 803235,
+ "files": {
+  "2026.csv.gz": "27ebf71f976b5b1ed377c83192bae646a8b2ab554441b542a49402ce77681b4e",
+  "ghcnd-stations.txt": "c0269123866a93632092b211a78aa8263a48ebcf8636e361b80351d1b6822056"
+ },
+ "liquid": 475585,
+ "max_distance_m": 4695.468959413561,
+ "median_distance_m": 1201.4918842102165,
+ "snow": 348822,
+ "stations": 17731,
+ "summary": "b21be4ff2113b08f2971718987bd899217c85f27ad579f84b47e6b2ef353f582",
+ "time_zones": 18
+}

@@ -85,3 +85,7 @@ This diagnostic is specified after seeing the 18Z F01 result and before issuing 
 ### Archived liquid and snow verification plan at 20:27 UTC
 
 The [24-hour study](fart-astra-archive-20261228/precipitation.md) will use dated CoCoRaHS totals on Vibe. The archived station samples alone contain very few snowy co-locations. Re-extract the fields at all eligible reporting cells and verify the full numerical hashes against the original delivery. The 18Z and 20Z forecast programs are separate from the 30-launch archive engine and will not enter these scores.
+
+### Daily amount check at 20:38 UTC
+
+The [raw observer audit and results](fart-astra-archive-20261228/precipitation.md) support keeping r29a. For 29 archive launches the fresh-decision Astra variant detected just 11.3% of reports of measurable liquid and 7.0% of reports of measurable snow using Kuchera. FART's reconstruction detected 71.3% and 53.7%. Both forecasts need better heavy-snow detection. A zero forecast has lower all-report absolute snow error than either model.
