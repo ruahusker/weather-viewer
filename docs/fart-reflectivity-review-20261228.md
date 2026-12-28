@@ -24,7 +24,7 @@ The regional candidate is called `survival-constant` in the files. Results use 2
 | 2025 daily sequences | 4,840 | .1176 → .1438 | +.0262 [+.0145, +.0408] | +.00536 | +1.27 | −1.353 |
 | Separated subset of daily sequences | 2,334 | .0835 → .1162 | +.0326 [+.0138, +.0579] | +.00543 | +1.45 | −2.568 |
 
-The intervals use 8,000 paired resamples by week. The last two rows overlap. The 2024 data also help select the training stopping point. None of these rows establishes independent performance or parity with HRRR.
+[Vibe reproduced the 2024 and 2025 results](fart-storm-formation-20261228.md#second-complete-cpu-replay-at-1438-utc) with all 16 checks passing. The intervals use 8,000 paired resamples by week. The last two rows overlap. The 2024 data also help select the training stopping point. None of these rows establishes independent performance or parity with HRRR.
 
 **The narrowest margin is in the 24-launch sample.** Of 56,394 net new false alarms, 49,552 came from locations where the original weather calculation had ruled out echoes. Omitting one week at a time reversed the small false-alarm share improvement in 11 of 24 trials. The observed extra-false rate was within the owner's limit of three, with an interval spanning roughly .92 to 3.32. The two false-alarm measures have different denominators.
 

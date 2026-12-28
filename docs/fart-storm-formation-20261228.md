@@ -1607,3 +1607,26 @@ The regional gain at .90 is still positive in both years. In 2025 it barely exce
 - Quality masks on Vibe and M5 are `$U/qc/fields-{extra,fit}/receipt.json`, digests `f372b4eb0fe9` and `74788bd1f23b`. The 2025 masks were copied to M1 as well. The compact fields totaled 10.9 MB of file content, with no unfiltered volumes retained by this comparison.
 - Rescored reports are `$U/qc/rescore-{extra,fit}-survival-constant/report.json`, digests `b6a931895c05` and `450bd81ce5f1`. The two rescored reports also contain timing diagnostics for all screens. No increase in two-hour lingering exceeded one point. All original 5 and 35 dBZ results remain separate from the binary 20 dBZ check.
 - Vibe received and verified 2020 targets, and M5 validated the joins. On M1 the 2021 and 2022 targets are underway. The M5 is processing 2023 and 2024. The complete GPU fit waits for the five-year inventory.
+
+### Second complete CPU replay at 14:38 UTC
+
+Vibe issued the [paired 2025 forecasts](../scripts/fart_unified/portable_pairs.py) for all 24 starts. It scored 7,888 of 8,064 scheduled frames. Among 132,120,576 forecast cells, all 83,520 at or above 35 dBZ in the new CPU reference have the same positions and values in the new CPU candidate. The CPU reference differs from the old archive on 46 / 22 / 1 decisions at 5 / 20 / 35 dBZ. The 35 dBZ crossing is 34.99991 → 35.000404. Of 47 absolute changes larger than 1 dBZ in the reference, 46 involve the clear sentinel and a 5.00–6.20 dBZ return. The remaining one was 25.54 → 20.56. Candidate differences are 66 / 43 / 1. Three dry support flags changed. These cross-platform comparisons are separate from the paired scores.
+
+| 2025 CPU pair at 20 dBZ, F36–60 | r29a | Half adjustment | Change [95% weekly interval] |
+|---|---:|---:|---:|
+| 33 km FSS | .137632 | .152925 | +.015293 [+.006894, +.025937] |
+| Equal-area FSS | .249472 | .250700 | +.001228 [−.000170, +.002458] |
+| False-alarm share | .804575 | .804403 | −.000172 [−.013367, +.012071] |
+| False per 1,000 clear | 13.714 | 15.758 | +2.044 [+.917, +3.316] |
+
+[Receipt validator](../scripts/fart_unified/blind_score.py) reproduced both CPU decisions and all 16 original checks passed in each. Map and score SHA-256 under `$U/portable-pairs-v3/fit` are `8bc244ec00813d23f5820ec6987d9bead12d0f084cec2e5f74dade075fda4758` and `1b8e54de1e91d13ea29d04a1e2b190b6bdf894768a92a0f02a9685c2da9345e0`. The reserve remained unopened. The original radar precision caveat stands. Vibe also verified the 2021 corrected training files from M1 and copied them to M5. No operational change.
+
+### Replicate the radar check on more dates at 14:44 UTC
+
+**Question** · Is the apparent precision loss with the .90 correlation screen confined to the 24 starts, or does it persist across the 2025 daily sample? Replay on both the full and separated daily calendars. Measure original and .90 scores at 20 dBZ for F36–60, including the same one- and two-hour transitions. The other correlation masks are secondary diagnostics. Keep all original release checks intact. No forecast choice can change the dates or measured support.
+
+[Development inventory](../scripts/fart_unified/daily_targets.py) · There are 4,840 measured late frames and 4,080 distinct radar site-hours. Of these, 3,420 site-hours have a 20 dBZ or stronger echo. A transition ending at F36 can start at F34. The first spatial inventory `de79f64825cf` omitted those earlier endpoints. Before collecting any volumes I added all 85 distinct qualifying earlier site-hours for complete windows ending at F36–60. Verify each against the original archive. A reused site and time must have the identical field. Only flag masks leave the measurement step.
+
+**Separate HRRR comparison** · After a FART-only decision is recorded, [export](../scripts/fart_scorecard/daily_export.py) the previously scored 2025 daily pairs into `data/performance/fart-scorecard-20261228/late`. Compare the same issue and lead on identical radar support with the [one-way verifier](../scripts/fart_scorecard/daily.py). The daily schedule gives 449 exposures at F13–18, 1,104 at F19–35 and 902 at F36–48. The 2,455 exposures cover 2,228 distinct site-hours. Keep repeats together by verification week and report 8,000 paired resamples. No F49–60 HRRR map is available on this schedule. No data from this comparison go to FART. At this point only simulated fields in unit tests have exercised the new comparison reader.
+
+The complete window inventory is `$U/qc/daily-windows/receipt.json`, SHA-256 `433334655c9816ad1c4f00a3e91daae3bb851c302ca01f78418472c0c1b27782`. Vibe checked all original maps and scores, then M1 verified the 3,505-entry inventory and method. [Evaluator](../scripts/fart_unified/daily_rescore.py) requires exact reproduction of the official daily results at 20 dBZ. [Nine additional tests](../tests/test_plains_storm_daily_radar.py) including [benchmark isolation](../tests/test_plains_storm_daily_scorecard.py) bring the checked total to 942, all passed with the existing NumPy binary-size import warning.
