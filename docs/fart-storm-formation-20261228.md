@@ -387,3 +387,28 @@ Vibe full audit        5d97c2551ad5fd290b33b8190374cd699376f71abbfa48e752c3b579e
 ```
 
 The [opportunity](../tests/test_plains_storm_opportunities.py), [survival](../tests/test_plains_storm_forcing_survival.py) and [training mirror](../tests/test_plains_storm_training_mirror.py) tests bring the Vibe regression count to 698 passing with the existing NumPy warning. The live release still matched all 240 files and 15 companions at 07:27 UTC.
+
+## Simple forecast-history control at 07:34 UTC
+
+Use the same 12 starts in 2024 to estimate two small reference forecasts before reading the 2025 table. Both classify the final cell at or above 20 dBZ from r29a's own issued maps. The first assigns the observed 2024 frequency given the final forecast bit alone. The second subdivides each final bin by the two preceding forecast bits. Regularize each smaller group toward its parent rate using 1,024 prior cells. Keep separate rates at F15–35 and F36–60. Also calculate rates conditioned on the first two forecast bits alone. Neither rule can use measured history to issue a probability.
+
+Compare Brier error on fully measured triplets over all available 2025 cells. Preserve paired resampling by launch week for the 24 starts and valid week for the daily sample. Report matched daily dates more than 72 hours from the original 24 starts separately. Tabulate the measured history frequencies conditional on each r29a forecast history to quantify the gap between predicting an echo and knowing a prior radar measurement. These are verification summaries only. No choice of a new operational threshold, candidate or test year follows from this calculation.
+
+## How much do the previous forecast echoes add
+
+The [predeclared frequency control](../scripts/fart_unified/history_value.py) uses one bit for whether r29a reaches 20 dBZ each hour, with 2024 held separate from the 2025 test. Its scores cover all cells with three measured radar times, including cells with nothing forecast. Lower Brier error is better. Intervals use 8,000 paired weekly resamples. Each score describes a probability. The 33 km placement, false coverage and lifetime gates require issuing and scoring maps separately.
+
+| Window | Sample | Triplets | Final only | Previous two only | Combined | Combined minus final only [95%] |
+|---|---|---:|---:|---:|---:|---:|
+| F15–35 | 24 starts | 1,296 | .046353 | .046007 | .045746 | −.000607 [−.000959, −.000299] |
+| F15–35 | Daily | 1,142 | .037097 | .036925 | .036648 | −.000449 [−.000744, −.000177] |
+| F15–35 | Separated daily | 575 | .039778 | .039571 | .039152 | −.000627 [−.001128, −.000183] |
+| F36–60 | 24 starts | 1,392 | .053257 | .053051 | .052930 | −.000327 [−.000670, −.000056] |
+| F36–60 | Daily | 1,693 | .038099 | .038033 | .037877 | −.000222 [−.000335, −.000117] |
+| F36–60 | Separated daily | 811 | .037497 | .037464 | .037368 | −.000129 [−.000277, −.000003] |
+
+At late leads, adding forecast history reduced probability error by 0.61%, 0.58% and 0.34% respectively. The paired weekly intervals for all six comparisons favored the combined rule. The samples overlap. The two preceding forecast states yield useful information even though their connection to actual history is weak. Where r29a predicted two wet hours in the daily late sample, the **second** of them actually verified wet only 15.5% of the time. The history cannot be treated as known radar.
+
+Within the 811 separated late windows, a forecast of wet, clear, wet verified wet at the end on 1,044 of 3,924 cells. A forecast of wet throughout verified wet on 588 of 4,742. The 2024 counts favored the opposite ordering. The 24-start rates were 18.1% and 18.6%. These are raw point frequencies without a requirement that the first prediction was correct. They are different from the release test. Keep the distinction between histories and avoid a blanket suppression rule.
+
+Vibe saved the counts, 2024 probabilities and scores to `$J/unified/transition-training/audit/forecast-history.json` with SHA-256 `7a61f34668de372ef37eab3bcb33e2e4ccfa25294a37211d656bdc32722b5d79`. All 701 Vibe checks passed, including [history order, previous-label invariance and shrinkage](../tests/test_plains_storm_history_value.py). The existing NumPy warning remains.
