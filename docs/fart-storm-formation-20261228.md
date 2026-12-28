@@ -2111,3 +2111,7 @@ The M5 produced 144 diagnostic station replays for 2025 and 30 on the previously
 The prior question about delegating everything to an LLM remains a separate numerical comparison. The 18Z replay won only F01 so far at 20 dBZ. At F02 FART won by .0187. Holding the starting radar still beat both. Only common launch and valid time cells are eligible for the three-way check. The new comparison renderer and supplementary station and direction check run in the private verification area. All 60 focused tests passed.
 
 At 21:16 UTC the 1,132-test analysis, lifetime, moisture, echo and storm suite passed. The existing NumPy compiled-extension import warning appeared. The separate gallery check at F01 and F02 passed 24 threshold and panel comparisons at seven viewport widths with no external requests. The precipitation window and direct forecast tests run outside production.
+
+### Independent gauges at 21:19 UTC
+
+[USCRN timing verification](fart-precipitation-windows-20261228.md#independent-gauge-result-at-2119-utc). The M5 made the forecast at 132 locations using the original fit and Vibe found complete comparisons at 129. At F13–60 the error reduction was 15.10% vs the nearest ASOS seasonal probabilities and 1.51% vs flat timing. At F37–60 the timing gain was just 0.65%. Confirm the wider view on different dates before offering a new product. No live change. 62 focused tests passed.

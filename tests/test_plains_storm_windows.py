@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from scripts.fart_windows import fit, gauges, recount, verify
+from scripts.fart_windows import check_instruments, fit, gauges, recount, verify
 
 
 class GaugeTests(unittest.TestCase):
@@ -115,3 +115,20 @@ class OrderingTests(unittest.TestCase):
         self.assertEqual(sum(v["n"] for v in rows), 3)
         self.assertEqual(rows[1]["n"], 1)
         self.assertEqual(rows[-1]["n"], 1)
+
+
+class IndependentGaugeTests(unittest.TestCase):
+    def test_instrument_threshold_in_original_resolution(self) -> None:
+        x = np.array([0.0, 0.1, 0.2, 0.3, 0.5, np.nan]) / 25.4
+        np.testing.assert_array_equal(check_instruments.wet(x), [0, 0, 0, 1, 1, np.nan])
+
+    def test_nearest_qualifying_gauge(self) -> None:
+        book = [{"lon": 2, "lat": 0}, {"lon": 0, "lat": 0}, {"lon": 3, "lat": 0}]
+        loc, km = check_instruments.nearest(
+            [{"lon": 0.1, "lat": 0}],
+            np.array([1, 2, 0]),
+            np.array([False, True, True]),
+            book,
+        )
+        self.assertEqual(loc[0], 2)
+        self.assertAlmostEqual(km[0], 211.27, places=1)
