@@ -1,0 +1,316 @@
+{
+ "bands": [
+  {
+   "center": [
+    1619,
+    323
+   ],
+   "evidence": "Near 41.9 N, 71.0 W the 45 dBZ core count rose from 571 to 1083 to 1343 in the 96-cell square. Its rain-weighted center moved north by about 30 km per hour. Pressure fell nearly 3 hPa per hour. Carry the rain north faster while allowing the eastern flank to replenish.",
+   "hours": [
+    [
+     2,
+     -10,
+     1.18
+    ],
+    [
+     2,
+     -9,
+     1.2
+    ],
+    [
+     1,
+     -7,
+     1.13
+    ],
+    [
+     -1,
+     -4,
+     1.04
+    ]
+   ],
+   "name": "Southern New England",
+   "width_km": 150
+  },
+  {
+   "center": [
+    1547,
+    327
+   ],
+   "evidence": "The local tracking vector was about -29,-33 km/h and the projected motion about -12,-20. The sampled 35 dBZ area expanded but the 45 dBZ cores became fewer. Shift moderately northwest and maintain the broader band.",
+   "hours": [
+    [
+     -6,
+     -6,
+     1.12
+    ],
+    [
+     -7,
+     -5,
+     1.13
+    ],
+    [
+     -6,
+     -4,
+     1.09
+    ],
+    [
+     -4,
+     -3,
+     1.04
+    ]
+   ],
+   "name": "Hudson Valley",
+   "width_km": 125
+  },
+  {
+   "center": [
+    1483,
+    327
+   ],
+   "evidence": "The 64-cell window gained strong returns over both intervals, with 857, 1349 and 2011 cells at 35 dBZ. Low-level radar also shows this band. Its northward motion is faster than the projected wind, with falling station pressure.",
+   "hours": [
+    [
+     -2,
+     -5,
+     1.16
+    ],
+    [
+     -2,
+     -4,
+     1.18
+    ],
+    [
+     -1,
+     -4,
+     1.15
+    ],
+    [
+     0,
+     -2,
+     1.09
+    ]
+   ],
+   "name": "Southern tier of New York",
+   "width_km": 105
+  },
+  {
+   "center": [
+    1477,
+    396
+   ],
+   "evidence": "The main strong area stayed nearly stationary even as individual echoes moved west. The 35 dBZ area plateaued and the stronger cores weakened. Limit the southward drift and leave only modest extra supply.",
+   "hours": [
+    [
+     2,
+     -3,
+     1.05
+    ],
+    [
+     2,
+     -2,
+     1.05
+    ],
+    [
+     1,
+     -1,
+     1.02
+    ],
+    [
+     0,
+     0,
+     0.98
+    ]
+   ],
+   "name": "Central Pennsylvania",
+   "width_km": 105
+  },
+  {
+   "center": [
+    1476,
+    462
+   ],
+   "evidence": "The 74-cell window has a northeastward shift in rain mass but individual echoes move southwest. The 35 dBZ area is leveling off and the southern tail is clearing rapidly. Reduce the southward drift and taper the supply after the first two hours.",
+   "hours": [
+    [
+     5,
+     -9,
+     1.03
+    ],
+    [
+     6,
+     -8,
+     0.99
+    ],
+    [
+     5,
+     -6,
+     0.91
+    ],
+    [
+     3,
+     -4,
+     0.85
+    ]
+   ],
+   "name": "Maryland and northern Virginia",
+   "width_km": 108
+  },
+  {
+   "center": [
+    1544,
+    376
+   ],
+   "evidence": "Northwestward echo tracks cross a moist column, but the 80-cell square lost 623 strong returns since 17Z and 45 dBZ counts halved in two hours. Allow the southeast edge to clear and shift the remaining band northwest.",
+   "hours": [
+    [
+     -5,
+     -5,
+     0.93
+    ],
+    [
+     -6,
+     -6,
+     0.88
+    ],
+    [
+     -4,
+     -5,
+     0.83
+    ],
+    [
+     -3,
+     -3,
+     0.84
+    ]
+   ],
+   "name": "New Jersey and lower Hudson",
+   "width_km": 94
+  },
+  {
+   "center": [
+    186,
+    368
+   ],
+   "evidence": "Cells move quickly north and east, while the mass center in the 68-cell square barely moved in the latest hour. Low-level winds are mainly northward. Strong returns increased and 817 cells reached 35 dBZ in the low layer. Regenerate along the terrain and slow the inland shift.",
+   "hours": [
+    [
+     -9,
+     1,
+     1.35
+    ],
+    [
+     -10,
+     2,
+     1.42
+    ],
+    [
+     -9,
+     4,
+     1.36
+    ],
+    [
+     -6,
+     4,
+     1.24
+    ]
+   ],
+   "name": "Northern California coastal mountains",
+   "width_km": 136
+  },
+  {
+   "center": [
+    145,
+    482
+   ],
+   "evidence": "The composite band widened quickly while the upper part moved northeast. Only 65 of the 1802 composite wet pixels' worth of area appeared at low level in the 80-cell window, with uncertain offshore coverage. Use a small early increase and avoid prolonged growth.",
+   "hours": [
+    [
+     -5,
+     4,
+     1.08
+    ],
+    [
+     -4,
+     3,
+     1.03
+    ],
+    [
+     -2,
+     2,
+     0.96
+    ],
+    [
+     0,
+     0,
+     0.9
+    ]
+   ],
+   "name": "Offshore central California",
+   "width_km": 98
+  },
+  {
+   "center": [
+    233,
+    97
+   ],
+   "evidence": "The western Washington cluster decelerated. The 35 dBZ count dropped from 936 to 637 to 347 in the 90-cell window while the lower wind diverged. Reduce the northeastward speed and let the strong cores weaken.",
+   "hours": [
+    [
+     -8,
+     6,
+     0.9
+    ],
+    [
+     -7,
+     6,
+     0.84
+    ],
+    [
+     -5,
+     5,
+     0.82
+    ],
+    [
+     -3,
+     3,
+     0.84
+    ]
+   ],
+   "name": "Washington coast",
+   "width_km": 140
+  },
+  {
+   "center": [
+    956,
+    454
+   ],
+   "evidence": "The weak band has a coherent eastward track near 20 km/h, pressure falling by about 0.46 hPa per hour and low-level convergence near 0.06 per hour. Keep a modest source as it shifts east. A dry surface layer and few strong echoes argue against rapid intensification.",
+   "hours": [
+    [
+     3,
+     1,
+     1.16
+    ],
+    [
+     4,
+     1,
+     1.19
+    ],
+    [
+     4,
+     0,
+     1.14
+    ],
+    [
+     3,
+     0,
+     1.06
+    ]
+   ],
+   "name": "Missouri River near Omaha",
+   "width_km": 163
+  }
+ ],
+ "issue": "2026122818",
+ "observations": "58e4d9d78f34a24607dcb381f987c0fffae37ec4784b35269d878fa78770eacc"
+}

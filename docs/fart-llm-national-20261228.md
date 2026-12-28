@@ -56,3 +56,25 @@ The [map code](../scripts/fart_agent/national_maps.py) saves full 3 km indexed r
 The [offline comparison](../scripts/fart_agent/national_gallery.py) embeds the 88 full-resolution color rasters, local boundary lines and a city list. For each forecast panel it verifies both the saved palette and every grid code against the issued numbers. The left and right menus, forecast hours, regional zoom and swipe use the same coordinates. Numerical scores use the original unrounded forecast values available from each system. The displayed raster colors have much coarser increments.
 
 The forecast version accepts only the two private branches. The verified version requires the final observation receipt, adds r29a as a comparator for the available fields and adds measured radar at each hour. Both are [tested without a network](../tests/fart-national-gallery.browser.cjs). The geographic selector is for viewing. Reported scores always use the entire national sample. A [second-host replay](../scripts/fart_agent/national_replay.py) checks the M5 output with the branches reversed and records changed cells, threshold crossings, memory and timing. It cannot rewrite the forecasts.
+
+## Forecast sealed at 18:25:43 UTC
+
+[Forecast gallery and receipts](fart-national-2026122818/README.md) · [Download the offline comparison](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-national-2026122818/forecast.html) · [Ten decisions](fart-national-2026122818/bands.json) · [Radar and environmental summary](fart-national-2026122818/brief.json)
+
+The latest volume ended at 18:09:58 UTC. For the 18Z input, 104 NEXRAD sites provided 786,046 measured national composite cells. Of those, 55,305 reached 20 dBZ. There were 637 current ASOS temperatures, 611 gauge reports and 68 upper-air reports with 500 hPa temperatures. The input packet was saved at 18:22:35. The agent made 40 decisions covering ten regions at 18:23:53, using one observation history. The decisions favored sustained growth in southern New England, slower inland motion along northern California and decay in western Washington. The remaining domain advances under the same general equations. The adjustments taper with distance.
+
+The M5 started at 18:23:56. Both branches finished and passed their internal checks by 18:25:03, in 67.06 seconds including setup, solving and saving. Peak process memory was 3,205 MiB. Vibe received 377,522,387 bytes and verified the two forecasts at 18:25:43. The four valid times were **34, 94, 154 and 214 minutes** in the future at that point. The first r29a reference capture was completed separately at 18:26:07. The maps were checked by 18:26:08. Both forecasts and decisions are frozen for this test. No separate paid inference call was made.
+
+| Unverified property over all 1,867,520 cells | Physics alone | With agent decisions |
+|---|---:|---:|
+| Solve time | 26.61 s | 26.66 s |
+| Mean accumulated precipitation through F04 | .257 mm | .265 mm |
+| F01 at least 20 dBZ | 93,121 | 94,377 |
+| F04 at least 20 dBZ | 79,482 | 78,822 |
+| F01 at least 35 dBZ | 21,586 | 22,905 |
+| F04 at least 35 dBZ | 4,794 | 4,323 |
+| F04 with less than half initial radar support | 1,082,176 | 1,081,954 |
+
+**Important weaknesses.** Strong echoes diminish rapidly, and [the composite maps](fart-national-2026122818/agent-reflectivity.png) show artificial arcs near the limits of initial radar coverage on both coasts. A cell can have a valid numerical value without good upstream data. Use the [coverage panels](fart-national-2026122818/agent-coverage.png) to interpret those estimates. Do not promote either branch from a visually convincing region or exclude cells with weak initial support from the main score.
+
+The [Vibe seal](fart-national-2026122818/sealed.json) is `5f58e0bb5360690f42af91520ac9b44f4a89e3559941986658c0cb15ab55f7f8`. The offline file contains all 88 native weather rasters. Chromium tests passed without network access at eight widths from 320 to 1,210 px. No website changes.

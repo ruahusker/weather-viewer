@@ -126,7 +126,9 @@ def forecasts(home: Path, proof: str, baseline: str) -> dict:
     ):
         raise ValueError("Unrecognized operational control")
     with np.load(path, allow_pickle=False) as z:
-        return {"r29a": dict(z), **arms}
+        # Receipt keys are sorted for storage. Bind by name before the paired
+        # scorer zips its counts to the registered control-first order.
+        return {"r29a": dict(z), **{name: arms[name] for name in issue.ARMS}}
 
 
 def observed(home: Path, when: datetime) -> tuple:

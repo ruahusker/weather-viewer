@@ -68,3 +68,9 @@ The first private 16Z rehearsal moved water with the echo pattern. By F04 it lef
 This design extrapolates some upstream conditions where coverage is sparse. It closes an approximate water budget and prescribes winds, pressure structure, forcing, effective fallout times and thermal trends. It lacks many processes involved in developing convection and melting snow. A useful result would warrant independent, preregistered trials in different regimes.
 
 On Vibe, private working files are in `data/performance/fart-moisture-20261227/analysis-20261227/unified/qc/agent-17`. The M5 equivalent starts at `results/analysis-20261227/unified/qc/agent-17` under the research checkout. Keep the experimental files out of station training, release selection and the live weather site.
+
+## First Northeast observation at 18 UTC
+
+The initial [four-way radar comparison](fart-northeast-2026122817/first-hour.png) uses 34,260 measured cells. At 20 dBZ, 27,684 of these were wet. The regional 33 km score was .9270 for r29a, .9373 for the physics control and .9372 for the agent decisions. Against physics, the decisions added 14 net hits and 18 net false echoes, or 2.74 per 1,000 clear. False share rose slightly, so this hour missed the combined limit. Almost the entire square was forecast wet. All three branches were too expansive. Mean absolute error of hourly water against the initial 40 gauges was 1.54, 2.39 and 2.58 mm respectively. Recheck after ASOS revisions. The preregistered primary comparison is F04.
+
+A check rejected the first attempt to read the sorted receipt because its keys were alphabetical. The verifier now binds the forecasts by name in the declared order. The forecast arrays, comparison inputs, thresholds and scoring formulas did not change. A regression check passes distinct values through that exact reader.

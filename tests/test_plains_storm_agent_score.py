@@ -15,6 +15,29 @@ from scripts.fart_agent import files as f
 
 
 class OutcomeIsolation(unittest.TestCase):
+    def test_sorted_receipt_does_not_swap_forecasts(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            key = f.arrays(root / "reference.npz", {"x": np.array([10.0])})
+            seal = "a" * 64
+            control = f.record(
+                root / "reference.json",
+                {
+                    "seal": seal,
+                    "release": evaluate.SNAP,
+                    "reference": key,
+                    "capture": (evaluate.START + timedelta(minutes=34)).isoformat(),
+                },
+            )
+            saved = {
+                "agent": {"x": np.array([30.0])},
+                "physics": {"x": np.array([20.0])},
+            }
+            with patch.object(evaluate, "sealed", return_value=({}, saved)):
+                fields = evaluate.forecasts(root, seal, control)
+            self.assertEqual(tuple(fields), evaluate.NAMES)
+            self.assertEqual([row["x"][0] for row in fields.values()], [10, 20, 30])
+
     def test_no_control_before_forecast(self) -> None:
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

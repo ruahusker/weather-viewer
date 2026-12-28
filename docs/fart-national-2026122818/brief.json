@@ -1,0 +1,2826 @@
+{
+ "issue": "2026122818",
+ "packet": "58e4d9d78f34a24607dcb381f987c0fffae37ec4784b35269d878fa78770eacc",
+ "regions": [
+  {
+   "center": [
+    1619,
+    323
+   ],
+   "column_saturation": 0.869,
+   "conversion": 0.547,
+   "dew_c": 8.836,
+   "earlier": [
+    -16.3,
+    -40.2
+   ],
+   "fixed": [
+    [
+     5183,
+     4245,
+     2646
+    ],
+    [
+     5183,
+     5106,
+     3786
+    ],
+    [
+     5183,
+     5078,
+     4240
+    ]
+   ],
+   "low_convergence_h": 0.028,
+   "motion": [
+    -18.8,
+    -42.3
+   ],
+   "near_surface": [
+    -33.6,
+    21.5
+   ],
+   "origin": [
+    1584,
+    288
+   ],
+   "pattern": [
+    -14.2,
+    -24.2
+   ],
+   "pressure_change_hpa_h": -2.873,
+   "steering": [
+    -22.6,
+    -31.3
+   ],
+   "temp_c": 9.492,
+   "terrain_ascent_m_h": 2.632,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     4791,
+     4749,
+     3315
+    ],
+    [
+     5009,
+     4963,
+     4209
+    ],
+    [
+     5078,
+     5078,
+     4240
+    ]
+   ],
+   "trend_dbz": 1.176,
+   "vapor_mm": 18.459
+  },
+  {
+   "center": [
+    1477,
+    396
+   ],
+   "column_saturation": 0.87,
+   "conversion": 0.631,
+   "dew_c": 2.612,
+   "earlier": [
+    -26.6,
+    -2.7
+   ],
+   "fixed": [
+    [
+     5184,
+     4502,
+     1371
+    ],
+    [
+     5184,
+     4597,
+     2430
+    ],
+    [
+     5184,
+     4971,
+     2678
+    ]
+   ],
+   "low_convergence_h": 0.026,
+   "motion": [
+    -15.7,
+    -0.1
+   ],
+   "near_surface": [
+    -13.6,
+    27.4
+   ],
+   "origin": [
+    1440,
+    360
+   ],
+   "pattern": [
+    -7.3,
+    5.7
+   ],
+   "pressure_change_hpa_h": -1.197,
+   "steering": [
+    -16.9,
+    -5.3
+   ],
+   "temp_c": 4.198,
+   "terrain_ascent_m_h": -17.927,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     4971,
+     4769,
+     2102
+    ],
+    [
+     4971,
+     4790,
+     2874
+    ],
+    [
+     4971,
+     4971,
+     2678
+    ]
+   ],
+   "trend_dbz": 0.405,
+   "vapor_mm": 14.594
+  },
+  {
+   "center": [
+    1547,
+    327
+   ],
+   "column_saturation": 0.882,
+   "conversion": 0.561,
+   "dew_c": 2.469,
+   "earlier": [
+    -27.4,
+    -35.5
+   ],
+   "fixed": [
+    [
+     5184,
+     3861,
+     1594
+    ],
+    [
+     5184,
+     4364,
+     1912
+    ],
+    [
+     5184,
+     4955,
+     2433
+    ]
+   ],
+   "low_convergence_h": 0.022,
+   "motion": [
+    -29.0,
+    -33.4
+   ],
+   "near_surface": [
+    -19.5,
+    21.3
+   ],
+   "origin": [
+    1512,
+    288
+   ],
+   "pattern": [
+    -12.2,
+    -20.0
+   ],
+   "pressure_change_hpa_h": -2.13,
+   "steering": [
+    -26.5,
+    -35.2
+   ],
+   "temp_c": 3.734,
+   "terrain_ascent_m_h": -3.688,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     4955,
+     4220,
+     2758
+    ],
+    [
+     4955,
+     4516,
+     2345
+    ],
+    [
+     4955,
+     4955,
+     2433
+    ]
+   ],
+   "trend_dbz": -0.272,
+   "vapor_mm": 16.078
+  },
+  {
+   "center": [
+    177,
+    323
+   ],
+   "column_saturation": 0.315,
+   "conversion": 0.469,
+   "dew_c": 6.419,
+   "earlier": [
+    40.4,
+    -46.6
+   ],
+   "fixed": [
+    [
+     5180,
+     3437,
+     1528
+    ],
+    [
+     5180,
+     4066,
+     1437
+    ],
+    [
+     5180,
+     4265,
+     1185
+    ]
+   ],
+   "low_convergence_h": -0.058,
+   "motion": [
+    30.7,
+    -51.8
+   ],
+   "near_surface": [
+    -2.3,
+    -30.5
+   ],
+   "origin": [
+    144,
+    288
+   ],
+   "pattern": [
+    29.5,
+    -36.8
+   ],
+   "pressure_change_hpa_h": -0.11,
+   "steering": [
+    56.9,
+    -106.9
+   ],
+   "temp_c": 7.632,
+   "terrain_ascent_m_h": -30.963,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     4259,
+     3961,
+     2029
+    ],
+    [
+     4261,
+     4085,
+     1916
+    ],
+    [
+     4265,
+     4265,
+     1185
+    ]
+   ],
+   "trend_dbz": -1.973,
+   "vapor_mm": 6.779
+  },
+  {
+   "center": [
+    1483,
+    327
+   ],
+   "column_saturation": 0.816,
+   "conversion": 0.615,
+   "dew_c": 0.566,
+   "earlier": [
+    -17.2,
+    -19.2
+   ],
+   "fixed": [
+    [
+     5184,
+     3394,
+     861
+    ],
+    [
+     5184,
+     3889,
+     1334
+    ],
+    [
+     5184,
+     3974,
+     2046
+    ]
+   ],
+   "low_convergence_h": -0.02,
+   "motion": [
+    -10.7,
+    -21.7
+   ],
+   "near_surface": [
+    -15.2,
+    19.0
+   ],
+   "origin": [
+    1440,
+    288
+   ],
+   "pattern": [
+    -6.0,
+    -9.6
+   ],
+   "pressure_change_hpa_h": -1.423,
+   "steering": [
+    -18.7,
+    -24.4
+   ],
+   "temp_c": 2.086,
+   "terrain_ascent_m_h": -13.277,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     3974,
+     3714,
+     1653
+    ],
+    [
+     3974,
+     3804,
+     1865
+    ],
+    [
+     3974,
+     3974,
+     2046
+    ]
+   ],
+   "trend_dbz": 0.885,
+   "vapor_mm": 13.621
+  },
+  {
+   "center": [
+    1544,
+    376
+   ],
+   "column_saturation": 0.923,
+   "conversion": 0.647,
+   "dew_c": 5.246,
+   "earlier": [
+    -37.0,
+    -42.7
+   ],
+   "fixed": [
+    [
+     5184,
+     5128,
+     3779
+    ],
+    [
+     5184,
+     4780,
+     3314
+    ],
+    [
+     5184,
+     3912,
+     2153
+    ]
+   ],
+   "low_convergence_h": 0.052,
+   "motion": [
+    -40.8,
+    -34.7
+   ],
+   "near_surface": [
+    -29.5,
+    27.9
+   ],
+   "origin": [
+    1512,
+    360
+   ],
+   "pattern": [
+    -18.6,
+    -14.9
+   ],
+   "pressure_change_hpa_h": -2.239,
+   "steering": [
+    -38.4,
+    -21.3
+   ],
+   "temp_c": 6.904,
+   "terrain_ascent_m_h": 4.077,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     3912,
+     3486,
+     2346
+    ],
+    [
+     3912,
+     3630,
+     2465
+    ],
+    [
+     3912,
+     3912,
+     2153
+    ]
+   ],
+   "trend_dbz": -0.741,
+   "vapor_mm": 20.426
+  },
+  {
+   "center": [
+    1476,
+    462
+   ],
+   "column_saturation": 0.897,
+   "conversion": 0.664,
+   "dew_c": 4.652,
+   "earlier": [
+    -26.2,
+    13.3
+   ],
+   "fixed": [
+    [
+     5184,
+     3313,
+     1530
+    ],
+    [
+     5184,
+     3468,
+     1928
+    ],
+    [
+     5184,
+     3895,
+     1915
+    ]
+   ],
+   "low_convergence_h": 0.022,
+   "motion": [
+    -14.3,
+    15.7
+   ],
+   "near_surface": [
+    4.6,
+    29.0
+   ],
+   "origin": [
+    1440,
+    432
+   ],
+   "pattern": [
+    -0.8,
+    15.6
+   ],
+   "pressure_change_hpa_h": -0.74,
+   "steering": [
+    -7.2,
+    12.9
+   ],
+   "temp_c": 6.227,
+   "terrain_ascent_m_h": -26.84,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     3895,
+     3428,
+     1899
+    ],
+    [
+     3895,
+     3400,
+     2006
+    ],
+    [
+     3895,
+     3895,
+     1915
+    ]
+   ],
+   "trend_dbz": 0.173,
+   "vapor_mm": 15.618
+  },
+  {
+   "center": [
+    186,
+    368
+   ],
+   "column_saturation": 0.379,
+   "conversion": 0.593,
+   "dew_c": 7.509,
+   "earlier": [
+    32.1,
+    -32.6
+   ],
+   "fixed": [
+    [
+     4835,
+     1997,
+     389
+    ],
+    [
+     4835,
+     2766,
+     523
+    ],
+    [
+     4837,
+     3220,
+     712
+    ]
+   ],
+   "low_convergence_h": -0.001,
+   "motion": [
+    29.0,
+    -55.1
+   ],
+   "near_surface": [
+    4.3,
+    -31.6
+   ],
+   "origin": [
+    144,
+    360
+   ],
+   "pattern": [
+    30.5,
+    -42.7
+   ],
+   "pressure_change_hpa_h": -0.085,
+   "steering": [
+    40.2,
+    -91.4
+   ],
+   "temp_c": 8.738,
+   "terrain_ascent_m_h": 56.401,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     2861,
+     1053,
+     12
+    ],
+    [
+     2992,
+     1997,
+     169
+    ],
+    [
+     3220,
+     3220,
+     712
+    ]
+   ],
+   "trend_dbz": 5.561,
+   "vapor_mm": 9.736
+  },
+  {
+   "center": [
+    233,
+    97
+   ],
+   "column_saturation": 0.674,
+   "conversion": 0.94,
+   "dew_c": 3.099,
+   "earlier": [
+    16.9,
+    -45.7
+   ],
+   "fixed": [
+    [
+     5184,
+     2390,
+     354
+    ],
+    [
+     5184,
+     2887,
+     331
+    ],
+    [
+     5184,
+     2633,
+     318
+    ]
+   ],
+   "low_convergence_h": -0.043,
+   "motion": [
+    23.7,
+    -22.4
+   ],
+   "near_surface": [
+    -7.3,
+    -40.8
+   ],
+   "origin": [
+    216,
+    72
+   ],
+   "pattern": [
+    31.5,
+    -23.6
+   ],
+   "pressure_change_hpa_h": -0.118,
+   "steering": [
+    62.2,
+    -88.9
+   ],
+   "temp_c": 7.868,
+   "terrain_ascent_m_h": -2.271,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     2633,
+     1912,
+     378
+    ],
+    [
+     2633,
+     2203,
+     393
+    ],
+    [
+     2633,
+     2633,
+     318
+    ]
+   ],
+   "trend_dbz": -1.194,
+   "vapor_mm": 13.558
+  },
+  {
+   "center": [
+    1602,
+    385
+   ],
+   "column_saturation": 0.939,
+   "conversion": 0.613,
+   "dew_c": 8.641,
+   "earlier": [
+    -2.2,
+    -39.8
+   ],
+   "fixed": [
+    [
+     3708,
+     3163,
+     2004
+    ],
+    [
+     3708,
+     2940,
+     1721
+    ],
+    [
+     3708,
+     1914,
+     873
+    ]
+   ],
+   "low_convergence_h": 0.003,
+   "motion": [
+    -22.0,
+    -49.2
+   ],
+   "near_surface": [
+    -41.4,
+    26.4
+   ],
+   "origin": [
+    1584,
+    360
+   ],
+   "pattern": [
+    -16.1,
+    -28.2
+   ],
+   "pressure_change_hpa_h": -3.248,
+   "steering": [
+    -42.4,
+    -21.8
+   ],
+   "temp_c": 9.835,
+   "terrain_ascent_m_h": 0.0,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     1514,
+     1117,
+     338
+    ],
+    [
+     1745,
+     1339,
+     595
+    ],
+    [
+     1914,
+     1914,
+     873
+    ]
+   ],
+   "trend_dbz": 3.159,
+   "vapor_mm": 22.844
+  },
+  {
+   "center": [
+    145,
+    482
+   ],
+   "column_saturation": 0.457,
+   "conversion": 0.969,
+   "dew_c": 8.872,
+   "earlier": [
+    13.7,
+    -36.8
+   ],
+   "fixed": [
+    [
+     4992,
+     286,
+     32
+    ],
+    [
+     4994,
+     719,
+     61
+    ],
+    [
+     4993,
+     1614,
+     135
+    ]
+   ],
+   "low_convergence_h": 0.017,
+   "motion": [
+    20.9,
+    -39.4
+   ],
+   "near_surface": [
+    6.3,
+    -33.2
+   ],
+   "origin": [
+    144,
+    432
+   ],
+   "pattern": [
+    20.3,
+    -38.2
+   ],
+   "pressure_change_hpa_h": 0.083,
+   "steering": [
+    34.7,
+    -93.2
+   ],
+   "temp_c": 11.741,
+   "terrain_ascent_m_h": 0.0,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     1307,
+     155,
+     35
+    ],
+    [
+     1603,
+     580,
+     42
+    ],
+    [
+     1614,
+     1614,
+     135
+    ]
+   ],
+   "trend_dbz": 5.575,
+   "vapor_mm": 13.563
+  },
+  {
+   "center": [
+    215,
+    119
+   ],
+   "column_saturation": 0.604,
+   "conversion": 0.957,
+   "dew_c": 2.785,
+   "earlier": [
+    37.9,
+    -49.1
+   ],
+   "fixed": [
+    [
+     2884,
+     2445,
+     682
+    ],
+    [
+     2884,
+     1900,
+     289
+    ],
+    [
+     2884,
+     1404,
+     30
+    ]
+   ],
+   "low_convergence_h": -0.04,
+   "motion": [
+    25.6,
+    -50.3
+   ],
+   "near_surface": [
+    -7.8,
+    -40.0
+   ],
+   "origin": [
+    144,
+    72
+   ],
+   "pattern": [
+    28.6,
+    -41.8
+   ],
+   "pressure_change_hpa_h": 0.015,
+   "steering": [
+    63.1,
+    -89.4
+   ],
+   "temp_c": 8.39,
+   "terrain_ascent_m_h": 0.0,
+   "track_weight": 0.77,
+   "tracked": [
+    [
+     631,
+     566,
+     91
+    ],
+    [
+     1244,
+     721,
+     62
+    ],
+    [
+     1404,
+     1404,
+     30
+    ]
+   ],
+   "trend_dbz": 1.08,
+   "vapor_mm": 13.645
+  },
+  {
+   "center": [
+    1620,
+    280
+   ],
+   "column_saturation": 0.778,
+   "conversion": 0.545,
+   "dew_c": 3.852,
+   "earlier": [
+    -12.8,
+    -46.9
+   ],
+   "fixed": [
+    [
+     1897,
+     231,
+     0
+    ],
+    [
+     1897,
+     1103,
+     10
+    ],
+    [
+     1897,
+     1393,
+     147
+    ]
+   ],
+   "low_convergence_h": -0.038,
+   "motion": [
+    -9.1,
+    -44.2
+   ],
+   "near_surface": [
+    -21.8,
+    16.7
+   ],
+   "origin": [
+    1584,
+    216
+   ],
+   "pattern": [
+    -6.4,
+    -22.5
+   ],
+   "pressure_change_hpa_h": -1.65,
+   "steering": [
+    2.7,
+    -39.7
+   ],
+   "temp_c": 5.693,
+   "terrain_ascent_m_h": 2.546,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     1393,
+     1136,
+     116
+    ],
+    [
+     1393,
+     1314,
+     154
+    ],
+    [
+     1393,
+     1393,
+     147
+    ]
+   ],
+   "trend_dbz": 0.338,
+   "vapor_mm": 14.976
+  },
+  {
+   "center": [
+    1501,
+    279
+   ],
+   "column_saturation": 0.828,
+   "conversion": 0.701,
+   "dew_c": -1.648,
+   "earlier": [
+    -13.9,
+    -18.7
+   ],
+   "fixed": [
+    [
+     4507,
+     1023,
+     27
+    ],
+    [
+     4507,
+     1449,
+     46
+    ],
+    [
+     4507,
+     1312,
+     200
+    ]
+   ],
+   "low_convergence_h": -0.015,
+   "motion": [
+    -8.4,
+    -31.4
+   ],
+   "near_surface": [
+    -19.1,
+    16.4
+   ],
+   "origin": [
+    1440,
+    216
+   ],
+   "pattern": [
+    -1.3,
+    -15.8
+   ],
+   "pressure_change_hpa_h": -1.074,
+   "steering": [
+    -17.0,
+    -31.4
+   ],
+   "temp_c": 0.885,
+   "terrain_ascent_m_h": -28.07,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     1312,
+     994,
+     77
+    ],
+    [
+     1312,
+     1154,
+     44
+    ],
+    [
+     1312,
+     1312,
+     200
+    ]
+   ],
+   "trend_dbz": 0.412,
+   "vapor_mm": 13.561
+  },
+  {
+   "center": [
+    1521,
+    278
+   ],
+   "column_saturation": 0.847,
+   "conversion": 0.596,
+   "dew_c": -0.492,
+   "earlier": [
+    -24.2,
+    -33.3
+   ],
+   "fixed": [
+    [
+     2358,
+     932,
+     4
+    ],
+    [
+     2358,
+     805,
+     30
+    ],
+    [
+     2358,
+     1311,
+     14
+    ]
+   ],
+   "low_convergence_h": -0.058,
+   "motion": [
+    -20.9,
+    -37.5
+   ],
+   "near_surface": [
+    -15.4,
+    15.3
+   ],
+   "origin": [
+    1512,
+    216
+   ],
+   "pattern": [
+    -3.8,
+    -19.3
+   ],
+   "pressure_change_hpa_h": -1.396,
+   "steering": [
+    -18.6,
+    -37.8
+   ],
+   "temp_c": 1.179,
+   "terrain_ascent_m_h": 52.749,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     1311,
+     776,
+     179
+    ],
+    [
+     1311,
+     816,
+     151
+    ],
+    [
+     1311,
+     1311,
+     14
+    ]
+   ],
+   "trend_dbz": -0.169,
+   "vapor_mm": 14.025
+  },
+  {
+   "center": [
+    1663,
+    324
+   ],
+   "column_saturation": 0.841,
+   "conversion": 0.586,
+   "dew_c": 10.437,
+   "earlier": [
+    -11.6,
+    -25.6
+   ],
+   "fixed": [
+    [
+     1294,
+     1161,
+     112
+    ],
+    [
+     1294,
+     1107,
+     300
+    ],
+    [
+     1294,
+     1209,
+     476
+    ]
+   ],
+   "low_convergence_h": -0.047,
+   "motion": [
+    -10.9,
+    -42.7
+   ],
+   "near_surface": [
+    -40.0,
+    20.3
+   ],
+   "origin": [
+    1656,
+    288
+   ],
+   "pattern": [
+    -8.7,
+    -21.7
+   ],
+   "pressure_change_hpa_h": -3.46,
+   "steering": [
+    -13.9,
+    -32.7
+   ],
+   "temp_c": 11.065,
+   "terrain_ascent_m_h": 0.0,
+   "track_weight": 0.911,
+   "tracked": [
+    [
+     436,
+     430,
+     5
+    ],
+    [
+     772,
+     712,
+     177
+    ],
+    [
+     1209,
+     1209,
+     476
+    ]
+   ],
+   "trend_dbz": 0.648,
+   "vapor_mm": 17.84
+  },
+  {
+   "center": [
+    243,
+    70
+   ],
+   "column_saturation": 0.723,
+   "conversion": 0.947,
+   "dew_c": 0.76,
+   "earlier": [
+    9.1,
+    -22.4
+   ],
+   "fixed": [
+    [
+     2559,
+     634,
+     1
+    ],
+    [
+     2559,
+     860,
+     6
+    ],
+    [
+     2559,
+     1101,
+     3
+    ]
+   ],
+   "low_convergence_h": 0.038,
+   "motion": [
+    35.2,
+    -14.7
+   ],
+   "near_surface": [
+    -6.8,
+    -41.2
+   ],
+   "origin": [
+    216,
+    0
+   ],
+   "pattern": [
+    41.2,
+    -19.4
+   ],
+   "pressure_change_hpa_h": -0.086,
+   "steering": [
+    61.7,
+    -87.6
+   ],
+   "temp_c": 8.416,
+   "terrain_ascent_m_h": 49.316,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     1101,
+     720,
+     68
+    ],
+    [
+     1101,
+     702,
+     13
+    ],
+    [
+     1101,
+     1101,
+     3
+    ]
+   ],
+   "trend_dbz": 0.078,
+   "vapor_mm": 13.786
+  },
+  {
+   "center": [
+    231,
+    199
+   ],
+   "column_saturation": 0.245,
+   "conversion": 0.974,
+   "dew_c": 1.482,
+   "earlier": [
+    37.7,
+    -50.5
+   ],
+   "fixed": [
+    [
+     5184,
+     635,
+     5
+    ],
+    [
+     5184,
+     534,
+     2
+    ],
+    [
+     5184,
+     949,
+     9
+    ]
+   ],
+   "low_convergence_h": -0.033,
+   "motion": [
+    46.7,
+    -64.0
+   ],
+   "near_surface": [
+    -5.4,
+    -29.2
+   ],
+   "origin": [
+    216,
+    144
+   ],
+   "pattern": [
+    40.7,
+    -35.4
+   ],
+   "pressure_change_hpa_h": 0.098,
+   "steering": [
+    72.3,
+    -96.2
+   ],
+   "temp_c": 3.072,
+   "terrain_ascent_m_h": -0.835,
+   "track_weight": 0.486,
+   "tracked": [
+    [
+     447,
+     50,
+     0
+    ],
+    [
+     744,
+     43,
+     1
+    ],
+    [
+     949,
+     949,
+     9
+    ]
+   ],
+   "trend_dbz": 3.643,
+   "vapor_mm": 5.885
+  },
+  {
+   "center": [
+    956,
+    454
+   ],
+   "column_saturation": 0.642,
+   "conversion": 0.958,
+   "dew_c": -2.329,
+   "earlier": [
+    13.8,
+    -2.7
+   ],
+   "fixed": [
+    [
+     5184,
+     996,
+     3
+    ],
+    [
+     5184,
+     1013,
+     0
+    ],
+    [
+     5184,
+     860,
+     0
+    ]
+   ],
+   "low_convergence_h": 0.062,
+   "motion": [
+    21.2,
+    -3.3
+   ],
+   "near_surface": [
+    5.8,
+    -7.0
+   ],
+   "origin": [
+    936,
+    432
+   ],
+   "pattern": [
+    17.8,
+    -4.5
+   ],
+   "pressure_change_hpa_h": -0.456,
+   "steering": [
+    24.9,
+    -29.4
+   ],
+   "temp_c": 3.517,
+   "terrain_ascent_m_h": 5.311,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     860,
+     384,
+     1
+    ],
+    [
+     860,
+     394,
+     0
+    ],
+    [
+     860,
+     860,
+     0
+    ]
+   ],
+   "trend_dbz": 0.006,
+   "vapor_mm": 10.107
+  },
+  {
+   "center": [
+    1439,
+    410
+   ],
+   "column_saturation": 0.837,
+   "conversion": 0.628,
+   "dew_c": -0.468,
+   "earlier": [
+    -24.6,
+    9.2
+   ],
+   "fixed": [
+    [
+     5152,
+     1191,
+     173
+    ],
+    [
+     5152,
+     647,
+     13
+    ],
+    [
+     5152,
+     709,
+     14
+    ]
+   ],
+   "low_convergence_h": 0.011,
+   "motion": [
+    -18.0,
+    12.9
+   ],
+   "near_surface": [
+    -6.3,
+    29.8
+   ],
+   "origin": [
+    1368,
+    360
+   ],
+   "pattern": [
+    0.1,
+    15.0
+   ],
+   "pressure_change_hpa_h": -1.021,
+   "steering": [
+    -8.8,
+    10.0
+   ],
+   "temp_c": 2.544,
+   "terrain_ascent_m_h": -7.001,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     709,
+     505,
+     59
+    ],
+    [
+     709,
+     297,
+     6
+    ],
+    [
+     709,
+     709,
+     14
+    ]
+   ],
+   "trend_dbz": -1.0,
+   "vapor_mm": 12.132
+  },
+  {
+   "center": [
+    1512,
+    446
+   ],
+   "column_saturation": 0.916,
+   "conversion": 0.761,
+   "dew_c": 6.439,
+   "earlier": [
+    -40.0,
+    -8.9
+   ],
+   "fixed": [
+    [
+     5100,
+     1735,
+     882
+    ],
+    [
+     5100,
+     985,
+     304
+    ],
+    [
+     5100,
+     582,
+     108
+    ]
+   ],
+   "low_convergence_h": 0.181,
+   "motion": [
+    -24.7,
+    -3.3
+   ],
+   "near_surface": [
+    -10.8,
+    24.7
+   ],
+   "origin": [
+    1512,
+    432
+   ],
+   "pattern": [
+    -6.4,
+    -1.3
+   ],
+   "pressure_change_hpa_h": -1.433,
+   "steering": [
+    -19.0,
+    -8.6
+   ],
+   "temp_c": 7.887,
+   "terrain_ascent_m_h": -0.013,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     582,
+     432,
+     196
+    ],
+    [
+     582,
+     438,
+     85
+    ],
+    [
+     582,
+     582,
+     108
+    ]
+   ],
+   "trend_dbz": -0.032,
+   "vapor_mm": 18.648
+  },
+  {
+   "center": [
+    214,
+    153
+   ],
+   "column_saturation": 0.299,
+   "conversion": 0.972,
+   "dew_c": 1.838,
+   "earlier": [
+    28.4,
+    -11.7
+   ],
+   "fixed": [
+    [
+     1938,
+     565,
+     9
+    ],
+    [
+     1938,
+     354,
+     1
+    ],
+    [
+     1938,
+     472,
+     25
+    ]
+   ],
+   "low_convergence_h": -0.034,
+   "motion": [
+    20.8,
+    -48.8
+   ],
+   "near_surface": [
+    -6.9,
+    -30.6
+   ],
+   "origin": [
+    144,
+    144
+   ],
+   "pattern": [
+    23.1,
+    -30.9
+   ],
+   "pressure_change_hpa_h": 0.1,
+   "steering": [
+    70.0,
+    -94.3
+   ],
+   "temp_c": 7.809,
+   "terrain_ascent_m_h": -0.298,
+   "track_weight": 0.706,
+   "tracked": [
+    [
+     272,
+     17,
+     0
+    ],
+    [
+     352,
+     41,
+     1
+    ],
+    [
+     472,
+     472,
+     25
+    ]
+   ],
+   "trend_dbz": 6.984,
+   "vapor_mm": 7.812
+  },
+  {
+   "center": [
+    143,
+    482
+   ],
+   "column_saturation": 0.456,
+   "conversion": 0.987,
+   "dew_c": 8.781,
+   "earlier": [
+    23.0,
+    -56.6
+   ],
+   "fixed": [
+    [
+     507,
+     28,
+     0
+    ],
+    [
+     513,
+     383,
+     0
+    ],
+    [
+     493,
+     437,
+     2
+    ]
+   ],
+   "low_convergence_h": 0.005,
+   "motion": [
+    28.4,
+    -55.5
+   ],
+   "near_surface": [
+    6.0,
+    -33.6
+   ],
+   "origin": [
+    72,
+    432
+   ],
+   "pattern": [
+    23.4,
+    -50.1
+   ],
+   "pressure_change_hpa_h": 0.105,
+   "steering": [
+    34.8,
+    -92.4
+   ],
+   "temp_c": 11.81,
+   "terrain_ascent_m_h": 0.0,
+   "track_weight": 0.601,
+   "tracked": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     89,
+     59,
+     0
+    ],
+    [
+     437,
+     437,
+     2
+    ]
+   ],
+   "trend_dbz": 2.624,
+   "vapor_mm": 13.549
+  },
+  {
+   "center": [
+    969,
+    510
+   ],
+   "column_saturation": 0.568,
+   "conversion": 0.951,
+   "dew_c": -3.464,
+   "earlier": [
+    13.0,
+    -5.4
+   ],
+   "fixed": [
+    [
+     5184,
+     257,
+     0
+    ],
+    [
+     5184,
+     316,
+     1
+    ],
+    [
+     5184,
+     430,
+     0
+    ]
+   ],
+   "low_convergence_h": 0.059,
+   "motion": [
+    31.6,
+    -1.6
+   ],
+   "near_surface": [
+    2.2,
+    -15.4
+   ],
+   "origin": [
+    936,
+    504
+   ],
+   "pattern": [
+    25.5,
+    -3.9
+   ],
+   "pressure_change_hpa_h": -0.641,
+   "steering": [
+    30.6,
+    -36.1
+   ],
+   "temp_c": 5.126,
+   "terrain_ascent_m_h": -1.478,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     430,
+     82,
+     0
+    ],
+    [
+     430,
+     179,
+     0
+    ],
+    [
+     430,
+     430,
+     0
+    ]
+   ],
+   "trend_dbz": 1.903,
+   "vapor_mm": 9.7
+  },
+  {
+   "center": [
+    972,
+    419
+   ],
+   "column_saturation": 0.646,
+   "conversion": 0.985,
+   "dew_c": -1.167,
+   "earlier": [
+    15.2,
+    -2.9
+   ],
+   "fixed": [
+    [
+     5178,
+     494,
+     4
+    ],
+    [
+     5178,
+     451,
+     4
+    ],
+    [
+     5178,
+     386,
+     6
+    ]
+   ],
+   "low_convergence_h": 0.015,
+   "motion": [
+    16.8,
+    -2.0
+   ],
+   "near_surface": [
+    9.3,
+    -6.1
+   ],
+   "origin": [
+    936,
+    360
+   ],
+   "pattern": [
+    16.7,
+    -6.4
+   ],
+   "pressure_change_hpa_h": -0.431,
+   "steering": [
+    21.5,
+    -27.3
+   ],
+   "temp_c": 1.999,
+   "terrain_ascent_m_h": -4.006,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     386,
+     197,
+     0
+    ],
+    [
+     386,
+     220,
+     0
+    ],
+    [
+     386,
+     386,
+     6
+    ]
+   ],
+   "trend_dbz": -0.031,
+   "vapor_mm": 9.377
+  },
+  {
+   "center": [
+    143,
+    373
+   ],
+   "column_saturation": 0.408,
+   "conversion": 0.574,
+   "dew_c": 9.148,
+   "earlier": [
+    33.2,
+    -23.3
+   ],
+   "fixed": [
+    [
+     1610,
+     651,
+     90
+    ],
+    [
+     1610,
+     591,
+     48
+    ],
+    [
+     1607,
+     362,
+     66
+    ]
+   ],
+   "low_convergence_h": -0.009,
+   "motion": [
+    25.9,
+    -38.8
+   ],
+   "near_surface": [
+    2.0,
+    -31.9
+   ],
+   "origin": [
+    72,
+    360
+   ],
+   "pattern": [
+    26.4,
+    -38.5
+   ],
+   "pressure_change_hpa_h": 0.048,
+   "steering": [
+    42.9,
+    -93.0
+   ],
+   "temp_c": 10.817,
+   "terrain_ascent_m_h": 0.0,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     160,
+     15,
+     0
+    ],
+    [
+     320,
+     208,
+     0
+    ],
+    [
+     362,
+     362,
+     66
+    ]
+   ],
+   "trend_dbz": 3.559,
+   "vapor_mm": 11.834
+  },
+  {
+   "center": [
+    1439,
+    463
+   ],
+   "column_saturation": 0.887,
+   "conversion": 0.612,
+   "dew_c": 2.56,
+   "earlier": [
+    -16.6,
+    11.4
+   ],
+   "fixed": [
+    [
+     4966,
+     382,
+     0
+    ],
+    [
+     4966,
+     145,
+     1
+    ],
+    [
+     4966,
+     323,
+     18
+    ]
+   ],
+   "low_convergence_h": -0.011,
+   "motion": [
+    -11.5,
+    14.8
+   ],
+   "near_surface": [
+    5.0,
+    29.5
+   ],
+   "origin": [
+    1368,
+    432
+   ],
+   "pattern": [
+    2.3,
+    16.6
+   ],
+   "pressure_change_hpa_h": -0.688,
+   "steering": [
+    -6.0,
+    22.3
+   ],
+   "temp_c": 3.771,
+   "terrain_ascent_m_h": 30.411,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     323,
+     249,
+     74
+    ],
+    [
+     323,
+     218,
+     77
+    ],
+    [
+     323,
+     323,
+     18
+    ]
+   ],
+   "trend_dbz": -3.227,
+   "vapor_mm": 13.23
+  },
+  {
+   "center": [
+    188,
+    287
+   ],
+   "column_saturation": 0.286,
+   "conversion": 0.555,
+   "dew_c": 3.612,
+   "earlier": [
+    41.2,
+    -70.8
+   ],
+   "fixed": [
+    [
+     1248,
+     500,
+     0
+    ],
+    [
+     1251,
+     323,
+     0
+    ],
+    [
+     1316,
+     255,
+     0
+    ]
+   ],
+   "low_convergence_h": -0.049,
+   "motion": [
+    27.5,
+    -59.1
+   ],
+   "near_surface": [
+    2.9,
+    -29.0
+   ],
+   "origin": [
+    144,
+    216
+   ],
+   "pattern": [
+    24.6,
+    -34.9
+   ],
+   "pressure_change_hpa_h": 0.49,
+   "steering": [
+    61.2,
+    -112.0
+   ],
+   "temp_c": 6.298,
+   "terrain_ascent_m_h": -31.678,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     251,
+     250,
+     220
+    ],
+    [
+     250,
+     249,
+     2
+    ],
+    [
+     255,
+     255,
+     0
+    ]
+   ],
+   "trend_dbz": -7.0,
+   "vapor_mm": 6.184
+  },
+  {
+   "center": [
+    146,
+    504
+   ],
+   "column_saturation": 0.447,
+   "conversion": 0.998,
+   "dew_c": 7.562,
+   "earlier": [
+    17.5,
+    -31.5
+   ],
+   "fixed": [
+    [
+     4701,
+     10,
+     0
+    ],
+    [
+     4701,
+     39,
+     2
+    ],
+    [
+     4701,
+     198,
+     8
+    ]
+   ],
+   "low_convergence_h": -0.015,
+   "motion": [
+    22.6,
+    -23.1
+   ],
+   "near_surface": [
+    5.2,
+    -34.8
+   ],
+   "origin": [
+    144,
+    504
+   ],
+   "pattern": [
+    13.7,
+    -35.9
+   ],
+   "pressure_change_hpa_h": -0.021,
+   "steering": [
+    34.2,
+    -90.8
+   ],
+   "temp_c": 11.518,
+   "terrain_ascent_m_h": 0.0,
+   "track_weight": 0.799,
+   "tracked": [
+    [
+     59,
+     3,
+     0
+    ],
+    [
+     114,
+     6,
+     0
+    ],
+    [
+     198,
+     198,
+     8
+    ]
+   ],
+   "trend_dbz": 7.0,
+   "vapor_mm": 13.296
+  },
+  {
+   "center": [
+    216,
+    383
+   ],
+   "column_saturation": 0.354,
+   "conversion": 0.694,
+   "dew_c": 4.798,
+   "earlier": [
+    37.0,
+    -48.1
+   ],
+   "fixed": [
+    [
+     5177,
+     35,
+     2
+    ],
+    [
+     5177,
+     42,
+     1
+    ],
+    [
+     5177,
+     146,
+     3
+    ]
+   ],
+   "low_convergence_h": 0.04,
+   "motion": [
+    35.7,
+    -59.9
+   ],
+   "near_surface": [
+    4.0,
+    -32.8
+   ],
+   "origin": [
+    216,
+    360
+   ],
+   "pattern": [
+    30.0,
+    -45.6
+   ],
+   "pressure_change_hpa_h": -0.832,
+   "steering": [
+    36.5,
+    -80.3
+   ],
+   "temp_c": 7.926,
+   "terrain_ascent_m_h": 296.573,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     146,
+     1,
+     0
+    ],
+    [
+     146,
+     10,
+     1
+    ],
+    [
+     146,
+     146,
+     3
+    ]
+   ],
+   "trend_dbz": 6.71,
+   "vapor_mm": 9.047
+  },
+  {
+   "center": [
+    213,
+    71
+   ],
+   "column_saturation": 0.716,
+   "conversion": 0.952,
+   "dew_c": 3.611,
+   "earlier": [
+    46.3,
+    -62.0
+   ],
+   "fixed": [
+    [
+     318,
+     161,
+     1
+    ],
+    [
+     318,
+     239,
+     11
+    ],
+    [
+     318,
+     107,
+     0
+    ]
+   ],
+   "low_convergence_h": 0.003,
+   "motion": [
+    50.5,
+    -60.5
+   ],
+   "near_surface": [
+    -7.3,
+    -42.4
+   ],
+   "origin": [
+    144,
+    0
+   ],
+   "pattern": [
+    49.4,
+    -48.6
+   ],
+   "pressure_change_hpa_h": 0.169,
+   "steering": [
+    61.9,
+    -88.7
+   ],
+   "temp_c": 8.549,
+   "terrain_ascent_m_h": 0.0,
+   "track_weight": 0.477,
+   "tracked": [
+    [
+     40,
+     23,
+     2
+    ],
+    [
+     96,
+     48,
+     0
+    ],
+    [
+     107,
+     107,
+     0
+    ]
+   ],
+   "trend_dbz": -0.204,
+   "vapor_mm": 15.716
+  },
+  {
+   "center": [
+    143,
+    504
+   ],
+   "column_saturation": 0.447,
+   "conversion": 0.998,
+   "dew_c": 7.807,
+   "earlier": [
+    23.3,
+    -49.3
+   ],
+   "fixed": [
+    [
+     103,
+     0,
+     0
+    ],
+    [
+     103,
+     13,
+     0
+    ],
+    [
+     103,
+     98,
+     0
+    ]
+   ],
+   "low_convergence_h": -0.017,
+   "motion": [
+    28.7,
+    -35.2
+   ],
+   "near_surface": [
+    5.3,
+    -33.9
+   ],
+   "origin": [
+    72,
+    504
+   ],
+   "pattern": [
+    15.8,
+    -42.9
+   ],
+   "pressure_change_hpa_h": 0.024,
+   "steering": [
+    34.4,
+    -90.7
+   ],
+   "temp_c": 11.525,
+   "terrain_ascent_m_h": 0.0,
+   "track_weight": 0.657,
+   "tracked": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     98,
+     98,
+     0
+    ]
+   ],
+   "trend_dbz": 0.0,
+   "vapor_mm": 13.289
+  },
+  {
+   "center": [
+    1468,
+    504
+   ],
+   "column_saturation": 0.871,
+   "conversion": 0.851,
+   "dew_c": 4.741,
+   "earlier": [
+    -1.5,
+    23.3
+   ],
+   "fixed": [
+    [
+     5178,
+     1742,
+     308
+    ],
+    [
+     5178,
+     644,
+     64
+    ],
+    [
+     5178,
+     87,
+     0
+    ]
+   ],
+   "low_convergence_h": -0.02,
+   "motion": [
+    7.4,
+    31.4
+   ],
+   "near_surface": [
+    31.2,
+    24.3
+   ],
+   "origin": [
+    1440,
+    504
+   ],
+   "pattern": [
+    15.2,
+    16.3
+   ],
+   "pressure_change_hpa_h": 0.357,
+   "steering": [
+    23.0,
+    35.3
+   ],
+   "temp_c": 8.171,
+   "terrain_ascent_m_h": -15.067,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     87,
+     43,
+     18
+    ],
+    [
+     87,
+     18,
+     7
+    ],
+    [
+     87,
+     87,
+     0
+    ]
+   ],
+   "trend_dbz": -6.031,
+   "vapor_mm": 15.066
+  },
+  {
+   "center": [
+    288,
+    110
+   ],
+   "column_saturation": 0.444,
+   "conversion": 0.968,
+   "dew_c": -3.494,
+   "earlier": [
+    22.1,
+    -56.2
+   ],
+   "fixed": [
+    [
+     4828,
+     17,
+     2
+    ],
+    [
+     4828,
+     17,
+     1
+    ],
+    [
+     3879,
+     65,
+     0
+    ]
+   ],
+   "low_convergence_h": -0.181,
+   "motion": [
+    26.5,
+    -19.4
+   ],
+   "near_surface": [
+    -6.0,
+    -35.5
+   ],
+   "origin": [
+    288,
+    72
+   ],
+   "pattern": [
+    38.0,
+    -21.9
+   ],
+   "pressure_change_hpa_h": -0.315,
+   "steering": [
+    61.8,
+    -80.4
+   ],
+   "temp_c": 8.608,
+   "terrain_ascent_m_h": -200.062,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     65,
+     0,
+     0
+    ],
+    [
+     65,
+     12,
+     0
+    ],
+    [
+     65,
+     65,
+     0
+    ]
+   ],
+   "trend_dbz": 1.331,
+   "vapor_mm": 9.099
+  },
+  {
+   "center": [
+    1517,
+    545
+   ],
+   "column_saturation": 0.873,
+   "conversion": 0.996,
+   "dew_c": 6.821,
+   "earlier": [
+    5.9,
+    13.0
+   ],
+   "fixed": [
+    [
+     3303,
+     1,
+     0
+    ],
+    [
+     3303,
+     3,
+     0
+    ],
+    [
+     3303,
+     59,
+     3
+    ]
+   ],
+   "low_convergence_h": -0.026,
+   "motion": [
+    25.4,
+    28.4
+   ],
+   "near_surface": [
+    40.8,
+    12.0
+   ],
+   "origin": [
+    1512,
+    504
+   ],
+   "pattern": [
+    27.0,
+    6.6
+   ],
+   "pressure_change_hpa_h": 0.605,
+   "steering": [
+    54.7,
+    3.3
+   ],
+   "temp_c": 8.786,
+   "terrain_ascent_m_h": -6.434,
+   "track_weight": 0.96,
+   "tracked": [
+    [
+     59,
+     19,
+     0
+    ],
+    [
+     59,
+     31,
+     1
+    ],
+    [
+     59,
+     59,
+     3
+    ]
+   ],
+   "trend_dbz": -3.988,
+   "vapor_mm": 16.528
+  },
+  {
+   "center": [
+    1463,
+    974
+   ],
+   "column_saturation": 0.194,
+   "conversion": 1.0,
+   "dew_c": 9.844,
+   "earlier": [
+    24.4,
+    4.2
+   ],
+   "fixed": [
+    [
+     5180,
+     40,
+     0
+    ],
+    [
+     5180,
+     46,
+     2
+    ],
+    [
+     5180,
+     55,
+     2
+    ]
+   ],
+   "low_convergence_h": -0.018,
+   "motion": [
+    26.3,
+    3.6
+   ],
+   "near_surface": [
+    15.7,
+    11.3
+   ],
+   "origin": [
+    1440,
+    936
+   ],
+   "pattern": [
+    28.3,
+    -2.2
+   ],
+   "pressure_change_hpa_h": -0.488,
+   "steering": [
+    39.1,
+    6.7
+   ],
+   "temp_c": 18.243,
+   "terrain_ascent_m_h": -0.756,
+   "track_weight": 0.321,
+   "tracked": [
+    [
+     55,
+     0,
+     0
+    ],
+    [
+     55,
+     0,
+     0
+    ],
+    [
+     55,
+     55,
+     2
+    ]
+   ],
+   "trend_dbz": 0.593,
+   "vapor_mm": 10.633
+  },
+  {
+   "center": [
+    229,
+    216
+   ],
+   "column_saturation": 0.248,
+   "conversion": 0.934,
+   "dew_c": 2.023,
+   "earlier": [
+    34.7,
+    -70.1
+   ],
+   "fixed": [
+    [
+     3069,
+     1,
+     0
+    ],
+    [
+     3062,
+     2,
+     0
+    ],
+    [
+     3141,
+     54,
+     0
+    ]
+   ],
+   "low_convergence_h": -0.041,
+   "motion": [
+    44.3,
+    -62.0
+   ],
+   "near_surface": [
+    -6.6,
+    -27.0
+   ],
+   "origin": [
+    216,
+    216
+   ],
+   "pattern": [
+    41.9,
+    -34.2
+   ],
+   "pressure_change_hpa_h": 0.401,
+   "steering": [
+    71.4,
+    -98.0
+   ],
+   "temp_c": 2.867,
+   "terrain_ascent_m_h": 16.637,
+   "track_weight": 0.582,
+   "tracked": [
+    [
+     43,
+     8,
+     0
+    ],
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     54,
+     54,
+     0
+    ]
+   ],
+   "trend_dbz": 0.0,
+   "vapor_mm": 6.357
+  },
+  {
+   "center": [
+    293,
+    46
+   ],
+   "column_saturation": 0.527,
+   "conversion": 0.974,
+   "dew_c": -1.492,
+   "earlier": [
+    15.2,
+    -10.6
+   ],
+   "fixed": [
+    [
+     2083,
+     23,
+     0
+    ],
+    [
+     2083,
+     16,
+     0
+    ],
+    [
+     2083,
+     53,
+     0
+    ]
+   ],
+   "low_convergence_h": 0.12,
+   "motion": [
+    33.7,
+    -22.3
+   ],
+   "near_surface": [
+    -4.5,
+    -22.5
+   ],
+   "origin": [
+    288,
+    0
+   ],
+   "pattern": [
+    38.8,
+    -18.0
+   ],
+   "pressure_change_hpa_h": -0.338,
+   "steering": [
+    61.7,
+    -76.3
+   ],
+   "temp_c": 6.313,
+   "terrain_ascent_m_h": 318.907,
+   "track_weight": 0.91,
+   "tracked": [
+    [
+     53,
+     0,
+     0
+    ],
+    [
+     53,
+     0,
+     0
+    ],
+    [
+     53,
+     53,
+     0
+    ]
+   ],
+   "trend_dbz": 5.059,
+   "vapor_mm": 9.278
+  }
+ ],
+ "source": "ae1867f3dbfcec9111363ccccc0cdf8b10a25b6439f1c32fc6d653d7676d667d",
+ "tile": 72,
+ "times": [
+  "2026-12-28T16:00:00+00:00",
+  "2026-12-28T17:00:00+00:00",
+  "2026-12-28T18:00:00+00:00"
+ ],
+ "units": "Grid x right and y down. Winds in km/h. Counts are sampled, at least 20 and at least 35 dBZ. Fixed counts use a stationary box. Tracked counts are histories of the final wet pixels only."
+}
