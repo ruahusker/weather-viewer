@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from scripts.fart_unified import arrays
+from scripts.fart_unified import polar_daily as daily
 from scripts.fart_unified import polar_fit as fit
 from scripts.fart_unified import polar_maps as maps
 from scripts.fart_unified import polar_predict as pred
@@ -157,6 +158,44 @@ class TrainingScreenTests(unittest.TestCase):
         use.validate()
         with self.assertRaises(ValueError):
             use.get("S", 24, missing)
+
+    def test_station_lead_tie_break_precedes_radar_intensity(self) -> None:
+        flags = np.ones(len(daily.ground.MEASURES), bool)
+        values = np.full((128, 128), 25.0, "f")
+        absent = np.full_like(values, np.nan)
+        dry = np.zeros_like(values, bool)
+        row = (1, 2)
+        complete = (values, values, values, dry)
+        gap = (values, values, absent, dry)
+        best = {}
+        daily.offer(best, row, "AAA", 48, 65, 64, flags, complete)
+        daily.offer(best, row, "AAA", 37, 65, 64, flags, gap)
+        daily.offer(best, row, "AAA", 44, 65, 64, flags, complete)
+        self.assertIsNone(best[row][1])
+        daily.offer(best, row, "AAA", 52, 64, 64, flags, complete)
+        self.assertTrue(best[row][1][0])
+        self.assertEqual(len(best), 1)
+
+    def test_station_skill_excludes_missing_and_uses_observed_union(self) -> None:
+        ok = np.array([True, True, True, True, False, False, True])
+        dry = ok.copy()
+        dry[1:3] = False
+        base = np.zeros(len(daily.ground.FEATURES), bool)
+        base[0] = base[3] = True
+        both = np.zeros_like(base)
+        both[0] = both[1] = both[4] = True
+        sample = {
+            (0, 20): ((), base, dry),
+            (1, 20): ((), both, ok),
+            (2, 20): ((), None, dry),
+        }
+        result = daily.summarize(sample)
+        self.assertEqual(result["complete"], 2)
+        self.assertEqual(result["incomplete"], 1)
+        for metric in result["ground_csi"].values():
+            self.assertEqual(metric["r29a"], 0.5)
+            self.assertEqual(metric["candidate"], 1)
+            self.assertEqual(metric["interval"], [0.5, 0.5])
 
 
 if __name__ == "__main__":

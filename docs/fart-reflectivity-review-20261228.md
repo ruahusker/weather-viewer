@@ -1,0 +1,35 @@
+# FART reflectivity review · 28 December 2026
+
+**Keep r29a live while the radar check runs.** Of the four proposed changes, separating echo placement from total echo coverage has the strongest evidence so far. The main unresolved question is how much of the gain comes from correctly forecasting precipitation. These are private development results.
+
+[Current handoff](FART-HANDOFF.md#start-here) · [Full log](fart-storm-formation-20261228.md) · [Fixed evaluation rules](fart-echo-lifetime-20261227.md#release-criteria) · [Example forecasts and radar](fart-radar-placement-2025.png) · [National replay](fart-continental-10z-20261228.png)
+
+## Four proposed changes
+
+| Experiment | What the comparison showed |
+|---|---|
+| [Pool the full 6 km columns and teach initiation](fart-storm-formation-20261228.md#native-initiation-forecasts-at-1318-utc) | Peak, 90th percentile and fraction above threshold gave 9,331 hits where r29a had no support in 2025. Point samples gave 9,250, displaced inputs gave 9,319 and weather without the new physics gave 9,502. All five variants lost placement skill at equal area in 2025. |
+| [Predict regional area separately from location](fart-storm-formation-20261228.md#conditional-amount-results-at-1150-utc) | Hard regional counts created square boundaries and removed real echoes. Overlapping regions with a gentler change improved the maps. The best version makes half the proposed intensity change at long leads near recent simulated echoes. It passed all 16 original pooled development checks in each sample below. |
+| [Learn when to initiate, retain or clear echoes](fart-storm-formation-20261228.md#transition-decision-at-1334-utc) | Tested one- and two-hour histories carried with FART winds, observed transitions, lead conditioning and other controls. All 21 map variants left too much echo two hours after clearing in the separated sample. |
+| [Use flow over terrain and a wider network](fart-storm-formation-20261228.md#decision-on-regional-counts-and-terrain-at-0518-utc) | Repeated with aligned and displaced geography. Neither broader context nor the terrain terms showed a consistent placement advantage justifying more computation. |
+
+## What improved relative to r29a
+
+The regional candidate is called `survival-constant` in the files. Results use 20 dBZ reflectivity for forecast hours 36–60. Fractions Skill Score (FSS) compares wet area within 33 km squares. A larger score is better. Equal-area scoring asks whether placement still improves when the forecasts must cover the same amount of ground. Neither score measures how often individual storms are pinpointed.
+
+| Development sample | Measured frames | FSS, r29a → candidate | FSS change and 95% interval | Equal-area change | Extra false cells per 1,000 clear | False-alarm share change, percentage points |
+|---|---:|---:|---:|---:|---:|---:|
+| 12 launches in 2024 | 2,032 | .1323 → .1486 | +.0164 [+.0041, +.0363] | +.00229 | +.20 | −1.761 |
+| 24 launches in 2025 | 4,088 | .1376 → .1529 | +.0153 [+.0069, +.0259] | +.00122 | +2.04 | −.017 |
+| 2025 daily sequences | 4,840 | .1176 → .1438 | +.0262 [+.0145, +.0408] | +.00536 | +1.27 | −1.353 |
+| Separated subset of daily sequences | 2,334 | .0835 → .1162 | +.0326 [+.0138, +.0579] | +.00543 | +1.45 | −2.568 |
+
+The intervals use 8,000 paired resamples by week. The last two rows overlap. The 2024 data also help select the training stopping point. None of these rows establishes independent performance or parity with HRRR.
+
+**The narrowest margin is in the 24-launch sample.** Of 56,394 net new false alarms, 49,552 came from locations where the original weather calculation had ruled out echoes. Omitting one week at a time reversed the small false-alarm share improvement in 11 of 24 trials. The observed extra-false rate was within the owner's limit of three, with an interval spanning roughly .92 to 3.32. The two false-alarm measures have different denominators.
+
+## Why the radar target matters
+
+- [Raw radar sensitivity](fart-storm-formation-20261228.md#quality-sensitivity-and-next-check-at-1341-utc) showed that raising the correlation screen from .78 to .90 reduced 10,923 new hits in unsupported locations to 6,783 in the 24-launch sample. The false-alarm share changed from a small improvement to a **.732 percentage point increase**.
+- [Airport reports](fart-storm-formation-20261228.md#station-check-at-1348-utc) corroborated precipitation near 5 of 42 such hits in the two initial samples. On [more dates](fart-storm-formation-20261228.md#station-evidence-on-the-2025-daily-sequences-at-1415-utc), 6 of 28 had precipitation reports. A radar echo aloft can miss a gauge or evaporate before reaching the ground. These are small samples. The evidence raises concern about what the network learns from some returns.
+- [One controlled training change](fart-storm-formation-20261228.md#one-training-change-registered-at-1348-utc) repeats the three full-observation networks with the new correlation cutoff of .90 at radar gates below 50 dBZ. It preserves missing correlation and strong gates. The launch inputs, code, seeds, original scoring rules and regional placement model stay fixed. No verifying radar, station report or external model becomes a predictor.

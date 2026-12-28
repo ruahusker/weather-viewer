@@ -1545,3 +1545,20 @@ Before examining new scores, use the following diagnostics.
 M1 finished all 1,504 unique 2020 site-hours. Vibe matched every file checksum. On M5 the training join matched all 4,185 original examples. The 2020 receipt `2b534bee1a00` is under `$U/polar-training/2020` on all three hosts. The new screen left all 10,756,583 measured cells in the unique observations and reduced ≥5 dBZ by 20.19%, ≥20 dBZ by 8.85% (499,477 to 455,279) and ≥35 dBZ by .93%. Launch-weighted training counts were 1,375,949 to 1,251,676 at 20 dBZ. No forecast was fitted on this partial year.
 
 The existing Vibe research replay resumed at 14:10 UTC. The public API showed six complete r29a runs through 13Z, 85 frames each. Vibe logged the 13Z completion in 3,268.2 s and retired 07Z, leaving 166 GiB available. The 928 FART tests passed including the nine new target-change tests. The existing NumPy import warning appeared. The public forecast, services and retention settings are unchanged.
+
+## Cross-check on more dates registered at 14:13 UTC
+
+Check the 15 km station evidence on the existing daily 2025 timing sample. This addresses the small denominator of 42 newly matched station-hours on the two earlier calendars. Use the signed original development radar and F36–60 only, including all valid opportunities whether or not a forecast is wet. Keep the existing separate subset whose three-hour windows are more than 72 hours away from the 24-launch sample. Select the nearest antenna pixel among measured station centers by squared distance and site ID. When several forecasts verify at the same station clock on the same site, keep the shorter lead. Require full radar coverage over the 5×5 square and the same two complete station reports as before. Count each station clock once per sample. Publish the station totals and weekly uncertainty as a diagnostic. They cannot replace the radar decision rule or be used to adjust a forecast. No new satellite downloads or independent radar are needed for this check.
+
+### Station evidence on the 2025 daily sequences at 14:15 UTC
+
+The [daily station check](../scripts/fart_unified/polar_daily.py) reproduced all late registered radar counts, both across the full calendar and on the separated windows. On 357 issuance dates there were **16,783 complete station-hours** meeting the rules above. The separate sample of 8,162 is a subset. Do not add these figures to one another or to the 24-launch study.
+
+| Sample | Wet reports near r29a hits | Wet reports near all candidate hits | Wet reports near new unsupported hits | ≥.01 inch near those new hits | Both skies clear near those new hits |
+|---|---:|---:|---:|---:|---:|
+| Daily, 369 stations | 100/115 | 115/154 | 6/28 | 4/28 | 13/28 |
+| Separated, 366 stations | 48/54 | 54/69 | 4/12 | 2/12 | 3/12 |
+
+Comparing a ≥20 dBZ forecast anywhere in the square to **station reports alone**, the critical success index for any precipitation rose from .08112 to .08466 on daily cases, Δ+.00354 [−.00164, +.00927]. For measurable rain it fell from .09461 to .09164, Δ−.00297 [−.01062, +.00579]. On the separate sample the changes were +.00574 [−.00137, +.01440] and −.00450 [−.01459, +.00522] respectively. All four intervals include zero. A station report samples the ground in only one part of the square and broadens the radar time to the two neighboring hourly reports. None of these outcomes proves whether an individual return is meteorological.
+
+Reproduce on Vibe with `$P -m scripts.fart_unified.polar_daily "$J"`. The signed report is `$U/qc/station-daily-survival-constant.json`, SHA-256 `e42a2e78f1c8`. The two new tests cover tie resolution before reading candidate results and complete-case union counts. Keep the one target comparison and original radar criteria unchanged.
