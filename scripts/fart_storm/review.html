@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>FART · Storm development comparison</title>
+<style>
+:root{color-scheme:dark;--ink:#eaf3ff;--muted:#a2b6cb;--a:#68e3c1;--b:#ff9d80;--line:#324052;--panel:#152030}
+*{box-sizing:border-box}
+body{margin:0;background:#0c131e;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1200px;padding:28px 30px 48px;margin:auto}
+header,.split,.controls,.times,.legend,.modes,.tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.split{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:14px;letter-spacing:.09em;font-size:12px;font-weight:700;text-transform:uppercase}
+header span:first-child{color:#a3d9ff}
+#decision{font-weight:700;color:#f5cf8f}
+h1{font-size:clamp(26px,3vw,39px);line-height:1.1;letter-spacing:-.035em;margin:24px 0 8px}
+h2{font-size:21px;letter-spacing:-.02em;margin:0}
+p{margin:6px 0;color:var(--muted)}
+strong{font-weight:600}
+#cohort{font-size:16px}
+.totals,.tiles{display:grid;gap:12px}
+.totals{grid-template-columns:repeat(4,1fr);margin:21px 0 0}
+.totals>div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 16px}
+.totals small,.totals b,.totals strong{display:block}
+.totals strong{font-size:13px;color:#c8d8ed}
+.totals b{margin:4px 0;font-size:clamp(20px,2vw,27px);font-weight:600;line-height:1.25}
+small,.sub{color:var(--muted);font-size:13px}
+#explain{font-size:14px;margin-top:13px}
+section{margin-top:23px;padding-top:20px;border-top:1px solid var(--line)}
+button{font:inherit;font-weight:600;font-size:13px;padding:8px 13px;border-radius:7px;border:1px solid var(--line);background:#132031;color:#bbcee4;cursor:pointer}
+button:hover{color:white;border-color:var(--a)}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button[aria-pressed=true]{background:#193c3e;color:#8cead5;border-color:#398477}
+.controls{justify-content:space-between;margin:14px 0}
+.controls button{padding:6px 12px}
+.tabs,.times,.modes{gap:6px}
+.pill{padding:2px 8px;border-radius:5px;border:1px solid var(--line)}
+#location{font-weight:700;font-size:17px}
+#delta{font:14px/1.25 ui-monospace,monospace}
+#stamp{margin:5px 0 10px;font-size:13px}
+.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+figure{margin:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+figcaption{font-weight:600;font-size:15px;padding:10px 13px}
+figcaption span{font-size:12px;color:var(--muted);float:right;font-weight:400;padding-top:3px}
+figure img{width:100%;height:auto;display:block;image-rendering:pixelated;background:#273547}
+figure p{font-size:13px;padding:5px 13px 7px;color:#c3d3e2;min-height:30px}
+.legend{font-size:12px;color:#c8d8e9;margin:12px 0;gap:9px 12px}
+.dot{display:inline-block;width:13px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px;border:1px solid #ffffff22}
+#method{font-size:13px}
+.scroller{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;margin:12px 0 5px;text-align:right;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid #29384b}
+th{color:#afc6dc;font-weight:500;font-size:13px}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+footer{margin-top:24px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+@media(max-width:890px){main{padding:18px 16px 40px}.totals{grid-template-columns:repeat(2,1fr)}figcaption span{display:none}.tabs{margin:5px 0}.tiles{gap:6px}}
+@media(max-width:600px){main{padding:12px 10px 26px}body{font-size:14px}button{font-size:12px;padding:7px 8px}.controls button{padding:6px 8px}.totals{gap:7px}.totals>div{padding:10px 8px}.totals strong,.totals small{font-size:12px}.totals b{font-size:18px}.tiles{grid-template-columns:1fr 1fr}.tiles figure:last-child{grid-column:1/-1;width:calc(50% - 3px);justify-self:center}figcaption{font-size:13px;padding:8px}figure p{padding:3px 8px 6px;font-size:12px}header{font-size:10px}#cohort{font-size:14px}.legend{gap:5px 8px}}
+@media(max-width:760px){
+table,tbody{display:block}thead{display:none}tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+tr{display:block;border-radius:8px;background:var(--panel);padding:8px}
+td,td:first-child{display:flex;align-items:center;justify-content:space-between;white-space:normal;gap:5px;font-size:12px;padding:5px 0}
+td::before{content:attr(data-col);font-size:11px;color:var(--muted);text-align:left}
+td:first-child{font-weight:700}td:last-child{border-bottom:none}
+}
+@media(max-width:390px){tbody{grid-template-columns:1fr}td,td:first-child{font-size:13px}td::before{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><span>WX Viewer &nbsp; / &nbsp; FART research</span><span id="decision"></span></header>
+<h1>Storm development vs. r29a</h1>
+<p id="cohort"></p>
+<div class="totals" id="metrics"></div>
+<p id="explain"></p>
+<section>
+<div class="split"><h2>Compare the radar sequences</h2><div id="cases" class="tabs" aria-label="Weather examples"></div></div>
+<div class="controls"><div class="times" id="hours" aria-label="Forecast hour"></div>
+<div class="modes" id="display" aria-label="Display"></div></div>
+<div class="split"><div id="location"></div><span class="pill" id="delta"></span></div>
+<p id="stamp" aria-live="polite"></p>
+<div class="tiles">
+<figure><figcaption>FART r29a <span>Baseline replay</span></figcaption><img width="128" height="128" alt="Current forecast algorithm" id="map0"><p id="result0"></p></figure>
+<figure><figcaption>Storm network <span>6 km physics</span></figcaption><img width="128" height="128" alt="Experimental forecast with physics" id="map1"><p id="result1"></p></figure>
+<figure><figcaption>NEXRAD <span>Observation</span></figcaption><img width="128" height="128" alt="Measured Level II radar" id="map2"><p id="result2"></p></figure>
+</div>
+<div id="key" class="legend"></div>
+<p class="sub">Each panel spans 384 km on the same 3 km grid. Gray areas have no usable measurement. The forecasts are masked to the radar footprint here for a fair comparison.</p>
+<p id="method"></p>
+</section>
+<section>
+<h2>Scores by forecast hour</h2>
+<div class="scroller">
+<table><thead><tr><th>Hours</th><th>Scans</th><th>r29a FSS</th><th>Network FSS</th><th>Change</th><th>CSI change</th><th>Extra false / 1,000</th></tr></thead><tbody id="bands"></tbody></table>
+</div>
+<p class="sub">The fractions skill score (FSS) measures overlap of forecast and observed echo fractions in 33 km squares. Higher is better. The critical success index (CSI) penalizes missed and false echoes at the original grid points. F13–15 and all echoes at or above 35 dBZ were protected.</p>
+</section>
+<section>
+<h2>When echoes persist or clear</h2>
+<div class="scroller"><table><thead><tr><th>Elapsed</th><th>r29a lingering</th><th>Network lingering</th><th>r29a retained</th><th>Network retained</th><th>Entry ΔCSI</th><th>Exit ΔCSI</th></tr></thead><tbody id="timing"></tbody></table></div>
+<p class="sub">Among initial hits shared by both forecasts, lingering measures how often an echo remained after the radar cleared. Retention measures how often a continuing echo stayed in the forecast.</p>
+<p id="controls"></p>
+</section>
+<footer>Offline comparison of matching FART algorithm replays. Later NEXRAD scans are used only for measurement. No outside forecast model contributes to the network. All times are UTC.<br><span id="pin"></span></footer>
+</main>
+<script id="record" type="application/json">__VERIFICATION__</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('record').textContent);
+const state = {case:0, hour:1, mode:0};
+const num = n => n.toLocaleString('en-US');
+const fmt = (n,decimals=3) => n == null ? '—' : n.toFixed(decimals);
+const sign = (n,decimals=3) => n == null ? '—' : (n>0?'+':'')+fmt(n,decimals);
+const prob = n => n == null ? '—' : fmt(n*100,2)+'%';
+const title = stamp => new Date(stamp*3600000).toISOString().slice(0,13).replace('T',' ')+'Z';
+const lead = n => 'F'+n;
+const span = n => n==null?'—':n.replace('-','–');
+function tag(parent,name,caption) {
+    const node = document.createElement(name);
+    node.textContent=caption;
+    parent.append(node);
+    return node;
+}
+function metric(label,value,footer) {
+    const card=tag($('metrics'),'div','');
+    tag(card,'strong',label);
+    tag(card,'b',value);
+    tag(card,'small',footer);
+}
+function cellRow(id,list) {
+    const row=tag($(id),'tr','');
+    const labels=$(id).closest('table').querySelectorAll('th');
+    list.forEach((item,i)=>{tag(row,'td',item).dataset.col=labels[i].textContent;});
+}
+function overview(){
+    const late=data.late, f=late.fss33, det=late.detection, a=late.false_per_1000, far=late.far;
+    const delta=late.counts.hit[1]-late.counts.hit[0];
+    const split=data.independent?'Reserved 2026 dates':'2025 development sample';
+    $('decision').textContent=!data.independent?'Development only':data.assessment.failed.length?'Held back · r29a retained':'Research check complete';
+    $('cohort').textContent=split+'   ·   '+num(data.count)+' radar scans across F13–60   ·   '+num(late.frames)+' late scans   ·   20 dBZ';
+    metric('F36–60 placement',fmt(f.reference)+' → '+fmt(f.candidate),'Change '+sign(f.change,4)+' FSS');
+    metric('Detection',prob(det.reference)+' → '+prob(det.candidate),(delta>=0?'+':'')+num(delta)+' correct echo cells');
+    metric('Extra false echoes',sign(a.change,2)+' / 1,000','Limit +3 per 1,000 clear cells');
+    metric('False share of forecast',prob(far.reference)+' → '+prob(far.candidate),'Target at or below r29a');
+    $('explain').textContent='The 95% interval for the placement change is '+sign(f.interval[0],4)+' to '+sign(f.interval[1],4)+' across resampled launch weeks. The target gain is at least +0.010 with the interval above zero.';
+    for(const key of ['13-23','24-35','36-47','48-60']){
+        const v=data.bands[key];
+        if(!v) continue;
+        cellRow('bands',['F'+span(key),num(v.frames),fmt(v.fss33.reference,4),fmt(v.fss33.candidate,4),sign(v.fss33.change,4),sign(v.csi.change,4),sign(v.false_per_1000.change,2)]);
+    }
+    data.motion.forEach((x,i)=>cellRow('timing',[i?'2 hours':'1 hour',prob(x.stale.reference),prob(x.stale.candidate),prob(x.retained.reference),prob(x.retained.candidate),sign(x.onset_csi.change,4),sign(x.exit_csi.change,4)]));
+    const r=data.alternatives;
+    $('controls').textContent='Late placement with the same network design scored '+fmt(r.alone,4)+' using FART weather alone, '+fmt(r.physics,4)+' with 6 km physics and '+fmt(r.opposite,4)+' after swapping the locations of the physics inputs.';
+    $('pin').textContent='Verification SHA-256  '+data.report;
+}
+function buttons(container,key,names){
+    const box=$(container);
+    box.replaceChildren();
+    names.forEach((title,i)=>{
+        const button=tag(box,'button',title);
+        button.type='button';
+        button.addEventListener('click',function choose(){
+            state[key]=i;
+            update();
+        });
+    });
+}
+function selected(container,key){
+    [...$(container).children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===state[key])));
+}
+function point(color,caption) {
+    const box=tag($('key'),'span','');
+    const swatch=tag(box,'span','');
+    swatch.className='dot';
+    swatch.style.backgroundColor=color;
+    tag(box,'span',caption);
+}
+function update(){
+    const row=data.illustrations[state.case], i=state.hour, h=row.lead+i;
+    const [lon,lat]=row.location;
+    [...$('hours').children].forEach((button,j)=>button.textContent=lead(row.lead+j));
+    selected('cases','case');
+    selected('hours','hour');
+    selected('display','mode');
+    $('location').textContent='K'+row.site+'   ·   '+fmt(lat,2)+'° N, '+fmt(-lon,2)+'° W';
+    $('delta').textContent=row.delta==null?'Added false cells  +'+num(row.false_change):'Three-hour ΔFSS  '+sign(row.delta,4);
+    $('stamp').textContent='Issued '+title(row.issue)+'   ·   '+lead(h)+'   ·   Valid '+title(row.issue+h);
+    row.frames[i].forEach((maps,k)=>{
+        $('map'+k).src=maps[state.mode];
+        if(k<2){
+            const [,observed,forecast,hits]=row.counts[i][k];
+            $('result'+k).textContent=num(hits)+' hits   ·   '+num(forecast-hits)+' false   ·   '+num(observed-hits)+' missed';
+        }
+    });
+    const [cells,wet]=row.counts[i][0];
+    $('result2').textContent=num(wet)+' of '+num(cells)+' cells at ≥20 dBZ';
+    $('key').replaceChildren();
+    if(state.mode===2){
+        data.edits.forEach((color,i)=>point(color,['Hit','False echo','Observed or missed'][i]));
+    } else {
+        tag($('key'),'strong','dBZ');
+        data.palette.forEach(([v,c])=>{ if(!state.mode||v>=20) point(c,v); });
+    }
+    point(data.background[1],state.mode?'Below 20':'Below 5');
+    point(data.background[0],'Unmeasured');
+    const selection=data.illustrations.length>3?' The quiet example has the most added false cells among '+num(data.quiet)+' windows with no measured 20 dBZ echoes.':'';
+    $('method').textContent='These examples show the median and extremes of placement change among '+num(data.wet)+' active three-hour windows from F36 onward. Each hour has at least '+num(data.min_area)+' measured cells. Active windows have at least '+data.min_wet+' measured echo cells over three hours.'+selection+' The scores above use the full paired sample.';
+}
+overview();
+buttons('cases','case',data.illustrations.map(x=>x.selection));
+buttons('hours','hour',['','','']);
+buttons('display','mode',['Reflectivity','≥20 dBZ','Hits and misses']);
+document.addEventListener('keydown',function step(event){
+    if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();
+    state.hour=(state.hour+(event.key==='ArrowRight'?1:2))%3;
+    update();
+});
+update();
+</script>
+</body>
+</html>

@@ -20,6 +20,7 @@ from scripts.fart_storm import (
     dataset,
     diagnose,
     evaluation,
+    evidence,
     examples,
     fit,
     legacy,
@@ -711,3 +712,56 @@ class DiagnosticTest(unittest.TestCase):
         self.assertNotIn("common", diagnose.segments(y, base, mask, 0))
         with self.assertRaises(ValueError):
             diagnose.add(stats, 1, regions, y[1] >= 20, {"p20": np.ones(5) * -1})
+
+
+class ExamplesForReview(unittest.TestCase):
+    def test_clock_ties_median_and_quiet_risk(self) -> None:
+        rows = [
+            {
+                "issue": 100 + i,
+                "site": "XX",
+                "lead": 36,
+                "observed": 140,
+                "delta": d,
+                "false_change": 0,
+            }
+            for i, d in enumerate([0.25, 0.35, -0.15, 0.25, 0.75])
+        ]
+        rows.extend(
+            [
+                {
+                    "issue": 60,
+                    "site": "XY",
+                    "lead": 36,
+                    "observed": 0,
+                    "delta": None,
+                    "false_change": 7,
+                },
+                {
+                    "issue": 63,
+                    "site": "BD",
+                    "lead": 36,
+                    "observed": 0,
+                    "delta": None,
+                    "false_change": 3,
+                },
+            ]
+        )
+        a = evidence.rank(rows)
+        self.assertEqual(a, evidence.rank(rows[::-1]))
+        self.assertEqual([q["issue"] for title, q in a], [103, 104, 102, 60])
+        with self.assertRaises(ValueError):
+            evidence.rank(rows[:2])
+
+    def test_require_three_measured_late_scans(self) -> None:
+        y = np.zeros((3, 128, 128), "f")
+        x = np.zeros((3, 2, 128, 128), "f")
+        y[:, 50:70, 50:70] = 22
+        x[:, 1] = y
+        self.assertIsNone(evidence.window(123, "XX", 35, y, x))
+        r = evidence.window(123, "XX", 36, y, x)
+        self.assertEqual(r["delta"], 1.0)
+        self.assertEqual(r["observed"], 1200)
+        self.assertEqual(r["counts"][1][1][-1], 400)
+        y[2, 20:, :] = np.nan
+        self.assertIsNone(evidence.window(123, "XX", 36, y, x))

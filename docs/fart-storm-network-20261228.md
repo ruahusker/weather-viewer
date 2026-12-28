@@ -209,3 +209,18 @@ At 00:24 UTC, compared the initial adjustments with a conditional wet forecast o
 | Broader growth | +.01895 | +7.709 | +3.14 | 1,955 / 24,917 |
 
 **Reject all four on these dates.** Opening blocked cells is possible but the spatial selectivity is inadequate. The wider setting's equal-area gain was only .00080. The report is `27b6ed03258157f395edde8313db48e9064285f120f4315146a7b6d20e3f4f58`. Use the original `pilot03` weights and saved out-of-fold predictions (original code at `243615a`). The new pilot-only `--positions` option allows development checks on dates as the different processors finish. It cannot alter final fits. Use positions 1–4 and 11–12 for six launches, 1–6 and 11–16 for twelve. Network, labels and input fields are unchanged. The 486 combined Vibe tests and 45 tests of the new code on M5 passed. The previously described import warning appeared in the larger Vibe suite.
+
+### How to inspect all three hours without cherry-picking a storm
+
+The [illustration selector](../scripts/fart_storm/evidence.py) is fixed before the 2026 verification. It requires the completed report and matching independent recount. Use all late three-hour windows starting at F36 or later with at least 4,000 measured cells per hour. Classify a window as active when the three frames total 121 or more measured 20 dBZ echo cells and both scores are defined. Sort by the change in 33 km FSS over those three frames and then by launch, lead and site. Display the lower median, highest and lowest changes. Also show the largest increase in falsely wet cells among windows with no measured 20 dBZ echo, if positive. The illustrated windows do not determine the decision.
+
+The [offline report](../scripts/fart_storm/review.py) uses the viewer's discrete reflectivity palette. Gray means no radar measurement on all three panels. Both algorithms are shown only where they can be checked. Use the arrow keys or forecast-hour buttons. The hit and miss display tests 20 dBZ. Its error counts are per cell. The FSS difference above the maps is for the entire illustrated three-hour sequence. Generated HTML makes no network requests and has no connection to the public viewer.
+
+Run the first two commands on the M5 after the full score, then copy the hash-checked report, recount and both examples files to the matching Vibe experiment folder. Create the local viewer there. The first three-date offline example in `storm/fit/products/first03/verification/review.html` shows the original failed settings. Chrome exercised 27 combinations of case, time and presentation mode. The viewer was checked at desktop and phone sizes. The M5 and Vibe suites passed 47 and 488 checks respectively. The Vibe suite emitted the same NumPy import warning as before.
+
+```bash
+"$P" -B -m scripts.fart_storm.recount "$J" "$G" "$NAME" --report "$REPORT"
+"$P" -B -m scripts.fart_storm.evidence "$J" "$G" "$NAME" --report "$REPORT"
+# On Vibe use data/plains/env/bin/python and the Vibe path for J
+"$P" -B -m scripts.fart_storm.review "$J/storm/$G/products/$NAME/verification" --examples "$EXAMPLES"
+```
