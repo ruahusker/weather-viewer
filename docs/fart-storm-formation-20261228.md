@@ -916,3 +916,65 @@ model receipt  1eb073f02f2a29421b92b53229d83f466a25ba922db71917150ecaf47597a31f
 forecast       521d65347688547b918213e0b8f0aff7f685dbc6a11e72bcbd6381e765c17f35
 score          96765bec5bcd50b47bc01e101fcc40f6fb68811b3a46f7cd7ce0bfa5c2df86e5
 ```
+
+## Testing terrain on the maps at 09:56 UTC
+
+Use the frozen 2025 M1 forecasts without fitting or calibrating on the scored weather. The diagnostic changes location while keeping the **same total count and identical intensity distribution for each forecast hour** as `nearby-count`, with every 35 dBZ or stronger core fixed and the 5 dBZ footprint unchanged. Protect F13–15. Use all available scored sites grouped by the same issue and lead, without consulting radar coverage or the outcomes. This tests relative placement, including between sites. A national deployment would need a contiguous set of grid cells and a new test.
+
+For each 12 km probability compare its log odds to the matching clock and support control, clip this increment to ±2, scale by the existing 1.2 dBZ soft threshold, and add to the original ranking score after expansion to the 3 km grid. Use the unconditional all-weather channel because 99.9% of mobile echoes in the first launch were on supported cells. Compare point, tail, fully aligned, rotated, local, and likelihood-only scores. Also test the difference between aligned and rotated terrain alone. Test the late unsupported channel separately as a predictor of the surroundings. Neither the withdrawn support mask nor previous verifying radar can create or remove a forecast. Assess direct comparisons at fixed count, true wet and stale transitions, 33 km FSS and the protected bands. The M5 work before the generator treats previously unsupported cells directly.
+
+## Measuring uncertainty in storm motion at 10:01 UTC
+
+The next M1 test complements the M5 weather network. The latter predicts the unobserved states with a forecast history. Here we ask how to correct a simulated echo **after seeing the same-issue r29a forecast for the target hour**. Compare the two earlier FART snapshots held in place, carried at the 700–500 hPa FART speed, and carried at a mixture of half, nominal and 1.5 times that speed. Compare both time lags. Use a negative control with reversed winds. Evaluate whether motion helps distinguish reappearing rain from stale returns and new formation from false positives.
+
+Recover only the original simulated current dBZ and projected winds on the 16,650 existing 2020–24 F15–60 training cases from the M5. Carry over the M1's separate two earlier forecasts and measured training states. Use no value of an observed radar frame in the predictors. Predict current probability, one-hour and two-hour transition probabilities. The actual earlier state can determine a training target or evaluation stratum. It cannot tell the map which cells to change at issuance. Hold out 2024 for stopping and diagnostics, preserve the 72-hour gap, then compare on both 2025 samples before considering a map change. All earlier restrictions on deployment remain.
+
+### Three-hour probability design at 10:04 UTC
+
+Use a seven-logit network with the fully dry path as the reference to assign probabilities to all eight sequences of clear and 20 dBZ echo at t−2, t−1 and t. Derive marginal, initiation, retention and re-entry probabilities from the same normalized distribution. Integrate missing labels by summing the probabilities of compatible paths, and skip a missing endpoint in endpoint loss. Add a conditional score at initially correct r29a echoes. Feed the observed paths only to training and evaluation.
+
+The matched versions see r29a at all three times, with a direct 3 km intensity and category term plus 12 km spatial context. Use valid fractions, weak and moderate coverage, strength, time of day, season and lead. All have the same parameter count. Pass the two previous fields in place, follow the wind at nominal speed, or use a 1:2:1 weighted average at half, nominal and 1.5 speed. Use four backwards steps per hour on the 12 km lattice. For the negative control reverse the paths at inference. Keep weaker or absent trajectory support explicit. Test previous observed wet and previously clear groups as diagnostics. Apply no radar-defined mask to the map.
+
+## Terrain allocation on 24 launches at 10:09 UTC
+
+[Frozen allocations](../scripts/fart_unified/lift_rank.py) passed all count, tie, early-lead and protected-intensity checks. Among 975,395 original late wet grid cells on the sampled model geography, 76,378 fell where r29a's pre-draw support had been zero. The aligned version moved 18,922 wet decisions, including 16,349 net across site totals and 1,395 into previously unsupported locations. A different amount can fall inside actual radar coverage despite identical total forecast area. These figures describe model coverage before any observation mask.
+
+| F36–60 versus r29a | FSS33 change | Equal-area change | Extra false per 1,000 | False share change, pp |
+|---|---:|---:|---:|---:|
+| Local count parent | +.01552 | +.00155 | 1.971 | −.080 |
+| Point | +.01359 | +.00093 | 1.989 | +.111 |
+| Tail | +.01358 | +.00098 | 1.984 | +.112 |
+| Aligned | +.01385 | +.00096 | 2.010 | +.105 |
+| Rotated | +.01385 | +.00105 | 2.008 | +.099 |
+| Narrow | +.01292 | +.00095 | 1.866 | +.091 |
+| Likelihood | +.01383 | +.00095 | 2.025 | +.117 |
+| Aligned minus rotated | +.01552 | +.00148 | 1.970 | −.081 |
+| Dry-channel context | +.01347 | +.00111 | 2.151 | +.249 |
+
+**No benefit over the local count parent.** The seven direct probabilities raised the false alarm ratio. Using just the terrain difference passed this calendar but lost .00008 equal-area FSS versus the parent. Direct paired comparisons between aligned and rotated gave −.000006 FSS [−.000108, +.000107] and −42 equal-count hits [−94, −1]. Tail versus point gave −.000011 FSS [−.000164, +.000153]. Aligned versus parent gave −.001676 [−.005180, +.001353]. The better unadjusted probabilities did not transfer to the locations eligible for a change. Preserve this negative result separately from the M5 pre-generator trial.
+
+Receipts are in `$J/unified/native-lift/fit/forecasts/ranking.json` (`95cbbc70404e3c56e751811a132b3c79cafd773277b2af837a4fbe755a03fca2`), `models/regional/fit/lift-*/report.json` and `component-effects/fit/rank-{main,geo,tail}.json` relative to `$J/unified`. The [eight allocation tests](../tests/test_plains_storm_lift_rank.py) and [twelve motion tests](../tests/test_plains_storm_motion_states.py) are included in the 811 passing Vibe checks. The latter twelve passed separately on M1. The 48-scene synthetic M1 check gave CPU and Metal loss 2.97506261, maximum discrepancy .00004285 for the native term’s weights in the gradient, relative norm discrepancy .000511 and cosine .9999998. This checks numerical behavior only.
+
+## Intervening forecast intensity at 10:10 UTC
+
+The [re-entry audit](../scripts/fart_unified/reentry_audit.py) bins fixed, shared early hits by the **intervening r29a** value, limiting both endpoints to measured cases and preserving the original scores. Below are net changes at the last frame versus r29a. Columns show stale / retained. Rising retained counts are desirable. Rising stale counts are harmful.
+
+| F36–60 | Below 5 | 5 to under 15 | 15 to under 20 | 20 to under 25 | At least 25 |
+|---|---:|---:|---:|---:|---:|
+| 2024 | −2 / +1 | −2 / +2 | −9 / −3 | −8 / −1 | −28 / −16 |
+| 24 starts | +5 / +17 | +27 / +34 | +6 / +25 | −1 / +10 | −4 / −21 |
+| All daily | +49 / +27 | +6 / +38 | −11 / +4 | −7 / +5 | −17 / −4 |
+| Separated daily | +47 / +15 | +13 / +30 | 0 / +3 | +5 / +3 | −6 / +1 |
+
+On separated cases **47 of the 59 additional stale cells followed an original echo that disappeared below the 5 dBZ display threshold**. Grouped by observed radar at the middle frame, +62 stale and +55 retained occurred after observed wet, −3 and −3 after observed clear. In other words many storms really were active at the intervening time. Suppressing everything that returns would be costly. Results differ between calendar samples. See `$J/unified/timing-paths/middle-nearby-count-{extra,fit,triplets}.json` (`654e2b372652`, `51d4fe68d786`, `e34512d7faeb`).
+
+## Guard for a lost forecast echo registered at 10:11 UTC
+
+This test uses a pattern noticed in the **development** scores. The separated subset is no longer an independent test for this choice. Use all early maps unchanged from local count. At F36–60, only when r29a had 20 dBZ two hours ago, was below 5 dBZ an hour ago and remains below 20 now, halve the new positive dBZ correction above the larger of 5 and the original value. This keeps one half of the extra intensity when the forecast shows a one-hour break. Compare with allowing part of that correction back, proportional to the earlier 20 dBZ fraction moving into the site in the last two hours. Include fixed and reverse steering controls with shared coverage and hold at one half outside the joint footprint. These changes apply at each forecast hour, including the first two frames of every triplet. Preserve 5 dBZ coverage, F13–15 and all strong cores. Test whether changing this one transition improves clearing without losing continuing rain, compare the older 2024 launches and recheck weeks one at a time. Reject if the improvement depends on an individual storm. A candidate still requires the scheduled M5 comparisons, a new unopened verification period and a contiguous national replay.
+
+## Operating checkpoint at 10:16 UTC
+
+- M5 native pooling reached 12/12 at 10:13:58 UTC. The M5 receipt is `efe22edb57f6885f7bb940c0b31612eab60631acbd100e51ef71aff9e06cac92`. The pre-draw fitting process started alongside the transition study. Both remain private. Read the last record of `$J/unified/logs/{init-fit,shift-fit-base}.log` and identify active processes before retrying after a wake.
+- The [motion export](../scripts/fart_unified/motion_archive.py) uses only verified original FART simulations and pressure columns. The first launch failed before writing when the M5 lacked the shared detail reader. Copied and hash-checked the module, then restarted. By 10:14:22 it had 1,080 launches of 1,720. Seven chunks reached Vibe and the M1, matching 2,697 rows on the prior-forecast calendar including site, lead and map mask. Wait for the complete receipt and verify all 43 chunks before training. [Trajectory inputs](../scripts/fart_unified/motion_features.py), [path network](../scripts/fart_unified/motion_net.py) and [fitter](../scripts/fart_unified/motion_fit.py) are staged on M1. A 48-row check used no optimizer steps. Fitting will use `$P -B -m scripts.fart_unified.motion_fit "$J" "$motion_receipt_sha"`. Allow three paired random initializations per version. The selection score uses 70% weight at F36–60, 30% earlier, split among the marginal, locations with 5–35 dBZ, one-hour and two-hour survival, and rain after a clear observation.
+- [Lost-echo guard](../scripts/fart_unified/revival.py) outputs are signed for all calendars. Reissued after formatting and compared 48,384 grid arrays across the 12 and 24 launches. Every map matched exactly. Among the 887 daily late wet forecasts eligible for attenuation, 305 remain wet with the half adjustment, 324 with the upstream allowance, 329 stationary and 343 reversed. These are issue counts. The [verification](../scripts/fart_unified/reentry_audit.py) has separate radar totals.
+- On 12 launches all four passed the pooled r29a checks. Halving the change gave +.01641 FSS, +.00283 at equal area, +.058 extra false per 1,000, −1.00 points lingering and −.37 retention at two hours. Wind and reversed controls were almost equal. On M1 [six revival tests](../tests/test_plains_storm_revival.py) and twelve motion tests passed after correcting a test expectation for exactly 15 dBZ. Vibe’s normal cycle pruning brought disk usage from 88% to 82%. Live release r29a passed 240 file and 15 companion checks at 09:57 UTC. No changes to services, public forecasts or retention.
