@@ -1,0 +1,84 @@
+{
+  "type": "object",
+  "properties": {
+    "zones": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "convection",
+              "shield",
+              "suppress"
+            ]
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 83
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 84
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1804
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1076
+          },
+          "dx": {
+            "type": "integer",
+            "minimum": -30,
+            "maximum": 30
+          },
+          "dy": {
+            "type": "integer",
+            "minimum": -30,
+            "maximum": 30
+          },
+          "rx": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 180
+          },
+          "ry": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 180
+          },
+          "strength": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          }
+        },
+        "required": [
+          "kind",
+          "start",
+          "end",
+          "x",
+          "y",
+          "dx",
+          "dy",
+          "rx",
+          "ry",
+          "strength"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "zones"
+  ],
+  "additionalProperties": false
+}

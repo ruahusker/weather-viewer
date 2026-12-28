@@ -1,0 +1,27 @@
+# Does a fresh Astra decision improve the forecast?
+
+Private retrospective study, registered December 28 at 19:48 UTC. [Study overview and the separate 18Z direct forecast](../fart-astra-versus-r29-20261228.md). [Experiment log](../fart-storm-formation-20261228.md). The live release stays on r29a.
+
+## Fixed forecast methods
+
+1. **FART r29a** uses the archived control. The r29a change to r29 concerned execution of the independent gust calculation. The two releases have the same echo method.
+2. **Astra program** is GPT‑6.3 Astra's own [numerical forecast](engine/forecast.py), with no intervention at issue.
+3. **Astra with decisions** uses the same code with a new isolated medium-effort GPT‑6.3 Astra decision at each launch. It sees its own [instructions](engine/FORECAST.md), a map and numbers drawn exclusively from issue observations, and returns zero to ten moving regions of development or suppression in a [fixed format](engine/schema.json). Physical conditions limit their effects. A [dedicated caller](../../scripts/fart_astra/operator.py) rejects tool activity. Replies are recorded once and can be reused without any further inference.
+
+[Program checksums](engine.sha256) have SHA-256 `488a3f5c8c175061adb8cbfb989bba91cd08edb66db1512148a587910259e48d`. [Development instructions](../fart-astra-archive-instructions.md). The only issue shown during writing of that program was June 3, 2024 at 22 UTC. No scores or other forecasts were supplied. The 2026 dates were already used to evaluate earlier FART work. All of them must stay in the study. This is a diagnostic comparison.
+
+The forecast program uses an 18 km mesh for advecting heat, moisture and upper-air properties and for initiating precipitation. The initial radar pattern is moved on the fine grid and decays within ten hours. Wind, humidity, temperature, pressure changes, cloud-top temperature, buoyancy, convergence, terrain and prior activity influence new storms. All national outputs are on a 3 km grid. Realistic placement of individual 3 km cells remains an open question. The model has limited representation of incoming weather beyond the domain. Its composite and 1 km layers are estimates from low-level radar. Hourly rain, both snow ratios and total precipitation depend on the resulting echoes.
+
+## Inputs, computing and storage
+
+[Pre-issue retrieval](../../scripts/fart_astra/archive.py), [partial ABI coverage](../../scripts/fart_astra/infrared.py), [packing](../../scripts/fart_astra/historical.py), [static sampling schedule](../../scripts/fart_astra/schedule.py) and [forecast runner](../../scripts/fart_astra/runner.py). All 30 launches use the archived clock, 25 hourly ASOS slots, two eligible balloon cycles, five observation times over the preceding 120 minutes for NEXRAD N0B and GOES infrared and water vapor, plus terrain and geography. No community stations or lightning in this archive. Some satellite and radar data are absent. Missing launch history remains missing. The measurements may contain later reporting revisions. This tests a different set of weather situations and sensors from the December 28 direct run.
+
+All 85 hours from F00 through F84 are calculated on 1,867,520 active points per hour for both methods. The M5 checks 13 arrays each hour for coverage, dewpoint, gust and snow and precipitation budgets, records a digest of the complete hour and retains exact floating-point composite extracts at fixed verification windows, all fields at 655 ASOS pixels, coverage counts, and selected sheets. The schedule controls what is saved. It never enters the forecast calculation. The comparisons are made later on Vibe, away from inference.
+
+The separate 2024 practice test of this process used two 85-hour runs on M5. The program alone took 7.75 seconds for calculation, 15.10 including full checks, saved samples and three maps. A fresh Astra decision took 10.96 seconds, with 20,724 input and 289 output tokens, followed by 7.76 seconds of calculation, 15.12 total including checks and maps. The initial 13 grids matched exactly. The F24 count at 20 dBZ went from 24,540 to 29,421. No practice outcomes were used. The autonomous M5 and Vibe practice runs differed by at most two cells in the national threshold counts at 20, 35 and 45 dBZ, so use one host for all forecast pairs.
+
+## Verification plan
+
+Use [all scheduled radar triples](../fart-independent-20261228/README.md) and their exact measured cells. Report F13–60, F13–35 and F36–60. The main score is 33 km neighborhood agreement at 20 dBZ. Higher is better. Use critical success, detection, false share, extra false calls per thousand radar-clear cells, 5 and 35 dBZ, coverage-matched placement, and consecutive-hour changes as checks. Retain the owner's limit of three additional false calls per thousand clear cells and no increase in the share of echoes that are false. Compare both Astra versions with the identical control, then compare the two Astra versions directly. Bootstrap whole issues together. Never count neighboring pixels as independent cases. Do not pick a subset, retune or release a winner on this sample.
+
+Where exact station references exist, compare to matched ASOS reports. Keep station-level reconstructions distinct from final rendered maps and liquid totals. Snow consistency alone cannot validate snowfall skill. No HRRR or other model forecast enters either Astra mode, the observations or the verification targets.

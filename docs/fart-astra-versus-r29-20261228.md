@@ -30,3 +30,30 @@ The first program contains explicit storm tracks chosen for the 18Z weather. Tra
 Astra interpreted a deepening Mid-Atlantic low, a narrow band over Iowa and Missouri, and an incoming Pacific front. It prescribed time-varying features and storm tracks for this situation, interpolated surface and upper-air observations, estimated motion from radar, then calculated the hourly evolution in Python on Vibe. The delivered fields use 3 km output spacing. The predicted circulation is coarser and lacks a conserved atmospheric water budget. This is a scenario, with uncertain late storm initiation, mountain enhancement and snow transitions. The code used ABI, ASOS, radiosondes and radar. It did not use the available CWOP and GLM arrays in its calculations.
 
 The delivered hashes were recorded before retrieving the matching numerical reference for this study. [Independent audit](../scripts/fart_astra/audit.py) passed all 85 files, 13 grids per hour, all 1,867,520 active cells, all nine sheets and the accumulation checks. The receipt hash is `0acd194ada855d05068857a0a00c99423e507f01a7b66d0e07e240dd960f7d8d`. The pressure and snow fields still need meteorological verification.
+
+## First matched hour at 19Z
+
+The [frozen r29a fields](../scripts/fart_astra/reference.py) cover the same 18Z launch as Astra. The [scorer](../scripts/fart_astra/score.py) uses the intersection of observed coverage for both. The reference receipt is `fc0b80bf6b0f0bdd13087f8a92a057f88026f4b1ff53111a088aecd7052dbf6d`. [Initial scores](fart-astra-2026122818/provisional-1.json) include 782,803 measured composite cells. Surface reports are preliminary.
+
+| Observed field | r29a | Astra |
+|---|---:|---:|
+| Composite 20 dBZ neighborhood score, 33 km | .8335 | .8730 |
+| Critical success at 20 dBZ | .5750 | .6166 |
+| Detection at 20 dBZ | 87.15% | 87.03% |
+| False echo fraction at 20 dBZ | 37.18% | 32.10% |
+| False calls per thousand clear cells at 20 dBZ | 37.78 | 30.13 |
+| Composite 35 dBZ neighborhood score | .7053 | .8096 |
+| Detection at 35 dBZ | 84.79% | 61.21% |
+| Composite 5 dBZ neighborhood score | .8882 | .7912 |
+| 1 km 35 dBZ neighborhood score | .7342 | .6574 |
+| Temperature mean absolute error, °C | .528 | .989 |
+| Dew point mean absolute error, °C | .567 | .717 |
+| Speed / gust mean absolute error, m/s | 1.033 / 1.534 | 1.250 / 1.792 |
+| Pressure mean absolute error, hPa | .347 | .854 |
+| Hourly liquid mean absolute error, mm | .150 | .200 |
+
+At F01 Astra gained at the main threshold largely by reducing false alarms. It missed more strong echoes, forecast too much very weak echo and lost all six basic station comparisons. One hour is especially favorable to extrapolation. Astra's forecast was made after the nominal issue and weather at F01 had already occurred. Its isolated workspace excluded verifying data. Treat it as a replay.
+
+## Portable replay plan recorded before scoring
+
+[Experiment, exact code and sampling details](fart-astra-archive-20261228/README.md). The [separate prompt](fart-astra-archive-instructions.md) gave Astra one June 2024 practice launch. It made two complete 85-hour simulations, including graphics and checks. A further isolated decision and two practice runs on M5 tested the whole path. Both 2026 variants are fixed before looking at their performance. The one-off December 28 program is a separate experiment.

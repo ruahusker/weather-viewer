@@ -2023,3 +2023,9 @@ The first 18Z program includes tracks specific to this issue. Preserve them for 
 ### Complete dedicated forecast at 19:21 UTC
 
 [Forecasts, code and checks](fart-astra-2026122818/README.md) · [Run and limitations](fart-astra-versus-r29-20261228.md#first-complete-forecast-at-1921-utc). Seven minutes thirteen seconds elapsed including weather decisions and coding. Numerical pass 42.75 seconds on Vibe. All 85 hours, 13 fields and nine map sheets verified for numerical integrity. Weather skill is a separate comparison. No release.
+
+### Independent Astra runs at 19:48 UTC
+
+[First provisional hour](fart-astra-versus-r29-20261228.md#first-matched-hour-at-19z). Both methods were measured against the same Level II cells. 20 dBZ neighborhood placement improved, 35 dBZ detection fell, and all six station errors increased. Vibe keeps the r29a control and measurements in `$U/qc/astra/18`. Reference receipt `fc0b80bf6b0f0bdd13087f8a92a057f88026f4b1ff53111a088aecd7052dbf6d`. First paired result `55a0b8dc5b40fa86a9bfae5bbd804c1cbb18fb61ae682b75c9940d2680ff03eb`. The F01 observation existed by the time Astra finished. It was excluded from the original workspace.
+
+[Archive registration](fart-astra-archive-20261228/README.md). A separate GPT‑6.3 Astra medium call created the complete portable physics and weather decisions from a 2024 development packet, followed by an end-to-end rehearsal on M5. The method can be frozen because the fresh operator's choices use a bounded format. Decisions are retained, avoiding further calls on replay. Practice schedule `98616af80287bd0ede5aa5fa064effe639fc92836b08cc27f0ee86593ffd4e71`, independent decisions `6940efed1b181110983769ddc33f5e143a1279235dde05b64f17e945360a7691`. M5 run receipts `554484da703fd095684640c98b1b3461d22a1a1b5d0d2df17136bbfc3b3a71fd` and `924785e12cbe4b39b7ed04782085628d5c3e242503e15b0f2b4c31337ce323b4`. The test uses no launch from the registered archive study. No public changes.

@@ -6,11 +6,13 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 19:15 UTC
+### Current status · 28 December 2026 at 19:48 UTC
 
 **r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe [finished the 17Z issue](fart-storm-formation-20261228.md#live-run-and-next-matched-hours-at-1810-utc) with 398 seconds to spare. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
 
-**Development is closed.** [One regional candidate](fart-storm-formation-20261228.md#independent-comparison-earned-at-1549-utc) earned an independent comparison. The stricter radar test on 4,840 daily frames retained a +.01696 improvement in 33 km FSS at F36–60, +.00511 at equal area and 1.43 extra false cells per 1,000 clear. The false-alarm share rose slightly overall and fell on separated dates. [Timing remains uncertain](fart-storm-formation-20261228.md#location-and-timing-across-357-dates-at-1551-utc). [Training on the stricter radar](fart-storm-formation-20261228.md#stop-the-90-retraining-after-paired-maps-at-1515-utc) fell short in both years.
+**Astra comparison.** [Direct F00–84 run and F01 report](fart-astra-versus-r29-20261228.md) and [portable forecast on archived observations](fart-astra-archive-20261228/README.md). Separate private experiments. Do not pool either with the earlier four-hour trial.
+
+**Regional candidate development is closed.** [One regional candidate](fart-storm-formation-20261228.md#independent-comparison-earned-at-1549-utc) earned an independent comparison. The stricter radar test on 4,840 daily frames retained a +.01696 improvement in 33 km FSS at F36–60, +.00511 at equal area and 1.43 extra false cells per 1,000 clear. The false-alarm share rose slightly overall and fell on separated dates. [Timing remains uncertain](fart-storm-formation-20261228.md#location-and-timing-across-357-dates-at-1551-utc). [Training on the stricter radar](fart-storm-formation-20261228.md#stop-the-90-retraining-after-paired-maps-at-1515-utc) fell short in both years.
 
 **Early hours.** [What changes at F04](fart-reflectivity-handoff-20261228.md) and [a private design for an hourly agent forecast](fart-llm-forecast-trial.md). The [four-hour Northeast trial](fart-llm-northeast-20261228.md) produced [88 map panels](fart-northeast-2026122817/README.md). Both versions were sealed at 17:24 UTC before looking at r29a. The [18Z national test](fart-llm-national-20261228.md#forecast-sealed-at-182543-utc) was sealed at 18:25:43 UTC before comparing either trial. [Open the national comparison](fart-national-2026122818/README.md). The [first Northeast hour](fart-llm-northeast-20261228.md#first-northeast-observation-at-18-utc) found no 20 dBZ benefit from the agent decisions. Verify both against radar through 22Z and revised ASOS reports after 23:13 UTC. The separate regional-area trial leaves F00–15 unchanged.
 
@@ -24,6 +26,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Astra archive design](fart-astra-archive-20261228/README.md) | Frozen separate 18 km development / 3 km output program. Practice launch ran twice end to end on M5. Fresh Astra decision took 10.96 s on that issue. | Compare both modes on all 30 archived launches. No training, promotion or date selection. |
+| [Astra at F01](fart-astra-versus-r29-20261228.md#first-matched-hour-at-19z) | 18Z replay on 782,803 measured composite points. FSS .8335 to .8730 and 7.65 fewer false calls per thousand clear. Strong detection fell from 84.79% to 61.21%. Station errors rose. | Only one hour. Track as later observations arrive. |
 | [Full Astra test](fart-astra-versus-r29-20261228.md) | Dedicated GPT‑6.3 Astra medium run started at 19:14 UTC. Raw observations and geography only. | Check the full 18Z run and test a portable Astra forecast on all 30 archived launches. Private only. |
 | [Independent station corroboration](fart-independent-20261228/README.md#surface-reports-after-the-decision) | 10 of the 33 added cell-level radar hits had a matching ASOS wet report. Only nine had measurable rain. | Preserve measured radar and station diagnostics separately. |
 | [External HRRR comparison after decision](fart-forecast-comparison-20261228.md) | 2026 F36–48 at 35 dBZ, 174/5,771 peaks matched for r29a vs 1,231 for HRRR within 24 km. Moving existing peaks inside each scene could at most match 381. | Keep external scores isolated. Check occurrence and intensity in addition to location. |
@@ -121,6 +125,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**December 28, 19:48 UTC.** The [independent Astra program](fart-astra-archive-20261228/README.md) is locked for two 85-hour simulations per date. Its only development issue was June 3, 2024. No inference sees the previous 2026 comparisons or station targets. Vibe stores input packets and M5 returns samples and receipts in `$U/qc/astra/batch` on each. The [direct 18Z case](fart-astra-versus-r29-20261228.md) uses a different program and a matching r29a run saved before rotation. The first 19Z check was mixed. Nothing promoted.
 
 **28 December 16:55 UTC.** [Private Northeast trial](fart-llm-northeast-20261228.md) of one agent-directed forecast versus the same physics without agent decisions. Compare to r29a only after issuance. The demonstration has no scheduler, production changes or feedback to the independent F13–60 experiment.
 

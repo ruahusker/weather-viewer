@@ -2,7 +2,7 @@
 
 The original verification volumes were projected earlier. Their checksums,
 pixel positions and both complete fields are authoritative. Do not change
-the original labels. Allow a second ordering only if it reproduces every
+the original labels. Allow another ordering only if it reproduces every
 original value, including the non-scored cells and the 1 km layer.
 """
 
@@ -47,6 +47,23 @@ def reverse_equal(angles: np.ndarray, bearing: np.ndarray) -> tuple:
     return rows, good
 
 
+def scalar_equal(angles: np.ndarray, bearing: np.ndarray) -> tuple:
+    """Emulate the original scalar sort for a volume with many azimuth ties."""
+    rows, good = RAYS(angles, bearing)
+    # NumPy may use different orders for equal keys on ARM and x86.
+    # Avoid changing precision or the distance comparison in volume.rays.
+    host = np.argsort(angles)
+    scalar = np.argsort(angles.astype([("azimuth", angles.dtype)]))
+    if not np.array_equal(angles[host], angles[scalar]):
+        raise ValueError("Not a pure tie reordering")
+    remap = np.empty_like(host)
+    remap[host] = scalar
+    return remap[rows], good
+
+
+ORDERS = {"normal": RAYS, "reverse_equal": reverse_equal, "scalar_equal": scalar_equal}
+
+
 def reproduce(
     body: bytes,
     site: str,
@@ -59,7 +76,7 @@ def reproduce(
     cutoff = storm_holdout.stamp(tick) + timedelta(minutes=10)
     code = "K" + site
     changes = {}
-    for k, order in (("normal", RAYS), ("reverse_equal", reverse_equal)):
+    for k, order in ORDERS.items():
         stack = volume.Volumes(cutoff)
         with patch.object(volume, "rays", order):
             storm_archive.read(
@@ -86,7 +103,7 @@ def reproduce(
         }
         if same.all():
             return {"points": len(row), "order": k, "checks": changes}
-    raise ValueError("Neither tie order exactly reproduced the original")
+    raise ValueError("No tie order exactly reproduced the original")
 
 
 def locate(root: Path, site: str, tick: int) -> tuple:
@@ -134,7 +151,7 @@ def recover(root: Path, key: str) -> str:
     if hashlib.sha256(body).hexdigest() != item["sha256"]:
         raise ValueError("Changed source bytes")
     detail = reproduce(body, site, tick, row, col, expected)
-    order = {"normal": RAYS, "reverse_equal": reverse_equal}[detail["order"]]
+    order = ORDERS[detail["order"]]
     work = base / "observations"
     if (work / f"{key}.npz").exists():
         raise ValueError("Already measured")
