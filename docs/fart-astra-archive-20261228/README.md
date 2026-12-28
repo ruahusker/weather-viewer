@@ -33,6 +33,21 @@ On the 92,988 predicted cells per method retained by reducing each frame to the 
 
 Compared to its own fixed program, the fresh Astra decision added .00465 FSS, paired interval +.0013 to +.0088. It helped on 16 launches, hurt on six and tied on eight. Its F13–35 gain was .00983, falling to .00078 at F36–60. Of 183 regions chosen by the forecaster, 103 favored convection, 74 favored broader precipitation and six suppressed development. The latest direct intervention ended at F53. Later differences came from the evolving weather simulation. The change was too small to close the gap.
 
+### When the forecasts disagreed
+
+The [four-way table](agreement.json) counts observed radar, FART, the Astra program and Astra with fresh decisions at the same cell and valid hour. The [recount](../../scripts/fart_astra/agreement.py) reproduced the original counts for all four thresholds. The table below concerns 20 dBZ from F13 through F60. The two forecast columns compare FART with Astra including decisions.
+
+| FART | Astra | Measured comparisons | Observed echoes | Observed share |
+|---|---|---:|---:|---:|
+| Echo | Echo | 21,689 | 9,069 | 41.81% |
+| Echo | Clear | 1,270,427 | 332,329 | 26.16% |
+| Clear | Echo | 583,586 | 68,769 | 11.78% |
+| Clear | Clear | 68,097,521 | 3,210,890 | 4.72% |
+
+Of 3,279,659 echoes missed by FART, Astra identified 68,769, or **2.10%**. The 514,817 additional false calls correspond to **7.76 per thousand radar-clear comparisons**. The paired 95% interval was 4.81 to 11.06. Both exceed the limit of three. Specifically where a fresh Astra decision added an echo beyond both its own base program and FART, the radar confirmed 7,133 of 42,807 new calls. This subset contained just 0.22% of all FART misses and had an 83.3% false share. Coincident forecasts also did not guarantee accuracy, especially at F36–60 where 477 of 5,144 overlapping calls were confirmed.
+
+These are counts of grid cells across repeated and overlapping scenes. This is an exploratory diagnosis after opening the archive. None of the forecast engines saw another forecast, and there is no combined forecast in the viewer.
+
 ### Surface weather
 
 [Matched station check](../../scripts/fart_astra/station_compare.py). The registered historical FART drivers went through terrain adjustment, the surface response and precipitation modules on the same 655 ASOS pixels used for the Astra forecasts. It is a reconstruction with fixed archive weights. The live site has additional analysis inputs and corrections. The clock and site order were checked against all 30 archived initial observation arrays. The gauge comparison requires at least 336 routine reports and 95% gauge completeness for the month, plus the catalog gauge flag. Missing hours invalidate an accumulation.

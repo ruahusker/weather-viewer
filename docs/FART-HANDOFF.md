@@ -26,6 +26,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Direct disagreements in the 30-date archive](fart-astra-archive-20261228/README.md#when-the-forecasts-disagreed) | Astra with decisions found 2.10% of r29a misses at 20 dBZ. Added false coverage 7.76 per thousand clear cells, interval 4.81–11.06. | Do not add Astra-only echoes. Even decision-specific additions had a higher false share. |
 | [Daily gauge and snow reports](fart-astra-archive-20261228/precipitation.md) | At 0.01 inch liquid and 0.1 inch Kuchera snow, FART detected 71% and 54% of events, Astra with decisions 11% and 7%. 29 sampled launches. | Keep r29a. Show snowy-day performance and a zero-snow comparison with overall snowfall error. |
 | [Astra and r29a on 30 launches](fart-astra-archive-20261228/README.md) | Keep r29a. F13–60 skill .22292 vs .05581 with fresh Astra decisions. 25 of 30 dates favored FART. False share 73.58% vs 87.14%. | Most observed echoes occurred in radar scenes the program left entirely below threshold. Examine broad storm development first. |
 | [Independent 0.90 radar screen](fart-independent-20261228/README.md#stricter-radar-check-after-the-decision) | F36–60 gain fell from .01801 to .00814 with an interval crossing zero. False share increased 1.84 points. No promotion. | Keep the original release decision. Use gauge corroboration to diagnose unsupported new echoes. |
