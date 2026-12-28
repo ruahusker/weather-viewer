@@ -16,6 +16,8 @@ from scripts.fart_unified import polar_predict as pred
 from scripts.fart_unified import polar_probability as prob
 from scripts.fart_unified import polar_rescore as repeat
 from scripts.fart_unified import polar_targets as targets
+from scripts.fart_unified import storm_daily_frames as frames
+from scripts.fart_unified import storm_daily_objects as objects
 
 
 class TrainingScreenTests(unittest.TestCase):
@@ -196,6 +198,33 @@ class TrainingScreenTests(unittest.TestCase):
             self.assertEqual(metric["r29a"], 0.5)
             self.assertEqual(metric["candidate"], 1)
             self.assertEqual(metric["interval"], [0.5, 0.5])
+
+    def test_one_time_block_for_all_three_hours(self) -> None:
+        # The first hour falls just inside the 72 h buffer following F60.
+        previous = np.array([1000])
+        for offset in (0, 1, 2):
+            self.assertEqual(frames.select(1096, 36, offset, previous), (1134, False))
+            self.assertEqual(frames.select(1097, 36, offset, previous), (1135, True))
+        with self.assertRaises(ValueError):
+            frames.select(1097, 36, 3, previous)
+
+    def test_frame_check_uses_only_measured_pixels(self) -> None:
+        y = np.full((128, 128), np.nan, "f")
+        y[2, :2] = [28, 0]
+        m = np.full((2, 128, 128), 24.0, "f")
+        m[1, 2, 0] = 0
+        q = np.array([[2, 1, 2, 1], [2, 1, 1, 0]])
+        frames.checked(y, m, q)
+        m[0, 2, 0] = 0
+        with self.assertRaises(ValueError):
+            frames.checked(y, m, q)
+
+    def test_can_never_claim_an_equal_count_with_a_larger_list(self) -> None:
+        data = np.zeros((1, 2, 2, 2, 2, 2, 3), "i4")
+        larger = data.copy()
+        larger[0, 1, 0, 0, 0, 1, 1] = 1
+        with self.assertRaises(ValueError):
+            objects.report(data, larger, np.array([3000]))
 
 
 if __name__ == "__main__":

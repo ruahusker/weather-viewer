@@ -1562,3 +1562,48 @@ The [daily station check](../scripts/fart_unified/polar_daily.py) reproduced all
 Comparing a ≥20 dBZ forecast anywhere in the square to **station reports alone**, the critical success index for any precipitation rose from .08112 to .08466 on daily cases, Δ+.00354 [−.00164, +.00927]. For measurable rain it fell from .09461 to .09164, Δ−.00297 [−.01062, +.00579]. On the separate sample the changes were +.00574 [−.00137, +.01440] and −.00450 [−.01459, +.00522] respectively. All four intervals include zero. A station report samples the ground in only one part of the square and broadens the radar time to the two neighboring hourly reports. None of these outcomes proves whether an individual return is meteorological.
 
 Reproduce on Vibe with `$P -m scripts.fart_unified.polar_daily "$J"`. The signed report is `$U/qc/station-daily-survival-constant.json`, SHA-256 `e42a2e78f1c8`. The two new tests cover tie resolution before reading candidate results and complete-case union counts. Keep the one target comparison and original radar criteria unchanged.
+
+## Same number of storms on daily cases registered at 14:24 UTC
+
+The 24-start test found many more matches with more predicted storms, and little evidence for better positions at the same number of forecasts. Repeat this diagnostic on the 2025 daily windows and their separated subset using the original [object definition](../scripts/fart_unified/storm_objects.py) and [forecast-only ordering](../scripts/fart_unified/storm_shortlist.py). Prioritize ≥9 connected 3 km pixels at 20 dBZ, 33 km centroid matching, F36–60. Compare the maps as issued, equal predicted area, equal object counts and both fixed together. Use area first and peak intensity as a sensitivity. Retain 99 km and ≥121 cells as secondary checks. Use the existing timing end clocks and 8,000 week resamples. No forecast change or new selection criterion.
+
+### Daily object results at 14:26 UTC
+
+The [M1 object comparison](../scripts/fart_unified/storm_daily_objects.py) used the [same original and candidate maps, radar and verification clocks](../scripts/fart_unified/storm_daily_frames.py) as the timing scores. All 4,840 late frames and the separate subset of 2,334 reproduced the original 20 dBZ counts. Each observed component can receive at most one match. Forecasts listed below are r29a then the regional candidate. Counts refer to connected echo areas in individual frames, not unique storms tracked through time.
+
+| ≥9 cells, ≥20 dBZ | Forecast objects | Daily matches | Change and 95% interval | Separated matches | Change and 95% interval |
+|---|---:|---:|---:|---:|---:|
+| Issued, 33 km | 2,348 → 3,133 | 355 → 581 | +226 [+131, +336] | 134 → 277 | +143 [+69, +237] |
+| Equal wet area, 33 km | 2,229 → 2,378 | 345 → 370 | +25 [+5, +47] | 130 → 146 | +16 [+6, +28] |
+| Equal count, 33 km | 2,159 each | 337 → 348 | +11 [−4, +26] | 128 → 138 | +10 [+3, +19] |
+| Equal area and count, 33 km | 2,133 each | 334 → 337 | +3 [−13, +20] | 128 → 129 | +1 [−8, +11] |
+| Equal area and count, 99 km | 2,133 each | 867 → 888 | +21 [+10, +33] | 309 → 315 | +6 [+1, +12] |
+
+The forecast object column covers the daily sample. There were 8,060 observed components in that sample and 3,705 in the separated subset. With both constraints, ranking by peak instead of area gave +9 [−7, +26] matches within 33 km. At ≥121 cells with both constraints the result was −2 [−7, +3]. At 33 km much of the raw improvement can be explained by making more forecasts. The 99 km signal is more promising but secondary to the registered 33 km test. This does not establish better individual storm positions. The signed report `$U/objects/daily-survival-constant/report.json` is `449ac7e17017` on M1 and Vibe.
+
+## Complete native screen comparison at 14:30 UTC
+
+The M5 rechecked every qualifying volume in the two earlier development calendars, including radar echoes both forecasts missed. Vibe scored 2024 and M1 scored 2025. Every original count and all reported 20 dBZ scores reproduced, including the ground corroboration totals. The 2024 sample has 2,032 measured frames out of 2,064 and 1,712 wet frames. The 2025 sample has 4,088 measured out of 4,176 and 3,512 wet frames.
+
+The forecasts are frozen. Only the 20 dBZ event used in the diagnostic changes. Changes compare `survival-constant` with the same r29a reference. FSS33 and FSS99 use 33 km and 99 km squares. Equal is 33 km at equal predicted area. FAR is the change in false-alarm share in percentage points, false is the change per 1,000 radar-clear locations. The last column is the number of wet station reports near **any** retained 20 dBZ radar echo, out of all complete station-hours with an echo in the 15 km square. It does not depend on either forecast.
+
+| Year | Gate test | ΔFSS33 and 95% interval | ΔFSS99 | Equal | FAR, pp | False | Wet / radar |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 2024 | Original | +.01636 [+.0041, +.0363] | +.02603 | +.00229 | −1.761 | +.195 | 619/1,117 |
+| 2024 | ≥.90 | +.01263 [+.0033, +.0276] | +.02069 | +.00211 | −1.174 | +.291 | 618/981 |
+| 2024 | ≥.95 | +.01102 [+.0027, +.0243] | +.01833 | +.00199 | −.855 | +.343 | 613/881 |
+| 2024 | Require ≥.95 | +.01105 [+.0027, +.0244] | +.01835 | +.00201 | −.857 | +.343 | 613/877 |
+| 2024 | Two tilts | +.01430 [+.0043, +.0314] | +.02220 | +.00224 | −1.132 | +.312 | 524/693 |
+| 2025 | Original | +.01529 [+.0069, +.0259] | +.02793 | +.00122 | −.017 | +2.044 | 1,474/2,494 |
+| 2025 | ≥.90 | +.01027 [+.0041, +.0178] | +.01970 | +.00111 | +.732 | +2.189 | 1,467/2,264 |
+| 2025 | ≥.95 | +.00791 [+.0023, +.0146] | +.01565 | +.00106 | +1.104 | +2.260 | 1,457/2,045 |
+| 2025 | Require ≥.95 | +.00794 [+.0024, +.0146] | +.01565 | +.00106 | +1.095 | +2.259 | 1,457/2,040 |
+| 2025 | Two tilts | +.00910 [+.0028, +.0163] | +.01691 | +.00131 | +.676 | +2.230 | 1,245/1,603 |
+
+On the two samples together, the .90 gate screen removed 366 of the original 3,611 radar-positive station-hours. Only 8 of the 366 had any nearby report of precipitation. Four had measurable accumulation and 231 had two clear reports. Of 2,093 station-hours with both a wet report and a radar echo, 2,085 remained. This supports the choice to check the training targets. Correlation is imperfect, particularly near mixed precipitation, and ground reports do not fully describe echoes aloft.
+
+The regional gain at .90 is still positive in both years. In 2025 it barely exceeds .010, while the false-alarm fraction now increases. The .95 tests and the two-tilt condition put the 2025 gain below .010. Nothing here changes the signed original results. The new training run was already restricted to the .90 condition. The original limit of three additional false cells and the requirement for a non-increasing false-alarm fraction remain.
+
+- Quality masks on Vibe and M5 are `$U/qc/fields-{extra,fit}/receipt.json`, digests `f372b4eb0fe9` and `74788bd1f23b`. The 2025 masks were copied to M1 as well. The compact fields totaled 10.9 MB of file content, with no unfiltered volumes retained by this comparison.
+- Rescored reports are `$U/qc/rescore-{extra,fit}-survival-constant/report.json`, digests `b6a931895c05` and `450bd81ce5f1`. The two rescored reports also contain timing diagnostics for all screens. No increase in two-hour lingering exceeded one point. All original 5 and 35 dBZ results remain separate from the binary 20 dBZ check.
+- Vibe received and verified 2020 targets, and M5 validated the joins. On M1 the 2021 and 2022 targets are underway. The M5 is processing 2023 and 2024. The complete GPU fit waits for the five-year inventory.

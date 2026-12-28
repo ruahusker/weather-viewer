@@ -28,8 +28,13 @@ The intervals use 8,000 paired resamples by week. The last two rows overlap. The
 
 **The narrowest margin is in the 24-launch sample.** Of 56,394 net new false alarms, 49,552 came from locations where the original weather calculation had ruled out echoes. Omitting one week at a time reversed the small false-alarm share improvement in 11 of 24 trials. The observed extra-false rate was within the owner's limit of three, with an interval spanning roughly .92 to 3.32. The two false-alarm measures have different denominators.
 
+## Is the model actually putting storms closer?
+
+On [4,840 daily frames](fart-storm-formation-20261228.md#daily-object-results-at-1426-utc), the candidate matched 581 radar areas within 33 km, up from 355. It also predicted 785 more areas. With wet area and object count held equal, the difference shrank to **337 versus 334**. The 95% interval for the difference was −13 to +20. At 99 km the gain persisted at +21 [+10, +33]. The stronger evidence is for finding the right general region. Exact storm placement remains an open problem.
+
 ## Why the radar target matters
 
 - [Raw radar sensitivity](fart-storm-formation-20261228.md#quality-sensitivity-and-next-check-at-1341-utc) showed that raising the correlation screen from .78 to .90 reduced 10,923 new hits in unsupported locations to 6,783 in the 24-launch sample. The false-alarm share changed from a small improvement to a **.732 percentage point increase**.
+- The [check across all qualifying volumes](fart-storm-formation-20261228.md#complete-native-screen-comparison-at-1430-utc) found a 2025 gain of +.01027 at .90 and +.00791 at .95, compared with +.01529 on the original radar. The .90 screen retained 2,085 of 2,093 paired station-hours with both precipitation and radar echoes across the two calendars.
 - [Airport reports](fart-storm-formation-20261228.md#station-check-at-1348-utc) corroborated precipitation near 5 of 42 such hits in the two initial samples. On [more dates](fart-storm-formation-20261228.md#station-evidence-on-the-2025-daily-sequences-at-1415-utc), 6 of 28 had precipitation reports. A radar echo aloft can miss a gauge or evaporate before reaching the ground. These are small samples. The evidence raises concern about what the network learns from some returns.
 - [One controlled training change](fart-storm-formation-20261228.md#one-training-change-registered-at-1348-utc) repeats the three full-observation networks with the new correlation cutoff of .90 at radar gates below 50 dBZ. It preserves missing correlation and strong gates. The launch inputs, code, seeds, original scoring rules and regional placement model stay fixed. No verifying radar, station report or external model becomes a predictor.
