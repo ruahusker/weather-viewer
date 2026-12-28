@@ -1241,3 +1241,48 @@ Vibe began the full CPU [paired forecast](../scripts/fart_unified/portable_pairs
 A substitution test used the original M5 probabilities at launch 473402. Over 336 frames there were 127,754 differences above .01 across six probability outputs of the matched network. The largest was .21671. With its original input rule restored, the largest difference was .000244 and no differences exceeded .01. Across 344,064 local probabilities the maximum difference became .000061, and across 5,376 regional probabilities it became .0000076. On identical generator maps, the 52 changed decisions at 20 dBZ fell to **zero**. All 19,264 calls matched before the local limiter. Restoring just the original regional probabilities left 26 disagreements, restoring just the original local output left 34.
 
 The fix applies the input mask in memory to the three matched members and keeps the three full-radar members intact. Regression tests compare both branches to explicit historical channel selection with shared weather. Vibe passed 885 tests with the known import warning. The initial Vibe CPU issuance stopped **before saving a launch**. Its method stays in `unified/portable-pairs/extra` for provenance. Use only the new `unified/portable-pairs-v3/{extra,fit}` and `storm/logs/cpu-v3-*.log` for forecasts. Rechecking the first launch on M1. The [revised national replay](../scripts/fart_unified/portable_national.py) writes to `unified/continental/2026122810/matched-v3`. At every applicable hour it must match both the original and the full-radar generator hashes. The previous national comparisons remain documented as a separate experiment with radar in both networks. They cannot establish equivalence to the development candidate.
+
+## Storm placement check registered at 12:38 UTC
+
+Following the input correction, M1 repeated the 336 frames with the original conditioning archive. Every adjusted 5, 20 and 35 dBZ decision matched the old experiment (104,845 / 17,622 / 45 calls). The rebuilt base still differed by a single 20 dBZ cell. M1 receipt `e25a3aaa2089` in `unified/portable/extra/473402-stored-v3.json`. The Vibe test uses independently rebuilt launch predictors.
+
+**Additional diagnostic before opening any new verification year.** On both historical calendars compare the signed `survival-constant` map with r29a for contiguous echoes at or above 20 dBZ. First use actual area. Then trim each forecast separately to the smaller of the two predicted areas in that radar scene using the existing equal-area ranking. Observations determine the valid footprint only for scoring and never set the budget. A storm for this diagnostic is one eight-connected feature with at least nine grid cells. Also repeat with at least 121 cells to detect mergers and large systems. Use the established one-to-one assignment at 33 and 99 km, maximizing the number of distinct radar matches before minimizing centroid distance. Record misses, unmatched forecast objects, CSI, median displacement where paired, boundary sensitivity and paired week uncertainty. Use the same F16–35 and F36–60 split and separate F36–47 and F48–60. This measures connected radar areas. It cannot establish the location of individual severe updrafts. It supplements the existing release criteria.
+
+## Matching distinct radar features at 12:41 UTC
+
+[Object check](../scripts/fart_unified/storm_objects.py) on M1. At F36–60 there were 4,088 measured frames in the 24-launch 2025 test. Features are counted per scene and can recur in time or in overlapping radar windows. Values below are counts of connected ≥20 dBZ features and one-to-one centroid matches, unweighted by size. Paired 95% limits are from 8,000 weekly draws. Unmatched objects here are distinct from the per-cell user guardrail.
+
+| Minimum pixels and radius | Area | Observed | Forecast r29a → revised | Matches | Unmatched forecasts | CSI gain [95% limits] |
+|---|---|---:|---:|---:|---:|---|
+| 9, 33 km | Actual | 8,203 | 3,067 → 3,937 | 438 → 672 | 2,629 → 3,265 | +.01816 [+.00801, +.02981] |
+| 9, 33 km | Equal | 8,203 | 2,969 → 3,160 | 424 → 455 | 2,545 → 2,705 | +.00226 [+.00009, +.00427] |
+| 9, 99 km | Actual | 8,203 | 3,067 → 3,937 | 1,116 → 1,571 | 1,951 → 2,366 | +.0387 [+.0185, +.0620] |
+| 9, 99 km | Equal | 8,203 | 2,969 → 3,160 | 1,090 → 1,137 | 1,879 → 2,023 | +.0031 [+.0003, +.0060] |
+| 121, 33 km | Actual | 1,460 | 687 → 837 | 35 → 50 | 652 → 787 | +.0057 [+.0002, +.0116] |
+| 121, 33 km | Equal | 1,460 | 671 → 666 | 34 → 34 | 637 → 632 | +.00004 [−.00130, +.00143] |
+
+Actual smaller-object matches increased by 40 at F36–47 and 194 at F48–60. Holding area fixed gave only 15 and 16 additional matches. At equal area the median 33 km matched separation fell from 20.17 to 19.77 km but the paired CSI interval includes zero after removing components touching a missing-data boundary. At 121 pixels and 99 km, equal-area matches also tied, 196 each. On 2024, nine pixels and 33 km, 190 → 250 actual but only 186 → 187 at equal area. Reports under `unified/objects/{extra,fit}.json` have digests `a754850d2d2b` and `9e1168d1cc59`. These diagnostics support a coverage improvement with much smaller evidence for more accurate placement.
+
+**Follow-up check.** More fragments allow more candidate matches even after conserving wet area. Hold the forecast component count fixed *within every map* at the smaller of the two counts. Trim by largest area first with deterministic ties. Check peak intensity ordering separately. Compare both after the equal-area operation and on the original object shapes. A count cap selects centers only and does not re-equalize the area of selected objects. Test without any weather outcome in the selection step or change to the forecast.
+
+## Equal numbers of storm forecasts at 12:43 UTC
+
+The M1 [shortlist comparison](../scripts/fart_unified/storm_shortlist.py) removed any clear advantage in individual centroid placement. For the 24 launches in 2025, nine or more cells, F36–60 and 33 km, limiting each forecast to the same number of candidates in each frame gave the following results. Matched count changes include 95% weekly resampling limits.
+
+| Initial areas | Selection | Centers retained per forecast across scenes | r29a matches | Revised matches | Change |
+|---|---|---:|---:|---:|---|
+| As issued | Largest first | 2,878 | 419 | 417 | −2 [−19, +14] |
+| As issued | Strongest first | 2,878 | 425 | 412 | −13 [−33, +6] |
+| Equal wet area first | Largest first | 2,845 | 411 | 417 | +6 [−10, +21] |
+| Equal wet area first | Strongest first | 2,845 | 414 | 419 | +5 [−16, +25] |
+
+The first equal-area check with no count limit had a 31-match gain. More candidate centers explain much of it. With ≥121 pixels the largest-first count comparison tied at 33 matches each after equal-area trimming. The result at 99 km was 192 and 193. In 2024 the nine-pixel, 33 km, equal-area and largest-first counts were 175 and 178, a difference of +3 [−7, +13]. Receipts `unified/objects/{extra,fit}-counts.json` begin `fc9d65295337` and `19cff2332a19`. Keep the neighborhood result and the object result separate in any announcement. These are radar scenes, not unique storms.
+
+## National input correction and Vibe replay at 12:45 UTC
+
+[Corrected national replay](../scripts/fart_unified/portable_national.py), `unified/continental/2026122810/matched-v3/audit.json`, SHA-256 `9eb359facf015179b405a34e86f5405da4abd19b835b6add52729749461f26be`. Same 10Z archived issue, including the original reconstruction limitations. All original and full-radar generator checks matched, no change to F12–15. The [second boundary audit](../scripts/fart_unified/portable_boundaries.py) checked both input histories and decoded the viewer fields. All strong cells stayed protected. The observed counts below are from the private forecast grids and do not use later weather.
+
+- F36–60 had 92,896 changes at the 20 dBZ threshold against the original. There were 46,820 additions and 46,076 removals. Aggregate wet cell-hours went from 1,160,076 to 1,160,820 (+.064%). The 5 dBZ footprint remained 3.20% larger than r29a. The earlier run with both radar inputs predicted 1,160,053 moderate cell-hours.
+- At 32, 96 and 128 cells, boundary density ratios were .992, .975 and .983. The longest late line at 20 dBZ was still 60 km at F60. Both sides are wet and the original contained 16 of those 20 crossings. The nine saved F16–60 examples had 242 lines of eight or more cells vs 229 in the original and 243 under the earlier two-radar policy. Boundary receipt `56ed9255535d`.
+- End-to-end private replay took 459.1 s on one Vibe CPU, peak process RSS 4,460 MiB. The sums of measured feature assembly, inference, generator, regional placement and late correction were 29.2, 74.9, 166.5, 19.3 and .83 s respectively. The 290.7 s total of those five steps excludes setup, observation collection and output. It is not an integrated operational latency measurement.
+- The first development CPU pair built with independent Vibe radar and atmospheric predictors differed from the stored candidate by one of 17,622 decisions at 20 dBZ, two at 5 and zero at 35. The original r29a had zero moderate or strong changes and a single 5 dBZ difference. No dry mask changed. File `unified/portable-pairs-v3/extra/473402.npz`, SHA-256 `c602cfb0d745`. Since 12:44 both calendars have been running on Vibe. The mounted r29a release passed all 240 file and 15 companion checks. Vibe passed 891 analysis, moisture, lifetime, echo and storm tests with the existing NumPy warning. Public forecasts remain unchanged.
