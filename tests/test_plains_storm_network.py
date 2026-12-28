@@ -205,6 +205,38 @@ class NativeTest(unittest.TestCase):
 
 
 class StormLearningTest(unittest.TestCase):
+    def test_local_loss_rewards_placement_and_ignores_uniform_coverage(self) -> None:
+        t = torch.zeros(3, len(targets.NAMES), 12, 12)
+        t[:2, 0] = 1
+        t[0, 2, :, :6] = 1
+        t[1, 2, :, 6:] = 0.5
+        t[1, 0, :, 6:] = 0.5
+        p = (t[:, 2] > 0).float() * 0.5
+        good = fit.spatial_loss(p, t).item()
+        self.assertLess(good, 0)
+        self.assertAlmostEqual(fit.spatial_loss(p + 0.3, t).item(), good, places=6)
+        self.assertAlmostEqual(fit.spatial_loss(p * 0 + 0.2, t).item(), 0, places=6)
+        self.assertGreater(fit.spatial_loss(0.5 - p, t).item(), 0)
+        self.assertEqual(fit.spatial_loss(p[2:], t[2:]).item(), 0)
+        # Give each scene exactly its own wet frequency everywhere.
+        p[0] = 0.5
+        p[1] = 1 / 3
+        self.assertAlmostEqual(fit.spatial_loss(p, t).item(), 0, places=6)
+
+    def test_local_loss_differentiates_only_measured_locations(self) -> None:
+        p = torch.full((1, 16, 16), 0.06, requires_grad=True)
+        t = torch.zeros(1, len(targets.NAMES), 16, 16)
+        t[:, 0, 2:-2, 2:-2] = 1
+        t[:, 2, 2:-2, 2:8] = 1
+        fit.spatial_loss(p, t).backward()
+        self.assertTrue(torch.isfinite(p.grad).all())
+        self.assertFalse(p.grad[t[:, 0] == 0].any())
+        self.assertLess(p.grad[0, 6, 4].item(), 0)
+        self.assertGreater(p.grad[0, 6, 12].item(), 0)
+        self.assertAlmostEqual(p.grad.sum().item(), 0, places=6)
+        with self.assertRaises(ValueError):
+            fit.spatial_loss(p[:, :3], t)
+
     def test_dissipation_is_not_motion(self) -> None:
         y = np.full((3, 128, 128), -32.0, "f")
         y[0, 40:72, 30:48] = 25

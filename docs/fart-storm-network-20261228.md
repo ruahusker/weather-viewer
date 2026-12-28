@@ -276,3 +276,28 @@ The [local check](../scripts/fart_storm/spatial.py) compares ≥20 dBZ to <20 dB
 On pixels previously blocked by r29a, the later mixture ranks within-scan pairs correctly 57.4% of the time. The previous pooled binned value of 68.0% on the same dates also mixes different days and sites and uses a different grid. The local trend term alone yielded .472 across all late pairs. The later mixture improved spatial Brier error over both controls on two of six dates. The early one did so on three. No reliable incremental placement gain yet. Compare the full folds and a loss that emphasizes within-scene differences while retaining absolute calibration. Keep the same matched training procedure for both controls.
 
 Spatial reports for `joint06` and `early06` use SHA-256 `9e4ae5c045f552ae0b54e4e5827b26be130777454685c91dd45939d1671327f0` and `807f27884a8e6a2451d6c14ecfd953d9012bf366e7179b08fc769f4691f4d3eb`. Vibe 493 tests passed including the same import warning, M5 52 passed, 30 module digests matched between Vibe and M5.
+
+### Local placement training, precheck at 00:50 UTC
+
+[Optional placement objective](../scripts/fart_storm/fit.py) · Average the covered fraction, measured wet fraction and forecast probability weighted by coverage over 5 × 5 native cells (30 km). For each scene, subtract the forecast's own covered mean from the local probability. Call this difference d. Let w and z be the pooled covered and wet fractions. Add `10 × sum(w × d² − 2 × z × d) / sum(w)` to the existing proper loss. This is the improvement term of a centered squared error with the constant observation component omitted. Minimize it. A uniform increase has no benefit. The 30 km boxes are a fitting approximation. Scoring still uses 33 km squares at 3 km. Tests include constant forecast changes, disjoint wet halves, unmeasured cells and gradients on both sides of a rain line. The original occurrence, state transition and strength losses remain in place. The M5 fits both versions against the same examples with the same seed sequences. Only the fitting objective changes. Initial Vibe 495 tests passed with the combined-suite warning. M5 54 passed.
+
+Preserve the early tests. To regenerate the baseline pilots through `gate06` with the original training digest use Git `b3da506` and the earlier renderer as indicated by each method. The fit script there has SHA-256 `8f156ade250a188c4c9af7c25c7246541eed82f9e87bed6964894bd1d6a844cb`. After this change the new option defaults to zero for the baseline. The fit and prediction receipts enforce exact source checks. Do not repurpose a pre-change model for future predictions.
+
+Compare the two objectives on development data. Prioritize all 24 withheld 2025 launches with 12 additional 2024 training launches, real wet and clear cases together. Check the 2025-only folds for transfer. Use the 2025 position diagnostic together with late Brier error, fraction skill, false share, stale returns and equal-area placement. The six- and twelve-launch pilots check feasibility and diagnose failure. The full verification still uses the original four arms and just one chosen configuration.
+
+For example, after providing the plan, label, completed examples and model digests from each command, the M5 training and scoring sequence is as follows. `$NAME` is the new immutable design name. `$TAG` is the training identifier. The final comparison requires the actual chosen flags, epochs and receipts recorded below.
+
+```bash
+"$P" -B -m scripts.fart_storm.fit "$J" "$TAG" --plan "$FIT_PLAN" --labels "$FIT_LABELS" \
+  --sealed "$FIT_EXAMPLES" --extra "$EXTRA_PLAN" "$EXTRA_LABELS" "$EXTRA_EXAMPLES" \
+  --epochs 2 4 7 10 --seeds 38 219 --folds 3 --spatial-weight "$WEIGHT"
+# Omit --extra for 2025-only folds. Use a new tag with --final for all 36 launches.
+"$P" -B -m scripts.fart_storm.predict "$J" fit --plan "$FIT_PLAN" --tag "$TAG" \
+  --models "$MODELS" --epochs 4 7 10
+# For reserve, provide the group weather and physics digests and use the final weights.
+"$P" -B -m scripts.fart_storm.product "$J" "$G" "$NAME" --design "$DESIGN"
+# Development score with known training labels
+"$P" -B -m scripts.fart_storm.score "$J" fit "$NAME" --design "$DESIGN" --maps "$MAPS" \
+  --truth "$TRUTH" --labels "$FIT_LABELS" --workers 3
+"$P" -B -m scripts.fart_storm.spatial "$J" "$NAME" --report "$REPORT"
+```

@@ -13,6 +13,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import torch
+from torch.nn import functional as F
 
 from scripts.fart_analysis.calendar import digest, freeze
 from scripts.fart_storm import (
@@ -46,6 +47,8 @@ def sources() -> dict:
 
 
 def specification(a: argparse.Namespace) -> dict:
+    if not 0 <= a.spatial_weight <= 20:
+        raise ValueError("Invalid spatial weight")
     groups = {
         "fit": examples.manifest(
             a.root, "fit", a.plan, a.labels, a.limit, a.sealed, a.positions
@@ -82,6 +85,7 @@ def specification(a: argparse.Namespace) -> dict:
         "rate": a.rate,
         "width": a.width,
         "drop": a.drop,
+        "spatial_weight": a.spatial_weight,
         "batch": BATCH,
         "clip": MAX_GRAD,
         "pilot": bool(a.limit),
@@ -119,6 +123,35 @@ def schedule(k: int, n: int) -> float:
     if progress < 0.06:
         return 0.25 + 0.75 * progress / 0.06
     return 0.15 + 0.85 * math.cos(0.5 * math.pi * (progress - 0.06) / 0.94) ** 2
+
+
+def spatial_loss(p: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
+    """Favor accurate local differences in 30 km boxes within each scan.
+
+    Pool fractional radar coverage, covered wet area and covered prediction
+    together. Center each forecast under the same coverage. This is the
+    spatial component of squared error, minus its constant target term.
+    A uniform increase of the probabilities cannot improve this component.
+    Keep the separate proper loss for absolute calibration and transitions.
+    """
+    if (
+        p.ndim != 3
+        or y.ndim != 4
+        or y.shape[1] != len(targets.NAMES)
+        or p.shape != y[:, 0].shape
+    ):
+        raise ValueError("Invalid probability or target grid")
+    area = y[:, 0]
+    total = torch.stack((area, y[:, 2], area * p), dim=1)
+    weight, wet, expected = F.avg_pool2d(
+        total, 5, stride=1, padding=2, count_include_pad=True
+    ).unbind(1)
+    mean = expected.sum((1, 2), keepdim=True) / weight.sum(
+        (1, 2), keepdim=True
+    ).clamp_min(1e-6)
+    delta = expected / weight.clamp_min(1e-6) - mean
+    loss = weight * delta.square() - 2 * wet * delta
+    return loss.sum() / weight.sum().clamp_min(1e-6)
 
 
 @torch.inference_mode()
@@ -219,6 +252,9 @@ def train(
             logits = net(examples.tensor(db.x[indices]))
             truth = examples.tensor(db.y[indices])
             loss = network.loss(logits, truth)
+            if settings["spatial_weight"]:
+                p20 = network.prediction(logits)[:, 1]
+                loss = loss + settings["spatial_weight"] * spatial_loss(p20, truth)
             loss.backward()
             norm = torch.nn.utils.clip_grad_norm_(net.parameters(), MAX_GRAD)
             losses.append(torch.stack((loss.detach(), norm.detach())))
@@ -311,6 +347,7 @@ if __name__ == "__main__":
     p.add_argument("--final", action="store_true")
     p.add_argument("--width", default=24, type=int, choices=(8, 16, 24, 32))
     p.add_argument("--drop", default=0.08, type=float)
+    p.add_argument("--spatial-weight", default=0.0, type=float)
     p.add_argument("--rate", default=RATE, type=float)
     p.add_argument("--seeds", nargs="+", type=int, default=[38, 219])
     p.add_argument("--epochs", nargs="+", type=int, default=[2, 4, 7, 10])
