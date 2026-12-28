@@ -81,3 +81,7 @@ This diagnostic is specified after seeing the 18Z F01 result and before issuing 
 ### One-hour cross-check at 20:20 UTC
 
 [Independent recount](../scripts/fart_astra/direct.py). On 775,233 composite cells measured at both 18Z and 19Z, the stationary image scored .9061 at 20 dBZ. Astra scored .8731 and r29a .8335 on exactly those cells. Of the 11,831 newly occupied locations, r29a detected 59.3% and Astra 58.3%. Both detected about 95% of echoes that remained at the same location. Of the 13,705 locations which cleared, r29a still predicted an echo at 69.9% and Astra at 71.9%. The main advantage of Astra at this hour was forecasting fewer echoes in the large area that remained clear. The stationary forecast had no ability to identify the new or clearing cells. Its high aggregate score shows how strongly continuing echoes can affect the first hour.
+
+### Archived liquid and snow verification plan at 20:27 UTC
+
+The [24-hour study](fart-astra-archive-20261228/precipitation.md) will use dated CoCoRaHS totals on Vibe. The archived station samples alone contain very few snowy co-locations. Re-extract the fields at all eligible reporting cells and verify the full numerical hashes against the original delivery. The 18Z and 20Z forecast programs are separate from the 30-launch archive engine and will not enter these scores.
