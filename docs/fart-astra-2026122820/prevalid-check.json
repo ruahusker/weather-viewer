@@ -1,0 +1,23 @@
+{
+ "captured_at": "2026-12-28T21:06:31.295632+00:00",
+ "code": "7973b41f0ea845c17e176741d958bacbbeaaf8432d92f9261da9b535d54b9f9f",
+ "control": "f994912f9bcee18ebf3873f531c7d5868d7f3ad993b1f393536e298979906865",
+ "early": "4cb1b31c5f9f29cc7af6ad669f6515bf3cb9663be8e08f175e1da01f28694646",
+ "early_at": "2026-12-28T20:58:52.271668+00:00",
+ "matched": 276,
+ "rows": {
+  "dewpoint_2m": 24,
+  "kuchera_total": 24,
+  "mslp": 24,
+  "precip": 24,
+  "precip_total": 24,
+  "refl_1km": 12,
+  "reflectivity": 24,
+  "snow_10to1_total": 24,
+  "temp_2m": 24,
+  "wind_gusts": 24,
+  "wind_speed": 24,
+  "wind_speed_dir": 24
+ },
+ "sealed": "84f40991a249a58c8ad697e93c6a365b37b4ba98a335c2385e510fe64a7043f2"
+}

@@ -6,9 +6,11 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 20:42 UTC
+### Current status · 28 December 2026 at 21:16 UTC
 
 **r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe [finished the 17Z issue](fart-storm-formation-20261228.md#live-run-and-next-matched-hours-at-1810-utc) with 398 seconds to spare. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
+
+**Direction under study.** [When will precipitation reach a gauge?](fart-precipitation-windows-20261228.md) A three-hour chance reduced Brier error 16.68% versus station climatology during F13–60. There is more evidence for a broad wet period than for precise timing. No viewer changes.
 
 **Astra comparison.** [Two direct F00–84 runs](fart-astra-versus-r29-20261228.md), [prospective 20Z sheets](fart-astra-2026122820/README.md), [portable forecast on archived observations](fart-astra-archive-20261228/README.md) and [measured liquid and snow](fart-astra-archive-20261228/precipitation.md). The 30-launch archive rejected replacement of r29a. The archive measurements and 18Z direct program are separate experiments. Do not pool either with the earlier four-hour trial.
 
@@ -26,6 +28,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Three-hour ground precipitation](fart-precipitation-windows-20261228.md) | At F13–60 the chance of a measurable hour reduced error 16.68% vs station climate and 1.37% vs flat probabilities over 12 hours. Timing benefit declines sharply. | Test a probability timeline against independent gauges. Keep a wet-window forecast distinct from simulated radar or an exact arrival prediction. |
 | [Direct disagreements in the 30-date archive](fart-astra-archive-20261228/README.md#when-the-forecasts-disagreed) | Astra with decisions found 2.10% of r29a misses at 20 dBZ. Added false coverage 7.76 per thousand clear cells, interval 4.81–11.06. | Do not add Astra-only echoes. Even decision-specific additions had a higher false share. |
 | [Daily gauge and snow reports](fart-astra-archive-20261228/precipitation.md) | At 0.01 inch liquid and 0.1 inch Kuchera snow, FART detected 71% and 54% of events, Astra with decisions 11% and 7%. 29 sampled launches. | Keep r29a. Show snowy-day performance and a zero-snow comparison with overall snowfall error. |
 | [Astra and r29a on 30 launches](fart-astra-archive-20261228/README.md) | Keep r29a. F13–60 skill .22292 vs .05581 with fresh Astra decisions. 25 of 30 dates favored FART. False share 73.58% vs 87.14%. | Most observed echoes occurred in radar scenes the program left entirely below threshold. Examine broad storm development first. |
@@ -129,6 +132,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December · 21:16 UTC.** [Ground precipitation timing](fart-precipitation-windows-20261228.md). The 2025 adjustment of existing FART wet chances reduced 2026 Brier error relative to station climatology by 16.68% across 297,874 late three-hour windows. Improvement over a flat 12-hour period was 1.37%, just 0.60% at F37–60. Use a probability timeline for the next private check. No new forecast service or release. The [20Z forecast and FART evidence](fart-astra-versus-r29-20261228.md#control-and-first-station-checks-at-2115-utc) passed all 276 comparisons with the early inventory.
 
 **28 December, 20:42 UTC.** The independent [20Z Astra issue](fart-astra-2026122820/README.md) was locked before the first valid hour. All 85 hours, nine sheets and numerical consistency checks passed. [Exact clocks and limitations](fart-astra-versus-r29-20261228.md#second-direct-delivery-at-2039-utc). Compare with r29a after its matching issue reaches F84. Keep separate from the 30-launch archive and four-hour agent tests.
 
