@@ -2064,3 +2064,7 @@ Checksums of the summary and independent recount are `a4ef2aab7f8ddfd3364d9c84a3
 ### Before the prospective 20Z issue at 20:16 UTC
 
 The [second direct trial](fart-astra-versus-r29-20261228.md#scoring-plan-before-the-second-direct-run) uses separate launch, forecast and control receipts. The monitor and site keep r29a. The shared scorer now rejects a mismatch between the reference grid folder and the forecast issue. Reopening the old 18Z delivery reproduced its first-hour radar counts, scores and surface results exactly before the next station refresh. The original F01 score records the scorer at commit `70132cd`. All 25 Astra checks and all 1,097 analysis, lifetime, moisture, echo and storm tests passed. The broader tests still show the existing NumPy binary-size warning during import.
+
+### Additional diagnostic registered at 20:18 UTC
+
+[Persistence and transition plan](fart-astra-versus-r29-20261228.md#supplementary-question-about-the-sharp-loss-after-three-hours). Determine whether the two direct forecasts add useful information beyond the latest radar image on equal coverage, especially at the F03 to F04 transition. Do not mix these counts with the original all-measured-cell scores.
