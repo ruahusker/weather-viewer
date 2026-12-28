@@ -548,3 +548,29 @@ The first calculation is reproducible at commit `ef8b075`. The later program wit
 ## Independent check of last-hour decisions
 
 The Vibe archive already has three successive original and gentle maps in each triplet. It supplies both earlier r29a predictions needed for a decision at the final hour. Use that to compare the half, tenth, area and rotated-area corrections at the final hour only, independently of the earlier forecast transfer. Check 2024 against the complete maps byte for byte. Freeze the 2025 endpoints before scoring. Evaluate late placement, false volume, one- and two-hour lingering and retention on three separate initial groups, using common r29a/gentle hits, all r29a hits and the *additional* initial gentle hits. Keep all groups fixed while comparing final maps. Report the separated daily set separately. This is a diagnostic of the final decision, with no use of a synthetic initial hour or changes to the official whole-map gate.
+
+## Where a smaller correction fails at 08:16 UTC
+
+The [endpoint check](../scripts/fart_unified/continuation_end.py) exactly reproduced the full-map decisions for 1,344 2024 endpoints. The table uses F36–60 endpoints only, holding the initial group fixed. Placement is the change in 33 km FSS versus r29a after matching area. Timing columns show percentage point changes after two hours. Positive lingering is a cost. The last two columns use only additional correct initial forecasts by the gentle version, where r29a initially missed the echo.
+
+| 2025 schedule and final map | Equal area | Common lingering | Common retained | Additional lingering | Additional retained |
+|---|---:|---:|---:|---:|---:|
+| 24 launches, gentle | +.00325 | +.56 | +.66 | +30.01 | +17.02 |
+| 24 launches, one tenth | +.00115 | .00 | +.08 | +29.05 | +15.71 |
+| Daily, gentle | +.00747 | +.43 | +1.44 | +17.24 | +19.48 |
+| Daily, one tenth | +.00361 | +.26 | +.11 | +16.61 | +17.70 |
+| Separated, gentle | +.00813 | +2.68 | +3.12 | +22.68 | +23.42 |
+| Separated, one half | +.00667 | +2.14 | +1.18 | +22.10 | +22.48 |
+| Separated, area | +.00673 | +2.17 | +1.14 | +22.10 | +22.48 |
+| Separated, rotated area | +.00660 | +2.14 | +1.11 | +22.10 | +22.48 |
+| Separated, one tenth | +.00460 | +.85 | +.17 | +21.75 | +21.58 |
+
+In the 24 launches, 4,495 of the additional two-hour initial hits cleared on radar and 3,813 continued. The gentle version still forecast rain over 32.06% of the cleared cells, and just 21.09% of the continuing cells. For r29a the rates were 2.05% and 4.07% on this selected population. The paired difference in the retained-minus-lingering gap was −12.99 points with a weekly 95% interval of −20.62 to −3.95. This result was weaker on the daily schedule, where the difference was +2.24 points with an interval of −6.84 to +9.28. The samples overlap. On separated daily cases 2,570 additional hits cleared and 2,442 continued. A tighter correction made very little difference to this population because it only checks r29a history. **Track earlier predictions from the revised forecast too.** Use these additional counts to guard against reducing errors on the original population alone. Keep release scoring on full sequences unchanged.
+
+The Vibe records live in `$J/unified/models/continuation/echo/endpoints/{extra,fit,triplets}/report.json`. The missing `triplets/plan.json` on Vibe was reconstructed from the 357 signed forecast files, with site ordering and hour spacing checked. Its complete SHA-256 matched the original `cc787a3de7748d44370db43051bf9d43cadd24911471ffd37387941f1c2f1a73` before writing. Local raw scan availability differs by host, so do not create a fresh site selection for comparisons. All 730 related checks passed on Vibe with the existing NumPy warning.
+
+```text
+extra    235a7bd929a1319557c14d02c641d7150972f3d64525ed0b2261b1cead4fa685
+fit      7ec831b8952f53fcd4dc1b37a170fe325848b0a6d26623de6ef94d93a695b89c
+triplets 9319ba5750e052c5c6738d9cc7363a7c94befafbf4a0046962c3d520135cec91
+```
