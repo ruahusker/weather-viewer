@@ -28,6 +28,11 @@ strong{font-weight:600}
 .totals b{margin:4px 0;font-size:clamp(20px,2vw,27px);font-weight:600;line-height:1.25}
 small,.sub{color:var(--muted);font-size:13px}
 #explain{font-size:14px;margin-top:13px}
+#equal{font-size:14px;color:#d0e0ef}
+details{margin-top:15px}
+summary{cursor:pointer;font-weight:600;color:#b5d9ee}
+td.up{color:var(--a)}
+td.down{color:var(--b)}
 section{margin-top:23px;padding-top:20px;border-top:1px solid var(--line)}
 button{font:inherit;font-weight:600;font-size:13px;padding:8px 13px;border-radius:7px;border:1px solid var(--line);background:#132031;color:#bbcee4;cursor:pointer}
 button:hover{color:white;border-color:var(--a)}
@@ -74,6 +79,7 @@ td:first-child{font-weight:700}td:last-child{border-bottom:none}
 <p id="cohort"></p>
 <div class="totals" id="metrics"></div>
 <p id="explain"></p>
+<p id="equal"></p>
 <section>
 <div class="split"><h2>Compare the radar sequences</h2><div id="cases" class="tabs" aria-label="Weather examples"></div></div>
 <div class="controls"><div class="times" id="hours" aria-label="Forecast hour"></div>
@@ -90,17 +96,22 @@ td:first-child{font-weight:700}td:last-child{border-bottom:none}
 <p id="method"></p>
 </section>
 <section>
-<h2>Scores by forecast hour</h2>
+<h2>Scores by forecast period</h2>
 <div class="scroller">
 <table><thead><tr><th>Hours</th><th>Scans</th><th>r29a FSS</th><th>Network FSS</th><th>Change</th><th>CSI change</th><th>Extra false / 1,000</th></tr></thead><tbody id="bands"></tbody></table>
 </div>
 <p class="sub">The fractions skill score (FSS) measures overlap of forecast and observed echo fractions in 33 km squares. Higher is better. The critical success index (CSI) penalizes missed and false echoes at the original grid points. F13–15 and all echoes at or above 35 dBZ were protected.</p>
+<p id="controls"></p>
+<details id="influence">
+<summary id="dailySummary"></summary>
+<p class="sub">The last column shows the overall change in F36–60 FSS if that launch were left out. Each launch contributes multiple connected radar scans. Hits and false echoes are counts of measured 3 km grid cells across scans.</p>
+<div class="scroller"><table><thead><tr><th>Launch UTC</th><th>Observed echoes</th><th>Hit change</th><th>False change</th><th>FSS change</th><th>Without launch</th></tr></thead><tbody id="daily"></tbody></table></div>
+</details>
 </section>
 <section>
 <h2>When echoes persist or clear</h2>
 <div class="scroller"><table><thead><tr><th>Elapsed</th><th>r29a lingering</th><th>Network lingering</th><th>r29a retained</th><th>Network retained</th><th>Entry ΔCSI</th><th>Exit ΔCSI</th></tr></thead><tbody id="timing"></tbody></table></div>
 <p class="sub">Among initial hits shared by both forecasts, lingering measures how often an echo remained after the radar cleared. Retention measures how often a continuing echo stayed in the forecast.</p>
-<p id="controls"></p>
 </section>
 <footer>Offline comparison of matching FART algorithm replays. Later NEXRAD scans are used only for measurement. No outside forecast model contributes to the network. All times are UTC.<br><span id="pin"></span></footer>
 </main>
@@ -136,15 +147,27 @@ function cellRow(id,list) {
 }
 function overview(){
     const late=data.late, f=late.fss33, det=late.detection, a=late.false_per_1000, far=late.far;
+    const eq=data.equalArea, days=Object.entries(data.days).sort(([x],[y])=>Number(x)-Number(y));
     const delta=late.counts.hit[1]-late.counts.hit[0];
     const split=data.independent?'Reserved 2026 dates':'2025 development sample';
     $('decision').textContent=!data.independent?'Development only':data.assessment.failed.length?'Held back · r29a retained':'Research check complete';
-    $('cohort').textContent=split+'   ·   '+num(data.count)+' radar scans across F13–60   ·   '+num(late.frames)+' late scans   ·   20 dBZ';
+    $('cohort').textContent=split+'   ·   '+days.length+' launches   ·   '+num(data.count)+' radar scans across F13–60   ·   '+num(late.frames)+' late scans   ·   20 dBZ';
     metric('F36–60 placement',fmt(f.reference)+' → '+fmt(f.candidate),'Change '+sign(f.change,4)+' FSS');
     metric('Detection',prob(det.reference)+' → '+prob(det.candidate),(delta>=0?'+':'')+num(delta)+' correct echo cells');
     metric('Extra false echoes',sign(a.change,2)+' / 1,000','Limit +3 per 1,000 clear cells');
     metric('False share of forecast',prob(far.reference)+' → '+prob(far.candidate),'Target at or below r29a');
     $('explain').textContent='The 95% interval for the placement change is '+sign(f.interval[0],4)+' to '+sign(f.interval[1],4)+' across resampled launch weeks. The target gain is at least +0.010 with the interval above zero.';
+    $('equal').textContent=eq.pairs
+        ? 'With both forecasts trimmed to the same echo area, FSS changed from '+fmt(eq.reference,4)+' to '+fmt(eq.candidate,4)+' ('+sign(eq.change,4)+') in '+num(eq.pairs)+' late scans. Each comparison keeps the strongest returns in both forecasts.'
+        : 'No late scan had forecast echoes in both versions for an equal-area check.';
+    const scored=days.filter(([,v])=>v.delta!=null);
+    const improved=scored.filter(([,v])=>v.delta>0).length;
+    $('dailySummary').textContent='View each launch · F36–60 placement improved on '+improved+' of '+scored.length+' scored launches';
+    const signedInt=x=>(x>0?'+':'')+num(x);
+    for(const [t,v] of days){
+        cellRow('daily',[title(Number(t)),num(v.observed),signedInt(v.extra_hits),signedInt(v.extra_false),sign(v.delta,4),sign(v.without,4)]);
+        if(v.delta) $('daily').lastElementChild.children[4].className=v.delta>0?'up':'down';
+    }
     for(const key of ['13-23','24-35','36-47','48-60']){
         const v=data.bands[key];
         if(!v) continue;

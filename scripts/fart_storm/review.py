@@ -84,6 +84,7 @@ def payload(folder: Path, pin: str) -> dict:
         or meta["file"] != digest(arrays)
         or audit["report"] != meta["report"]
         or audit["measured_frames"] != report["count"]
+        or set(audit["days"]) != set(report["files"])
     ):
         raise ValueError("Inconsistent comparison")
     bounds, colors = reflectivity_table()
@@ -112,6 +113,8 @@ def payload(folder: Path, pin: str) -> dict:
         "independent": report["independent"],
         "count": report["count"],
         "late": scores(arm["late"]),
+        "equalArea": arm["late"]["equal_area20"],
+        "days": audit["days"],
         "bands": bands,
         "assessment": arm["summary"],
         "alternatives": comparison,
