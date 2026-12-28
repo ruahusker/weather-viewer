@@ -1,0 +1,93 @@
+{
+ "briefing": "4ed1327c3f6084b373c30352ca61e71e15a4d11fe81bc28c24c9af79901879f2",
+ "decision": {
+  "zones": [
+   {
+    "dx": 9,
+    "dy": 1,
+    "end": 10,
+    "kind": "convection",
+    "rx": 85,
+    "ry": 115,
+    "start": 0,
+    "strength": 1,
+    "x": 1340,
+    "y": 608
+   },
+   {
+    "dx": 10,
+    "dy": -2,
+    "end": 15,
+    "kind": "shield",
+    "rx": 105,
+    "ry": 90,
+    "start": 0,
+    "strength": 1,
+    "x": 1460,
+    "y": 384
+   },
+   {
+    "dx": 8,
+    "dy": 1,
+    "end": 15,
+    "kind": "convection",
+    "rx": 75,
+    "ry": 120,
+    "start": 2,
+    "strength": 2,
+    "x": 855,
+    "y": 530
+   },
+   {
+    "dx": 8,
+    "dy": -3,
+    "end": 27,
+    "kind": "shield",
+    "rx": 125,
+    "ry": 95,
+    "start": 10,
+    "strength": 1,
+    "x": 925,
+    "y": 403
+   },
+   {
+    "dx": 11,
+    "dy": -3,
+    "end": 38,
+    "kind": "convection",
+    "rx": 90,
+    "ry": 155,
+    "start": 23,
+    "strength": 2,
+    "x": 840,
+    "y": 587
+   },
+   {
+    "dx": 12,
+    "dy": -2,
+    "end": 50,
+    "kind": "convection",
+    "rx": 110,
+    "ry": 150,
+    "start": 36,
+    "strength": 1,
+    "x": 987,
+    "y": 527
+   }
+  ]
+ },
+ "effort": "medium",
+ "issue": 493650,
+ "model": "gpt-6.3-astra",
+ "operator": "bdf9044f8abdab571d8f8130cf2d10bb49e2c68bb269f19857f4db99774b38da",
+ "program": "488a3f5c8c175061adb8cbfb989bba91cd08edb66db1512148a587910259e48d",
+ "receipt": "971cb418e2d65b9a3f57a6d8b96082fb007d1807873786a5e7fd63ca9039d023",
+ "seconds": 9.916827364999335,
+ "usage": {
+  "cache_write_input_tokens": 0,
+  "cached_input_tokens": 0,
+  "input_tokens": 20253,
+  "output_tokens": 280,
+  "reasoning_output_tokens": 13
+ }
+}

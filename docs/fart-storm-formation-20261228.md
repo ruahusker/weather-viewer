@@ -2033,3 +2033,26 @@ The first 18Z program includes tracks specific to this issue. Preserve them for 
 ### Stricter verification completed at 20:01 UTC
 
 [Original candidate compared on the same 5,775 late scans with a stricter radar screen](fart-independent-20261228/README.md#stricter-radar-check-after-the-decision). The check replayed 5,029 native scans with potential 20 dBZ returns, including two azimuth ordering differences between the M5 and Vibe. Recovered only after matching all original values in both layers. Yuma reader in commit `e5503d2`. Tucson additionally used scalar NumPy sorting, giving the same order as the M5 on that sweep. [Sensitivity report](fart-independent-20261228/sensitivity90/report.json) `9a7d7adde768d494595f4b3e228970ca563e3baaa7d55857de06be35b3c5fe49`. [Matched station report](fart-independent-20261228/surface90.json) `710e8cc68581285a50d7287eea245dcc89668f63e3c3733cf5939072e3cf16f1`. The stricter screen removes 14 weakly supported added hits, lowers the neighborhood gain to .00814 and increases false share by 1.84 points. No change to the rejection.
+
+### Astra archive finished at 20:04 UTC
+
+**Retain r29a.** [Complete results](fart-astra-archive-20261228/README.md). 60 national forecasts, 5,100 hourly field sets, 9,783 paired radar frames. 20 dBZ FSS at 33 km over F13–60 was .22292 for FART, .05116 for the autonomous program, .05581 with fresh decisions. The incremental decision gain of .00465 was small and faded to .00078 in the later band. Detection and false share failed, as did the surface fields and F60 total precipitation. The lower mean absolute error for single-hour rain came with 7.1% detection of measurable gauge reports versus FART's 46.9%. The [integer recount](fart-astra-archive-20261228/diagnosis.json) indicates that 86.7% of observed 20 dBZ cells for the operator were in scenes with no such forecast anywhere in that radar's coverage. For FART this figure was 57.0%. Major missing systems merit attention before trying to shift individual cells.
+
+**Reproduction on Vibe.** Use the project root, `WX_PLAINS_DOMAIN=conus WX_PLAINS_EXTENDED=1` and one thread per numerical library. No live data writes. `J=data/performance/fart-moisture-20261227/analysis-20261227`, `U=$J/unified`, `B=$U/qc/astra/batch`, `P=data/plains/env/bin/python`. $B on M5 is the same path under its research `results/analysis-20261227/unified` tree. The M5 ran four concurrent single-thread replays. The caller program and decision format are immutable for this test. Pre-issue radar receipt `bff8098978cc8aa80db2c6dc5789c1dcaf034ab13a2cbd6ac21d94e79bdb3eb0`, earlier ABI receipt `c07e7ec1f4c0491852ff3b80296804c809e53bdc0d6d8f3f03e584bec981d537`, case table `e7cc949995c1c106171bc7a29a94f4304c88c10c68ff72ee5f350f6ca5dac995`. Use the [recorded decisions](fart-astra-archive-20261228/decisions/README.md). Do not rerun inference to obtain a different decision. The fresh operator used Codex GPT‑6.3 Astra medium without access to tools or privileged files. Per-hour checksums are backend-specific.
+
+```bash
+# Run the frozen programs on the same M5 only if regeneration is needed.
+spec=f05dd4efadc288459d0a302ca9a01fc50988593a8128a3046039cd06f956a9a7
+decisions=46da387b93a36cabd730d69bf2e5e39bca3b29a7ec3a015324f49e5b673bb88f
+"$P" -I -B "$B/runner.py" "$B" "$spec" auto --workers 4
+"$P" -I -B "$B/runner.py" "$B" "$spec" operator --workers 4 --decisions "$decisions"
+
+# Use the sealed grids on Vibe for the following checks.
+prediction=9b6d100b1ec956f55caaba03da587a1d0794986c44aeb626827466c267356798
+"$P" -B -m scripts.fart_astra.verify "$J" "$prediction" --workers 2
+"$P" -B -m scripts.fart_astra.station_compare "$J" "$prediction"
+"$P" -B -m scripts.fart_astra.report "$J" 4c89197b729ba5bbac62f2052c5d77eec3213b66d6f4d15b3e31f5e36690ed25 3404ae920fcb25805715dd30d83589028f1341950b3dcbb7d303b1a8ccccc14a
+"$P" -B -m scripts.fart_astra.diagnosis "$J" a4ef2aab7f8ddfd3364d9c84a32ae694e2aff6ceec6410932a58952bedca5b3f
+```
+
+Checksums of the summary and independent recount are `a4ef2aab7f8ddfd3364d9c84a32ae694e2aff6ceec6410932a58952bedca5b3f` and `9abafd3b434eea0a7d0fbe21327ba6e20fabae0c99a9e382d5619eeffdd81335`. The direct 18Z forecast and archive programs differ. They must remain separate in reports. [20Z plan](fart-astra-versus-r29-20261228.md#prospective-check-registered-at-2005-utc) aims to finish the second direct forecast before observations at +1 hour. No changes to public forecasts, inputs, training, retrieval or hosting.

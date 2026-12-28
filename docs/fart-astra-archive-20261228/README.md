@@ -2,6 +2,65 @@
 
 Private retrospective study, registered December 28 at 19:48 UTC. [Study overview and the separate 18Z direct forecast](../fart-astra-versus-r29-20261228.md). [Experiment log](../fart-storm-formation-20261228.md). The live release stays on r29a.
 
+## Results on the full 2026 replay
+
+**Keep FART r29a.** It placed 20 dBZ echoes better than the Astra forecast with issue-specific decisions on 25 of 30 dates. Both forecasts missed a large share of observed echoes. The difference is large enough to matter even after grouping all nearby radars and lead times by launch. This comparison says nothing about whether either forecast matches HRRR.
+
+[All scores by issue, lead and period](report.json) · [Recount and distribution of misses](diagnosis.json) · [Model instructions](engine/FORECAST.md) · [Recorded decisions](decisions/README.md) · [Input schedule](schedule.json) · [Forecast receipt](sealed.json)
+
+| Radar check | r29a | Astra program | Astra with decisions |
+|---|---:|---:|---:|
+| 20 dBZ FSS, hours 13–60 | .22292 | .05116 | .05581 |
+| Hours 13–35 | .29665 | .06136 | .07119 |
+| Hours 36–60 | .16154 | .04395 | .04473 |
+| Detection, hours 13–60 | 9.43% | 1.95% | 2.15% |
+| Critical success index | .07468 | .01715 | .01876 |
+| Forecast echoes that were false | 73.58% | 87.64% | 87.14% |
+| False calls per 1,000 clear cells | 14.33 | 7.56 | 7.95 |
+| 5 dBZ FSS | .2177 | .1050 | .1146 |
+| 35 dBZ FSS | .0457 | .0258 | .0263 |
+| 35 dBZ peaks matched within 24 km | 737 | 97 | 95 |
+
+FSS is Fractions Skill Score in 33 km squares. A perfect match scores one. The radar sample includes 9,783 of 10,080 scenes and 69,973,223 measured cell comparisons. Radars overlap. All comparisons use identical measurable coverage. At 20 dBZ the change with issue-specific decisions against r29a was −.1671 with a paired 95% interval of −.2413 to −.0836. The interval for F36–60 alone was wider, −.2260 to +.0103. The more restrictive 9,306-scene subset also favored FART, .22157 versus .05792.
+
+The [independent recount](../../scripts/fart_astra/diagnosis.py) reproduced the hits and false alarms exactly and recalculated FSS using integer window sums and double precision. **Missing systems were the biggest loss.** Of all observed cells meeting 20 dBZ, 86.7% were in an hour and radar footprint with no corresponding forecast echo anywhere in that measurable footprint for Astra with decisions. This was 57.0% for r29a. Moving an existing cell cannot solve those cases. At 35 dBZ, the radar saw 28,029 peaks. FART forecast 3,382 and matched 737. Astra with decisions forecast 553 and matched 95. Peaks were matched one to one. Repeated sightings and overlapping sites are included.
+
+On the 92,988 predicted cells per method retained by reducing each frame to the smaller forecast area, Astra with decisions scored .1983 versus .1881 for r29a. The change interval was −.0699 to +.1073. This placement check excludes frames where one side had no echo. It does not establish a placement advantage. For observed dry-to-wet changes across one hour, critical success was .0231 for FART and .0019 for Astra with decisions. For wet-to-dry changes it was .0251 and .0026. The second false-alarm condition fails even though Astra meets the extra-false-coverage limit. Forecasting too little can reduce total false alarms while making a higher share of the calls wrong.
+
+### What did the fresh inference add?
+
+Compared to its own fixed program, the fresh Astra decision added .00465 FSS, paired interval +.0013 to +.0088. It helped on 16 launches, hurt on six and tied on eight. Its F13–35 gain was .00983, falling to .00078 at F36–60. Of 183 regions chosen by the forecaster, 103 favored convection, 74 favored broader precipitation and six suppressed development. The latest direct intervention ended at F53. Later differences came from the evolving weather simulation. The change was too small to close the gap.
+
+### Surface weather
+
+[Matched station check](../../scripts/fart_astra/station_compare.py). The registered historical FART drivers went through terrain adjustment, the surface response and precipitation modules on the same 655 ASOS pixels used for the Astra forecasts. It is a reconstruction with fixed archive weights. The live site has additional analysis inputs and corrections. The clock and site order were checked against all 30 archived initial observation arrays. The gauge comparison requires at least 336 routine reports and 95% gauge completeness for the month, plus the catalog gauge flag. Missing hours invalidate an accumulation.
+
+| Mean absolute error | Paired samples | FART reconstruction | Astra program | Astra with decisions |
+|---|---:|---:|---:|---:|
+| 2 m temperature, °C | 1,151,027 | 1.77 | 3.24 | 3.24 |
+| 2 m dew point, °C | 1,150,669 | 1.91 | 3.31 | 3.31 |
+| Wind speed, m/s | 1,140,922 | 1.36 | 2.25 | 2.25 |
+| Gust or reported peak, m/s | 1,140,923 | 1.93 | 3.27 | 3.27 |
+| Sea-level pressure, hPa | 1,138,608 | 2.22 | 3.93 | 3.93 |
+| One-hour liquid, mm | 1,134,540 | .127 | .103 | .105 |
+| Six-hour liquid, mm | 1,023,821 | .672 | .613 | .620 |
+| F60 total liquid, mm | 16,878 | 4.39 | 5.52 | 5.52 |
+
+The hourly liquid result is sensitive to the many dry hours. Astra with decisions detected 7.1% of measured wet hours at 0.01 inch. FART detected 46.9%. When a gauge actually reported that much, errors were 1.84 mm versus 1.63 mm. Mean measured F60 totals were 5.37 mm. FART forecast 4.24 mm and Astra with decisions forecast 1.32 mm. The latter's mean absolute error was 1.13 mm higher, with a paired interval of +.59 to +1.77 mm. Snow totals passed consistency checks only. These archive scores do not establish snow accuracy or skill at F61–84.
+
+### Map sheets and cost
+
+The two launch dates were selected before any scores were calculated. These are full-domain experimental forecasts from the fresh Astra decisions. Verification uses measured radar coverage.
+
+- January 14 at 02 UTC · [F06](maps/2026011402/F06.png) · [F36](maps/2026011402/F36.png) · [F60](maps/2026011402/F60.png)
+- June 24 at 06 UTC · [F06](maps/2026062406/F06.png) · [F36](maps/2026062406/F36.png) · [F60](maps/2026062406/F60.png)
+
+On M5 the 30 launches took 112.61 s for the automatic runs and 115.35 s for the decision runs with up to four workers. Median numerical time was 6.89 and 7.10 seconds per issue. These times exclude inference, data retrieval and a full public map suite. Thirty individual medium-effort calls took a median 10.39 seconds each. CLI usage summed to 614,400 input tokens, including 12,288 cached, and 8,900 output tokens. This excludes the original coding and pilot sessions. The pre-issue archive contained 9,226 of 9,540 requested antenna-hour pairs. Every start had both satellite channels at launch. Two earlier satellite files were missing.
+
+### Reproducible verification
+
+[Seal](../../scripts/fart_astra/seal.py) all forecasts before invoking [radar verification](../../scripts/fart_astra/verify.py) or the station comparison. [Aggregate results](../../scripts/fart_astra/report.py) with 8,000 paired resamples by issue. Every r29a radar scene reproduced its previously filed scores exactly. [Forecast manifests](records/README.md) include the full-domain output digest for each hour. [Radar](scores/receipt.json) and [weather](station-counts.json) records identify the saved inputs and results. The Vibe workspace retains the numerical samples. The handoff includes the commands and paths.
+
 ## Fixed forecast methods
 
 1. **FART r29a** uses the archived control. The r29a change to r29 concerned execution of the independent gust calculation. The two releases have the same echo method.

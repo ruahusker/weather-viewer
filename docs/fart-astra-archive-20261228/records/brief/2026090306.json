@@ -1,0 +1,14 @@
+{
+ "choice": null,
+ "files": {
+  "brief.txt": "291b8d989d84bc23493a41bcdd9c200b26dc2c945de4582feec8fbda877dd514",
+  "weather.png": "feffc5856a15cf6cb1f5d7d22abacc61f4de0075d2727ad48d12a64637b98920"
+ },
+ "issue": 496782,
+ "mode": "brief",
+ "program": "488a3f5c8c175061adb8cbfb989bba91cd08edb66db1512148a587910259e48d",
+ "receipt": "c8860d58d1e9526a6b2d9c6208b5695cb2118f24beb10c6d49962ecd631f2646",
+ "runner": "b77ff1946e80ea822d07702582f9aeec6b63885b1ba60efa77fe165d74e19075",
+ "seconds": 0.6936917500570416,
+ "spec": "f05dd4efadc288459d0a302ca9a01fc50988593a8128a3046039cd06f956a9a7"
+}

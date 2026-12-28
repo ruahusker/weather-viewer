@@ -1,0 +1,81 @@
+{
+ "briefing": "7604f446bdcdbc321b2391b8a5ab969c96185c5f2b512f6815be32024b2d8060",
+ "decision": {
+  "zones": [
+   {
+    "dx": 17,
+    "dy": 5,
+    "end": 15,
+    "kind": "shield",
+    "rx": 133,
+    "ry": 76,
+    "start": 1,
+    "strength": 1,
+    "x": 888,
+    "y": 164
+   },
+   {
+    "dx": 15,
+    "dy": 4,
+    "end": 29,
+    "kind": "shield",
+    "rx": 145,
+    "ry": 85,
+    "start": 13,
+    "strength": 1,
+    "x": 1090,
+    "y": 235
+   },
+   {
+    "dx": 17,
+    "dy": 6,
+    "end": 16,
+    "kind": "suppress",
+    "rx": 117,
+    "ry": 85,
+    "start": 2,
+    "strength": 1,
+    "x": 948,
+    "y": 455
+   },
+   {
+    "dx": 6,
+    "dy": 3,
+    "end": 23,
+    "kind": "shield",
+    "rx": 105,
+    "ry": 125,
+    "start": 5,
+    "strength": 1,
+    "x": 113,
+    "y": 115
+   },
+   {
+    "dx": 5,
+    "dy": 2,
+    "end": 38,
+    "kind": "shield",
+    "rx": 93,
+    "ry": 135,
+    "start": 22,
+    "strength": 1,
+    "x": 211,
+    "y": 147
+   }
+  ]
+ },
+ "effort": "medium",
+ "issue": 492858,
+ "model": "gpt-6.3-astra",
+ "operator": "bdf9044f8abdab571d8f8130cf2d10bb49e2c68bb269f19857f4db99774b38da",
+ "program": "488a3f5c8c175061adb8cbfb989bba91cd08edb66db1512148a587910259e48d",
+ "receipt": "afa9abf63f9a9e8350e0d5432af98dadf0cfbf18ff635739481c36111b60248c",
+ "seconds": 10.607915265001793,
+ "usage": {
+  "cache_write_input_tokens": 0,
+  "cached_input_tokens": 0,
+  "input_tokens": 19953,
+  "output_tokens": 266,
+  "reasoning_output_tokens": 47
+ }
+}

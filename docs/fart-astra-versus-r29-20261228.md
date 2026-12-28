@@ -57,3 +57,11 @@ At F01 Astra gained at the main threshold largely by reducing false alarms. It m
 ## Portable replay plan recorded before scoring
 
 [Experiment, exact code and sampling details](fart-astra-archive-20261228/README.md). The [separate prompt](fart-astra-archive-instructions.md) gave Astra one June 2024 practice launch. It made two complete 85-hour simulations, including graphics and checks. A further isolated decision and two practice runs on M5 tested the whole path. Both 2026 variants are fixed before looking at their performance. The one-off December 28 program is a separate experiment.
+
+## Archive results at 20:00 UTC
+
+[Results and maps](fart-astra-archive-20261228/README.md). FART r29a beat the fresh Astra operator at 20 dBZ neighborhood agreement on 25 of the 30 launch dates. F13–60 score .22292 for FART, .05116 for the autonomous Astra program and .05581 with one fresh decision per launch. The latter improved its own program, but detection stayed very low, and the share of predicted echoes that were false rose from 73.58% for FART to 87.14% for Astra. Do not promote. The two Astra approaches here share a weather engine. They are distinct from the original 18Z direct forecast, for which Astra coded everything within a single session.
+
+## Prospective check registered at 20:05 UTC
+
+Make a second direct run with the [20Z observation instructions](fart-astra-prospective-instructions.md). Require the delivery to be fixed before its first verification. Use all 85 hours, the same output keys, nine map sheets, the current primary-data packet and an isolated Codex session. Exclude all other weather, previously written code, scores and outcomes. Compare against the same-issue r29a numerical products and measured radar and stations as they arrive. Label separately if any valid hour passes before delivery. The two starts are highly correlated. This tests whether end-to-end delivery can precede the first valid time. It is not an independent set of weather systems.
