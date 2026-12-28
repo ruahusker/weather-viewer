@@ -6,13 +6,13 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 05:19 UTC
+### Current status · 28 December 2026 at 05:36 UTC
 
 **Keep r29a live.** The public 3 km FART forecast runs through F84, with reflectivity through F60. The current experiments run privately on the M5 with the M1 assisting on historical 6 km launches. The mounted release passed all 240 file and 15 companion checks. No new experimental weights, maps, retention settings or service changes went live in this round.
 
-**Most promising candidate** is still [matched fixed on the new timing cases](fart-storm-formation-20261228.md#first-full-timing-comparison-at-0508-utc). On the late part of 2,835 development sequences, 20 dBZ neighborhood skill went from .11756 to .14272. Equal-coverage placement improved .00398. Extra false cells were .77 per 1,000 clear, below the owner's limit of three. Detection went from 4.37% to 5.45%, still missing most rain. The separated sample exposed excessive lingering and the other 24 starts still showed a small placement loss. Full radar failed the two-hour lingering check here and the false coverage limit on 24 starts. No claim of parity with HRRR.
+**The [full radar placement test](fart-storm-formation-20261228.md#overlapping-regions-at-0533-utc) passed both main 2025 development reports.** In the 24 starts it improved late 33 km skill by .02103, with +.00041 equal-area placement and +2.980 false cells per 1,000 clear. In the 2,835 triplets it improved skill by .03611 with +1.853 false per 1,000. Two-hour lingering rose by 3.03 percentage points in the separated subset. Keep it private and improve timing. No claim of parity with HRRR.
 
-**Resume here** with [the four authorized experiments](fart-storm-formation-20261228.md). The M5 and M1 are finishing native physics. The M5 is also preparing two prior forecast frames for the transition network and collecting 2020–24 radar labels. Hard regional budgets erased too much continuing rain. Explicit placement improved the calibration result but missed equal area on 24 starts. Wider layers and terrain added little. Keep 2026 verification closed until a single candidate passes development and is frozen. Primary observations, geography and FART's own calculations only. HRRR is for separate comparisons. Require national replay and delivery checks before promotion.
+**Resume here** with [the four authorized experiments](fart-storm-formation-20261228.md). The M5 and M1 are finishing native physics. The M5 is also preparing two prior forecast frames for the transition network and collecting 2020–24 radar labels. Hard regional budgets erased too much continuing rain. Moving regions reduced straight edges. Wider layers and terrain added little. Keep 2026 verification closed until a single candidate passes development and is frozen. Primary observations, geography and FART's own calculations only. HRRR is for separate comparisons. Require national replay and delivery checks before promotion.
 
 ### Reflectivity decisions
 
@@ -20,6 +20,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Overlapping coverage](fart-storm-formation-20261228.md#overlapping-regions-at-0533-utc) | Full radar plus placement cleared both main 2025 reports. On 24 starts, +.02103 FSS with +2.980 false per 1,000. Daily triplets +.03611 FSS. | Private. Separated dates had +3.03 pp two-hour lingering. A 12% amount correction cost too much retention. Test explicit prior forecasts. |
 | [Regional budgets, scale and terrain](fart-storm-formation-20261228.md#decision-on-regional-counts-and-terrain-at-0518-utc) | **Reject hard quotas.** Equal-area skill +.00559 on 24 starts, retention −4.31 points. Terrain tied displaced terrain. Ranking alone missed equal area. | Smooth overlapping regions and train explicitly on clearing versus persistence. |
 | [Daily triplet timing](fart-storm-formation-20261228.md#first-full-timing-comparison-at-0508-utc) and [four independent textures](fart-texture-20261228.md#independent-draws-at-0509-utc) | **Hold matched.** Passed all 16 on 2,835 triplets, but missed both lingering checks away from the original 24 starts. Independent redraws retained 25.24% of forecast wet pixels with little confirmation gain. | Target the clearing error using same-issue storm history. Do not trust seed agreement alone. |
 | [Recent radar at all leads](fart-storm-formation-20261228.md#recent-radar-and-the-regional-comparison-at-0505-utc) | **Hold.** On 24 starts, FSS +.02105 and equal-area +.00013. Extra false coverage was +3.019 per 1,000 clear, over the limit. | Check 2,835 timing sequences. Avoid tuning to the small difference from the cap. |
