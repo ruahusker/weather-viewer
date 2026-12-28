@@ -34,6 +34,7 @@ from scripts.fart_storm import (
     reference,
     render,
     reserve,
+    review,
     score,
     signals,
     spatial,
@@ -838,6 +839,32 @@ class LocalPlacementTest(unittest.TestCase):
 
 
 class ExamplesForReview(unittest.TestCase):
+    def test_measured_scenes_reconcile_hits_and_false_echoes(self) -> None:
+        counts = {"observed_echo": [124, 124], "hit": [31, 33], "false": [73, 75]}
+        a = {
+            "frames": 3,
+            "thresholds": {"20": {"counts": counts}},
+            "systems": {
+                "organized": {
+                    "frames": 1,
+                    "counts": [[500, 121, 100, 30], [500, 121, 105, 32]],
+                },
+                "small": {"frames": 1, "counts": [[500, 3, 1, 1], [500, 3, 2, 1]]},
+                "dry": {"frames": 1, "counts": [[500, 0, 3, 0], [500, 0, 1, 0]]},
+            },
+        }
+        rows = review.scenes(a)
+        self.assertEqual([r["hits"] for r in rows], [2, 0, 0])
+        self.assertEqual([r["false"] for r in rows], [3, 1, -2])
+        for pair in counts.values():
+            pair[1] += 1
+            with self.assertRaises(ValueError):
+                review.scenes(a)
+            pair[1] -= 1
+        a["systems"]["dry"]["counts"][1][0] -= 1
+        with self.assertRaises(ValueError):
+            review.scenes(a)
+
     def test_clock_ties_median_and_quiet_risk(self) -> None:
         rows = [
             {

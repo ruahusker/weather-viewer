@@ -109,6 +109,13 @@ td:first-child{font-weight:700}td:last-child{border-bottom:none}
 </details>
 </section>
 <section>
+<h2>Where did the forecast change?</h2>
+<div class="scroller">
+<table><thead><tr><th>Observed pattern</th><th>Late scans</th><th>Observed echo cells</th><th>Hit change</th><th>False change</th></tr></thead><tbody id="scenes"></tbody></table>
+</div>
+<p class="sub">These groups use radar measurements after the forecasts were made. A large echo covers at least 121 connected grid cells at 20 dBZ or higher. One scan can contain many echo cells. Positive hit changes help. Positive false changes hurt.</p>
+</section>
+<section>
 <h2>When echoes persist or clear</h2>
 <div class="scroller"><table><thead><tr><th>Elapsed</th><th>r29a lingering</th><th>Network lingering</th><th>r29a retained</th><th>Network retained</th><th>Entry ΔCSI</th><th>Exit ΔCSI</th></tr></thead><tbody id="timing"></tbody></table></div>
 <p class="sub">Among initial hits shared by both forecasts, lingering measures how often an echo remained after the radar cleared. Retention measures how often a continuing echo stayed in the forecast.</p>
@@ -152,18 +159,20 @@ function overview(){
     const split=data.independent?'Reserved 2026 dates':'2025 development sample';
     $('decision').textContent=!data.independent?'Development only':data.assessment.failed.length?'Held back · r29a retained':'Research check complete';
     $('cohort').textContent=split+'   ·   '+days.length+' launches   ·   '+num(data.count)+' radar scans across F13–60   ·   '+num(late.frames)+' late scans   ·   20 dBZ';
-    metric('F36–60 placement',fmt(f.reference)+' → '+fmt(f.candidate),'Change '+sign(f.change,4)+' FSS');
+    metric('F36–60 overlap',fmt(f.reference)+' → '+fmt(f.candidate),'Change '+sign(f.change,4)+' FSS');
     metric('Detection',prob(det.reference)+' → '+prob(det.candidate),(delta>=0?'+':'')+num(delta)+' correct echo cells');
     metric('Extra false echoes',sign(a.change,2)+' / 1,000','Limit +3 per 1,000 clear cells');
     metric('False share of forecast',prob(far.reference)+' → '+prob(far.candidate),'Target at or below r29a');
-    $('explain').textContent='The 95% interval for the placement change is '+sign(f.interval[0],4)+' to '+sign(f.interval[1],4)+' across resampled launch weeks. The target gain is at least +0.010 with the interval above zero.';
+    $('explain').textContent='The 95% interval for the overlap change is '+sign(f.interval[0],4)+' to '+sign(f.interval[1],4)+' across resampled launch weeks. The target gain is at least +0.010 with the interval above zero.';
     $('equal').textContent=eq.pairs
         ? 'With both forecasts trimmed to the same echo area, FSS changed from '+fmt(eq.reference,4)+' to '+fmt(eq.candidate,4)+' ('+sign(eq.change,4)+') in '+num(eq.pairs)+' late scans. Each comparison keeps the strongest returns in both forecasts.'
         : 'No late scan had forecast echoes in both versions for an equal-area check.';
     const scored=days.filter(([,v])=>v.delta!=null);
     const improved=scored.filter(([,v])=>v.delta>0).length;
-    $('dailySummary').textContent='View each launch · F36–60 placement improved on '+improved+' of '+scored.length+' scored launches';
+    $('dailySummary').textContent='View each launch · F36–60 overlap improved on '+improved+' of '+scored.length+' scored launches';
     const signedInt=x=>(x>0?'+':'')+num(x);
+    const types=['Large echo present','Smaller echoes only','No echo at 20 dBZ'];
+    data.scenes.forEach((v,i)=>cellRow('scenes',[types[i],num(v.scans),num(v.observed),signedInt(v.hits),signedInt(v.false)]));
     for(const [t,v] of days){
         cellRow('daily',[title(Number(t)),num(v.observed),signedInt(v.extra_hits),signedInt(v.extra_false),sign(v.delta,4),sign(v.without,4)]);
         if(v.delta) $('daily').lastElementChild.children[4].className=v.delta>0?'up':'down';

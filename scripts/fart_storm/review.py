@@ -16,7 +16,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from pipeline.palettes import reflectivity_table
 from scripts.fart_analysis.calendar import digest
 from scripts.fart_storm import archive, evidence
 
@@ -74,7 +73,40 @@ def frames(row: dict, data: np.ndarray, bounds: list, colors: list) -> list:
     return result
 
 
+def scenes(late: dict) -> list:
+    """Describe outcomes within the three measured size classes after scoring."""
+    rows = []
+    for key in ("organized", "small", "dry"):
+        entry = late["systems"][key]
+        before, after = entry["counts"]
+        change = after[3] - before[3]
+        if before[:2] != after[:2]:
+            raise ValueError("Different measured area")
+        rows.append(
+            {
+                "scans": entry["frames"],
+                "observed": before[1],
+                "hits": change,
+                "false": after[2] - before[2] - change,
+            }
+        )
+    counts = late["thresholds"]["20"]["counts"]
+    observed = sum(r["observed"] for r in rows)
+    if sum(r["scans"] for r in rows) != late["frames"] or counts["observed_echo"] != [
+        observed,
+        observed,
+    ]:
+        raise ValueError("Missing scene or measurement")
+    for field, key in (("hits", "hit"), ("false", "false")):
+        if sum(r[field] for r in rows) != counts[key][1] - counts[key][0]:
+            raise ValueError("Scene changes do not match the full score")
+    return rows
+
+
 def payload(folder: Path, pin: str) -> dict:
+    # Only the Vibe report builder needs the public viewer's palette.
+    from pipeline.palettes import reflectivity_table
+
     meta = archive.read(folder / "examples.json", pin)
     report = archive.read(folder / "report.json", meta["report"])
     audit = archive.read(folder / "recount.json", meta["recount"])
@@ -114,6 +146,7 @@ def payload(folder: Path, pin: str) -> dict:
         "count": report["count"],
         "late": scores(arm["late"]),
         "equalArea": arm["late"]["equal_area20"],
+        "scenes": scenes(arm["late"]),
         "days": audit["days"],
         "bands": bands,
         "assessment": arm["summary"],

@@ -1,5 +1,7 @@
 # Storm development before FART reflectivity
 
+**[Stopped early on 28 December](#decision-at-0111-utc--stop-early-and-keep-r29a).** The 12-launch pilot missed the false-coverage limit and same-area placement check. r29a remains public. Research workers stopped and the independent 2026 radar comparison remains available. [Numerical results](fart-storm-check12-20261228.json).
+
 **Private experiment, begun 27 December 2026 at 23:17 UTC.** The public run remains r29a. All experiment paths live outside the viewer and the production release tree. The [earlier input study](fart-moist-precursor-20261227.md#what-the-generator-can-learn-from-the-6-km-fields) found that point sampling passed only 36.0% of native 6 km columns directly into the coarse predictor. The old adapter preserved zero rain probability and the generator prohibited echoes over 69.9% of missed late 20 dBZ pixels. Turning off weather support everywhere caused too many false returns.
 
 ## Question and decision before verification
@@ -330,3 +332,102 @@ Proceed to more processing only if the 12 dates show credible evidence for the m
 The original 2024 radar request completed. It returned 3,955 of 4,032 scheduled scans, across all 106 sites, all 12 dates and all 48 leads. F13–23 had 943 of 960, F24–35 had 980 of 1,008, F36–47 had 983 of 1,008 and F48–60 had 1,049 of 1,056. Inventory `52f104f9cb9e74a74df0a713335b03ec905904fbf99862c3a7cad0865e871d12`. None of these scans enter the 12-date pilot. The 2024 label conversion and integrations are on hold.
 
 The offline viewer now shows the launch count and equal-area scores, plus an expandable table with each day's hit and false counts, late score change and the overall gain after removing that launch. It checks the day list against the independent recount. The updated three-launch test exercised 27 map choices, daily table expansion and phone and desktop widths. The new day grouping script on Vibe, `J/storm/checks/check_12day.py`, calls `score.join` and `evaluation.decision` on already scored per-launch count files. It verified that grouping all six `joint06` dates reproduced the original late statistics and intervals for all three arms. Checksum of the resulting `day-check.json` is `bddf6ded0d9e1d657f8bded8ac34eff395a1a37f27c9707f3bb27cfac7dbddd3`. This script is only for diagnosing the first six and additional six launches. The test against r29a still uses all 12.
+
+### The 12 physics launches · 01:06 UTC
+
+After the required launch files passed their checksum and clock checks, the three one-off CPU workers were interrupted during preparation of their **next** unused dates. The final `KeyboardInterrupt` entries in `native-fit`, `m5-fit-odd` and `m5-fit-even` are intentional. Checked there were no unfinished physics files or active workers. No scheduled service was changed. The original group commands can resume by checking the existing files. There is no complete 24-launch receipt. Do not use a pilot digest in its place.
+
+Vibe, M5 and M1 generated the same independent inventory hash `e2aed64a474415d7edf77f5dddcb1b84aed8f0b607cef2cc87054c6467128da5` from the original method, launch metadata, per-file digests and worker assignments. See Vibe `J/storm/checks/physics-check12.json`. The 12 archives total 1,333,446,460 bytes. All used the 12-second step. Maximum recorded Courant number .19235 and water closure error .000475 mm. The M1 did 338 forecast hours in six launches and the M5 342 hours in six. Median total time was 1,026.24 s on M1 and 856.90 s on M5 with two such solvers running on M5. These cases differ. Use the earlier same-input run for a controlled timing comparison.
+
+| Calendar position | Launch UTC in 2025 | Worker | Last lead | Radar scans | Omitted fold |
+|---|---|---|---|---|---|
+| 1 | Jun 17 22Z | M1 | 58 | 334 | 2 |
+| 2 | Sep 03 02Z | M1 | 58 | 326 | 2 |
+| 3 | Mar 17 22Z | M1 | 56 | 333 | 0 |
+| 4 | Jan 17 02Z | M1 | 59 | 325 | 1 |
+| 5 | May 17 22Z | M1 | 53 | 334 | 1 |
+| 6 | Aug 17 22Z | M1 | 54 | 321 | 1 |
+| 11 | Sep 17 02Z | M5 | 60 | 320 | 0 |
+| 12 | Jul 03 22Z | M5 | 56 | 330 | 0 |
+| 13 | Dec 03 06Z | M5 | 52 | 322 | 2 |
+| 14 | Feb 17 22Z | M5 | 57 | 330 | 2 |
+| 15 | Jan 03 18Z | M5 | 60 | 336 | 0 |
+| 16 | Oct 17 18Z | M5 | 57 | 327 | 1 |
+
+Each solver ran only to the last requested lead for that launch. The labels contain 3,938 scans, 28,165,422 measured 3 km cells and 1,605,031 returns ≥20 dBZ. Forecasts from each fold exclude the four listed launches with that fold number. The earlier six-date networks were never used to predict the 12-date assessment. Run from the M5 experiment root with new unused tags if repeating the procedure. Keep the archived tags intact.
+
+```bash
+"$P" -B -m scripts.fart_storm.fit "$J" pilot12 --plan "$FIT_PLAN" --labels "$FIT_LABELS" \
+  --limit 12 --positions 1 2 3 4 5 6 11 12 13 14 15 16 \
+  --folds 3 --seeds 38 219 --epochs 2 4 7 10
+"$P" -B -m scripts.fart_storm.predict "$J" fit --plan "$FIT_PLAN" \
+  --tag pilot12 --models "$MODELS" --epochs 4 7 10
+```
+
+The 12-date score follows the exact product, score, independent count and viewing commands above. The local index of receipt digests and designs on Vibe at `J/storm/research-digests.json` covers the private experiment only.
+
+## Decision at 01:11 UTC · Stop early and keep r29a
+
+[Machine-readable results](fart-storm-check12-20261228.json) · [Stopping decision made before this run](#smaller-network-and-early-stop-checkpoint--0056-utc) · Private 2025 development data. The 2026 reserve remains unused. No production forecast, station weight, app code, promotion, scheduler, power setting or daily learning change resulted from this trial.
+
+**The additional coverage found real echoes, but did not establish better location at the same coverage.** The primary F36–60 score improved on all 12 dates. Every date also produced more false alarms. Among 2,117 late scans at 106 sites there were 15,141,945 measured 3 km cells and 861,434 radar returns at or above 20 dBZ. The number of forecast echo cells rose from 231,165 to 330,914. That added 15,648 net correct cells and 84,101 net false cells. These counts can include the same location on different scans. They are not counts of storms.
+
+| F36–60 comparison, 20 dBZ | r29a replay | With 6 km physics | Paired change and 95% interval |
+|---|---|---|---|
+| 33 km fractions skill score | .11766 | .15075 | +.03309 [.02024, .04778] |
+| Same-area FSS on 315 shared scans | .23235 | .23033 | −.00201 [−.01029, .00242] |
+| Critical success index | .03752 | .04851 | +.01099 [.00662, .01589] |
+| Detection | 4.59% | 6.40% | +1.82 points [1.04, 2.74] |
+| False coverage per 1,000 measured clear cells | 13.421 | 19.310 | **+5.889** [2.992, 8.943] |
+| Fraction of forecast echoes that were false | 82.91% | 83.33% | +.424 points [−2.04, 2.82] |
+
+Use the owner's limit of **+3** on the paired point estimate. Do not interpret the uncertain same-area and false-share changes as established differences. Both point estimates went in the wrong direction. Equal-area placement takes the strongest 230,971 forecast cells per method across shared scans. The main score includes scans where only one forecast had echoes. Omitting a launch at a time left a full-area gain of +.02921 to +.03555. The second calculation matched the exact cell counts and the two FSS values to within .000000002. The evidence comes from 12 launch weeks and 8,000 paired resamples. The first six dates informed design choices. This comparison can reject a version but cannot qualify a release.
+
+| Leads | Scans | r29a FSS | Trial FSS | Δ false per 1,000 clear | Δ false share in percentage points |
+|---|---|---|---|---|---|
+| F13–23 | 941 | .10465 | .11080 | +.831 | +.707 |
+| F24–35 | 880 | .18698 | .21785 | +8.178 | +7.483 |
+| F36–47 | 1,037 | .11714 | .14521 | +3.753 | −.779 |
+| F48–60 | 1,080 | .11809 | .15510 | +7.965 | +2.378 |
+
+F13–15 was unchanged over 204 measured frames. Every original core ≥35 dBZ retained both its membership and intensity, including off radar. Late 5 dBZ FSS increased from .16008 to .24168. F13–35 FSS and CSI passed their non-decrease checks. With both methods initially correct, one-hour lingering was 40.145% → 40.179% and retention 42.562% → 42.575%. At two hours lingering went from 28.636% to 28.829% and retention stayed at 30.920%. Neither hard timing tolerance failed. The difference between retaining continuing echoes and leaving stale ones fell at both intervals. This failed the clearing discrimination check despite better entry and exit CSI. The four failed tests were same-area placement, false share, false coverage and separation of continuing from clearing echoes.
+
+### What did the physical positions contribute?
+
+The weather-only control achieved late FSS .13695 with +4.031 extra false per 1,000. The displaced-physics control achieved .15038 with +5.695. Correctly aligned physics beat the weather-only control by .01380 [.00438, .02423], but aligned minus displaced was just .00037 [−.00426, .00437]. Retaining physical information elsewhere in the same patch is a test of spatial dependence. It does not rule out broad regional information. There is no credible evidence of incremental fine-scale placement from the alignment.
+
+For the training curves, the physical network had higher average late Brier error than weather alone at each individual saved epoch. After averaging probabilities across two seeds and three checkpoints and weighting measured cells, late Brier errors were .053317 aligned, .053366 weather-only and .053366 displaced. The paired differences both include zero. Within the same radar scan the probabilities ranked wet and dry pairs correctly .576, .575 and .574 of the time respectively. Aligned spatial Brier gain exceeded both controls on only three dates.
+
+Using the new fold predictions on the six earlier dates yielded +.03553 late FSS, −.00382 equal area and +6.479 false per 1,000. On the six additional dates, 1,970 scans including 989 late, the corresponding changes were +.03151, −.00063 and +5.208. The second group independently exhibits the same coverage problem in this development fit. No extra thresholds or selected subsets were used to reverse the decision.
+
+### What is worth keeping?
+
+| Radar observations after forecasting | F36–60 scans | Net extra correct cells | Net extra false cells |
+|---|---|---|---|
+| Largest contiguous 20 dBZ echo ≥121 cells | 547 | +14,720 | +37,288 |
+| Only smaller echoes | 1,223 | +928 | +41,595 |
+| No 20 dBZ echo | 347 | 0 | +5,218 |
+
+94.1% of the added correct cells came from the large-echo scenes. Small and quiet scenes account for 55.7% of the added false cells. The regions where the baseline prevented all echoes accounted for 11,411 additional correct cells and 74,061 false cells. The remaining regions contributed another 4,237 correct and 10,040 false. **Treat all these partitions as diagnoses.** Only later radar establishes the actual size class. No observed future size, verification mask or prior observed label may be fed to a forecast.
+
+If research resumes, first test whether same-launch observations, FART weather and physics can predict organized echo coverage on dates excluded from fitting. Compare with a weather-only and a displaced-physics control. Check the discrimination and calibration of that signal before drawing any new echoes. Keep the original generation thresholds and this experiment frozen. Avoid spending the unused radar test on more tuning of power, fade, network width or the same centered objective. Continue to treat direct reflectivity as an echo target. It does not certify precipitation at the surface. This experiment did not compare against HRRR.
+
+### Evidence, recovery and public checks
+
+- On Vibe, open `J/storm/fit/products/check12/verification/review.html` locally. Chrome exercised 36 combinations across four examples, three hours and three display modes. The launch table expands at desktop and phone widths. The examples include the median, largest gain, largest loss and greatest increase in false returns in quiet weather. Among 702 complete triplets, 341 met the active example rule and 70 the quiet rule. The median active example had zero change. The illustrated gray regions mask missing measurements in all panels.
+- In the same folder see `report.json`, `recount.json`, `spatial.json`, `day-check.json`, `examples.json`, `examples.npz` and the per-day score components. On M5 the weights, fitting curves and forecasts are under `J/storm/training/pilot12`. The design is `J/storm/designs/check12.json` on Vibe and M5. Each of 12 fitted models had eight training and four excluded dates. A separate check confirmed disjoint date sets, paired frame counts and the same assignment for both seeds and both versions. Model fitting took 211.6 s total, prediction about 20 s and drawing the three new arms 44.8 s on M5.
+- CPU workers and one-off training are stopped. The M5 study directory is about 31 GiB. Vibe and M1 each have about 1.3 GiB of private study files, including the 12 reusable physics archives. No orphan temporary projections remained. No 2024 label preparation, new reserve radar collection, 2026 score, daily installation or automatic restart was started. At closure the 496 combined Vibe tests and 55 M5 tests passed. The combined suite on Vibe still emitted the previously recorded NumPy import warning. All 30 Python modules matched Vibe on the M5.
+- The mounted r29a manifest verified on Vibe with 240 files and 15 companions. At 01:09 UTC the public server published the 00Z run through F84 in 3,166.3 s and retired the old 18Z run. The HTTPS API confirmed six completed runs, 85 forecast times in 00Z and all 61 composite reflectivity times F00–60. No experimental fields were served.
+
+| Record | SHA-256 |
+|---|---|
+| pilot12 models | `350d8bec62ff481d003c37db58b339b0bc622c1661040e20ff2bc4e3b30e9a14` |
+| Held-out 2025 predictions | `88d7bccb3b69b73025fcd20077c8b80d8e0576f78d7b4bbc4ec2ec88c3031f6b` |
+| check12 design | `34de2214335541f7fbf207e442da5790cf63b12880a0db6d1b198ab41d944b4c` |
+| check12 maps | `a2e62aefa0084bd10991a22550b4de2dee145c719884e88bf0cd74b2fe3c0efa` |
+| Measured radar comparison | `780e4aa296fb22c743522953a818457add354231c3596fb2ea80a2d20c64fab4` |
+| Independent recount | `de28893468bd0c87aff89204f66efd400c93c02edeabf77d64575d954ff5e332` |
+| Local placement | `ece28b184929bd4fca740814a17a05979c377eca8dfbb2932d7a5f5a3273330f` |
+| First and additional groups | `ed6e84d221487dc4b39d5ca034d151c2c1554341c1aff47052787371d7085b94` |
+| Example selection | `ab76e6f39a53abb0642cd934449eb173975a6c4bb4d91be0c2b08193dfa835af` |
+| Offline review HTML | `08cc78718e77c8bf381c04b4e10f9335487d183b5c83df5dcb5c69d67a866786` |
