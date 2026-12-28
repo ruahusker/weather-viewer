@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Storm placement and timing · FART r29a</title>
+<style>
+:root{color-scheme:dark;--bg:#080f16;--card:#101e2a;--edge:#243c4c;--soft:#a9c1ce;--ink:#e9f4fa;--accent:#72e1cb;--gold:#ffd991;--hit:#6ee2c1;--miss:#e88551;--false:#869bff;--muted:#233443}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:15px/1.45 system-ui,-apple-system,sans-serif;color:var(--ink)}
+main{max-width:1200px;margin:0 auto;padding:28px 26px 46px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font-weight:650;letter-spacing:-.03em;line-height:1.2}
+h1{font-size:clamp(24px,3.2vw,40px);margin:.25em 0}
+h2{font-size:clamp(19px,2vw,25px)}
+h3{font-weight:600;font-size:15px}
+small,.dim,footer{color:var(--soft);font-size:13px}
+.kicker{font-size:12px;font-weight:650;text-transform:uppercase;color:var(--accent);letter-spacing:.12em}
+.flex,.heading,figcaption,.metric,.row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.row,figcaption,.heading{justify-content:space-between}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px;margin:14px 0}
+button,select{cursor:pointer;font:inherit;font-size:14px;color:var(--ink);background:#142636;border:1px solid #30485c;border-radius:8px;padding:8px 13px;transition:background .12s}
+button[aria-pressed=true],button:hover{color:#081c22;background:var(--accent);border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+#cases{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:20px 0 14px}
+#cases button{text-align:left;padding:9px 12px;font-weight:650}
+#cases span{font:12px ui-monospace,monospace;display:block;margin-top:3px;opacity:.83}
+#finding{margin:7px 0 14px;min-height:2.8em;max-width:92ch}
+figure{overflow:hidden;border:1px solid var(--edge);border-radius:12px;background:#0d1a24}
+figcaption{padding:9px 12px}
+canvas{width:100%;height:auto;display:block;cursor:crosshair;touch-action:pan-y}
+.legend{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--soft)}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-left:6px}
+#palette{display:flex;height:8px;width:min(45vw,156px);border-radius:3px;overflow:hidden}
+#palette i{flex:1;margin:0;border-radius:0;height:8px}
+.key{font-size:13px;color:var(--soft);margin:10px 0}
+#readout{font-variant-numeric:tabular-nums;color:#cce2ed;min-height:1.7em;font-size:13px}
+input{accent-color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 4px}
+.controls button{font-size:13px;padding:7px 11px}
+#selection{color:var(--gold)}
+.metric{gap:6px}
+#score{font-size:22px;color:var(--accent);font-variant-numeric:tabular-nums}
+#trace{width:100%;display:grid;gap:4px;grid-template-columns:repeat(13,minmax(0,1fr));padding:8px 0 0}
+#trace button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:6px 0;border-color:transparent;border-radius:6px;gap:5px;font-size:13px;color:var(--soft);background:transparent}
+#trace button:hover,#trace button[aria-pressed=true]{background:#25404b;color:var(--ink);border-color:var(--accent)}
+.pair{height:64px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid #33505e}
+.pair b{width:min(40%,20px);background:var(--accent);border-radius:3px 3px 0 0}
+.pair b+b{background:#7089a9}
+#spatial{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;max-width:372px;margin:16px auto 4px}
+#spatial button{height:31px;padding:0;border-radius:5px;font-size:11px;font-variant-numeric:tabular-nums}
+#spatial button[aria-pressed=true],#spatial button:hover{outline:2px solid var(--gold);outline-offset:1px}
+[hidden]{display:none!important}
+#notice{color:var(--soft);font-size:13px;max-width:94ch;margin:9px 0}
+#scope{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+#dist{display:flex;height:14px;border-radius:4px;overflow:hidden;margin:16px 0}
+#bands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}
+#bands span{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--soft);border-left:3px solid;padding-left:8px;flex-wrap:wrap}
+#bands b{color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
+footer{max-width:94ch;margin:16px 0}
+footer p{margin-top:9px}
+@media(max-width:860px){main{padding:16px}.grid{gap:6px}figcaption{display:block;padding:9px 8px}figcaption small{display:block}#cases{grid-template-columns:repeat(3,minmax(0,1fr))}#bands{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){body{font-size:14px}main{padding:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}figure:last-child{grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;align-items:center}figure:last-child canvas{grid-column:1;grid-row:1}figure:last-child figcaption{grid-column:2;padding:12px}#trace{gap:1px}#trace button{font-size:11px}#cases{gap:4px}#cases button{padding:7px;font-size:12px}#cases span{font-size:11px}.card{padding:11px}.controls .flex{gap:4px}.controls button{font-size:12px;padding:7px 9px}h3{font-size:13px}#finding{min-height:0}figcaption small{font-size:12px}.pair{height:44px}#bands span{display:block}#bands b{display:block}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="heading"><div class="kicker">WX Viewer &nbsp; / &nbsp; FART r29a</div><small>Private replay · 2025 · F36–60</small></div>
+<h1>Where did the echoes go?</h1>
+<p class="dim">Keep the radar scan fixed. Move the forecast in time or space to see what a correction could recover.</p>
+</header>
+<nav id="cases" aria-label="Example storms"></nav>
+<section>
+<div class="heading"><h2 id="location"></h2><small id="stamp"></small></div>
+<p id="finding"></p>
+<div class="grid">
+<figure><figcaption><h3>Observed radar</h3><small id="valid"></small></figcaption><canvas id="map0" width="512" height="512" aria-label="Observed composite"></canvas></figure>
+<figure><figcaption><h3>FART forecast</h3><small id="lead"></small></figcaption><canvas id="map1" width="512" height="512" aria-label="Replayed forecast"></canvas></figure>
+<figure><figcaption><h3>Overlap ≥20 dBZ</h3><small id="hits"></small></figcaption><canvas id="map2" width="512" height="512" aria-label="Hits and errors"></canvas></figure>
+</div>
+<div class="row key">
+<div class="legend">5 <div id="palette"></div> 80 dBZ</div>
+<div class="legend"><i style="background:var(--hit)"></i>Hit<i style="background:var(--miss)"></i>Miss<i style="background:var(--false)"></i>False echo<i style="background:var(--muted)"></i>No comparison</div>
+<label><input id="dry" type="checkbox"> Show where r29a prevented echoes</label>
+</div>
+<p id="readout"></p>
+</section>
+<section class="card">
+<div class="row"><div class="flex" id="modes"><button aria-pressed="true">Time</button><button aria-pressed="false">Position</button></div><div class="metric"><small>33 km skill</small><strong id="score"></strong></div></div>
+<div class="controls"><strong id="selection"></strong><div class="flex"><button id="reset">As issued</button><button id="best">Best fit in hindsight</button></div></div>
+<div id="trace" aria-label="Time offset in hours"></div><div id="spatial" hidden aria-label="Position offsets"></div>
+<div id="notice"></div>
+<div class="row"><div class="legend" id="lines"><i style="background:var(--accent)"></i>Example<i style="background:#7089a9"></i>Group</div><label id="scope" class="dim">Group<select id="group"><option value="all">All 24 dates</option><option value="pilot">First 12 dates</option><option value="other">Other 12 dates</option></select></label></div>
+</section>
+<section class="card">
+<div class="heading"><h2>Distance to the nearest forecast echo</h2><small id="outer"></small></div>
+<div id="dist"></div><div id="bands"></div>
+<p id="placeText" class="dim"></p>
+</section>
+<footer><p>Each map spans 384 km, with 3 km cells. FART and NEXRAD use the same projected grid. Light gray lines mark state and shoreline boundaries. The overlap panel uses only measured cells. The forecast can show echoes outside radar coverage. Shading marks areas where the generator prohibited echoes, regardless of what radar measured.</p>
+<p>Fractions skill score (FSS) compares the fraction of cells reaching 20 dBZ in nearby 33 km squares. One is a perfect match. A dash means the score has no denominator. The spatial comparison requires full radar windows at common centers for all shifts. Its starting score can differ from the time comparison, which allows up to 10% missing. The forecasts at other hours come from the same launch, with independently initialized three-hour segments. These examples were selected by error type and median area. Judge performance using the full group.</p>
+<p id="receipt"></p></footer>
+</main>
+<script>
+'use strict';
+const data=/*WX_DATA*/;
+const get=id=>document.getElementById(id);
+const names=['Late','Missing','Early','Displaced','On time','False alarm'];
+const notes=[
+ 'A later forecast frame resembles this radar scan more closely. Use the time controls to see how much that helps.',
+ 'Radar observed an organized system and a nearby gauge measured precipitation. All 13 forecast frames are empty at 20 dBZ throughout the square.',
+ 'FART produced overlapping echoes too early. Compare the earlier forecast with the one valid at the radar time.',
+ 'The forecast system is offset. Try the position test to see how much of the error a shift could recover.',
+ 'The issued forecast matches this scan relatively well. Changing the time makes the match worse.',
+ 'The forecast shows precipitation where no measured pixel reaches 20 dBZ at this time.'
+];
+const area=128*128;
+const maps=[0,1,2].map(i=>get('map'+i));
+const states={index:0,space:false,choice:6,hover:-1};
+const fmt=x=>x==null?'—':x.toFixed(3);
+const pct=(n,total)=>total?(100*n/total).toFixed(1)+'%':'—';
+const sign=n=>n>0?'+'+n:n<0?'−'+(-n):'0';
+const caseNow=()=>data.cases[states.index];
+const groupNow=()=>data.trend[get('group').value];
+const active=()=>states.space?caseNow().position:caseNow().time;
+const pooled=()=>states.space?groupNow().space:groupNow().time;
+const start=()=>states.space?0:6;
+const peak=a=>a.reduce((i,v,j)=>v!=null&&(a[i]==null||v>a[i])?j:i,start());
+const direction=i=>{const [x,y]=data.positions[i];return i===0?'Original position':[x?Math.abs(x)+' km '+(x>0?'east':'west'):'',y?Math.abs(y)+' km '+(y>0?'north':'south'):''].filter(Boolean).join(' · ')};
+const press=(btn,on)=>btn.setAttribute('aria-pressed',String(on));
+function decode(s){
+ const bytes=atob(s),out=new Uint8Array(28*area);
+ let n=0;
+ for(let i=0;i<bytes.length;i+=2){const count=bytes.charCodeAt(i+1);out.fill(bytes.charCodeAt(i),n,n+count);n+=count}
+ if(n!==out.length)throw Error('Invalid frame data');
+ return out;
+}
+const fields=data.cases.map(c=>decode(c.data));
+function text(id,value){get(id).textContent=value}
+function makeButton(parent,label,handler){
+ const b=document.createElement('button');b.textContent=label;b.addEventListener('click',handler);get(parent).append(b);return b;
+}
+function rgb(value){return [1,3,5].map(k=>parseInt(value.slice(k,k+2),16))}
+const palette=data.colors.map(rgb);
+const neutral=rgb('#0a151f'),unknown=rgb('#233443'),hit=rgb('#6ee2c1'),miss=rgb('#e88551'),falseEcho=rgb('#869bff');
+function color(v){return v===255?unknown:v<10?neutral:palette[Math.min(14,Math.floor(v/10)-1)]}
+function fieldsAt(i){
+ const pos=states.space?states.choice:0;
+ const k=states.space?6:states.choice;
+ const [dx,dy]=caseNow().offset[pos];
+ const t=(i%128)+dx,r=(i>>7)+dy;
+ const j=(r<0||r>=128||t<0||t>=128)?-1:r*128+t;
+ const x=fields[states.index];
+ const ob=x[i],fc=j<0?255:x[(k+1)*area+j];
+ return [ob,fc,j>=0&&!x[(k+14)*area+j],x[27*area+i]];
+}
+function probe(){
+ if(states.hover<0){text('readout','Point at a map for paired reflectivity. All times are UTC.');return}
+ const [o,f,blocked,center]=fieldsAt(states.hover);
+ const describe=v=>v===255?'no coverage':v<10?'<5 dBZ':(v/2).toFixed(1)+' dBZ';
+ text('readout','Radar '+describe(o)+'  ·  FART '+describe(f)+(blocked?'  ·  blocked by r29a':'')+(states.space?(center?'  ·  scored center':'  ·  outside center sample'):''));
+}
+function draw(){
+ const scratch=document.createElement('canvas');scratch.width=scratch.height=128;
+ const ctx=scratch.getContext('2d');
+ const buffers=maps.map(()=>ctx.createImageData(128,128));
+ const mark=get('dry').checked;
+ let wet=0,found=0,spurious=0,missed=0;
+ for(let i=0;i<area;i++){
+  const [o,f,blocked]=fieldsAt(i);
+  const yes=o>=40,said=f>=40,ok=o!==255&&f!==255;
+  if(ok){wet+=yes;found+=yes&&said;spurious+=!yes&&said;missed+=yes&&!said}
+  const match=!ok?unknown:yes?(said?hit:miss):(said?falseEcho:neutral);
+  const colors=[color(o),color(f),match];
+  for(let m=0;m<3;m++){
+   const b=buffers[m].data,c=colors[m];
+   const shade=mark&&blocked&&m===1&&((i%128+(i>>7))%5<2);
+   b[4*i]=shade?133:c[0];b[4*i+1]=shade?88:c[1];b[4*i+2]=shade?136:c[2];b[4*i+3]=255;
+  }
+ }
+ text('hits',wet?pct(found,wet)+' detected':spurious+' false cells');
+ get('map2').setAttribute('aria-label',found+' hits, '+missed+' misses, '+spurious+' false echoes in measured cells');
+ for(const [m,canvas] of maps.entries()){
+  ctx.putImageData(buffers[m],0,0);
+  const p=canvas.getContext('2d');
+  p.imageSmoothingEnabled=false;p.drawImage(scratch,0,0,512,512);
+  p.beginPath();
+  for(const line of caseNow().lines){
+   line.forEach(([x,y],j)=>j?p.lineTo(4*x,4*y):p.moveTo(4*x,4*y));
+  }
+  p.lineWidth=3;p.strokeStyle='#0009';p.stroke();p.lineWidth=1.6;p.strokeStyle='#d7efffaf';p.stroke();
+  p.save();p.translate(34,39);p.rotate(Math.atan2(caseNow().north[0],-caseNow().north[1]));
+  p.fillStyle='#fff';p.beginPath();p.moveTo(0,-8);p.lineTo(-5,8);p.lineTo(0,5);p.lineTo(5,8);p.closePath();p.fill();
+  p.font='bold 14px sans-serif';p.textAlign='center';p.fillText('N',0,-12);p.restore();
+  p.fillStyle='#fff';p.fillRect(20,489,80,2);p.font='15px sans-serif';p.fillText('60 km',21,482);
+  if(states.hover>=0){
+   const x=4*(states.hover%128)+2,y=4*(states.hover>>7)+2;
+   p.lineWidth=2;p.strokeStyle='#fff';p.beginPath();p.arc(x,y,8,0,Math.PI*2);p.stroke();
+  }
+ }
+ probe();
+}
+function aggregate(){
+ const a=groupNow().near;
+ const n=a.reduce((s,v)=>s+v,0);
+ const breakdown=[['Exact cell',a[0],'#70e2c6'],['Nearby · 1–33 km',a[1]+a[2],'#78b9e5'],['Farther than 33 km',a[3]+a[4]+a[5]+a[6],'#b6a2ee'],['No echo in map',a[7],'#f7a36f']];
+ get('dist').replaceChildren();get('bands').replaceChildren();
+ for(const [label,v,c] of breakdown){
+  const mark=document.createElement('div');mark.style.width=(100*v/n)+'%';mark.style.background=c;get('dist').append(mark);
+  const key=document.createElement('span');key.style.borderColor=c;
+  const number=document.createElement('b');number.textContent=pct(v,n);key.append(number,label);get('bands').append(key);
+ }
+ text('outer',groupNow().nSpace.toLocaleString('en-US')+' measured scans');
+ text('placeText','Of '+n.toLocaleString('en-US')+' observed cells at or above 20 dBZ, '+pct(a[0]+a[1]+a[2],n)+' have a forecast echo within 33 km at the right time. Distances use the entire forecast square. Repeated views count toward observed area.');
+}
+function select(index){
+ states.choice=index;
+ const x=active(),a=pooled(),z=start(),b=peak(a);
+ text('selection',states.space?direction(index):index===6?'Original forecast hour':'Forecast '+sign(index-6)+' h');
+ text('score',fmt(x[index]));
+ get('best').disabled=!x.some(v=>v!=null&&v>0);
+ text('lead','F'+String(caseNow().lead+(states.space?0:index-6)).padStart(2,'0')+(states.space&&index?' · shifted':''));
+ const hint=states.space?'Each button gives the example score for the original forecast sampled at that offset. North is up. A forecast too far east is moved west to test the fit.':'A positive offset compares later FART frames with this scan. A better fit later suggests a late forecast.';
+ const groupBest=states.space?direction(b):b===6?'the original time':sign(b-6)+' h';
+ text('notice',hint+' For this group of '+(states.space?groupNow().nSpace:groupNow().nTime).toLocaleString('en-US')+' scans, skill is '+fmt(a[z])+' as issued and '+fmt(a[index])+' here. The group peaks at '+groupBest+' ('+fmt(a[b])+').');
+ [...get(states.space?'spatial':'trace').children].forEach((button,i)=>press(button,i===index));
+ draw();
+}
+function mode(space){
+ states.space=space;
+ get('spatial').hidden=!space;get('trace').hidden=space;get('lines').hidden=space;
+ [...get('modes').children].forEach((btn,i)=>press(btn,Boolean(i)===space));
+ const container=space?'spatial':'trace';get(container).replaceChildren();
+ const x=active(),a=pooled(),max=Math.max(.001,...x,...a);
+ for(const [i,v] of x.entries()){
+  const desc=space?direction(i):sign(i-6)+' h';
+  const btn=makeButton(container,'',()=>select(i));
+  btn.title=desc+' · example '+fmt(v)+' · group '+fmt(a[i]);btn.setAttribute('aria-label',btn.title);
+  if(space){
+   const [east,north]=data.positions[i];
+   btn.style.gridColumn=5+east/15;btn.style.gridRow=5-north/15;
+   btn.style.background='rgba(80,220,191,'+(.06+.88*((v||0)/max))+')';
+   btn.style.color=(v||0)/max>.59?'#081d22':'#f4fbff';
+   btn.textContent=i?fmt(v).replace(/^0/,''):'0 km';
+  }else{
+   const bar=document.createElement('div');bar.className='pair';
+   for(const value of [v,a[i]]){
+    const b=document.createElement('b');b.style.height=(100*(value||0)/max)+'%';bar.append(b);
+   }
+   btn.append(bar,sign(i-6));
+  }
+ }
+ select(start());aggregate();
+}
+function choose(i){
+ states.index=i;states.hover=-1;
+ const item=caseNow();
+ [...get('cases').children].forEach((btn,j)=>press(btn,j===i));
+ text('stamp','Issued '+item.issue+' · F'+item.lead);
+ text('location',item.place+' · '+item.radar);
+ text('valid',item.hour);
+ text('finding',notes[i]+' Selected from '+item.eligible+' qualifying cases.'+(item.gauges?' '+item.gauges+' gauge report'+(item.gauges===1?'':'s')+' with rain and radar agreement.':''));
+ mode(item.type==='displaced');
+}
+for(const [i,c] of data.cases.entries()){
+ const b=makeButton('cases',names[i],()=>choose(i));
+ const s=document.createElement('span');s.textContent=c.radar+' · F'+c.lead;b.append(s);
+}
+for(const value of data.colors){const k=document.createElement('i');k.style.background=value;get('palette').append(k)}
+function inspect(e){
+ const box=e.currentTarget.getBoundingClientRect();
+ const loc=(pos,lo,size)=>Math.max(0,Math.min(127,Math.floor((pos-lo)*128/size)));
+ states.hover=loc(e.clientX,box.left,box.width)+128*loc(e.clientY,box.top,box.height);draw();
+}
+function clearProbe(){states.hover=-1;draw()}
+for(const canvas of maps){canvas.addEventListener('pointermove',inspect);canvas.addEventListener('pointerleave',clearProbe)}
+get('dry').addEventListener('change',draw);get('group').addEventListener('change',()=>mode(states.space));
+[...get('modes').children].forEach((b,i)=>b.addEventListener('click',()=>mode(Boolean(i))));
+get('best').addEventListener('click',()=>select(peak(active())));
+get('reset').addEventListener('click',()=>select(start()));
+text('receipt','Source · 24 development launches · r29a replay · NEXRAD Level II and ASOS · report '+data.digest.slice(0,16));
+choose(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Where do the FART echoes go wrong?
+
+Diagnostic plan for 28 December 2026, before computing the displacement curves. All dates are development data. This is a diagnosis of [the previous experiment](fart-storm-network-20261228.md). It does not select a release or reopen the training run.
+
+## Sample
+
+- Use exactly the 24 launch dates in the 2025 storm roster. Retain every available measured pixel on every eligible site and lead, including clear scans. Use the archived FART r29a replay on all 24. Compare the storm network only on the same 12 launches as its completed pilot. The other 12 dates provide a second check on r29a. No reserved dates, external forecasts, new observations or fitting.
+- Primary question at 20 dBZ, F36–60. Also show F13–23, F24–35, F36–47 and F48–60, plus the 5 and 35 dBZ thresholds for context. Use a 33 km neighborhood throughout for the main placement score. Report observed area and scan counts, including when a test requires a narrower sample.
+- Treat a connected observed feature of 121 pixels (1,089 square km) or larger as an organized echo scene as in the previous report. This is a size category. A radar return is not a measurement of rain reaching the surface.
+
+## Diagnostics
+
+1. Count observed cells with an exact forecast hit, one nearby, one far away or none in the 384 km forecast square. Separate the original dry mask, the region where tapering makes reaching 20 dBZ impossible even at the generator maximum, and areas where a forecast could reach that intensity. Keep forecast cells over unmeasured locations out of accuracy and false-alarm scores. Allow them as possible neighbors when searching for nearby forecast echoes. Examine the upstream weather fields and the generated echoes separately.
+2. Compare signed horizontal offsets out to 60 km in 15 km steps against the same radar cells, with zero shift as the reference on that exact sample. Correct for map rotation and scale. Require complete observed 33 km windows and available forecast windows at every tested displacement. Report offsets as forecast position minus observed position. A positive east offset means the forecast is east of the radar echo. Never wrap an edge. Test a fixed correction learned on the first 12 pilot launches on the other 12, reverse the roles, and compare leaving out each launch in turn. Look for agreement with the direction of matched features. A different best shift for each storm after seeing radar cannot be used in a forecast.
+3. For timing, score the middle scan of each three-hour sequence against the earlier, current and later forecasts from that same launch. Recheck in the other direction on common radar coverage. A positive offset means a later forecast frame matches the observation, so the forecast is **late**. For r29a also rebuild triplets at ±3 and ±6 hours using the original weights, issue, site, frame index and seed. Keep only symmetric comparisons inside F13–60. Recompute one anchor triplet per launch and start hour and require identical input weather, masks and noise before accepting the longer test. Look for actual movement, generation and loss within the uninterrupted windows. Do not infer tracks across separately initialized triplets.
+4. Resample paired launch dates 8,000 times for uncertainty, retaining all sites and hours together. Distinguish a repeatable correction from a hindsight upper bound. Quantify whether the same conclusion holds in larger echo scenes. Check that the 12-day pilot contingency counts and unshifted scores agree with the previous independent recount.
+
+## Decision
+
+If one shift or delay is transferable, investigate its physical cause before adjusting the model. If most observed echoes have no nearby forecast, identify where the signal disappears before spending more compute sharpening or moving the plotted cells. If the forecast bands fail to advance with radar, separate changes in the forecast environment from movement of the generated texture. No change to operations. The existing false coverage, early-hour, core, lifetime and independent radar requirements still apply.
