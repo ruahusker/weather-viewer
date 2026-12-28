@@ -34,3 +34,75 @@ The [new support head](../scripts/fart_unified/formation.py) is a small residual
 For drawing, accept half the change in 20 dBZ chance weighted by the fraction of forecast area with zero support in the corresponding 12 km cell. Keep the probability between the original 5 and 35 dBZ probabilities. Use that new probability before sampling. Keep the same wind, moving noise, generator, protection of F13–15 and intense cores, and fixed posterior policy across all arms. Require the reference masks and matched control to agree exactly on the first launch before the comparison proceeds. On the first 336-map preflight at issue 486166, the M5 reproduced the parent exactly. The untrained neural path preserved the prior within 4.5e−8 on all five arms. [Dry-area scoring](../scripts/fart_unified/formation_score.py) is a separate post-forecast step. No 2025 labels enter training.
 
 At 04:53 the first 611 relevant Vibe tests passed with the pre-existing NumPy import warning and all eight new M5 tests passed. The training radar reader encountered a missing MSG5 fixed-angle metadata warning. The column reconstruction uses the measured elevation angles on individual rays, validates the time, position and measured footprint and requires multiple tilts. Retain missing coverage as missing. The M5's secondary 2025 portion was paused at 04:49:19 and resumed at 04:52:26 for a throughput check. Running a single solver shortened the 6-hour interval from 274 to 154 s with other work active. Two together still delivered higher aggregate throughput in this brief comparison. M1 completed position 7 in 1,003.5 s while the M5 was training. No release changes.
+
+## Recent radar and the regional comparison at 05:05 UTC
+
+We gave the parent network recent radar observations at all leads. [The paired contest](../scripts/fart_unified/contest.py) uses the same locations and valid times for each challenger. Lower probability error is better. In $J/unified/contests/fullvs the order is preliminary, full and matched. Read the late rows in `scores.36-60.p20`. The 2024 sample improved, but the 2025 changes relative to preliminary were small and neither interval excluded zero.
+
+| F36–60 Brier error at 20 dBZ | Preliminary | Full radar | Matched |
+|---|---:|---:|---:|
+| 12 calibration starts in 2024 | .041830 | .041641 | .041754 |
+| 24 development starts in 2025 | .050568 | .050617 | .050414 |
+| Daily development endpoints in 2025 | .035380 | .035465 | .035483 |
+
+On the 24 starts, **hold full radar**. Before the final coverage rule the FSS gain was .03402 with 6.485 extra false cells per 1,000. With the same fixed rule, 33 km FSS rose from .13764 to .15868, change +.02105 [+.0107, +.0338]. The change in equal-area skill was +.000132 [−.001472, +.001684]. The false rate went from 13.71403 to 16.73316 per 1,000 clear, **+3.01912** [1.62383, 4.57851]. It failed the cap even though 15 other checks passed. The share of forecast cells that were false fell just .013 percentage points. One-hour lingering rose .968 points and two-hour lingering rose .880. Use the 2,835 three-hour cases to see whether these margins transfer. Leave the cap as specified.
+
+On both M5 and Vibe the full forecast reports are in `$J/unified/models/full/fit/{tendency-observed-3-trend,allocation-observed-3-fixed}/report.json`. Training receipt `4e75ddd847c7ccdf9b8a01176e130a403c96c476b20db16516522d636280fc89`, fixed map receipt `31443889a7295d86726fe6c1499f01f4f9d7aac6b31df4414182491076303bd6`, fixed comparison `640a15c33bbb0cffabf517c004ad16efe924015730aacb152928855c94b09b63`. Full timing forecasts were frozen as `e2741a7b785e1e2a25b287ac392e3070f799ffafe7c8b71f550d7f8d05da77f4` before scoring.
+
+### Regional coverage protocol
+
+The [two heads](../scripts/fart_unified/region_model.py) start with the matched 20 dBZ probability and its area-weighted mean over 96 km squares. Predict a location score per 12 km cell and the wet fraction per 96 km square. Fit on 13,257 excluded-year forecasts from 2020–23. Choose the checkpoint on 1,819 forecasts valid in January–June 2024, then skip through 3 July and calibrate logits on 1,753 later forecasts with a separate temperature and offset by lead band and output. This year has contributed to parent selection. All 2024 results count as calibration.
+
+[Training](../scripts/fart_unified/region_fit.py) uses three seeds and the same 12-epoch ceiling. Epoch zero is eligible. Stop after three epochs without improvement. Validation weights F36–60 at 70%, and F13–35 at 30%. The ordinary binary loss and adding only same-hour within-square pairs both picked the unchanged forecast in all three fits. Adding differentiable fractions scores at 33 and 99 km picked epochs 8, 7 and 4. For efficiency, training samples every fourth center on the actual 3 km grid. Verification uses all eligible centers. M5 and CPU agreed on objective values and output gradients on the same synthetic inputs. The first training receipt is `0f7a2eed025546ca3a601e00237ddaece1a4b08d197c38777bf553f8f93c685d`.
+
+[Terrain](../scripts/fart_unified/orography.py) uses continental elevations averaged to the same grid, a one-cell halo, local east and north derivatives, and local solar phase. Use mph for 10 m wind, knots aloft and convert each to m/s. Where 850 hPa is below ground, use the valid surface wind. The rotated control reverses valid gradient locations before using the same winds and solar time. The wider network uses dilations 1, 2 and 3 for a 156 km span, compared with 84 km in the local network.
+
+On 2024 forecasts, cells with calibrated area chances under 4% accounted for 120,927 of 672,778 observed wet cells and had almost no echoes. In the small highest bin, above 40%, matched drew 612 wet cells per 1,000 against 159 measured across 20,734 cells. Avoid issuing a full area quota based on the raw chance. Test a gated, shrunken fraction and placement with the same 96 km cell count. Keep the 5 dBZ footprint and all intense cores from the matched parent. The separate 6 km support experiment can open the dry area. Assess the location and amount effects separately and test any discontinuity along the quota boundaries.
+
+## First full timing comparison at 05:08 UTC
+
+The [timing score](../scripts/fart_unified/trio_score.py) covers 357 starts, 2,835 three-hour sequences and 8,487 usable maps of 8,505 forecast frames. It recovered 3,421 of 3,430 required additional site-hours. Keep absent measurements missing. In the late band the study has 4,840 measured maps across 106 sites and 51 weeks. Repeated frames and starts are correlated. Intervals use paired weeks. A sensitivity check excludes valid weather near the 24 established starts, leaving 2,334 late frames across 43 weeks.
+
+| F36–60 comparison with replayed r29a | Change in FSS | Change at equal area | Extra false per 1,000 clear | Increase in lingering 1 h / 2 h in percentage points |
+|---|---:|---:|---:|---:|
+| Matched fixed, all | +.02515 | +.00398 | +.769 | +.055 / +.331 |
+| Matched fixed, separated | +.03501 | +.00543 | +1.118 | +1.007 / +2.942 |
+| Full radar, all | +.03612 | +.00572 | +1.868 | +.573 / +1.018 |
+| Full radar, separated | +.04558 | +.00615 | +2.086 | +1.373 / +3.126 |
+
+Matched fixed passed the 16 automated checks on all sequences. The paired intervals were [+.01147, +.04240] on neighborhood skill and [+.00206, +.00652] at equal area. Exact late detection rose from 4.37% to 5.45%. Full radar scored higher in this set, including 6.05% detection, though it missed the two-hour gate. Both left excessive echoes behind in the separated sample. The previous 24 starts also showed conflicting placement or false coverage. **Hold both.** Keep these forecasts as controls for the transition work. The first decision is to improve clearing without eliminating continuing rain.
+
+- Additional [radar retrieval](../scripts/fart_unified/trio.py) receipt `2c089a50a16f8518a29a5eba915b8a34b693f193c7808c30e1206327541d701c`.
+- Matched [maps](../scripts/fart_unified/trio_maps.py) `cd06b1ac0149363a977832b2f7f78e9e37d71d53d3be01b296d820b7ca9082df`, timing report `a889db9b7251e6e3994822632091092afbb0d9ae80bc21afd2090d136e44bce0`.
+- Full timing report `0312b746da9eaff9b569719734b430b9aac2a5e088d202f38c8d47142498b09e`. Both Vibe and M5 retain `$J/unified/models/{pairs-matched,full}/triplets/timing/report.json`.
+
+### Regional implementation checks
+
+The [regional forecaster](../scripts/fart_unified/region_preds.py) uses the true three-member identity ensemble for both unchanged arms. It verifies zero output weights and the same calibration. A first preflight stopped because the raw logits and a probability-to-logit round trip changed fitted calibration coefficients by up to .00000052. Keeping the actual ensemble path resolved the mismatch. A unit test initially encoded −15 knots without subtracting the eight-knot training offset. After correcting that fixture, all 11 [new tests](../tests/test_plains_storm_region.py) passed on the M5 and all 622 related tests passed on Vibe with the prior NumPy warning. The wider/terrain training receipt is `cd55e300d810a9a60903d6166914719fc6413e2c9136f76554dde29708afa8ed`.
+
+The [allocator](../scripts/fart_unified/regional.py) sorts the 3 km values from 5 up to 35 dBZ in each 96 km square by local dBZ plus a log odds contribution of up to four dBZ per unit. The equal-count arm preserves the entire distribution exactly. In the amount arms, the expected fraction ramps smoothly from zero at 5.5% probability to the full forecast fraction at 15%. Accept 40% of its difference from matched, or 80% in the broad stress test. Limit net growth to 1.5 per 1,000 geographic cells above matched across each 384 km tile. Count intense cores first. A 6 h ramp protects F13–15. The [map writer](../scripts/fart_unified/region_maps.py) stores each issued field before measurement.
+
+Calibrated count adjustment added 2.287 and 2.746 wet/dry changes per 1,000 adjacent cells at 96 km square edges above the rates one pixel inside and outside, in late 2024 calibration and late 2025 development respectively. The corresponding discrepancies for the unchanged parent were −.002 and −.020. Broad adjustment raised them to 4.835 and 5.907. The equal-count ranking arm gave .079 and .073. Avoid straight regional cutoffs. Test overlapping support and smooth adjustments.
+
+## Decision on regional counts and terrain at 05:18 UTC
+
+The table uses the 24 launch comparison. Equal-count ranking keeps the wet count and intensity distribution of the **matched** forecast in every 96 km square. The equal-area score in the table independently compares each issued field with r29a at a common wet count over the measured footprint. A higher FSS is better. Clearance and retention changes are in percentage points.
+
+| F36–60 | Δ FSS 33 km | Δ equal-area FSS | Extra false per 1,000 clear | Δ lingering 1 h | Δ retained 1 h |
+|---|---:|---:|---:|---:|---:|
+| Calibrated identity with counts | +.00848 | +.00585 | −.140 | −4.94 | −4.19 |
+| Same counts, rank only | +.01336 | −.00060 | +1.083 | +.23 | +.65 |
+| Adjust counts alone | +.00816 | +.00532 | −.176 | −5.02 | −4.51 |
+| Counts and 33 / 99 km ranking | +.00834 | +.00559 | −.170 | −4.98 | −4.31 |
+| Double the count change | −.00193 | +.00788 | −1.749 | −7.21 | −7.56 |
+| Wider network | +.00844 | +.00562 | −.151 | −4.95 | −4.28 |
+| Upslope | +.00798 | +.00546 | −.185 | −5.01 | −4.33 |
+| Upslope displaced | +.00800 | +.00551 | −.184 | −5.05 | −4.33 |
+| Wider and upslope | +.00843 | +.00574 | −.162 | −5.02 | −4.25 |
+| Wider and displaced | +.00844 | +.00580 | −.159 | −4.98 | −4.25 |
+
+**Reject the hard count adjustment.** It raised equal-area FSS, but it clears supported rain and leaves square boundaries. The aligned terrain did not beat displaced terrain in the 24 starts. Increasing context had small effects. On the 12 calibration starts rank-only cleared all checks, then missed the equal-area test on the 24 starts. On the 2,835 daily triplets it improved FSS by .02587 with .768 extra false cells per 1,000 and improved equal area by .00446. When cases near the 24 launches were excluded it still increased two-hour lingering by 3.10 points. Counts plus ranking improved .02280 on the same daily triplets, with .162 extra false and .01331 higher equal-area FSS, but lost 3.14 points of retention. Neither can ship.
+
+- The reduced reports live on Vibe and M5 under `$J/unified/models/regional/{extra,fit}/quota-*/report.json` and `$J/unified/models/pairs-matched/triplets/quota-{equal,scale}/timing/report.json`. M5 retains the corresponding probability and map files. For the two triplet results the hashes are `8e20fafb9bb2c6bb2d93201a802b459e3adc5a7a63d9a9587bf6e47be3a1fe8b` and `f443aa9d30c0f2637321cc2c70c720c19ec9f0b77bed98f359c6b763abe01d2d`.
+- M5 map inputs, in calibration, 24-start and triplet order, have receipts `d747d90b535422c6c8200fe49000f547e1c21f8c65cb8c4ebfe3ab3835cf2b2f`, `6fde3ba9e94cc7fda9519c8bb9edd99c07881d1624e344cc2dd6d0bea4102c71` and `f4d8aa2e1538b22853c110e5a16bfb20122b02eb6bced69db25752d191a00414`.
+- At 05:13, removed 212 duplicate M5 research cache files totaling 7,634,445,839 bytes after matching every SHA-256 and file size on the M1 and rechecking M5 content. To restore the old context experiments, copy only the listed `context/dev/*.npz` and `context/train/*.npz` from the M1 research `results` directory to the equivalent M5 directory. Both machines and Vibe have the original lists under `$J/unified/cache-check/context-{dev,train}.json`. The V1 station caches differed and were left intact. Mac free space was still 31 GiB immediately after removing duplicates. There were 19 purgeable OS snapshots. Leave those alone and use measured free space. No public retention changes.
