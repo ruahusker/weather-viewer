@@ -506,3 +506,27 @@ The [motion diagnostic](../scripts/fart_unified/parcel.py) used all 24 national 
 Following the forecast wind fell short of the fixed and reversed comparisons on each late group. At earlier leads, the initial-hit deep RH change reached .5370 vs .5019 at a fixed spot and .5022 reversed, with both paired difference intervals including zero. For the late initial hits, the fixed-location **mid-layer** change scored .5667 vs .5158 following flow. Net condensation, low-layer moisture convergence and cloud water were .5101, .4849 and .5052. Keep the unchanged 2024 replication. These scores test moisture changes. [Moving earlier reflectivity](../scripts/fart_unified/transport.py) and learning a conditional probability is a separate experiment.
 
 Vibe saved the [motion results](../scripts/fart_unified/parcel_score.py) under `$J/unified/forcing/fit/diagnostics/motion.json` with SHA-256 `36a35983354f643c64be79eb6befb5661e47af28026e1a88a14ac8195e2d1920`. The [uniform and learned blends](../tests/test_plains_storm_continuation_maps.py) and [moving and static humidity checks](../tests/test_plains_storm_parcel.py) bring Vibe to 721 passing tests with the pre-existing NumPy import warning. Vibe verified all 240 r29a files and 15 companions at 07:56 UTC. Disk use fell from 87% to 84% during automatic rotation. No changes to retention.
+
+## How much can an initiation score change
+
+A separate diagnostic for the 2,835 available 2025 triplets uses the frozen matched forecasts on Vibe. The new head can change 20 dBZ probability only up to the parent's 5 dBZ probability. The sampler has a weak-echo threshold, then the map uses a second probability ramp and a regional allocation floor. Test whether these rules could suppress even a perfect signal before opening a new training route.
+
+Compare the frozen probability with a deliberately extreme constant prediction of 100% for the initiation head everywhere, with the usual half-weight and dry fraction. No observation selects these cells. Then repeat the extreme test allowing the 5 dBZ probability to rise just enough to keep the two probabilities ordered. In each case assume the largest 80 dBZ sampling value permitted in the blending code and remove the penalty for pre-existing echoes. This is an optimistic bound on possible new 20 dBZ pixels in the dry mask. It cannot measure achievable forecast skill. Preserve lead ramps, competition and weak/strong thresholds. Compare against actual matched output, keep individual stages and count total measured cells and observed wet cells separately. Assess the nominal and distant daily subsets. An upper bound alone cannot authorize any change.
+
+## Bottleneck in generating new echoes at 08:05 UTC
+
+[The ceiling calculation](../scripts/fart_unified/support_limits.py) found a limit imposed after the dry decision. On the 4,850 F36–60 frames of the 2025 daily triplets, 1,407,918 cells reached 20 dBZ on radar. Of those, 932,433 had zero r29a support. The table follows this last group. The last column includes clear as well as wet radar cells. No count is a distinct storm count.
+
+| Step of the frozen matched path | Observed wet still eligible | Share of unsupported wet | All originally unsupported cells passing |
+|---|---:|---:|---:|
+| 5 dBZ probability over .10 | 811,461 | 87.03% | 18,560,376 |
+| Positive local gain before sampling | 468,939 | 50.29% | 6,066,713 |
+| Possible after best-case blending | 100,612 | 10.79% | 627,263 |
+| Possible after regional and local weighting | 48,443 | **5.20%** | 210,940 |
+| Actually issued at 20 dBZ in the matched research maps | 11,865 | **1.27%** | 45,798 |
+
+The separated late sample gave 26,286 theoretically reachable and 6,783 issued out of 472,839. The current map blend and final allocation can reject a highly reflective draw even when the generator is receptive to a positive signal. In this conservative path the local and regional probability mixture needs to exceed roughly .17 at late leads to make any positive change. Raising every dry prediction to 100% before the usual half-weight and weak ceiling would still leave 35.25% of the late radar echoes in this group unreachable. Raising the weak probability as well would make virtually every location reachable, including almost every clear cell. Neither extreme is a viable forecast.
+
+The [four new checks](../tests/test_plains_storm_support_limits.py) include masking, the weak-probability ceiling, the regional floor and a deliberate inconsistency that must fail. All 725 Vibe tests passed with the existing NumPy warning. The first audit is `$J/unified/forcing/audit/triplet-ceilings.json`, SHA-256 `136374420e150435bcd29bbe16e69fd38c99c9e539d53a0409bc571fab26afbb`. The label `observed20` in its paired counts denotes the original forecast at 20 dBZ and its overlap with measured echoes. Use `measured` for the measured total and observed wet count.
+
+Next apply the actual bounded log-odds shift from the dry head to these same forecasts. Check how much the final decision can respond under the original half weight. Confirm whether the 5 dBZ ceiling or the bounded residual is the stronger restriction. Interpret this as a test of the architecture and keep the scheduled neural comparison unchanged.
