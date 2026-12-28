@@ -1092,3 +1092,100 @@ For reproducibility, use `$J/unified/detail/motion-models` on M1 or Vibe. Traini
 ### Retaining generator evidence
 
 The [pre-draw comparison](../scripts/fart_unified/formation_maps.py) now retains each 3 km proposal at or above 5 dBZ where the original generator lacked support, and four bits recording 5 and 20 dBZ passage through the original blend and allocation. These are separate forecast-only files under each arm's `before` directory. A test confirms that recording the stages leaves forecast maps bit-for-bit identical. This is essential to distinguish poor raw suggestions from useful suggestions that the filters discard. Compare all arms against ground radar using identical areas. Include clear cells, prior dry observations, available launch hours, storm concentration and the original fixed forecast. Evaluate both 2024 and 2025. Keep the reserve shut.
+
+## Conditional amount experiment registered at 11:34 UTC
+
+Separate local **placement** from **how far to change existing echoes**. In the forecast-only branch take the existing count parent and its original r29a values. Work at F36–60 where either of the last two original forecasts called 20 dBZ. Use the joint distribution of the eight paths learned on M1. For a forecast wet at lag one, use the conditional persistence probability at lag one. For a forecast wet at lag two, use the corresponding lag-two probability. Average if both forecasts were wet. These are hypothetical prior hits. The forecaster has no access to verifying radar. Both an increase and a decrease must have support.
+
+For the primary comparison calibrate these two probabilities separately using the existing temperature and bias method on **only** the 2024 check set where the corresponding original starting forecast verified. This sample is development data. Also score on the 2025 periods without refitting. Use a 50% constant, stationary and reversed wind, plus uncalibrated wind as controls. Evaluate the change in dBZ from the original to the count parent. Keep a fraction equal to the estimated persistence on increases and the estimated clearing probability on decreases. Apply this continuously to changes within the 5 to under 35 dBZ footprint. For a newly visible cell use 5 dBZ as the lower endpoint. Preserve earlier forecasts, all strong values, the existing 5 dBZ footprint and every location with no prior wet prediction. This limits development after evidence of drying and avoids suppressing storms the network expects to continue. It cannot manufacture a new echo in a dry location.
+
+Compare with both r29a and the count parent. Evaluate actual lingering, retention, equal-count skill, onset and exit behavior. Require a material advantage over the simple constant control before crediting the learned probabilities. Do not use passing pooled scores by themselves to select this trial. The independent dry-support investigation continues separately.
+
+### Calibration did not transfer at 11:36 UTC
+
+The [M1 probability replay](../scripts/fart_unified/motion_calibrate.py) verified the SHA-256 of every probability batch for all 3 calendars against the original unmodified forecasts. Confidence was fitted on the latter part of 2024 only, using a 72-hour exclusion after the stopping period. The fitted logit multipliers were .442 for one hour and .250 for two hours on wind, the latter reaching the permitted lower bound. The corresponding intercepts were −.139 and −.412. Reversal uses the forward parameters.
+
+| Previously correct forecast wet at | Verified continuation | Original mean → scaled | Brier before → after |
+|---|---:|---:|---:|
+| 2024 calibration, 1h | 51.90% | 61.88% → 51.91% | .25970 → .24948 |
+| 2024 calibration, 2h | 39.31% | 47.78% → 39.32% | .25193 → .23971 |
+| 24 launches, 1h | 60.09% | 61.88% → 51.90% | .24058 → .24654 |
+| 24 launches, 2h | 49.25% | 47.57% → 39.26% | .24815 → .25914 |
+| Daily, 1h | 67.97% | 62.39% → 52.15% | .21632 → .24036 |
+| Daily, 2h | 53.78% | 47.75% → 39.31% | .24857 → .26830 |
+| Separated, 1h | 69.37% | 62.82% → 52.35% | .21254 → .23916 |
+| Separated, 2h | 53.26% | 49.44% → 39.72% | .24174 → .26485 |
+
+These conditional rates are sensitive to the weather sampled. The small calibration set pushed forecasts too far toward its low continuation rate. **Reject transferring this calibration as an operational probability estimate.** Retain it as a registered control for the actual [amount test](../scripts/fart_unified/motion_amount.py). The final calibration file at `$J/unified/detail/motion-models/survival-temperature.json` has hash `10388250baa389ba47c3c73a11eaac840934931d8dbb60c3228fd1a12af70e86`. The preliminary formatting check `path-scaling.json` had identical numeric estimates and is superseded. The 2025 evidence is in `scaling-fit.json` (`a9a7ba5e4423`) and `scaling-triplets.json` (`b0d1819d34dc`). None of these supervised adjustments enters the national forecast.
+
+## Placement with learned motion at 11:41 UTC
+
+Vibe finished the [sequence placements](../scripts/fart_unified/motion_maps.py) registered at 11:06. Swaps keep the number of echoes at every strength on the full forecast cutout. Radar covers only a subset, so the count of forecast echoes in the **measured** area can still change. Figures are changes versus r29a at F36–60, with timing in percentage points. The location column holds measured coverage equal for each comparison.
+
+| Sample | Placement | FSS | Equal area | False / 1,000 | Lingering 2h | Retained 2h |
+|---|---|---:|---:|---:|---:|---:|
+| 24 launches | Count parent | +.01552 | +.00155 | +1.971 | +.22 | +.44 |
+| 24 launches | Wind | +.01575 | +.00130 | +2.030 | +.23 | +.50 |
+| Daily | Count parent | +.02798 | +.00656 | +1.211 | +.28 | +.82 |
+| Daily | Wind | +.02826 | +.00639 | +1.242 | +.28 | +.89 |
+| Separated | Count parent | +.03566 | +.00624 | +1.447 | +2.29 | +1.75 |
+| Separated | Still | +.03587 | +.00611 | +1.471 | +2.25 | +1.78 |
+| Separated | Wind | +.03587 | +.00612 | +1.476 | +2.21 | +1.78 |
+| Separated | Three speeds | +.03584 | +.00609 | +1.476 | +2.21 | +1.81 |
+| Separated | Reverse | +.03583 | +.00605 | +1.477 | +2.17 | +1.78 |
+| Separated | Marginal only | +.03590 | +.00611 | +1.478 | +2.36 | +1.81 |
+
+**Reject the exchanges.** All five failed the +1 point two-hour lingering limit on separated sequences. Directly comparing wind with its parent yielded +.000235 FSS on 24 launches but −.000273 [−.000431, −.000119] at their own matched area. Daily values were +.000276 and −.000180 [−.000372, −.000025]. At equal counts, wind lost 30 hits on 24 launches and 2 on daily sequences. The wind versus stationary comparison was also negative at equal area on the 24 launches (−.000201 [−.000256, −.000147]) and unresolved on daily sequences. A small ordinary FSS improvement did not translate to better ranking.
+
+The issued-map manifests in `$J/unified/steering/{extra,fit,triplets}/sequence.json` start `2baba405ca57`, `e317b3f2c97b` and `22a84401af79`. Paired evidence is in `$J/unified/component-effects/{fit,triplets}/{speed,windswap}.json`. For the separate conditional amount trial, 714 MB of matched histories, controls, verification radar and wind fields were copied to M1 under the same relative paths. No reserved data were transferred. A complete M1 recalculation of the 12-launch count parent matched the earlier Vibe score report byte for byte (`ee33efe6933bc41885db3df03f45622054fbfdf196ceb4ef42709412ac0d9abd`). Vibe passed 861 tests with the older NumPy warning. M1 passed four focused tests with a NumPy date deprecation warning.
+
+## Conditional amount results at 11:50 UTC
+
+**Most promising simple version for further checks is `survival-constant`.** Start from the fixed three-part network, overlapping 33/99 km ranking, gentle amount adjustment and soft local limit. From F36, wherever the original FART forecast was ≥20 dBZ at either of the two previous hours, apply half of the proposed dBZ change. Keep the existing 5 dBZ footprint, the original ≥35 dBZ cells and intensities, and the entire F13–15 map. This differs from the earlier gentle compromise in the parent, first hour, intensity interpolation and history threshold. It does not require running a separate motion network on Vibe.
+
+M1 finished all five versions, preserving the two original prior forecasts throughout. Every version passed the 16 pooled checks on the 12 calibration launches, 24 development launches, daily sequences and separated subset. All numbers are changes against r29a. Late FSS is 20 dBZ on 33 km windows. Last two columns are percentage point changes.
+
+| Sample and version | Late FSS | Equal area | Extra false / 1,000 clear | Lingering 2h | Retained 2h |
+|---|---:|---:|---:|---:|---:|
+| 2024, half | +.01636 | +.00229 | +.195 | −.443 | −.203 |
+| 24 starts, half | +.01529 | +.00122 | +2.044 | −.046 | +.040 |
+| 24 starts, calibrated wind | +.01520 | +.00121 | +2.028 | −.158 | −.094 |
+| 24 starts, unscaled wind | +.01550 | +.00125 | +2.083 | −.026 | +.053 |
+| Daily, half | +.02625 | +.00536 | +1.266 | −.193 | +.058 |
+| Daily, calibrated wind | +.02613 | +.00535 | +1.258 | −.358 | −.047 |
+| Daily, unscaled wind | +.02648 | +.00523 | +1.290 | −.151 | +.082 |
+| Separated, half | +.03264 | +.00542 | +1.452 | +.193 | +.301 |
+| Separated, calibrated wind | +.03246 | +.00537 | +1.446 | −.077 | +.134 |
+| Separated, stationary | +.03249 | +.00539 | +1.445 | −.039 | +.134 |
+| Separated, reversed | +.03247 | +.00538 | +1.446 | −.039 | +.134 |
+| Separated, unscaled wind | +.03295 | +.00541 | +1.470 | +.193 | +.333 |
+
+- Paired-week 95% limits on the half adjustment's FSS gain were [.00408, .03628], [.00689, .02593], [.01453, .04075] and [.01380, .05787]. On 24 starts, 99 km FSS gained .02794, CSI .00539, detection .00836 and light 5 dBZ FSS .05100. Daily gains were .04367, .00868, .01163 and .04989. These are incremental improvements on a weak baseline. Late 33 km skill on 24 starts was .13764 → .15292.
+- Half adjustment one-hour lingering / retention changed by −.142 / −.161 percentage points on 24 starts, −.306 / +.261 daily and 0 / +.701 separated. At two hours, onset / exit CSI rose .363 / .298 points on the 24 starts, .429 / .523 daily and .639 / .645 separated. The two-hour difference between retention and lingering rose .086, .251 and .108 points. At one hour this difference fell .019 points on the 24 starts.
+- On separated cases 5 additional cells lingered among 2,592 cleared, and 9 additional cells continued among 2,994 still wet. Removing one week leaves the two-hour lingering change within −.286 to +.532 points, removing one site leaves −.286 to +.418. The former gap rule could exceed +1 point. Compared directly with keeping the existing local count unchanged, the half adjustment pays .00174 in ordinary FSS and .00118 at matched area on daily sequences to improve the timing. The direct paired comparisons are in `component-effects/{fit,triplets}/{limit-count,calibrated,unscaled}.json`.
+- Calibrated wind lost .000090 and .000116 in ordinary FSS versus the half adjustment on the two 2025 calendars. Unscaled wind gained .000215 and .000230, but lost 18 matched hits on daily sequences and added .039 and .024 false per thousand. Its additional network cost and small, inconsistent placement changes are hard to justify. The simpler variant is the comparison to carry forward.
+- The [full-domain implementation](../scripts/fart_unified/continental_amount.py) is being checked independently against all original and limited map hashes from the private launch. The three M1 `steering/{extra,fit,triplets}/survival.json` receipts on Vibe start `cd61e4c91dc0`, `4f5a15f5c33e` and `b42b696e2fa5`. The corresponding five forecast directories under `models/regional/{extra,fit}` and `models/pairs-matched/triplets` begin with `survival-`. Check `timing-stability/survival-constant.json` (`fd11c2266b5c`), `survival-constant-events.json` (`4a564b3dee10`) and `survival-constant-spatial.json` (`40d4c42c7372`) below `$J/unified`.
+
+### False alarm sensitivity
+
+**The margin in the fraction of false forecasts is thin.** On the 24 starts the original predicted 470,186 cells at 20 dBZ and hit 91,887. The half adjustment predicted 540,392 and hit 105,699. This reduces the false alarm ratio from .80457 to .80440, with the difference's 95% interval [−.01337, +.01207]. The [deletion diagnostic](../scripts/fart_unified/development_stability.py) found the sign reverses in 11/24 single week omissions, 5/12 month omissions and 29/106 site omissions. The worst weekly increase was .00348. It also rose by .00401 on the middle hour of each timing sequence and by .00156 on F36–47 alone. Neither daily sample showed a sign reversal on omitting any week, month or site. The +3 per 1,000 clear-cell limit is a different measure. It held throughout these deletions.
+
+| Half adjustment at F36–60 | First frame FSS / equal | Middle | Final |
+|---|---:|---:|---:|
+| 24 starts | +.01852 / +.00114 | +.01171 / +.00061 | +.01564 / +.00195 |
+| Daily | +.02799 / +.00512 | +.02674 / +.00555 | +.02422 / +.00552 |
+| Separated | +.03277 / +.00680 | +.03471 / +.00376 | +.03060 / +.00605 |
+
+On the 24 starts 49,552 of the 56,394 net extra false cells were in originally unsupported territory, alongside 10,923 of 13,812 net extra hits. That is the most consequential place to check whether growth should be allowed. Keep the new 2026 verification closed until the pre-draw and transition work has been compared and a single method is locked.
+
+## Second national forecast with the timing adjustment at 11:55 UTC
+
+**The half adjustment was inexpensive and removed 19,083 changes at 20 dBZ.** [The replay](../scripts/fart_unified/continental_amount.py) on Vibe matched each earlier original and limited-area forecast hash. The 10Z experiment covered the full grid from F12 through F60, protected F12–15 and preserved the previous local coverage result through F35. The specific new calculation took a median of 16.67 ms per late hour on one CPU. The whole replay including loading, forecast calculations and checks took 478.34 s, with peak memory of 3,326 MiB. The archived inputs have the [same reconstruction limitation](#continental-engineering-replay-at-1113-utc). This test makes no accuracy claim.
+
+- In F36–60 the new rule reduced the number of changed classifications from 112,212 to 93,129. Of those, 46,553 became wet and 46,576 became dry relative to the reconstructed original. This leaves 1,160,053 wet cell-hours versus 1,160,076 originally. The almost identical total on this **single** national case does not establish the false rate.
+- The adjustment kept all ≥35 dBZ returns and retained exactly the local coverage map’s 5 dBZ footprint. That footprint is still 3.20% larger than r29a at these hours. At 20 dBZ the longest straight edge on the trial was 20 cells (60 km) at F60 versus a maximum of 15 on the original. Across the 32, 96 and 128 cell grid intervals, the edge density ratios against immediate neighbors were .991, .973 and .982. Inspect individual long edges before deployment even in the absence of a systematic excess.
+- Receipt `a1b3e1e1786f` under `$J/unified/continental/2026122810/survival-constant/audit.json`. Tests on Vibe passed 864 checks across analysis, lifetime, moisture, echo and storm modules. The previously seen NumPy import size warning remains. No release, cache policy or service changed. The M5 completed the 48 native formation fits, receipt `3cddf906fe00`. Leave the Mac power settings under owner control.
+
+## Where to check false coverage at 11:55 UTC
+
+Focus next on F36–60 cells where the original drawing step has no support. Check the raw 3 km suggestions captured on the M5 before blending, after blending and after allocation. Compare weather, point, mean, tails and rotated inputs with identical masks. Count 20 and 25 dBZ, a small group of at least four 20 dBZ cells in 3×3, and the two later filter stages. As a proximity control compare new draws with other dry candidates in the same 33 km neighborhood, site and valid time. Show the full eligible population, hits, false alarms, retained fraction and contribution by week. The comparison asks whether the raw guidance knows where to draw more precisely than its surroundings. Generate the locations without radar, then use radar solely to score. Look at 2024 before 2025. No change to the amount allowed on the basis of the diagram alone.
