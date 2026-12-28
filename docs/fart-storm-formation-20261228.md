@@ -1047,3 +1047,48 @@ Use the existing disjoint location matching within 33 km. Keep its intensity pre
 ### Storage locations at 11:15 UTC
 
 The complete 36 original 6 km physics simulations remain on Vibe under `$J/storm/{extra,fit}/physics`. On M1, five calibration and twenty development files are under those same relative paths. Eleven more are under `$J/unified/cache-check/physics-raw-20261228/{extra,fit}/physics`. The transfer of those eleven resumed once and matched Vibe byte counts and hashes (`25a918ca2f28`) before clearing redundant M5 research copies. The M5 still has all raw metadata and receipts, plus both full sets of pooled summaries in `$J/unified/forcing/{extra,fit}`. The summary reader checks the original manifest and the individual pooled hashes. Restore any needed raw M5 file from the matching Vibe path and verify the adjacent JSON before re-pooling. No public cache, training weights, verification data or retention settings changed. M5 records in `$J/unified/cache-check` include `physics-m5-extra-offloaded.json` (`d9ca524d5ff4`, 592,901,613 bytes) and `physics-m5-remain-offloaded.json` (`a23a76847984`, 1,145,400,472 bytes). After the move the M5 had 25.3 GiB free and the M1 had 25.4 GiB.
+
+## Which filter removed the new echoes at 11:30 UTC
+
+**No new forecast data were used for validation.** This is a controlled rerun of the private 10Z rehearsal to see what the code lets through. The unit is a native 3 km grid cell at a given hour. Many cells can describe one storm.
+
+[Matched replay](../scripts/fart_unified/continental_attribution.py) rebuilt the original generator and the guided version with the same input weather, noise and clock. It also rebuilt the original two prior maps where needed for the gap rule. All six archived-branch map hashes at each of F16, F36 and F60 matched the first rehearsal. The table counts differences at 20 dBZ. The third column compares the original published field with the archived-branch trial. The fourth compares a recalculated original with the recalculated trial. The last holds all downstream steps fixed and changes only the extra guidance before drawing.
+
+| Hour | Reconstructed original differs from published | Edits vs published | Edits vs same-input original | Identical edits | Effect of pre-draw guidance alone |
+|---|---:|---:|---:|---:|---:|
+| F16 | 716 | +293 / −183 | +300 / −191 | 254 | +262 / −1 |
+| F36 | 1,306 | +1,237 / −2,897 | +1,167 / −2,876 | 3,356 | +904 / −31 |
+| F60 | 768 | +114 / −1,137 | +119 / −1,135 | 932 | +20 / −2 |
+
+There were zero opposite-direction edits. Threshold rounding changed 44, 44 and 27 original classifications in independent checks. Rounding alone does not explain the mismatch. Small exact-location differences versus archived fields are uncertain. Keep the symmetric control for future tests. Both comparisons preserved the locations of all 35 dBZ or greater echoes relative to their own original.
+
+[Stage trace](../scripts/fart_unified/continental_stages.py) followed the subset with zero original generator weight and positive weight after seeding. It checked its intermediate calculation against the original allocation function and checked both ends against the matched replay. The probability tests below count independent opportunities in the same raw set. Blend and subsequent counts follow actual values through the processing steps.
+
+| Hour | Opened | Raw ≥20 | Adjusted confidence above .135 | Regional score can pass | After power blend ≥20 | After allocation ≥20 | Final ≥20 | Raw → final ≥5 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| F16 | 121,360 | 2,132 | 1,587 | 8 | 10 | 0 | 0 | 12,029 → 1 |
+| F36 | 183,892 | 715 | 171 | 19 | 13 | 0 | 0 | 8,267 → 3 |
+| F60 | 200,093 | 34 | 0 | 0 | 0 | 0 | 0 | 1,586 → 0 |
+
+At F36, where the lead-hour weight is one, median raw intensity was 21.77 dBZ and median adjusted confidence was .130. The first blend starts at .135 and reaches full strength at .205. The regional blend gives zero lift at or below .170 and full lift at .230. Median regional score for these cells was .131 and the maximum was .178. The first blend alone removed 702 of 715 and the second removed the last 13. At F16 and F60 the lead-hour weights were also low (.074 and .104). No later placement, count or gap adjustment recovered any of the 2,881 cells. The positive net effect of pre-draw guidance occurred elsewhere. Whether any lost cells actually should have been wet requires historical radar. Avoid lowering the cutoffs everywhere based on one launch.
+
+The audit directory contains `attribution.json` (`b382b9bba7457a8d8929cdbb5582a775f634f75ea271609b661cfee0c9af4f5d`) and `stages.json` (`a727c63ec261aa08b5124421bf965aa5bed01fd6b186c38e4b58e0d85b7c7256`). Both are private. Vibe verified all 240 mounted files and 15 companions at 11:30 UTC. The current cycle was publishing, and 10Z had all 85 forecast hours, 61 composite reflectivity hours and 13 one-kilometer reflectivity hours.
+
+## M1 path forecasts at 11:32 UTC
+
+The [nine fits](../scripts/fart_unified/motion_fit.py) completed on M1 at 11:26:05 UTC. [Scoring](../scripts/fart_unified/motion_score.py) ran on the same machine, first for the second part of 2024 following the 72-hour split and then on the 2025 launches and daily sequences. These are probability diagnostics at F36–60. Each cell has three same-issue forecast values as inputs and three independent radar time stamps as possible labels. The measured mask and the presence of a correct starting echo enter **evaluation only**. Ties at equal forecast counts receive fractional credit.
+
+| Sample | Scenes | Wind minus stationary matched hits at 1h [95%] | At 2h [95%] | 2h Brier stationary → wind | Soft 33 km FSS stationary → wind |
+|---|---:|---:|---:|---:|---:|
+| 2024 check | 1,074 | −52 [−164, +38] | −56 [−143, +21] | .25523 → .25193 | .25864 → .26085 |
+| 2025, 24 launches | 1,392 | +244 [+69, +485] | +165 [+36, +322] | .24923 → .24815 | .23706 → .23428 |
+| 2025, daily | 1,693 | +68 [−48, +191] | +68 [−43, +184] | .24443 → .24857 | .25334 → .25059 |
+| Daily separated | 811 | +39 [−28, +122] | +37 [−6, +115] | .23779 → .24174 | .22979 → .22819 |
+
+On 24 starts wind beat the reversed input at two hours by 374 [+111, +702] matched cells, falling to +49 [−3, +142] for separated cases. The score for all visible, non-core forecast cells on that subset favored wind over reversal by 725 [+59, +1,609], but its lead over stationary was +315 [−133, +832]. The three-speed average lost to the stationary model in soft neighborhood FSS in both 2025 comparisons. **Mixed evidence for ranking.** Wind sometimes improves conditional ordering. The probability estimates and spatial scores do not show reliable improvement. Keep the frozen stationary and reversal comparisons.
+
+For reproducibility, use `$J/unified/detail/motion-models` on M1 or Vibe. Training receipt `186e3e7a0438112f65df8e8920f244dffed3d564dd88d7ec2081d43ef99703f0`. Reports `check-report.json` (`1072753a417f`), `fit-report.json` (`e50f398daf9c`) and `triplets-report.json` (`477d902b4f1f`). On 12 launches the five fixed-count map variants passed all 16 checks vs r29a. Wind's 33 km gain was +.01667 vs +.01648 for the unchanged count parent, but its equal-area result fell from +.00287 to +.00265. The marginal version did just as well as conditional. The [registered map experiment](#path-ranking-on-the-maps-registered-at-1106-utc) continues on both development calendars.
+
+### Retaining generator evidence
+
+The [pre-draw comparison](../scripts/fart_unified/formation_maps.py) now retains each 3 km proposal at or above 5 dBZ where the original generator lacked support, and four bits recording 5 and 20 dBZ passage through the original blend and allocation. These are separate forecast-only files under each arm's `before` directory. A test confirms that recording the stages leaves forecast maps bit-for-bit identical. This is essential to distinguish poor raw suggestions from useful suggestions that the filters discard. Compare all arms against ground radar using identical areas. Include clear cells, prior dry observations, available launch hours, storm concentration and the original fixed forecast. Evaluate both 2024 and 2025. Keep the reserve shut.

@@ -60,3 +60,53 @@ class TestReach(unittest.TestCase):
         self.y[0, 0, 0] = np.inf
         with self.assertRaises(ValueError):
             r.masks(self.y, self.mask, self.mask, self.site, self.h)
+
+    def test_dry_trace_and_identity(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        from scripts.fart_unified import formation_maps as m
+
+        raw = self.b.copy()
+        raw[:, :, 0:7] = [33, 28, 21, 22, 4, 20, 8]
+        dry = self.mask.copy()
+        dry[:, :, 5] = False
+        blended = raw.copy()
+        blended[:, :, 2] = 19
+        fixed = blended.copy()
+        fixed[:, :, 3] = 0
+        h = self.h.copy()
+        h[0] = 15
+        v = m.sample(raw, blended, fixed, dry, self.mask, h)
+        self.assertFalse(v["raw"][0].any())
+        np.testing.assert_array_equal(v["raw"][1, 1, :7], [0, 28, 21, 22, 0, 0, 8])
+        np.testing.assert_array_equal(v["phase"][1, 1, :7], [0, 15, 5, 3, 0, 0, 5])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "capture.npz"
+            args = (path, self.row, "tail", "record", dry, [(raw, blended)], fixed)
+            pin = m.capture_file(*args)
+            self.assertEqual(m.capture_file(*args), pin)
+            raw[1, 0, 1] = 29
+            with self.assertRaises(ValueError):
+                m.capture_file(*args)
+            fixed[1, 2, 2] = 20
+            with self.assertRaises(ValueError):
+                m.sample(raw, blended, fixed, dry, self.mask, h)
+
+    def test_collect_without_changing_the_map(self) -> None:
+        from unittest import mock
+
+        from scripts.fart_unified import formation_maps as m
+
+        wx = np.zeros((len(self.h), 32, 32, 128), "f")
+        raw = np.full_like(self.b, 23)
+        tracks = []
+        with (
+            mock.patch.object(m.draft, "execute", return_value=raw),
+            mock.patch.object(m.tendency, "support", return_value=self.b),
+        ):
+            a = m.draw(None, self.row, self.p, wx, None, None)
+            b = m.draw(None, self.row, self.p, wx, None, None, capture=tracks)
+        np.testing.assert_array_equal(a, b)
+        self.assertEqual(len(tracks), 1)
+        np.testing.assert_array_equal(tracks[0][0], raw)

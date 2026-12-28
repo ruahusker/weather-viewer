@@ -72,6 +72,8 @@ def draw(
     wx: np.ndarray,
     w: np.ndarray,
     noise: np.ndarray,
+    *,
+    capture: list | None = None,
 ) -> np.ndarray:
     """Exactly the matched fixed policy. Probability is set before neural sampling."""
     if p.shape != row.p.shape:
@@ -96,7 +98,73 @@ def draw(
         b, m, prob, allocation.regional(prob, mask), mask, h, "fixed"
     )
     row.validate(fixed)
+    if capture is not None:
+        capture.append((alt, m))
     return fixed
+
+
+def sample(
+    raw: np.ndarray,
+    blended: np.ndarray,
+    fixed: np.ndarray,
+    dry: np.ndarray,
+    mask: np.ndarray,
+    lead: np.ndarray,
+) -> dict:
+    """Keep raw 3 km intensity only in unsupported locations. No added scoring."""
+    if (
+        dry.shape != mask.shape
+        or dry.shape != (len(lead), 128, 128)
+        or dry.dtype != bool
+        or mask.dtype != bool
+        or any(
+            v.shape != dry.shape or not np.all(np.isfinite(v))
+            for v in (raw, blended, fixed)
+        )
+    ):
+        raise ValueError("Unmatched generator inputs")
+    area = dry & mask & (lead[:, None, None] >= 16)
+    if np.any(area & (fixed >= 20) & (blended < 20)) or np.any(
+        area & (blended >= 20) & (raw < 20)
+    ):
+        raise ValueError("Unexplained transition")
+    out = np.where(area & (raw >= 5), raw, 0).astype("f")
+    phase = np.where(
+        area,
+        (blended >= 5).astype("u1")
+        + 2 * (blended >= 20).astype("u1")
+        + 4 * (fixed >= 5).astype("u1")
+        + 8 * (fixed >= 20).astype("u1"),
+        0,
+    ).astype("u1")
+    return {"raw": out, "phase": phase}
+
+
+def capture_file(
+    path: Path,
+    pair: choices.Pair,
+    arm: str,
+    sig: str,
+    dry: np.ndarray,
+    data: list,
+    m: np.ndarray,
+) -> str:
+    """Store an independent trace so forecast maps keep their existing schema."""
+    if len(data) != 1 or arm not in f.MODES:
+        raise ValueError("Missing generator trace")
+    fields = sample(*data[0], m, dry, pair.mask, pair.h)
+    entries = dict(
+        method=sig, issue=pair.t, site=pair.s, lead=pair.h, arm=arm, **fields
+    )
+    if path.exists():
+        with np.load(path, allow_pickle=False) as old:
+            if any(not np.array_equal(old[k], v) for k, v in entries.items()):
+                raise ValueError("Changed generator trace")
+    else:
+        with path.with_suffix(".part").open("wb") as fp:
+            np.savez_compressed(fp, **entries)
+        path.with_suffix(".part").replace(path)
+    return digest(path)
 
 
 def check_parent(
@@ -188,9 +256,11 @@ def forecast(root: Path, g: str, weights: str, source: str) -> None:
     signatures = {}
     files = {arm: {} for arm in f.MODES}
     guide = {}
+    traces = {arm: {} for arm in f.MODES}
     for arm in f.MODES:
         folder = path / arm
         folder.mkdir(exist_ok=True)
+        (folder / "before").mkdir(exist_ok=True)
         signatures[arm] = freeze(
             folder / "method.json", {**cfg, "name": arm, "reference": method}
         )
@@ -229,12 +299,28 @@ def forecast(root: Path, g: str, weights: str, source: str) -> None:
         for i, arm in enumerate(f.MODES):
             folder = path / arm
             fp = folder / dest.name
-            if fp.is_file():
+            trace = folder / "before" / dest.name
+            if fp.is_file() and trace.is_file():
                 with np.load(fp, allow_pickle=False) as old:
                     m = old["maps"]
+                with np.load(trace, allow_pickle=False) as prior:
+                    if (
+                        str(prior["method"]) != signatures[arm]
+                        or str(prior["arm"]) != arm
+                        or int(prior["issue"]) != t
+                        or not np.array_equal(prior["site"], pair.s)
+                        or not np.array_equal(prior["lead"], pair.h)
+                    ):
+                        raise ValueError("Different proposal trace")
+                traces[arm][str(t)] = digest(trace)
             else:
                 p = f.modify(pair.p, probs[:, i, ..., 0].astype("f"), dry, pair.mask)
-                m = draw(net, pair, p, wx, w, noise)
+                data = []
+                m = draw(net, pair, p, wx, w, noise, capture=data)
+                traces[arm][str(t)] = capture_file(
+                    trace, pair, arm, signatures[arm], dry, data, m
+                )
+                del data
             pair.validate(m)
             files[arm][str(t)] = tendency.store_file(
                 fp, t, signatures[arm], pair.s, pair.h, pair.mask, pair.b, m
@@ -255,7 +341,10 @@ def forecast(root: Path, g: str, weights: str, source: str) -> None:
     LOG.info(
         "Formation %s %s",
         g,
-        freeze(path / "receipt.json", {"method": method, "files": guide, "maps": pins}),
+        freeze(
+            path / "receipt.json",
+            {"method": method, "files": guide, "maps": pins, "proposals": traces},
+        ),
     )
 
 

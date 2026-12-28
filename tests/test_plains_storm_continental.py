@@ -371,3 +371,76 @@ class RegionalDisplays(unittest.TestCase):
             zones.tally(old, new, regions)
         with self.assertRaises(ValueError):
             zones.groups(area, support, land)
+
+
+class Attribution(unittest.TestCase):
+    def test_rounding_vs_class_conservation(self) -> None:
+        from scripts.fart_unified import continental_attribution as alt
+
+        a = np.array([19.997, 20.002, 34.998, 35.004, 5.001, 15.0], "f")
+        valid = np.array([1, 1, 1, 1, 1, 0], bool)
+        original = alt.round_public(a, valid)
+        retained = draw.serialized(a, a, valid, None)
+        np.testing.assert_array_equal(
+            alt.changes(retained, original, valid), [1, 0, 0, 0, 0, 0]
+        )
+        np.testing.assert_array_equal(
+            alt.changes(retained, original, valid, 35), [0, 0, 1, 0, 0, 0]
+        )
+        self.assertEqual(original[-1], draw.gen.CLEAR_DBZ)
+        with self.assertRaises(ValueError):
+            alt.changes(a, original[:-1], valid, 5)
+        with self.assertRaises(ValueError):
+            alt.round_public(a, valid.astype("i"))
+
+    def test_three_class_transition_table(self) -> None:
+        from scripts.fart_unified import continental_attribution as alt
+
+        x = np.repeat(np.arange(-1, 2, dtype="i1"), 3)
+        y = np.tile(np.arange(-1, 2, dtype="i1"), 3)
+        stats = alt.compare(x, y)
+        self.assertEqual(stats["same"], 2)
+        self.assertEqual(stats["opposite"], 2)
+        self.assertEqual(stats["audit_only"], 2)
+        self.assertEqual(stats["paired_only"], 2)
+        self.assertEqual(stats["paired_add"], 3)
+        self.assertEqual(stats["audit_drop"], 3)
+        with self.assertRaises(ValueError):
+            alt.compare(x, y * 2)
+
+    def test_retained_raw_and_reentry(self) -> None:
+        from scripts.fart_unified import continental_stages as stages
+
+        m = np.array([1, 1, 0, 1, 1], bool)
+        raw = np.array([20, 21, 39, 0, 26], "f")
+        gates = {"gate": np.array([1, 0, 1, 0, 1], bool)}
+        fields = {
+            "A": np.array([20, 19, 23, 20, 25], "f"),
+            "B": np.array([19, 20, 23, 20, 25], "f"),
+        }
+        self.assertEqual(
+            stages.trace(m, 20, raw, gates, fields),
+            {
+                "raw": 3,
+                "gate": 2,
+                "A": 2,
+                "B": 2,
+                "A_return": 0,
+                "B_return": 1,
+            },
+        )
+        with self.assertRaises(ValueError):
+            stages.trace(m, 20, raw, {"bad": raw}, fields)
+        with self.assertRaises(ValueError):
+            stages.trace(m, 20, raw, gates, {"bad": raw[:-1]})
+        with self.assertRaises(ValueError):
+            stages.trace(m, 20, raw[:-1], gates, fields)
+        self.assertEqual(stages.trace(m, 35, raw, gates, fields)["B"], 0)
+
+    def test_quantile_scope(self) -> None:
+        from scripts.fart_unified import continental_stages as stages
+
+        self.assertEqual(stages.describe(np.array([])), [])
+        self.assertEqual(stages.describe(np.arange(21)), [0, 5, 10, 15, 19, 20])
+        with self.assertRaises(ValueError):
+            stages.describe(np.array([0.5, np.nan]))
