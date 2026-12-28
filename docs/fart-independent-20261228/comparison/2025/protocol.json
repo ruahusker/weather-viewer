@@ -1,0 +1,35 @@
+{
+ "bands": [
+  [
+   13,
+   18
+  ],
+  [
+   19,
+   35
+  ],
+  [
+   36,
+   48
+  ],
+  [
+   13,
+   48
+  ]
+ ],
+ "draws": 8000,
+ "export": "0e8369e55d997260e51b4f2f148b818b72d876d1218bea564f9eb1bba84f2f45",
+ "program": "bd6beaba6772a183369e252d556db2eba90c2a824a8ac0bfe6fa94141e3d2538",
+ "reader": "bd6beaba6772a183369e252d556db2eba90c2a824a8ac0bfe6fa94141e3d2538",
+ "source": {
+  "scripts.fart_analysis.cell_metrics": "8634e176ba6f7cbc3d0dc9fd6613c3353855883709d80c898696c63f4f544300",
+  "scripts.fart_moisture.late_decision": "fa19de4bff2750ca66af2e20684c20ea430a303a9f79b26aa30a7b4d0ff3ffb5",
+  "scripts.fart_moisture.metrics": "6d25d91e5289c5235bdfe8b59a26cf7077096cd890a76de405c9f9be1d4059f9",
+  "scripts.fart_moisture.surface_scores": "4360bef5c9dc1e0cb82d77b92caec231f3126c0ea08c809941d17182d6440c07",
+  "scripts.fart_scorecard.offline": "98c30af52f26ae9135e192d3cf4b7ed0afb5ab1f1cb00a585e3c86f80323ff5e",
+  "scripts.fart_scorecard.placement": "a39ca974cfb6124d9db2fa50b6303c39306ddff6fdc177c0610fd0ca56646430",
+  "scripts.fart_scorecard.summary": "49134f4595f068212a7120f45b3325d421df9e24f9881acf09378e7641424d07"
+ },
+ "trial": "survival-constant",
+ "year": 2025
+}

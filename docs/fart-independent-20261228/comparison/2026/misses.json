@@ -1,0 +1,795 @@
+{
+ "report": "00bd9d360be21d85b5bdc30288da7ab0be09e2c3ea337f230ca57f88e0ae9410",
+ "results": {
+  "main": {
+   "F13-18": {
+    "HRRR": {
+     "cells20": {
+      "empty": 31816,
+      "empty_wet_site_hours": 436,
+      "false": 168876,
+      "forecast": 278092,
+      "hit": 109216,
+      "limit": 211050,
+      "miss": 254872,
+      "observed": 364088,
+      "short": 121222,
+      "site_hours": 946,
+      "surplus": 67042,
+      "unpaired": 101834,
+      "wet_site_hours": 813
+     },
+     "peaks35": {
+      "empty": 154,
+      "empty_wet_site_hours": 70,
+      "false": 1612,
+      "forecast": 2429,
+      "hit": 817,
+      "limit": 1689,
+      "miss": 1995,
+      "observed": 2812,
+      "short": 969,
+      "site_hours": 946,
+      "surplus": 740,
+      "unpaired": 872,
+      "wet_site_hours": 252
+     }
+    },
+    "r29a": {
+     "cells20": {
+      "empty": 142999,
+      "empty_wet_site_hours": 661,
+      "false": 150303,
+      "forecast": 205732,
+      "hit": 55429,
+      "limit": 125492,
+      "miss": 308659,
+      "observed": 364088,
+      "short": 95597,
+      "site_hours": 946,
+      "surplus": 80240,
+      "unpaired": 70063,
+      "wet_site_hours": 813
+     },
+     "peaks35": {
+      "empty": 1253,
+      "empty_wet_site_hours": 186,
+      "false": 410,
+      "forecast": 522,
+      "hit": 112,
+      "limit": 380,
+      "miss": 2700,
+      "observed": 2812,
+      "short": 1179,
+      "site_hours": 946,
+      "surplus": 142,
+      "unpaired": 268,
+      "wet_site_hours": 252
+     }
+    },
+    "survival-constant": {
+     "cells20": {
+      "empty": 141044,
+      "empty_wet_site_hours": 661,
+      "false": 151575,
+      "forecast": 207703,
+      "hit": 56128,
+      "limit": 126927,
+      "miss": 307960,
+      "observed": 364088,
+      "short": 96117,
+      "site_hours": 946,
+      "surplus": 80776,
+      "unpaired": 70799,
+      "wet_site_hours": 813
+     },
+     "peaks35": {
+      "empty": 1253,
+      "empty_wet_site_hours": 186,
+      "false": 410,
+      "forecast": 523,
+      "hit": 113,
+      "limit": 380,
+      "miss": 2699,
+      "observed": 2812,
+      "short": 1179,
+      "site_hours": 946,
+      "surplus": 143,
+      "unpaired": 267,
+      "wet_site_hours": 252
+     }
+    }
+   },
+   "F13-48": {
+    "HRRR": {
+     "cells20": {
+      "empty": 221683,
+      "empty_wet_site_hours": 2311,
+      "false": 856599,
+      "forecast": 1420721,
+      "hit": 564122,
+      "limit": 1014542,
+      "miss": 1283233,
+      "observed": 1847355,
+      "short": 611130,
+      "site_hours": 4836,
+      "surplus": 406179,
+      "unpaired": 450420,
+      "wet_site_hours": 4179
+     },
+     "peaks35": {
+      "empty": 1651,
+      "empty_wet_site_hours": 424,
+      "false": 8178,
+      "forecast": 11742,
+      "hit": 3564,
+      "limit": 7379,
+      "miss": 10583,
+      "observed": 14147,
+      "short": 5117,
+      "site_hours": 4836,
+      "surplus": 4363,
+      "unpaired": 3815,
+      "wet_site_hours": 1297
+     }
+    },
+    "r29a": {
+     "cells20": {
+      "empty": 832568,
+      "empty_wet_site_hours": 3531,
+      "false": 541497,
+      "forecast": 788704,
+      "hit": 247207,
+      "limit": 483702,
+      "miss": 1600148,
+      "observed": 1847355,
+      "short": 531085,
+      "site_hours": 4836,
+      "surplus": 305002,
+      "unpaired": 236495,
+      "wet_site_hours": 4179
+     },
+     "peaks35": {
+      "empty": 9105,
+      "empty_wet_site_hours": 1085,
+      "false": 1683,
+      "forecast": 2191,
+      "hit": 508,
+      "limit": 1307,
+      "miss": 13639,
+      "observed": 14147,
+      "short": 3735,
+      "site_hours": 4836,
+      "surplus": 884,
+      "unpaired": 799,
+      "wet_site_hours": 1297
+     }
+    },
+    "survival-constant": {
+     "cells20": {
+      "empty": 687735,
+      "empty_wet_site_hours": 3335,
+      "false": 591760,
+      "forecast": 853633,
+      "hit": 261873,
+      "limit": 532109,
+      "miss": 1585482,
+      "observed": 1847355,
+      "short": 627511,
+      "site_hours": 4836,
+      "surplus": 321524,
+      "unpaired": 270236,
+      "wet_site_hours": 4179
+     },
+     "peaks35": {
+      "empty": 9105,
+      "empty_wet_site_hours": 1085,
+      "false": 1682,
+      "forecast": 2186,
+      "hit": 504,
+      "limit": 1304,
+      "miss": 13643,
+      "observed": 14147,
+      "short": 3738,
+      "site_hours": 4836,
+      "surplus": 882,
+      "unpaired": 800,
+      "wet_site_hours": 1297
+     }
+    }
+   },
+   "F19-35": {
+    "HRRR": {
+     "cells20": {
+      "empty": 79523,
+      "empty_wet_site_hours": 961,
+      "false": 298657,
+      "forecast": 512909,
+      "hit": 214252,
+      "limit": 385476,
+      "miss": 473629,
+      "observed": 687881,
+      "short": 222882,
+      "site_hours": 1934,
+      "surplus": 127433,
+      "unpaired": 171224,
+      "wet_site_hours": 1665
+     },
+     "peaks35": {
+      "empty": 536,
+      "empty_wet_site_hours": 163,
+      "false": 2973,
+      "forecast": 4489,
+      "hit": 1516,
+      "limit": 2992,
+      "miss": 4048,
+      "observed": 5564,
+      "short": 2036,
+      "site_hours": 1934,
+      "surplus": 1497,
+      "unpaired": 1476,
+      "wet_site_hours": 500
+     }
+    },
+    "r29a": {
+     "cells20": {
+      "empty": 290155,
+      "empty_wet_site_hours": 1407,
+      "false": 191120,
+      "forecast": 288045,
+      "hit": 96925,
+      "limit": 191431,
+      "miss": 590956,
+      "observed": 687881,
+      "short": 206295,
+      "site_hours": 1934,
+      "surplus": 96614,
+      "unpaired": 94506,
+      "wet_site_hours": 1665
+     },
+     "peaks35": {
+      "empty": 3412,
+      "empty_wet_site_hours": 407,
+      "false": 660,
+      "forecast": 882,
+      "hit": 222,
+      "limit": 546,
+      "miss": 5342,
+      "observed": 5564,
+      "short": 1606,
+      "site_hours": 1934,
+      "surplus": 336,
+      "unpaired": 324,
+      "wet_site_hours": 500
+     }
+    },
+    "survival-constant": {
+     "cells20": {
+      "empty": 247689,
+      "empty_wet_site_hours": 1339,
+      "false": 195970,
+      "forecast": 294685,
+      "hit": 98715,
+      "limit": 198415,
+      "miss": 589166,
+      "observed": 687881,
+      "short": 241777,
+      "site_hours": 1934,
+      "surplus": 96270,
+      "unpaired": 99700,
+      "wet_site_hours": 1665
+     },
+     "peaks35": {
+      "empty": 3412,
+      "empty_wet_site_hours": 407,
+      "false": 659,
+      "forecast": 876,
+      "hit": 217,
+      "limit": 543,
+      "miss": 5347,
+      "observed": 5564,
+      "short": 1609,
+      "site_hours": 1934,
+      "surplus": 333,
+      "unpaired": 326,
+      "wet_site_hours": 500
+     }
+    }
+   },
+   "F36-48": {
+    "HRRR": {
+     "cells20": {
+      "empty": 110344,
+      "empty_wet_site_hours": 914,
+      "false": 389066,
+      "forecast": 629720,
+      "hit": 240654,
+      "limit": 418016,
+      "miss": 554732,
+      "observed": 795386,
+      "short": 267026,
+      "site_hours": 1956,
+      "surplus": 211704,
+      "unpaired": 177362,
+      "wet_site_hours": 1701
+     },
+     "peaks35": {
+      "empty": 961,
+      "empty_wet_site_hours": 191,
+      "false": 3593,
+      "forecast": 4824,
+      "hit": 1231,
+      "limit": 2698,
+      "miss": 4540,
+      "observed": 5771,
+      "short": 2112,
+      "site_hours": 1956,
+      "surplus": 2126,
+      "unpaired": 1467,
+      "wet_site_hours": 545
+     }
+    },
+    "r29a": {
+     "cells20": {
+      "empty": 399414,
+      "empty_wet_site_hours": 1463,
+      "false": 200074,
+      "forecast": 294927,
+      "hit": 94853,
+      "limit": 166779,
+      "miss": 700533,
+      "observed": 795386,
+      "short": 229193,
+      "site_hours": 1956,
+      "surplus": 128148,
+      "unpaired": 71926,
+      "wet_site_hours": 1701
+     },
+     "peaks35": {
+      "empty": 4440,
+      "empty_wet_site_hours": 492,
+      "false": 613,
+      "forecast": 787,
+      "hit": 174,
+      "limit": 381,
+      "miss": 5597,
+      "observed": 5771,
+      "short": 950,
+      "site_hours": 1956,
+      "surplus": 406,
+      "unpaired": 207,
+      "wet_site_hours": 545
+     }
+    },
+    "survival-constant": {
+     "cells20": {
+      "empty": 299002,
+      "empty_wet_site_hours": 1335,
+      "false": 244215,
+      "forecast": 351245,
+      "hit": 107030,
+      "limit": 206767,
+      "miss": 688356,
+      "observed": 795386,
+      "short": 289617,
+      "site_hours": 1956,
+      "surplus": 144478,
+      "unpaired": 99737,
+      "wet_site_hours": 1701
+     },
+     "peaks35": {
+      "empty": 4440,
+      "empty_wet_site_hours": 492,
+      "false": 613,
+      "forecast": 787,
+      "hit": 174,
+      "limit": 381,
+      "miss": 5597,
+      "observed": 5771,
+      "short": 950,
+      "site_hours": 1956,
+      "surplus": 406,
+      "unpaired": 207,
+      "wet_site_hours": 545
+     }
+    }
+   }
+  },
+  "sensitivity": {
+   "F13-18": {
+    "HRRR": {
+     "cells20": {
+      "empty": 26906,
+      "empty_wet_site_hours": 417,
+      "false": 150754,
+      "forecast": 252299,
+      "hit": 101545,
+      "limit": 196291,
+      "miss": 237722,
+      "observed": 339267,
+      "short": 116070,
+      "site_hours": 894,
+      "surplus": 56008,
+      "unpaired": 94746,
+      "wet_site_hours": 773
+     },
+     "peaks35": {
+      "empty": 151,
+      "empty_wet_site_hours": 69,
+      "false": 1434,
+      "forecast": 2191,
+      "hit": 757,
+      "limit": 1566,
+      "miss": 1875,
+      "observed": 2632,
+      "short": 915,
+      "site_hours": 894,
+      "surplus": 625,
+      "unpaired": 809,
+      "wet_site_hours": 234
+     }
+    },
+    "r29a": {
+     "cells20": {
+      "empty": 136027,
+      "empty_wet_site_hours": 636,
+      "false": 131720,
+      "forecast": 181502,
+      "hit": 49782,
+      "limit": 109548,
+      "miss": 289485,
+      "observed": 339267,
+      "short": 93692,
+      "site_hours": 894,
+      "surplus": 71954,
+      "unpaired": 59766,
+      "wet_site_hours": 773
+     },
+     "peaks35": {
+      "empty": 1169,
+      "empty_wet_site_hours": 175,
+      "false": 389,
+      "forecast": 500,
+      "hit": 111,
+      "limit": 361,
+      "miss": 2521,
+      "observed": 2632,
+      "short": 1102,
+      "site_hours": 894,
+      "surplus": 139,
+      "unpaired": 250,
+      "wet_site_hours": 234
+     }
+    },
+    "survival-constant": {
+     "cells20": {
+      "empty": 134072,
+      "empty_wet_site_hours": 636,
+      "false": 132967,
+      "forecast": 183461,
+      "hit": 50494,
+      "limit": 110978,
+      "miss": 288773,
+      "observed": 339267,
+      "short": 94217,
+      "site_hours": 894,
+      "surplus": 72483,
+      "unpaired": 60484,
+      "wet_site_hours": 773
+     },
+     "peaks35": {
+      "empty": 1169,
+      "empty_wet_site_hours": 175,
+      "false": 389,
+      "forecast": 501,
+      "hit": 112,
+      "limit": 361,
+      "miss": 2520,
+      "observed": 2632,
+      "short": 1102,
+      "site_hours": 894,
+      "surplus": 140,
+      "unpaired": 249,
+      "wet_site_hours": 234
+     }
+    }
+   },
+   "F13-48": {
+    "HRRR": {
+     "cells20": {
+      "empty": 207397,
+      "empty_wet_site_hours": 2183,
+      "false": 816779,
+      "forecast": 1351917,
+      "hit": 535138,
+      "limit": 967145,
+      "miss": 1229738,
+      "observed": 1764876,
+      "short": 590334,
+      "site_hours": 4595,
+      "surplus": 384772,
+      "unpaired": 432007,
+      "wet_site_hours": 3973
+     },
+     "peaks35": {
+      "empty": 1623,
+      "empty_wet_site_hours": 409,
+      "false": 7782,
+      "forecast": 11191,
+      "hit": 3409,
+      "limit": 7050,
+      "miss": 10275,
+      "observed": 13684,
+      "short": 5011,
+      "site_hours": 4595,
+      "surplus": 4141,
+      "unpaired": 3641,
+      "wet_site_hours": 1242
+     }
+    },
+    "r29a": {
+     "cells20": {
+      "empty": 790570,
+      "empty_wet_site_hours": 3354,
+      "false": 498028,
+      "forecast": 730054,
+      "hit": 232026,
+      "limit": 451589,
+      "miss": 1532850,
+      "observed": 1764876,
+      "short": 522717,
+      "site_hours": 4595,
+      "surplus": 278465,
+      "unpaired": 219563,
+      "wet_site_hours": 3973
+     },
+     "peaks35": {
+      "empty": 8883,
+      "empty_wet_site_hours": 1047,
+      "false": 1492,
+      "forecast": 1982,
+      "hit": 490,
+      "limit": 1236,
+      "miss": 13194,
+      "observed": 13684,
+      "short": 3565,
+      "site_hours": 4595,
+      "surplus": 746,
+      "unpaired": 746,
+      "wet_site_hours": 1242
+     }
+    },
+    "survival-constant": {
+     "cells20": {
+      "empty": 666084,
+      "empty_wet_site_hours": 3182,
+      "false": 543631,
+      "forecast": 788713,
+      "hit": 245082,
+      "limit": 496413,
+      "miss": 1519794,
+      "observed": 1764876,
+      "short": 602379,
+      "site_hours": 4595,
+      "surplus": 292300,
+      "unpaired": 251331,
+      "wet_site_hours": 3973
+     },
+     "peaks35": {
+      "empty": 8883,
+      "empty_wet_site_hours": 1047,
+      "false": 1493,
+      "forecast": 1979,
+      "hit": 486,
+      "limit": 1233,
+      "miss": 13198,
+      "observed": 13684,
+      "short": 3568,
+      "site_hours": 4595,
+      "surplus": 746,
+      "unpaired": 747,
+      "wet_site_hours": 1242
+     }
+    }
+   },
+   "F19-35": {
+    "HRRR": {
+     "cells20": {
+      "empty": 71822,
+      "empty_wet_site_hours": 902,
+      "false": 282388,
+      "forecast": 481425,
+      "hit": 199037,
+      "limit": 362825,
+      "miss": 446863,
+      "observed": 645900,
+      "short": 211253,
+      "site_hours": 1830,
+      "surplus": 118600,
+      "unpaired": 163788,
+      "wet_site_hours": 1568
+     },
+     "peaks35": {
+      "empty": 524,
+      "empty_wet_site_hours": 153,
+      "false": 2828,
+      "forecast": 4281,
+      "hit": 1453,
+      "limit": 2847,
+      "miss": 3925,
+      "observed": 5378,
+      "short": 2007,
+      "site_hours": 1830,
+      "surplus": 1434,
+      "unpaired": 1394,
+      "wet_site_hours": 478
+     }
+    },
+    "r29a": {
+     "cells20": {
+      "empty": 266043,
+      "empty_wet_site_hours": 1323,
+      "false": 167077,
+      "forecast": 255536,
+      "hit": 88459,
+      "limit": 177173,
+      "miss": 557441,
+      "observed": 645900,
+      "short": 202684,
+      "site_hours": 1830,
+      "surplus": 78363,
+      "unpaired": 88714,
+      "wet_site_hours": 1568
+     },
+     "peaks35": {
+      "empty": 3351,
+      "empty_wet_site_hours": 394,
+      "false": 490,
+      "forecast": 696,
+      "hit": 206,
+      "limit": 495,
+      "miss": 5172,
+      "observed": 5378,
+      "short": 1532,
+      "site_hours": 1830,
+      "surplus": 201,
+      "unpaired": 289,
+      "wet_site_hours": 478
+     }
+    },
+    "survival-constant": {
+     "cells20": {
+      "empty": 237187,
+      "empty_wet_site_hours": 1270,
+      "false": 170234,
+      "forecast": 259114,
+      "hit": 88880,
+      "limit": 182175,
+      "miss": 557020,
+      "observed": 645900,
+      "short": 226538,
+      "site_hours": 1830,
+      "surplus": 76939,
+      "unpaired": 93295,
+      "wet_site_hours": 1568
+     },
+     "peaks35": {
+      "empty": 3351,
+      "empty_wet_site_hours": 394,
+      "false": 491,
+      "forecast": 692,
+      "hit": 201,
+      "limit": 492,
+      "miss": 5177,
+      "observed": 5378,
+      "short": 1535,
+      "site_hours": 1830,
+      "surplus": 200,
+      "unpaired": 291,
+      "wet_site_hours": 478
+     }
+    }
+   },
+   "F36-48": {
+    "HRRR": {
+     "cells20": {
+      "empty": 108669,
+      "empty_wet_site_hours": 864,
+      "false": 383637,
+      "forecast": 618193,
+      "hit": 234556,
+      "limit": 408029,
+      "miss": 545153,
+      "observed": 779709,
+      "short": 263011,
+      "site_hours": 1871,
+      "surplus": 210164,
+      "unpaired": 173473,
+      "wet_site_hours": 1632
+     },
+     "peaks35": {
+      "empty": 948,
+      "empty_wet_site_hours": 187,
+      "false": 3520,
+      "forecast": 4719,
+      "hit": 1199,
+      "limit": 2637,
+      "miss": 4475,
+      "observed": 5674,
+      "short": 2089,
+      "site_hours": 1871,
+      "surplus": 2082,
+      "unpaired": 1438,
+      "wet_site_hours": 530
+     }
+    },
+    "r29a": {
+     "cells20": {
+      "empty": 388500,
+      "empty_wet_site_hours": 1395,
+      "false": 199231,
+      "forecast": 293016,
+      "hit": 93785,
+      "limit": 164868,
+      "miss": 685924,
+      "observed": 779709,
+      "short": 226341,
+      "site_hours": 1871,
+      "surplus": 128148,
+      "unpaired": 71083,
+      "wet_site_hours": 1632
+     },
+     "peaks35": {
+      "empty": 4363,
+      "empty_wet_site_hours": 478,
+      "false": 613,
+      "forecast": 786,
+      "hit": 173,
+      "limit": 380,
+      "miss": 5501,
+      "observed": 5674,
+      "short": 931,
+      "site_hours": 1871,
+      "surplus": 406,
+      "unpaired": 207,
+      "wet_site_hours": 530
+     }
+    },
+    "survival-constant": {
+     "cells20": {
+      "empty": 294825,
+      "empty_wet_site_hours": 1276,
+      "false": 240430,
+      "forecast": 346138,
+      "hit": 105708,
+      "limit": 203260,
+      "miss": 674001,
+      "observed": 779709,
+      "short": 281624,
+      "site_hours": 1871,
+      "surplus": 142878,
+      "unpaired": 97552,
+      "wet_site_hours": 1632
+     },
+     "peaks35": {
+      "empty": 4363,
+      "empty_wet_site_hours": 478,
+      "false": 613,
+      "forecast": 786,
+      "hit": 173,
+      "limit": 380,
+      "miss": 5501,
+      "observed": 5674,
+      "short": 931,
+      "site_hours": 1871,
+      "surplus": 406,
+      "unpaired": 207,
+      "wet_site_hours": 530
+     }
+    }
+   }
+  }
+ },
+ "source": "b8e01914167b2ee36b6324c1ee2ba1f15cc54a4e06c37898e6d5a9013bef5514",
+ "year": 2026
+}

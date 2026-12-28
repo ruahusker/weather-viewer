@@ -44,3 +44,17 @@ There were 41,305,794 measured cell-hours, of which 2,129,328 met the threshold.
 [Download the radar comparison](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-independent-20261228/review/review.html) and open the saved file offline. It shows the median change, largest gain and largest loss among 947 eligible wet sequences. The median example missed the echoes in both versions. These [selected examples](review/examples.json) illustrate behavior. They are a small subset of the [recounted test](review/recount.json).
 
 An independent calculation with integer neighborhood totals verified the results. Leaving out each of the 30 launches in turn gave 33 km placement gains from .01521 to .02853 on the main schedule, and .01468 to .02845 on the reduced schedule. The difference between the two schedules did not decide the outcome.
+
+## Surface reports after the decision
+
+The [independent station check](surface.json) used 27,126 late station-hours at 415 ASOS locations with measured radar and two usable routine reports spanning the scan. An indicator counted if either report recorded wet weather. Gauge support required at least .01 inch in either hour. The brackets help when a station reports just before a scan. They also allow rain from a different part of the hour.
+
+| At the station cell | Count | Wet report | Measurable rain |
+|---|---:|---:|---:|
+| All measured radar echoes at 20 dBZ | 1,537 | 1,124 | 912 |
+| r29a and radar both wet | 127 | 124 | 104 |
+| Candidate and radar both wet | 159 | 133 | 113 |
+| New forecasts with a matching radar echo | 33 | 10 | 9 |
+| Of those, outside the original support | 29 | 6 | 5 |
+
+The 33 added radar matches and one lost match gave 32 net additional matches. The newly matched echoes rarely had the same surface support as the original hits. An elevated echo, a weak return, a narrow miss or an artifact can all produce this pattern. A point gauge alone cannot decide which explanation applies. See the [station method](../../scripts/fart_unified/blind_stations.py) and the separate [comparison with HRRR](../fart-forecast-comparison-20261228.md). Neither influenced the release decision.

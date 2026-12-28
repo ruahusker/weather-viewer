@@ -6,7 +6,7 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 18:56 UTC
+### Current status · 28 December 2026 at 19:15 UTC
 
 **r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe [finished the 17Z issue](fart-storm-formation-20261228.md#live-run-and-next-matched-hours-at-1810-utc) with 398 seconds to spare. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
 
@@ -14,7 +14,7 @@
 
 **Early hours.** [What changes at F04](fart-reflectivity-handoff-20261228.md) and [a private design for an hourly agent forecast](fart-llm-forecast-trial.md). The [four-hour Northeast trial](fart-llm-northeast-20261228.md) produced [88 map panels](fart-northeast-2026122817/README.md). Both versions were sealed at 17:24 UTC before looking at r29a. The [18Z national test](fart-llm-national-20261228.md#forecast-sealed-at-182543-utc) was sealed at 18:25:43 UTC before comparing either trial. [Open the national comparison](fart-national-2026122818/README.md). The [first Northeast hour](fart-llm-northeast-20261228.md#first-northeast-observation-at-18-utc) found no 20 dBZ benefit from the agent decisions. Verify both against radar through 22Z and revised ASOS reports after 23:13 UTC. The separate regional-area trial leaves F00–15 unchanged.
 
-**Independent decision.** [Keep r29a](fart-independent-20261228/README.md). Both 2026 samples passed 16 of 17 checks. The late candidate's forecast false share rose from 76.98% to 77.45% even though the gain in 33 km placement exceeded the required .010. Vibe and the M5 verified 9,783 measured scenes, with 297 unavailable. [Recount and downloads](fart-storm-formation-20261228.md#independent-decision-at-1854-utc). The stricter radar screen and external HRRR comparison follow the decision. No fitting or reselection on these dates. Only primary observations, geography and FART calculations may drive forecasts.
+**Independent decision.** [Keep r29a](fart-independent-20261228/README.md). Both 2026 samples passed 16 of 17 checks. The late candidate's forecast false share rose from 76.98% to 77.45% even though the gain in 33 km placement exceeded the required .010. Vibe and the M5 verified 9,783 measured scenes, with 297 unavailable. [Recount and downloads](fart-storm-formation-20261228.md#independent-decision-at-1854-utc). See [post-decision station checks](fart-independent-20261228/README.md#surface-reports-after-the-decision) and [the HRRR scoreboard](fart-forecast-comparison-20261228.md). The stricter radar screen is running separately. No fitting or reselection on these dates. Only primary observations, geography and FART calculations may drive forecasts.
 
 **Delivery.** A [two-CPU replay](fart-storm-formation-20261228.md#overlapped-rendering-cost-at-1532-utc) suggests four of 24 recent successful issues lacked enough time. Check operational delivery with full-precision inputs before any release. See [M5 training-cache restoration](fart-storm-formation-20261228.md#m5-temporary-training-cache-at-1534-utc) before repeating historical transition fits.
 
@@ -24,6 +24,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Independent station corroboration](fart-independent-20261228/README.md#surface-reports-after-the-decision) | 10 of the 33 added cell-level radar hits had a matching ASOS wet report. Only nine had measurable rain. | Preserve measured radar and station diagnostics separately. |
+| [External HRRR comparison after decision](fart-forecast-comparison-20261228.md) | 2026 F36–48 at 35 dBZ, 174/5,771 peaks matched for r29a vs 1,231 for HRRR within 24 km. Moving existing peaks inside each scene could at most match 381. | Keep external scores isolated. Check occurrence and intensity in addition to location. |
 | [Independent 2026 result](fart-independent-20261228/README.md) | **Hold.** 16/17 on both schedules. F36–60 placement +.01801 [+.00327, +.04200]. Equal area +.00221. Extra false +2.213 per thousand. False share rose .473 points and failed. | Recounted. Check the stricter radar screen separately. No tuning on this calendar or on the subsequent external comparison. |
 | [Gap filling over the coasts](fart-llm-national-20261228.md#checking-the-coastal-arcs) | [Maps](fart-national-2026122818/edge/comparison.png). No detached initial radar estimates at 20 dBZ. A round halo remains off Boston. At F04, 6,582 of 6,677 removed 20 dBZ cells had weak initial support. | Wait for measured coverage and check lost hits. Keep the original and supplementary tests separate. |
 | [Hour four on delivered maps](fart-reflectivity-handoff-20261228.md) | F03 beat F04 at equal 20 dBZ area at all 12 valid times. Of 12,220 strong hits lost, 11,275 remained weaker echoes. Keeping the early flag added 6.68 false cells per 1,000 clear on the isolated F04 radar branch. | Test intensity and position separately on consecutive launches. Preserve the late experiment. |

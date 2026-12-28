@@ -1,6 +1,6 @@
 # FART reflectivity review · 28 December 2026
 
-**r29a remains live.** The [independent 2026 test](fart-independent-20261228/README.md) found better neighborhood placement at F36–60 and a small increase in the fraction of forecast echoes that were false. Both samples passed 16 of 17 checks. Keep the challenger private. [Download the offline radar comparison](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-independent-20261228/review/review.html). The tables below cover the earlier development results.
+**r29a remains live.** The [independent 2026 test](fart-independent-20261228/README.md) found better neighborhood placement at F36–60 and a small increase in the fraction of forecast echoes that were false. Both samples passed 16 of 17 checks. Keep the challenger private. [Download the offline radar comparison](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-independent-20261228/review/review.html). See [where FART misses strong echoes compared with HRRR](fart-forecast-comparison-20261228.md) and [whether newly matched radar echoes reached the surface](fart-independent-20261228/README.md#surface-reports-after-the-decision). The tables below cover the earlier development results.
 
 [Current handoff](FART-HANDOFF.md#start-here) · [Full log](fart-storm-formation-20261228.md) · [Fixed evaluation rules](fart-echo-lifetime-20261227.md#release-criteria) · [Example forecasts and radar](fart-radar-placement-2025.png) · [National replay](fart-continental-10z-20261228.png)
 
