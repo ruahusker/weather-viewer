@@ -114,6 +114,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 ### Chronological updates
 
+**28 December 2026, 16:01 UTC.** [Matched comparison preparation](fart-storm-formation-20261228.md#matched-comparison-preparation-at-1601-utc) locked the separate 2025 export and 2026 roster. The external comparison waits for the FART-only result. All 991 related tests passed.
+
 **28 December 2026, 15:52 UTC.** All 3,505 M1 radar checks verified on Vibe. [Daily scores and decision](fart-storm-formation-20261228.md#independent-comparison-earned-at-1549-utc). Vibe is generating the independent historical pairs. The independent verification and any operational change require separate checks.
 
 **28 December 2026, 15:42 UTC.** [Paired CPU checks](fart-storm-formation-20261228.md#single-core-forecasts-on-two-dates-at-a-time-at-1542-utc) reproduced 672 of 672 development frames with two active single-core jobs. Registration requires a signed development decision, plus a worker proof to use two processes. The secondary reader now expects the full independent checklist of 17, including the paired confidence limit. 985 tests passed. Production unchanged.

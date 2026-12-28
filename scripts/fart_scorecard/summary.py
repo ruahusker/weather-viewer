@@ -81,11 +81,15 @@ def aggregate(path: Path) -> tuple:
     return {k: np.concatenate([q[k] for q in data]) for k in data[0]}, sorted(grids)
 
 
-def group(data: dict, start: int, end: int) -> dict:
+def group(data: dict, start: int, end: int, *, by_issue: bool = False) -> dict:
     keep = (data["lead"] >= start) & (data["lead"] <= end) & (data["support"][:, 1] > 0)
     a = {k: v[keep] for k, v in data.items()}
     valid = a["valid"]
-    blocks, draws = surface_scores.records(valid, draws=8000)
+    if by_issue:
+        # One paired draw per distinct initialization. All its scans stay together.
+        blocks, draws = surface_scores.records(valid - a["lead"], span=1, draws=8000)
+    else:
+        blocks, draws = surface_scores.records(valid, draws=8000)
     totals = stats.combine(a["scores"], blocks, draws)
     sums = a["support"].sum(0)
     result = {
@@ -95,7 +99,7 @@ def group(data: dict, start: int, end: int) -> dict:
         ),
         "scans": len(set(zip(a["site"], valid, strict=True))),
         "sites": len(set(a["site"])),
-        "weeks": draws.shape[1],
+        ("launches" if by_issue else "weeks"): draws.shape[1],
         "matched": int(sums[1]),
         "original": int(sums[0]),
         "mean_separation_m": float(sums[2] / sums[1]),

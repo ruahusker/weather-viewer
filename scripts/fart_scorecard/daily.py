@@ -12,6 +12,7 @@ import json
 import logging
 import re
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 import cv2
@@ -26,10 +27,11 @@ EXPECTED = (449, 1104, 902)
 FIELDS = ("scores", "objects", "support", "site")
 
 
-def root(path: Path) -> None:
+def root(path: Path, *, year: int = 2025) -> None:
     if (
-        path.absolute() != path.resolve()
-        or path.name != "late"
+        year not in (2025, 2026)
+        or path.absolute() != path.resolve()
+        or path.name != ("late" if year == 2025 else "independent")
         or path.parent.name != "fart-scorecard-20261228"
         or any(
             (path / k).is_symlink()
@@ -83,12 +85,13 @@ def inputs(path: Path, pin: str) -> tuple[dict, str]:
     return rec, choice["name"]
 
 
-def validate_clock(t: int, h: int, name: str) -> None:
+def validate_clock(t: int, h: int, name: str, *, year: int = 2025) -> None:
     if (
-        name != f"{t}-{h:02d}.npz"
+        year not in (2025, 2026)
+        or name != f"{t}-{h:02d}.npz"
         or not 13 <= h <= (18 if t % 6 else 48)
-        or offline.stamp(t).year != 2025
-        or offline.stamp(t + h).year != 2025
+        or offline.stamp(t).year != year
+        or offline.stamp(t + h).year != year
     ):
         raise ValueError("Mismatched cycle or lead")
 
@@ -117,8 +120,11 @@ def validate(values: dict, counts: np.ndarray) -> None:
         raise ValueError("Changed radar support, forecasts or truth")
 
 
-def compare(job: tuple) -> tuple[str, str]:
+def compare(job: tuple, *, year: int = 2025) -> tuple[str, str]:
     path, name, sha, proof, version = job
+    root(path, year=year)
+    if not re.fullmatch(r"\d{6}-\d{2}\.npz", name):
+        raise ValueError("Invalid issue or lead")
     cv2.setNumThreads(1)
     source = path / "cases" / name
     if source.is_symlink() or digest(source) != sha:
@@ -130,7 +136,7 @@ def compare(job: tuple) -> tuple[str, str]:
     with np.load(source, allow_pickle=False) as x:
         t = int(x["time"])
         h = int(x["lead"])
-        validate_clock(t, h, name)
+        validate_clock(t, h, name, year=year)
         counts = x["counts"]
         sites = x["site"]
         if str(x["method"]) != proof or len(sites) != len(set(sites)) or not len(sites):
@@ -197,7 +203,7 @@ def aggregate(path: Path, files: dict) -> dict:
     return data
 
 
-def groups(data: dict, name: str) -> dict:
+def groups(data: dict, name: str, *, by_issue: bool = False) -> dict:
     names = ("r29a", name, "HRRR")
     result = {}
     for a, b in ((0, 1), (0, 2), (1, 2)):
@@ -206,15 +212,26 @@ def groups(data: dict, name: str) -> dict:
             for k, v in data.items()
         }
         result[f"{names[b]} minus {names[a]}"] = {
-            f"F{i:02d}-{j:02d}": summary.group(pair, i, j) for i, j in BANDS
+            f"F{i:02d}-{j:02d}": summary.group(pair, i, j, by_issue=by_issue)
+            for i, j in BANDS
         }
     return result
 
 
-def main(path: Path, pin: str, workers: int) -> str:
+def run_jobs(
+    path: Path,
+    pin: str,
+    workers: int,
+    rec: dict,
+    trial: str,
+    *,
+    year: int,
+    reader: Path,
+) -> tuple[dict, str]:
+    """Verify every measured hour of an already checked one-way export."""
+    root(path, year=year)
     if workers not in (1, 2):
         raise ValueError("Use one or two processes")
-    rec, trial = inputs(path, pin)
     code = {
         m.__name__: digest(Path(m.__file__))
         for m in (
@@ -231,6 +248,8 @@ def main(path: Path, pin: str, workers: int) -> str:
         path / "protocol.json",
         {
             "export": pin,
+            "year": year,
+            "reader": digest(reader),
             "program": digest(Path(__file__)),
             "source": code,
             "bands": BANDS,
@@ -245,13 +264,21 @@ def main(path: Path, pin: str, workers: int) -> str:
     ]
     files = {}
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        for name, sha in pool.map(compare, jobs):
+        for name, sha in pool.map(partial(compare, year=year), jobs):
             files[name] = sha
             if len(files) in (1, len(jobs)) or not len(files) % 50:
                 LOG.info("Checked %d/%d issue and lead pairs", len(files), len(jobs))
     if set(files) != set(rec["files"]):
         raise ValueError("Missing cases")
     receipt = freeze(path / "results.json", {"protocol": version, "files": files})
+    return files, receipt
+
+
+def main(path: Path, pin: str, workers: int) -> str:
+    rec, trial = inputs(path, pin)
+    files, receipt = run_jobs(
+        path, pin, workers, rec, trial, year=2025, reader=Path(__file__)
+    )
     return freeze(
         path / "summary.json",
         {"receipt": receipt, "groups": groups(aggregate(path, files), trial)},
