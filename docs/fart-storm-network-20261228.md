@@ -163,3 +163,36 @@ The [subset runner](../scripts/fart_storm/portion.py) applies the original `phys
 ### Fitting measurements collected at 00:14 UTC
 
 The 2025 roster returned 7,888 of 8,064 scans on the M5. It covers all 24 launch dates, 106 radars and all 48 requested forecast leads. The per-launch count was 317 to 336 with a median of 330. F13–23 yielded 1,850 of 1,888. F24–35 yielded 1,950 of 2,000. F36–47 yielded 2,066 of 2,112. F48–60 yielded 2,022 of 2,064. Leave missing scans and pixels unscored. Inventory `cf287f8cfa42ad9188a316384c07a06bfd54afd44f4f94718ed8866c4730cd38`, labels `b51c8e8fa53e8899ab9ea8239ba5643090db1e3837a1308cb968d01d2a0b92d4`. No 2026 labels opened. All 480 local checks and 39 M5 network tests passed. Vibe emitted the previously noted NumPy import warning in the combined suite. Isolated imports of the scoring module on Vibe and M5 both succeeded without the warning.
+
+### Three-date integration check · 00:17 UTC
+
+The first three complete 2025 launches had 993 measured frames and 7,101,863 measured grid cells, of which 358,754 were at or above 20 dBZ. The M5 trained one pair of networks per omitted launch. Using seed 38, it made seven passes through each two-launch set and averaged probabilities at epochs 2, 4 and 7. One date observed for evaluation is completely absent from the two training dates in the corresponding fold. The M5 trained all six weights in 23.3 seconds of fitting. This is a wiring check on **three** weather systems, unfit for choosing a release.
+
+| Pilot setting | Earlier FSS change | F36–60 FSS | Late hits added / removed | Change in false cells per 1,000 clear |
+|---|---|---|---|---|
+| r29a | 0 | .11115 | 0 / 0 | 0 |
+| Default physical network and generator conditioning | +.02411 | .06883 | 42 / 3,413 | −3.078 |
+| Weather-only network, same settings | +.01640 | .07691 | 560 / 3,093 | −1.867 |
+| Displaced physics, same settings | +.02321 | .06884 | 29 / 3,388 | −3.144 |
+| Growth only | +.02414 | .11005 | 39 / 0 | +.763 |
+| Decay only | +.00001 | .06944 | 1 / 3,412 | −3.840 |
+| Growth without a trend term | +.02414 | .11012 | 36 / 0 | +.720 |
+| Milder decay with lower initiation threshold | +.02634 | .11023 | 139 / 6 | +1.294 |
+
+Reject the default decay behavior in this pilot. It accounts for most of the late loss. Avoid interpreting small P20 by itself as evidence that an existing echo is dying. In the case with growth alone only 39 of 2,998 added late echo cells were correct. The potential to activate a new area through the generator passed the synthetic check, but none of these settings produced new late hits in formerly prohibited regions on these three dates. The default late Brier errors were .04825 with only weather, .04880 with physics, and .04882 after moving the physics. The two controls and the early gains give no reason to promote the new component. Keep the planned larger folds, inspect probability calibration conditional on existing echoes, and repeat with better protection for real rain. The second recount exactly matched the 20 dBZ counts. Its FSS agreed within .000000001. The leave-one-out late changes were all negative.
+
+| Artifact | SHA-256 |
+|---|---|
+| M5 pilot03 training | `67c1a57b39b9990c470dd1be34c7898b043b01b0bb6cdb3c0e3052fe5be8140e` |
+| Out-of-fold probabilities | `0dea5414888f6a19f95b64302ce0fd0be9e96d6776359917c5ca32192e97bc6b` |
+| first03 report | `43d1e3d812ce828b7b5000878e12be546da079d2d7b52df299fb3ea5c597a01a` |
+| first03 recount | `2c69c7d0e39ef247fbf9f51bc4643f2878b6603705aa3f4a703fdfe33f797490` |
+| separate03 (four isolated changes) | `0cd1073bb34e364e8ea5889a192931c1f46f16b62860af50331da86a7e105a6c` |
+
+The detailed records are in `J/storm/training/pilot03`, `J/storm/designs` and `J/storm/fit/products/{first03,separate03}/verification`. The smaller screen uses 500 draws. Both checks use only 2025.
+
+### Matched M5 versus M1 check · 00:19 UTC
+
+The M5 replayed the exact first F58 integration (486166) in isolation with respect to other physics runs, while radar work and the short training trial continued. It took 579.0 seconds in the solver and 612.07 seconds including input projection and writing. The same job on M1 took 996.4 and 1,050.97 seconds. This gives a 1.72× speedup in elapsed time for one run under the observed loads. All 11 stored arrays including **82,432,000 native physics values** and all diagnostics matched exactly. The two NPZ files have the same SHA-256. Evidence on both Vibe and M5 in `J/storm/checks/compare6.py` and `J/storm/checks/m5-6km/comparison.json`, result `65edf244f0f77c3c110d71ba79d0cf159afce8167a53be7fa0f6d0be27ad45f8`. Use the M1 copy for this case, counted once. M5 is working on the odd and even positions 11–24 of the fit roster in parallel. M1 covers the first ten.
+
+[Development diagnostic](../scripts/fart_storm/diagnose.py) separates forecasts by existing support and measures how often higher estimated probability ranks an actual echo above a clear cell. In the three-date F36–60 pilot, the aligned mean P20 on 53,495 originally forecast 20 dBZ cells was 8.10% versus an observed rate of 15.60%. Its binned ranking score there was .406 (random ordering .5). On 3,663,232 blocked pixels this was .541, and P5 ranked slightly better at .595. Among previously correct wet forecasts, the tendency signal ranked continuation at .560. These are preliminary descriptive checks. No post-hoc indicator from later radar is supplied to the network. Diagnostic SHA-256 `60be4ca264f068953f7035422a197ac17ccd81398462b80f7c9b1618e08da546`. Continue checking these signals on complete 2025 dates.

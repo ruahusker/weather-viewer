@@ -36,6 +36,10 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 ### Chronological updates
 
+**28 December 00:19 UTC · faster matching solver.** The [M5 and M1 timing check](fart-storm-network-20261228.md#matched-m5-versus-m1-check--0019-utc) produced identical NPZ files with 82.4 million physical values. The M5 took 612 seconds and M1 took 1,051 for the same F58 case. Two M5 dates and one M1 date can now run together. The three-date network was underconfident where r29a already placed echoes. Treat the result as diagnostic only.
+
+**28 December 00:17 UTC · small pilot failed.** The [first three dates and separate growth and decay checks](fart-storm-network-20261228.md#three-date-integration-check--0017-utc) include 993 measured 2025 frames. Late 20 dBZ FSS fell from .11115 on r29a to .06883 on the first setting. The decay term alone lost 3,412 existing hits. The independent arithmetic agreed. Continue fitting the larger sample and measure whether wet echoes are being removed on weak evidence. Reserve still sealed.
+
 **28 December 00:14 UTC · hardware clarification and training data.** [The M5 leads this historical run and trains both matched networks](fart-storm-network-20261228.md#m5-assignment-0011-utc-on-28-december). M1 is available for additional historical dates and remains the intended day-to-day physics machine if the test succeeds. Three M1 runs complete. The M5 recovered 7,888 of 8,064 requested 2025 training scans, with all sites and leads represented. No model or service change.
 
 **28 December 2026, 00:04 UTC · private FART study.** Added a [separate check of the 20 dBZ scores and resume instructions](fart-storm-network-20261228.md#second-arithmetic-path-and-launch-sensitivity). It reads the maps and labels only after scoring and checks each launch’s influence. The 43 targeted tests passed. All 25 study modules on M5 matched Vibe. M1 is running the 6 km integrations. Public r29a remains unchanged.

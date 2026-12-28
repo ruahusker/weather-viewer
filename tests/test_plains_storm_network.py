@@ -18,6 +18,7 @@ from scripts.fart_storm import (
     archive,
     cases,
     dataset,
+    diagnose,
     evaluation,
     examples,
     fit,
@@ -627,3 +628,27 @@ class RecountTest(unittest.TestCase):
         self.assertEqual(out["b"]["extra_hits"], -1)
         self.assertEqual(out["a"]["extra_false"], -2)
         self.assertIsNone(recount.changes({"x": one})["x"]["without"])
+
+
+class DiagnosticTest(unittest.TestCase):
+    def test_ordered_probabilities_and_ties(self) -> None:
+        perfect = np.array([[10, 0, 1], [20, 20, 20]])
+        self.assertEqual(diagnose.ranking(perfect)["auc"], 1.0)
+        self.assertEqual(diagnose.ranking(perfect[::-1])["auc"], 0.0)
+        self.assertEqual(diagnose.ranking(perfect.sum(0, keepdims=True))["auc"], 0.5)
+        self.assertIsNone(diagnose.ranking(perfect[:1])["auc"])
+
+    def test_missing_and_previous_support(self) -> None:
+        y = np.array([[20, 22, 0, 0, np.nan], [0, np.nan, 20, 20, 0]], "f")
+        base = np.array([[22, 21, 0, 5, 27], [0, 20, 5, 25, 0]], "f")
+        mask = np.array([[False] * 5, [False, False, False, False, True]])
+        regions = diagnose.segments(y, base, mask, 1)
+        stats = diagnose.counts()
+        diagnose.add(stats, 1, regions, y[1] >= 20, {"p20": np.full(5, 0.2)})
+        sums = stats["p20"][1].sum(1)
+        np.testing.assert_equal(sums[:4, 0], np.ones(4))
+        np.testing.assert_equal(sums[:4, 1], [0, 0, 1, 1])
+        np.testing.assert_equal(sums[4:, 0], [1, 0, 1, 1])
+        self.assertNotIn("common", diagnose.segments(y, base, mask, 0))
+        with self.assertRaises(ValueError):
+            diagnose.add(stats, 1, regions, y[1] >= 20, {"p20": np.ones(5) * -1})
