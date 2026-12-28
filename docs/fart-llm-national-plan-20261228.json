@@ -1,0 +1,44 @@
+{
+ "arms": [
+  "physics",
+  "agent"
+ ],
+ "hours": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "issue": "2026122818",
+ "program": {
+  "national_issue": "7e4058e2f880ce1bde06e307f7d339aeb705eb4df7ad02525e5833c3b1fe1e69",
+  "pipeline.plains.thermo": "cc4f818425ea1e06dc2c502d7524280d3d93a92ff1cdb33157e078b42a3f929a",
+  "pipeline.plains.winter": "01646ff281dbb3a03e749decf376ce355c64bd789f3d8d57cb63cd25c1b00ece",
+  "pipeline.weather_indices": "bf6b23dc107a186650d3b60edda00c868e11311b94bec64c0801a353d819743d",
+  "scripts.fart_agent.continental": "1926d4bbfe29693fa7bb74a28ce0b38a2b51c24baadeea81abaa013e4a6da82f",
+  "scripts.fart_agent.environment": "595769a4661b867ef17f93695ab20ae56b02e642e343d9966d2a3bbd72482502",
+  "scripts.fart_agent.files": "4a593c2e37acab2de5ef73d2204d01ccd8d7eb870d47f04883f4282e5ec975c5",
+  "scripts.fart_agent.footprint": "4a0fa82e8d23678e749fd925bd0dfe1932d2fd5ec34d9a39e263cade6b8a6d5a",
+  "scripts.fart_agent.issue": "1db566132510a156589cc92db2a2fe7c2406e918f415a09d7f12f80d612bdcce",
+  "scripts.fart_agent.motion": "60bf93a3bbe10026206d92957b1cfabf3d7d974c9037522edb2c1b7c7e03494f",
+  "scripts.fart_agent.national_packet": "a6bfd5bce09089ba6420470ba5c9ecb44a9b6678d3d362fd22c92451082c5a2c",
+  "scripts.fart_agent.national_water": "d3aac3ea25709757d1c171c133b87e3b671527e6bd7223cf4eb894c8f56a9be2",
+  "scripts.fart_agent.packet": "766cf6389b09b750e3503f9b178d480a30c63a8185f618d14480b3f4a68be76b",
+  "scripts.fart_agent.transport": "c6bad4db7e89e8c8e336488079c0d0d38cbd4bcb78f6c4e6ca4dc19253298ba8",
+  "scripts.fart_agent.water": "dbe7272ec1213a4409f834a2398d84a69695b221b06b1ca56971a2501a8d4832"
+ },
+ "rules": {
+  "actions": "One list of up to ten observed bands. Velocity adjustment <=15 km/h, widths 65 to 260 km, condensation factors .5 to 1.5. Each decision covers four hours. Same inputs in both arms.",
+  "observation": "Raw NEXRAD windows ending by HH:10, ASOS as of HH:25 through 18Z, observed 12Z soundings, terrain and geography. No forecasts.",
+  "primary": "F04 20 dBZ composite Fractions Skill Score, 11x11 on the 3 km Albers raster. Center measured and at least 109 measured cells. Compare agent with physics. Compare to r29a separately after sealing.",
+  "safety": "For 20 dBZ, false share cannot increase and extra false forecast cells must not exceed three per 1000 measured clear. Include all measured cells for direct counts.",
+  "scope": "2026122818 national active mask. F01-04 valid 19,20,21,22 UTC. Require both forecasts on Vibe before 18:50 UTC.",
+  "secondary": "Score every hour, pooled, 5 and 35 dBZ, 1 km, equal-area placement, hourly ASOS precip, total where all four reports exist, temperature and dew point. No promotion from one event.",
+  "separation": "Do not consult forecast products, the Northeast scores, or any 19Z or later reports before the national seal. The two trials overlap in space and time, so their results are correlated."
+ },
+ "shape": [
+  1077,
+  1805
+ ],
+ "time": "2026-12-28T17:47:51.252863+00:00"
+}
