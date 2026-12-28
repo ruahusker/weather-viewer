@@ -36,7 +36,7 @@ The [M5 station path](../scripts/fart_storm/station.py) uses the same frozen cor
 
 ## Integration and verification
 
-- [M1 solver](../scripts/fart_storm/physics.py) · National 466,870-column grid at 6 km with 12 terrain-following layers, eight CPU workers. No drawing or radar labels. Save the 80 × 80 native neighborhood before any decimation, with five states h−2 through h+2 per three-hour sequence. Each prediction uses only the states through its own lead. Positive wind components point to increasing column and row. Per-site coordinates use the native stagger relative to the output, including even and odd center positions.
+- [National solver](../scripts/fart_storm/physics.py) · National 466,870-column grid at 6 km with 12 terrain-following layers, eight CPU workers. No drawing or radar labels. Save the 80 × 80 native neighborhood before any decimation, with five states h−2 through h+2 per three-hour sequence. Each prediction uses only the states through its own lead. Positive wind components point to increasing column and row. Per-site coordinates use the native stagger relative to the output, including even and odd center positions.
 - The 18-second test failed stability before F01 at cell 250320. Discarded. The 12-second trial ran through F06 in 116.86 seconds, with peak rain .915 versus .911 at 9 seconds. The solver checks water closure within .01 mm, finite state and maximum transport Courant number below one every hour. If a launch fails, discard the entire trajectory and restart it at 9 seconds.
 - [M5 weather](../scripts/fart_storm/weather.py) · The 3 km baseline inputs remain unchanged. The network receives a separate aligned history. Hide temperature, humidity, wind, motion and shear where a required level lies below the surface. Check geometry, clocks, hashes, pressure inputs and masks independently.
 - [Radar](../scripts/fart_storm/radar.py) · The initial M5 decoder import lacked optional netCDF4. No scans from that failed pass entered the experiment. Reuse the existing isolated Level II decoder initialization. Check receipt and individual file digests, actual times and locations. Require separate sealed forecasts before preparing the reserve labels.
@@ -116,7 +116,7 @@ Exactly 80 of 10,080 requested comparison site-hours are in the older radar libr
 
 ### Reproducing or resuming the private run
 
-Keep the pinned [calendar files](fart-storm-rosters-20261228/) in `$J/storm/rosters`. Use the [earlier replay drivers](fart-moist-precursor-20261227.md) and matching private core and air weights. The 2024 and 2025 launches reuse those drivers. The 2026 station launches use `station` on M5 with the same configuration and transmit the driver archives to M1. Keep their checksums intact. On M5 include the isolated radar reader in `PYTHONPATH`. For both Macs, from the experiment project root use the following shell variables.
+Keep the pinned [calendar files](fart-storm-rosters-20261228/) in `$J/storm/rosters`. Use the [earlier replay drivers](fart-moist-precursor-20261227.md) and matching private core and air weights. The 2024 and 2025 launches reuse those drivers. The 2026 station launches use `station` on M5 with the same configuration and also supply the matching driver archives to the M1 for its assigned dates. Keep their checksums intact. On M5 include the isolated radar reader in `PYTHONPATH`. On the M5, from the experiment project root use the following shell variables.
 
 ```bash
 P=.venv/bin/python
@@ -126,13 +126,13 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM
 export PYTHONPATH="$J/modules:results/lifetime/national/modules:."
 ```
 
-These are **individual commands for a fresh experiment**. Group `$G` is one of fit, extra, reserve and `$PLAN` is its published digest. Substitute the receipts from each stage. Existing sealed experiments are immutable. The radar collector intentionally refuses to replace a receipt. To resume a partially completed integration run the identical command against its existing experiment directory. M1 uses just the project root for PYTHONPATH.
+These are **individual commands for a fresh experiment**. Group `$G` is one of fit, extra, reserve and `$PLAN` is its published digest. Substitute the receipts from each stage. Existing sealed experiments are immutable. The radar collector intentionally refuses to replace a receipt. To resume a partially completed integration run the identical command against its existing experiment directory.
 
 ```bash
 # M5, only once on the new station dates
 "$P" -B -m scripts.fart_storm.station "$J" reserve --plan "$RESERVE_PLAN"
 
-# M1, one national group at a time
+# M5, simple serial command for a complete group
 "$P" -B -m scripts.fart_storm.physics "$J" "$G" --plan "$PLAN"
 
 # M5, each group
@@ -143,7 +143,7 @@ These are **individual commands for a fresh experiment**. Group `$G` is one of f
 "$P" -B -m scripts.fart_storm.parity "$J" --plan "$FIT_PLAN" --control "$FIT_CONTROL"
 ```
 
-Transfer `storm/$G/physics` from M1 to M5, preserving the method, per-issue JSON and NPZ files and final receipt. The examples are built from the two **training** groups only. The list in `$ISSUES` is a space-separated set of completed launch times in integer hours since the Unix epoch. The order for a limited pilot comes from `cases.launches`. Verify the group once all issues are present.
+Keep `storm/$G/physics` on the M5 with the method, per-issue JSON and NPZ files and final receipt. The examples are built from the two **training** groups only. The list in `$ISSUES` is a space-separated set of completed launch times in integer hours since the Unix epoch. The order for a limited pilot comes from `cases.launches`. Verify the group once all issues are present.
 
 ```bash
 # M5 on fit and extra only
@@ -153,3 +153,13 @@ Transfer `storm/$G/physics` from M1 to M5, preserving the method, per-issue JSON
 ```
 
 Check all digests against the named receipts before continuing. Results belong to this version of the software and these labels. A new weather calendar or newly trained network needs its own experiment and independent decision.
+
+### M5 assignment, 00:11 UTC on 28 December
+
+At 00:13 UTC the owner clarified that the M5 should lead this training run, with the M1 available to help. Use both CPUs for different historical launch dates. Keep all neural training on the M5. The M1 remains the planned host for day-to-day physics if the component qualifies. No change to public r29a, the operational hosts or unrelated training schedules. The M5 CPU uses the same 8-thread solver per launch. The GPU uses Metal for training and generating trial maps.
+
+The [subset runner](../scripts/fart_storm/portion.py) applies the original `physics.process` to separate one-based positions of the original fixed launch order. Use disjoint groups. The first worker creates the group method with `physics --limit N`. Once the method exists a second worker can use `portion` on the remaining positions. Each subset has a separate provenance record. Once the files are complete, rerun the ordinary `physics` command with no limit to check every issue and create the only group receipt. A partial experiment cannot replace that receipt. The original three M1 runs were kept separate from the M5 timing check. The test scripts remain private to the replay tree.
+
+### Fitting measurements collected at 00:14 UTC
+
+The 2025 roster returned 7,888 of 8,064 scans on the M5. It covers all 24 launch dates, 106 radars and all 48 requested forecast leads. The per-launch count was 317 to 336 with a median of 330. F13–23 yielded 1,850 of 1,888. F24–35 yielded 1,950 of 2,000. F36–47 yielded 2,066 of 2,112. F48–60 yielded 2,022 of 2,064. Leave missing scans and pixels unscored. Inventory `cf287f8cfa42ad9188a316384c07a06bfd54afd44f4f94718ed8866c4730cd38`, labels `b51c8e8fa53e8899ab9ea8239ba5643090db1e3837a1308cb968d01d2a0b92d4`. No 2026 labels opened. All 480 local checks and 39 M5 network tests passed. Vibe emitted the previously noted NumPy import warning in the combined suite. Isolated imports of the scoring module on Vibe and M5 both succeeded without the warning.

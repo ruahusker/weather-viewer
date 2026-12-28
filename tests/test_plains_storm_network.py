@@ -24,6 +24,7 @@ from scripts.fart_storm import (
     legacy,
     network,
     physics,
+    portion,
     predict,
     product,
     radar,
@@ -39,6 +40,23 @@ from scripts.fart_storm import (
 
 
 class CalendarTest(unittest.TestCase):
+    def test_parallel_positions_reconstruct_the_original_calendar(self) -> None:
+        info = {"cases": [{"issue": t} for t in range(1, 25)]}
+        order = cases.launches(info)
+        one = portion.selection(info, list(range(1, 11)), "m1-prefix")
+        two = portion.selection(info, list(range(24, 10, -2)), "m5-even")
+        three = portion.selection(info, list(range(23, 10, -2)), "m5-odd")
+        self.assertEqual(
+            one
+            + [x for pair in zip(three[::-1], two[::-1], strict=True) for x in pair],
+            order,
+        )
+        for bad in ([], [0], [-2], [1, 25], [1, 1]):
+            with self.assertRaises(ValueError):
+                portion.selection(info, bad, "m5-even")
+        with self.assertRaises(ValueError):
+            portion.selection(info, [1], "../other")
+
     def test_calendar_cannot_depend_on_observations(self) -> None:
         t = 482202
         jobs = [("DDC", t, 36, 3), ("OAX", t, 13, 3), ("DDC", t + 4, 49, 3)]

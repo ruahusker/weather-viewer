@@ -1,6 +1,6 @@
 # FART handoff for the next engineer or coding agent
 
-**Private operating notes · 27 December 2026 · Current status uses UTC. Earlier logs include US Central times.** FART stands for **Forecasts from Atmospheric Reports and Trends**. The public label includes **Experimental**. Use `plains` in code, URLs and directories. Vibe is the production host. The Mac is a separate training workspace.
+**Private operating notes · 28 December 2026 · Current status uses UTC. Earlier logs include US Central times.** FART stands for **Forecasts from Atmospheric Reports and Trends**. The public label includes **Experimental**. Use `plains` in code, URLs and directories. Vibe is the production host. The Mac is a separate training workspace.
 
 [Files on both hosts](#where-the-files-are) · [Live versions](#production-identity-at-handoff) · [Read-only checks](#read-only-checks-on-vibe) · [Forecast process](#how-a-forecast-is-made) · [Learning](#learning-and-verification) · [Tests](#tests-and-release-procedure) · [Release and rollback](#staging-activation-and-rollback) · [Troubleshooting](#resources-and-troubleshooting) · [Evidence](#evidence-and-comparison-workflow) · [Next research](#next-research-priorities)
 
@@ -35,6 +35,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December 00:14 UTC · hardware clarification and training data.** [The M5 leads this historical run and trains both matched networks](fart-storm-network-20261228.md#m5-assignment-0011-utc-on-28-december). M1 is available for additional historical dates and remains the intended day-to-day physics machine if the test succeeds. Three M1 runs complete. The M5 recovered 7,888 of 8,064 requested 2025 training scans, with all sites and leads represented. No model or service change.
 
 **28 December 2026, 00:04 UTC · private FART study.** Added a [separate check of the 20 dBZ scores and resume instructions](fart-storm-network-20261228.md#second-arithmetic-path-and-launch-sensitivity). It reads the maps and labels only after scoring and checks each launch’s influence. The 43 targeted tests passed. All 25 study modules on M5 matched Vibe. M1 is running the 6 km integrations. Public r29a remains unchanged.
 
