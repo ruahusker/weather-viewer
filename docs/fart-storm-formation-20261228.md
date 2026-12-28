@@ -246,3 +246,15 @@ extra     aab33a9f8af5385bfc0adebd1e9d50229f16953271349982801b678a7795f555
 fit       0a4d5cfdeb8b4163717a23dcf46f8f4cb9f90469a65075408df5a33b42937511
 triplets  fe844f747f415b170041d5c4bc8ce07207d5d7378dd77ece5e1d34063c3df9ea
 ```
+
+
+## Joint initiation and survival design at 06:51 UTC
+
+Register one integrated check for the first and third suggestions before fitting either network. For the dry part of each 12 km square, group the 3 km cells by their earlier fixed FART pair. The paired network also sees the wind-transported history. Infer the probability that the previous radar state **would have been** clear at the same location. Use the initiation head's conditional estimate in that fraction. Use the paired network's estimated joint probability of a wet previous and current state for the continuing component. Sum over the four possible measured histories and average the joint probabilities across seeds. If either forecast predecessor is unavailable, retain the original marginal dry-support estimate. No measured history is read during prediction.
+
+Test the same pre-generator change on weather alone, interpolated point physics, native tails and rotated tails. The tails are primary. Hold the earlier fixed three-head probabilities, 50% dry-fraction weighting, innovations, rendering and allocation policy constant. This checks whether the paired state can put the new 6 km **onset** signal to use. The paired branch models survival on all ground, whereas the dry head specializes in physically unsupported cells. Treat this transfer as a hypothesis. Use the original formation maps unmodified as controls. The 12-start 2024 data are calibration material and the 24 starts in 2025 are development. The daily calendar lacks the native physics inputs and cannot authorize this variant for release.
+
+
+At 06:53, the [combined forecast](../scripts/fart_unified/joint_support.py) ran a dry run on the M5 using a new network at initialization and the first 2024 weather launch. Reproduced all 336 original matched frames exactly, then ran the alternative through the 3 km draw and checked protected cells. The [new tests](../tests/test_plains_storm_native_paths.py) include missing predecessors, masked cells, probability bounds and a counterexample for multiplying ensemble averages. All 679 related Vibe checks passed with the existing NumPy import warning. Previous GPU checks on 112 endpoints also reproduced identical forecast hashes on two passes with synthetic parameters. Both tests concern the calculation path only.
+
+The M5 finished the 2025 daily history at 06:47, receipt `4b8e28502aa7f6867b6144bc3f66135d2096f94926b6735cdf34e3a67004fbc7`. All 2,782 eligible first frames on 356 issues matched the original input fields. Keep the other 53 short starts in the 2,835-triple evaluation with older unavailable hours unknown. The M1 finished the 23rd national 2025 case, issue 487274. Vibe checked its hash and prepared its input patches. The mounted r29a still passed its 240 + 15 checks.

@@ -59,6 +59,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 ### Chronological updates
 
+**28 December · 06:53 UTC.** The [joint test](fart-storm-formation-20261228.md#joint-initiation-and-survival-design-at-0651-utc) combines predicted prior wetness and the native onset head before the draw. A 336-frame M5 replay with synthetic new weights matched the original control and passed the protection checks. The M5 finished 2,782 paired priors for the 2,835 daily timing cases. 23 of 24 national 2025 launches are ready on either Mac. No release or independent verification.
+
 **28 December · 06:39 UTC.** The [paired-hour protocol](fart-storm-formation-20261228.md#paired-hour-protocol-at-0633-utc) adds a direct versus hidden-history experiment for echoes that disappear and return. Both paths completed a synthetic M5 GPU step. Training and radar verification are pending. The M5 finished its four 2025 starts. The M1 has two left. Vibe keeps the verified originals of an older development cache removed from the M5. Live r29a remains unchanged.
 
 **28 December 2026, 06:26 UTC.** [Three-hour path counts and illustrated failures](fart-storm-formation-20261228.md#echoes-returning-after-a-gap-at-0626-utc). Reproduced the two-hour counts and located apparent returns after an intervening dip. The initial peak-convergence signal did not survive expansion to 17 starts. M5 awake and computing again. All 659 related checks passed.
