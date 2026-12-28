@@ -29,6 +29,7 @@ class Recipe:
     ramp: int = 6
     power: float = 0.0
     weak_weight: float = 0.0
+    inhibit_supported: float = 0.0
 
     def validate(self) -> None:
         if not all(np.isfinite(v) for v in asdict(self).values()) or not (
@@ -43,6 +44,7 @@ class Recipe:
             and 1 <= self.ramp <= 12
             and 0 <= self.power <= 4
             and 0 <= self.weak_weight <= 0.5
+            and 0 <= self.inhibit_supported <= 1
         ):
             raise ValueError("Invalid conditioning recipe")
 
@@ -136,6 +138,25 @@ def forcing(a: np.ndarray, valid: np.ndarray, h: int, recipe: Recipe) -> tuple:
     return tuple(
         np.asarray(x, dtype="f") for x in (up, down, chance, rate, intensity_prior)
     )
+
+
+def temper(guide: tuple, support: np.ndarray, weight: float) -> tuple:
+    """Reduce double counting of wet history in already supported air.
+
+    The unmodified r29a support is a continuous, weather-only field. Use it
+    before drawing either member. The gate has no access to an echo map or
+    observations. Do not impede decay when the two forecasts disagree.
+    """
+    up = guide[0]
+    if (
+        not 0 <= weight <= 1
+        or up.shape != support.shape
+        or not np.isfinite(support).all()
+        or (support < 0).any()
+        or (support > 1).any()
+    ):
+        raise ValueError("Invalid r29a support")
+    return (up * (1 - weight * support), *guide[1:])
 
 
 def condition(x: np.ndarray, prior: np.ndarray, h: int, guide: tuple) -> tuple:
@@ -238,6 +259,12 @@ def sample(
             dt = reference.instant(t + h)
             aux = gen.make_scalar_cond(h, 0.0, dt.hour, dt.timetuple().tm_yday)
             prior = gen.smooth_prior_from_env(*np.moveaxis(x[..., :3], -1, 0))
+            if recipe.inhibit_supported and up.any():
+                _, support = replay.channel(x, h, prior)
+                guide = temper(guide, support[0], recipe.inhibit_supported)
+                up = guide[0]
+                if not up.any() and not down.any():
+                    continue
             inputs = condition(x, prior, h, guide)
             power = None
             if recipe.power:

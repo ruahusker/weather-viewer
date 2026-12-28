@@ -36,6 +36,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 ### Chronological updates
 
+**28 Dec 00:46 UTC · [Six-day storm pilot](fart-storm-network-20261228.md#six-date-development--0043-utc).** M5 owns all fitting and two historical physics runs at once. The M1 assists on separate dates. Joint conditioning added 5.22 false 20 dBZ echoes per 1,000 clear cells. Earlier checkpoints gave 4.19. Limiting growth in previously supported air and requiring stronger evidence reduced that to 2.13, but equal-area placement, false share and discrimination of clearing still failed. Check within-storm placement on more dates. r29a unchanged. Reserved observations remain sealed.
+
 **28 December 00:30 UTC · private comparison viewer.** [Reproduction and fixed case selection](fart-storm-network-20261228.md#how-to-inspect-all-three-hours-without-cherry-picking-a-storm). A local report shows r29a, the experiment and radar over three hours with a shared mask. The median and both extremes are chosen by a fixed rule. No site or service change.
 
 **28 December 00:24 UTC · tested limited power and conditional decay.** [Three-date results](fart-storm-network-20261228.md#limiting-the-influence-of-uncertain-growth-and-decay). The broader trial increased late placement by .01895 at a cost of 7.709 extra false pixels per 1,000 clear. The owner's limit is three. A narrower one added 3.433 and the false share rose. Both remain private. Added explicit pilot positions for simultaneous CPU runs, preserving the final calendar.

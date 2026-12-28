@@ -409,6 +409,45 @@ class ConditioningTest(unittest.TestCase):
         self.assertTrue((prior == -32).all())
         self.assertFalse(render.forcing(guide, mask, 15, cfg)[0].any())
 
+    def test_growth_inhibition_is_continuous_and_preserves_decay(self) -> None:
+        up = np.full((3, 2), 0.8, "f")
+        down = np.zeros_like(up)
+        original = np.array([[0.0, 0.25], [0.75, 1.0], [1.0, 0.0]], "f")
+        terms = (up, down, 0.5 * up, 0.05 * up, 30 * up)
+        new = render.temper(terms, original, 1.0)
+        np.testing.assert_allclose(new[0], [[0.8, 0.6], [0.2, 0], [0, 0.8]])
+        np.testing.assert_equal(up, np.full((3, 2), 0.8, "f"))
+        for a, b in zip(terms[1:], new[1:], strict=True):
+            self.assertIs(a, b)
+        np.testing.assert_equal(render.temper(terms, original, 0.0)[0], up)
+        np.testing.assert_allclose(
+            render.temper(terms, original, 0.5)[0], (new[0] + up) / 2
+        )
+        for bad in (
+            original[::-1, :1],
+            original + 1.1,
+            original - 0.1,
+            np.full_like(original, np.nan),
+        ):
+            with self.assertRaises(ValueError):
+                render.temper(terms, bad, 0.5)
+        for bad in (-0.1, 1.1, np.nan):
+            with self.assertRaises(ValueError):
+                render.Recipe(inhibit_supported=bad).validate()
+
+    def test_inhibition_uses_actual_original_weather(self) -> None:
+        x = np.zeros((128, 128, 14), "f")
+        x[:, 64:, 0] = 0.55
+        x[:, 64:, 1] = 0.10
+        before = x.copy()
+        prior = render.gen.smooth_prior_from_env(*np.moveaxis(x[..., :3], -1, 0))
+        _, support = render.replay.channel(x, 39, prior)
+        a = np.ones((128, 128), "f")
+        damped = render.temper((a, np.zeros_like(a)), support[0], 1.0)
+        self.assertTrue((damped[0][:, :48] == 1).all())
+        self.assertFalse(damped[0][:, 80:].any())
+        np.testing.assert_equal(x, before)
+
     def test_conservative_guards(self) -> None:
         base = np.array([[-32, 35, 44, 59, 21, 33, 34.9, 27]], "f")
         drawn = np.array([[53, -32, 21, 52, 12, 60, 38, 12]], "f")

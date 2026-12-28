@@ -224,3 +224,42 @@ Run the first two commands on the M5 after the full score, then copy the hash-ch
 # On Vibe use data/plains/env/bin/python and the Vibe path for J
 "$P" -B -m scripts.fart_storm.review "$J/storm/$G/products/$NAME/verification" --examples "$EXAMPLES"
 ```
+
+### Six-date development · 00:43 UTC
+
+The M5 trained both networks with seeds 38 and 219, three excluded groups of two launches, 24 channels and dropout .08. Each launch used forecasts from training that excluded that launch. There were 1,968 observed frames, 14,075,864 measured cells and 752,037 echoes ≥20 dBZ. These are correlated cells on just six dates. F36–60 had 1,128 frames. The remaining 2025 dates and all 2026 outcomes stayed out of this development screen.
+
+| Candidate using the same 6 launches | ΔFSS F36–60 | ΔFSS equal area | Δ false per 1,000 | Δ false share, points | Δ lingering 1h / 2h, points |
+|---|---|---|---|---|---|
+| Original direct conditioning | −.00152 | −.00072 | −.488 | −.354 | −.89 / −3.60 |
+| Guarded, initial cutoffs | +.00467 | −.00038 | +.764 | −.024 | +.36 / +.74 |
+| Joint, epochs 4, 7, 10 | +.01918 | −.00098 | +5.223 | +1.022 | +1.60 / +2.09 |
+| Joint without decay | +.01948 | −.00089 | +5.291 | +1.034 | +1.61 / +2.08 |
+| Broad growth | +.02919 | −.00063 | +7.829 | +1.305 | +1.78 / +2.31 |
+| Joint, epochs 2, 4 | +.01517 | −.00269 | +4.185 | +.895 | +1.86 / +1.86 |
+
+**Reject all six in this screen.** For joint at epochs 4, 7 and 10, late FSS rose .10264 → .12182 with gains on five dates. Controls scored .11529 with weather alone and .12486 after moving the physics fields. False coverage rose 1.880, 9.090, 3.369 and 6.935 per 1,000 in F13–23, F24–35, F36–47 and F48–60. The counts and late FSS were checked by an independent implementation. With epochs 2 and 4, the held-out late probability error improved from .048537 to .048275, but weather alone scored .048105 (lower is better). With the same conditioning, FSS remained below both controls. There is no demonstrated benefit from aligned physics on this calendar.
+
+P20 ranked late wet cells in the originally blocked region with binned AUC .680 for the later mixture and .670 for the earlier one. In contrast, on existing wet forecasts the earlier mixture had AUC .517. The high-probability group on already supported areas included many false echoes. A pre-sampling check will attenuate the growth term continuously by the original weather support. Compare with no attenuation under the current and narrower confidence settings. Check whether any improvement persists on more days. This check does not use the drawn returns as an input.
+
+| Development artifact | SHA-256 |
+|---|---|
+| pilot06 weights receipt | `9e8e4932e77d3374653e31c92106663c9109520f70599f228e69c01e542c4700` |
+| joint06 complete score | `843928837a2b25118b9391edeb1f4f49f3eb4d16bc8b56f1a6dd6897bc0e8672` |
+| joint06 recount | `6fb490a83cf70304fb875de0a362d6c2ad7ad8e9abf5de8f3dfa6b75c9e31290` |
+| rule06 four supplementary settings | `5ec0c2601b213859bd23e46c167beb62207097433bdd673d26edebac6915d7f1` |
+| early06 complete score | `61856317570e607076383a6010ebbef480dc8a7737ef2ad0c1f3e63ded6c6a7a` |
+| early06 diagnosis | `c8e7bc7f8663633a353acb80e8cdd633b30f53bbbb8581a95951399322f98402` |
+
+### Separating missed rain from growth over existing support · 00:46 UTC
+
+In `gate06` each pair uses the same M5 weights, epochs 4, 7 and 10 and same seed field. The new option multiplies positive forcing by 1 − w × S, where S is continuous weather support from the original r29a channel calculation. It changes the candidate before sampling. Decay is unaffected. Narrower settings use rise .13, span .10, weak contribution .075 and no trend. A repeat with inhibition disabled matched all 33,030,144 original values exactly.
+
+| Setting | Weight | ΔFSS F36–60 | Δ equal area | Δ false per 1,000 | Δ false share, points | Δ lingering 1h / 2h, points |
+|---|---|---|---|---|---|---|
+| Joint repeat | 0 | +.01918 | −.00098 | +5.223 | +1.022 | +1.60 / +2.09 |
+| Same confidence, inhibit growth | 1 | +.01632 | −.00125 | +4.305 | +.937 | .00 / .00 |
+| Narrower | 0 | +.01247 | −.00118 | +2.898 | +.529 | +1.20 / +1.62 |
+| Narrower and inhibit growth | 1 | +.01076 | −.00137 | +2.131 | +.325 | −.02 / .00 |
+
+The last setting recovered 2,029 late hits on formerly blocked pixels. It also introduced 15,912 false returns there. It failed equal-area placement, false share and separation between clearing and continuation. This 500-draw six-day screen cannot support a release. Report `ddf0edd375c219c8bc2b134941c59e9b6563ae8beca9bfeef1c79837ee85b748`. Vibe 490 checks passed with the same combined-suite import warning. M5 49 passed.
