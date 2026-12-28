@@ -2019,3 +2019,7 @@ Vibe delivered all 85 frames of the public 18Z forecast by 19:08 UTC. Its privat
 [Registered comparison](fart-astra-versus-r29-20261228.md) and [forecast instructions](fart-astra-run-instructions.md). The dedicated GPT‑6.3 Astra medium process started in an isolated workspace on Vibe at 19:14 UTC. It has the 18Z observation packet and responsibility for the calculations and map production. The retrospective program test will use the previously opened 30 launches and paired radar archive. Keep the public r29a service unchanged. No comparison data or other forecast can enter the forecast workspace.
 
 The first 18Z program includes tracks specific to this issue. Preserve them for that run. As recorded in the plan before scoring, require Astra to regenerate placements from the observations for the archive and report the distinction. Do not transplant the 18Z tracks to other weather.
+
+### Complete dedicated forecast at 19:21 UTC
+
+[Forecasts, code and checks](fart-astra-2026122818/README.md) · [Run and limitations](fart-astra-versus-r29-20261228.md#first-complete-forecast-at-1921-utc). Seven minutes thirteen seconds elapsed including weather decisions and coding. Numerical pass 42.75 seconds on Vibe. All 85 hours, 13 fields and nine map sheets verified for numerical integrity. Weather skill is a separate comparison. No release.

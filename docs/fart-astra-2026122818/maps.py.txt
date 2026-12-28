@@ -1,0 +1,76 @@
+"""Render an eight-panel national sheet for each requested lead."""
+import os,sys
+from pathlib import Path
+os.environ.setdefault('MPLCONFIGDIR',str(Path('tmp/mpl').resolve()))
+os.environ.setdefault('XDG_CACHE_HOME',str(Path('tmp').resolve()))
+import datetime as dt
+import numpy as np
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap,BoundaryNorm
+from pyproj import Transformer
+
+def palette(edges,colors):
+    c=ListedColormap(colors.split())
+    return c,BoundaryNorm(edges,c.N),edges[:-1]
+def render(src,dest,hours):
+    dest=Path(dest)
+    folder=dest/'maps';folder.mkdir(exist_ok=True)
+    with np.load(Path(src)/'weather.npz',allow_pickle=False) as d:
+        states=d['states']
+        issue=dt.datetime.fromtimestamp(int(d['epoch']),dt.timezone.utc)
+    ink='#152e43'
+    water='#eff4f7'
+    amount='#f5f7fa #d6e9fd #96cbfb #459ce0 #1664ad #42b6a2 #78d17a #ffe478 #f99b46 #d84641 #852488 #411b68'
+    radar=palette([0,5,10,15,20,25,30,35,40,45,50,55,65],
+                  '#d6e9fd #8ec9f3 #579fd5 #39c7ac #47c059 #158548 #ffdf55 #ffa328 #f15330 #c42241 #b4269e #5b267c')
+    radar[0].set_under('#f5f7fa')
+    qpf=palette([0,.2,1,2,5,10,15,25,40,60,90,125,300],amount)
+    snow=palette([0,2,10,25,50,75,100,150,200,300,450,600,1800],amount)
+    def scale(a,b,s,name):
+        levels=np.arange(a,b+s,s)
+        return plt.get_cmap(name),plt.Normalize(a,b),levels
+    I,J=np.mgrid[22:1077:46,22:1805:46]
+    lon,_=Transformer.from_crs(5070,4326,always_xy=True).transform(-2818500+J*3000,3334500-I*3000)
+    ang=.01052*(lon+96)
+    for h in hours:
+        with np.load(dest/f'f{h:03}.npz',allow_pickle=False) as d:
+            fig,axes=plt.subplots(4,2,figsize=(16,21),dpi=125,facecolor='white')
+            fig.subplots_adjust(left=.025,right=.975,top=.94,bottom=.027,wspace=.055,hspace=.24)
+            valid=issue+dt.timedelta(hours=h)
+            fig.text(.027,.973,'EXPERIMENTAL   /   National forecast',size=21,weight='bold',color=ink)
+            fig.text(.974,.973,f'F{h:03}    •    {valid:%a %d %b %Y   %H UTC}',ha='right',size=18,color=ink)
+            fig.text(.027,.953,f'Issued {issue:%d %b %Y at %H UTC}      |      3 km output      |      Accumulations since issue',size=12,color='#476577')
+            fields=[
+                ('refl','Composite reflectivity  ·  dBZ',radar),
+                ('qpf','Total liquid equivalent  ·  mm',qpf),
+                ('temp','Temperature at 2 m  ·  °C',scale(-24,32,4,'coolwarm')),
+                ('dew','Dew point at 2 m  ·  °C',scale(-24,24,4,'BrBG')),
+                ('wind','Wind at 10 m  ·  m/s',scale(0,22,2,'YlGnBu')),
+                ('mslp','Mean sea level pressure  ·  hPa',scale(980,1040,5,'RdBu')),
+                ('snow10','Snow depth at 10 to 1  ·  mm',snow),
+                ('kuchera','Kuchera snow depth  ·  mm',snow)]
+            for ax,(key,title,(c,n,ticks)) in zip(axes.flat,fields):
+                if key=='wind':
+                    u,v=d['u'].astype('f'),d['v'].astype('f')
+                    a=np.hypot(u,v)
+                    u,v=u[I,J],v[I,J]
+                    ax.quiver(J,I,u*np.cos(ang)-v*np.sin(ang),u*np.sin(ang)+v*np.cos(ang),color=ink,scale=510,width=.0018,edgecolor='white',linewidth=.18)
+                else:a=d[key].astype('f')
+                im=ax.imshow(a,cmap=c,norm=n,interpolation='nearest')
+                if key in ['mslp','temp']:
+                    levels=np.arange(960,1060,4) if key=='mslp' else [0]
+                    cs=ax.contour(np.arange(0,1805,5),np.arange(0,1077,5),a[::5,::5],levels,colors=ink,linewidths=.62,alpha=.8)
+                    if key=='mslp':ax.clabel(cs,fmt='%d',fontsize=7)
+                ax.plot(*states.T,color=ink,lw=.48,alpha=.79)
+                ax.set(xlim=(0,1804),ylim=(1076,0),xticks=[],yticks=[],facecolor=water)
+                for spine in ax.spines.values():spine.set_color('#ccd8df')
+                ax.set_title(title,loc='left',color=ink,size=13,weight='bold',pad=6)
+                bar=fig.colorbar(im,cax=ax.inset_axes([0,-.062,1,.036]),orientation='horizontal',ticks=ticks)
+                bar.ax.tick_params(labelsize=9,length=2,colors=ink)
+                bar.outline.set_visible(False)
+            fig.savefig(folder/f'f{h:03}.png')
+            plt.close(fig)
+            print('rendered',h,flush=True)
+if __name__=='__main__':render(sys.argv[1],sys.argv[2],map(int,sys.argv[3:]))

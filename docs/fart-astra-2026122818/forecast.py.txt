@@ -1,0 +1,339 @@
+"""Observation-driven, regional feature and transport forecast."""
+import os, sys, json, hashlib, time, datetime as dt
+from pathlib import Path
+os.environ['OPENBLAS_NUM_THREADS']='1'
+import numpy as np
+import scipy.ndimage as nd
+from scipy.spatial import cKDTree
+from pyproj import Transformer
+
+def clip(x): return np.clip(x,0,1)
+def bell(x): return np.exp(-.5*np.minimum(x*x,100))
+def smooth(a,s): return nd.gaussian_filter(a,s,mode='nearest')
+def sample(a,i,j): return nd.map_coordinates(a,[i,j],order=1,mode='nearest')
+def open_case(src):
+    p=Path(src)/'weather.npz'
+    with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+    assert digest==json.loads((p.parent/'receipt.json').read_text())['packet']
+    print('verified',digest,flush=True)
+    return np.load(p,allow_pickle=False)
+
+class Analysis:
+    def __init__(self,d):
+        self.mask=d['active']
+        self.z=np.nan_to_num(d['elev'])
+        self.epoch=int(d['epoch'])
+        self.date=dt.datetime.fromtimestamp(self.epoch,dt.timezone.utc)
+        self.step=5
+        I,J=np.mgrid[0:1081:5,0:1806:5].astype('f')
+        self.i,self.j=I/5,J/5
+        self.xy=np.stack([J*3-2818.5,3334.5-I*3],-1)
+        self.x,self.y=[v.astype('f') for v in Transformer.from_crs(5070,4326,always_xy=True).transform(*(self.xy*1000).transpose(2,0,1))]
+        self.h=nd.uniform_filter(self.z,5)[::5,::5]
+        self.h=np.pad(self.h,[(0,1),(0,1)],mode='edge')
+        self.water=clip(smooth((self.h==0).astype('f'),1.6)*1.3)
+        self.c=np.cos(.01052*(self.x+96))
+        self.s=np.sin(.01052*(self.x+96))
+        self.proj=Transformer.from_crs(4326,5070,always_xy=True)
+        s=d['sites']; a=d['asos']; b=a[-1]
+        def surf(v,L=78):return self.grid(s,v,L)
+        self.t=surf((b[:,0]-32)/1.8+.0058*s[:,2])
+        self.dp=surf((b[:,1]-32)/1.8+.002*s[:,2])
+        self.u=surf(b[:,2]*.44704)
+        self.v=surf(b[:,3]*.44704)
+        self.g=surf(b[:,5]*.44704)
+        self.p=surf(b[:,6]+1000,115)
+        self.cloud=surf(b[:,9]/100)
+        self.trend=surf(b[:,6]-a[-7,:,6],130)
+        # Estimate diurnal range under clear skies from prior station record
+        t=a[:,:,0]
+        good=np.isfinite(t).sum(0)>18
+        r=(np.max(np.nan_to_num(t,nan=-100),0)-np.min(np.nan_to_num(t,nan=160),0))/3.6
+        self.amp=np.clip(.53*surf(np.where(good,r,np.nan),145)+3.3,4.2,9)
+        self.mean=surf(np.where(good,(np.nansum(t,0)/np.maximum(1,np.isfinite(t).sum(0))-32)/1.8+.0058*s[:,2],np.nan),140)
+        upper=d['upper'][-1]; us=d['upper_sites']
+        def layer(l,k): return self.grid(us,upper[:,l,k],300)
+        self.u8=layer(1,2)*.51444
+        self.v8=layer(1,3)*.51444
+        self.t8=layer(1,0)+.006*layer(1,4)
+        self.t7=layer(2,0)+.006*layer(2,4)
+        self.rh7=clip(1-(layer(2,0)-layer(2,1))/22)
+        self.jet=layer(3,2)*.51444
+        ir,wv=d['abi'][-1].astype('f')
+        self.cold=smooth(self.reduce(np.nan_to_num(clip((-ir-15)/35)*clip((-wv-29)/18))),1)
+        self.base=d['base'].astype('f')
+        if 'volume' in d:
+            vol=d['volume'].astype('f')
+            self.comp=np.where(np.isfinite(vol[:,0]),vol[:,0],self.base[[0,2,4]])
+            self.low=np.where(np.isfinite(vol[-1,1]),vol[-1,1],self.base[-1])
+        else:
+            self.comp=self.base[[0,2,4]]
+            self.low=self.base[-1]
+        self.low=np.where(np.isfinite(self.low),self.low,self.comp[-1]-3)
+        self.comp[-1]=np.fmax(self.comp[-1],self.low)
+        self.signals()
+    def reduce(self,a):
+        return np.pad(nd.uniform_filter(a,5)[::5,::5],[(0,1),(0,1)],mode='edge')
+    def full(self,a):
+        return nd.zoom(a.astype('f',copy=False),(1081/217,1806/362),order=1)[:1077,:1805]
+    def grid(self,s,v,L):
+        m=np.isfinite(v)&np.isfinite(s[:,:2]).all(1)
+        if not m.any(): return np.zeros_like(self.x)
+        xy=np.array(self.proj.transform(*s[m,:2].T)).T/1000
+        r,k=cKDTree(xy).query(self.xy,k=list(range(1,min(15,len(xy))+1)))
+        w=np.exp(-(r*r-r[:,:,:1]**2)/(1.7*L**2))/(r*r+(.56*L)**2)
+        return (np.sum(w*v[m][k],-1)/w.sum(-1)).astype('f')
+    def signals(self):
+        x,y=self.x,self.y
+        a=self.reduce((self.comp[-1]>15).astype('f'))
+        def density(m):return a[m].mean()
+        east=(x>-79)&(x<-69)&(y>38)&(y<44)
+        west=(x<-121)&(x>-126)&(y>36)&(y<49)
+        center=(x>-97)&(x<-92)&(y>37)&(y<45)
+        self.E=float(clip((1012-self.p[east].min())/17)*clip(density(east)*4))
+        self.W=float(clip((1018-self.p[west].min())/15)*clip(density(west)*7))
+        self.M=float(clip(density(center)*11))
+        self.P=float(clip(self.cold[(x<-125)&(x>-127)&(y>42)&(y<48)].mean()*1.9))
+        print('E W M Pacific',self.E,self.W,self.M,self.P)
+    def adv(self,a,u,v):
+        return sample(a,self.i+.24*(u*self.s+v*self.c),self.j-.24*(u*self.c-v*self.s))
+    def solar(self,t):
+        local=(self.date.hour+t+self.x/15)%24
+        dec=-23.44*np.cos(2*np.pi*(self.date.timetuple().tm_yday+10+t/24)/365.25)
+        rise=12-3.82*np.arccos(np.clip(-np.tan(np.radians(self.y))*np.tan(np.radians(dec)),-.99,.99))
+        phase=(local-rise)%24
+        peak=14.7-rise
+        return np.where(phase<peak,-np.cos(np.pi*phase/peak),2*((24-phase)/(24-peak))**2-1)
+class Evolution(Analysis):
+    def features(self,t):
+        x,y=self.x,self.y
+        E,W,M=self.E,self.W,self.M
+        # Track knots in forecast hours, degrees east and degrees north
+        def track(rows):
+            k,l,b=zip(*rows)
+            return np.interp(t,k,l).item(),np.interp(t,k,b).item()
+        ex,ey=track([(0,-74.1,39.25),(6,-72.4,40.65),(12,-70.6,41.7),(24,-67.5,43.7),(36,-63,46),(54,-55,49),(84,-37,56)])
+        wx,wy=track([(0,-128,47),(12,-125,50),(24,-120,54),(48,-109,59),(84,-90,65)])
+        lx,ly=track([(0,-114,46),(18,-111,48),(30,-106,48),(48,-100,46),(60,-96,45),(72,-91,46),(84,-84,48)])
+        mx,my=track([(0,-95,41),(12,-92,41.8),(24,-88,42.8),(36,-83,42.5),(48,-78,41),(60,-73,40),(84,-58,45)])
+        def blob(l,b,r,s):return bell((x-l)/r)*bell((y-b)/s)
+        def fade(a,b):return float(clip((t-a)/(b-a)))
+        p=1016+7*blob(-102+.37*t,34,11,9)+8*blob(-87+.30*t,46,9,6)
+        p+=8*blob(-110+.2*t,40,6,7)*(1-fade(6,36))
+        p+=10*blob(-68+.35*t,48,7,5)
+        p-=E*((23+6*fade(0,14)-8*fade(22,58))*blob(ex,ey,3.95+.025*t,2.95+.021*t)+6*blob(ex-1,ey-1,8,7))
+        p-=M*(4+3*fade(10,35))*blob(mx,my,4.8,5)
+        p-=W*(25*blob(wx,wy,6.7,7)+10*blob(-124+.34*t,43+.11*t,4.5,7)*(1-fade(8,36)))
+        p-=W*fade(5,27)*((14+4*fade(50,80))*blob(lx,ly,6.8,5)+7*blob(lx-2,ly-8,4.5,7))
+        p+=W*fade(10,40)*(10*blob(-129+.26*t,41,8,8)+12*blob(-123+.28*t,53,7,6))
+        # Precipitation supply in mm/h. Distances relative to moving lower vortices
+        X=(x-ex)*82;Y=(y-ey)*111
+        arc=Y-184+.00117*(X-40)**2-.08*X
+        warm=bell(arc/96)*bell((X-65)/290)
+        wrap=bell((np.hypot(X,Y*.86)-223)/92)*clip((-X+55)/160)*clip((Y+265)/230)
+        occl=blob(ex-1,ey+1,3.8,2.55)
+        east=E*((4.7*warm+.85*occl)*np.exp(-t/17).item()+2.05*wrap*np.exp(-t/25).item())
+        east+=E*.55*blob(ex-4,ey+.7,3.4,2.8)*(1-fade(16,44))
+        mid=M*(.38*bell((x-mx-.22*(y-my))/1.05)*bell((y-my)/2.4)+.19*blob(mx+.8,my+1,2.1,2))* (1-.76*fade(2,26))
+        mid+=M*.24*blob(mx+1,my,2.7,2.3)*fade(22,44)
+        # Pacific front, followed by colder maritime showers and inland spillover
+        slope=np.maximum(0,41-y)
+        front=x+123.7-.27*t-.37*slope+.12*(y-41)
+        lag=x+126.6-.34*t-.42*np.maximum(0,44-y)
+        axis=40.6-.145*t
+        core=bell((y-axis)/2.45)
+        w1=bell(front/1.16)*(.52+2.2*core+.66*bell((y-47)/2.4))*clip((y-31)/5)
+        w2=bell(lag/1.32)*(.32+.84*bell((y-43+.095*t)/5))*self.P
+        tail=clip(-lag/2)*(.24+.16*bell((y-46)/3))*clip((y-33)/7)*bell((x+123)/4.2)*(1-.8*fade(23,56))
+        west=W*((w1+w2)*(.24+.76*clip((-x-116)/5))*(1-fade(25,54))+tail)
+        west+=W*.36*blob(-119+.245*t,47-.063*t,4,4.3)*(1-fade(22,51))
+        west+=W*fade(12,26)*.44*blob(-121+.29*t,35+.04*t,3,3)*(1-fade(37,68))
+        # Lee-side redevelopment and trailing convergence
+        lee=W*fade(30,61)*(.63*blob(lx+2,ly+2.4,4,1.85)+.41*blob(lx+5,ly+.3,2,3))
+        lee+=W*fade(53,81)*bell((x-lx-3-.51*(y-ly))/1.18)*bell((y-36)/5.7)*1.4
+        # Suppress broad stratiform tails where soundings show dry air
+        humidity=.65+.35*self.rh7
+        mid*=1-(1-humidity)*(1-fade(0,15))
+        west*=1-(1-humidity)*(1-fade(0,10))*clip((x+123)/4)
+        return p,east,mid,west,lee,lag
+    def evolve(self):
+        x,y,H=self.x,self.y,self.h
+        res=self.p-self.features(0)[0]
+        sea=self.water
+        def amp(cloud,wind):
+            return self.amp*(1-.72*cloud)*(1-.82*sea)*(1-.35*clip((wind-3)/9))
+        A=amp(self.cloud,np.hypot(self.u,self.v))
+        T=self.t-self.solar(0)*A
+        D=self.dp
+        soil=.48*self.mean+.52*T
+        # Maritime thermal reservoir fitted to coastal observations with a warm Gulf
+        seaT=soil+clip((33-y)/6)*clip((x+112)/9)*6+clip((x+78)/7)*clip((42-y)/9)*4
+        B=self.t8
+        C=self.cloud
+        U,V=self.u,self.v
+        rng=np.random.default_rng(41)
+        def noise(s):
+            n=smooth(rng.standard_normal(x.shape,dtype='f'),s)
+            return n/n.std()
+        n=noise(1.2); n2=noise(3.5)
+        gy,gx=np.gradient(smooth(H,1.35))
+        for t in range(85):
+            p,east,mid,west,lee,lag=self.features(t)
+            if t:
+                res=self.adv(res,np.clip(.45*self.jet,2,12),.7)
+            p+=res*np.exp(-t/14).item()
+            # Local isallobaric correction, fading after the first few hours
+            if t==0:
+                trend_error=np.clip(self.trend/6-(self.features(3)[0]-self.features(0)[0])/3,-.85,.85)
+            p+=t*np.exp(-t/5).item()*smooth(trend_error,4)
+            py,px=np.gradient(smooth(p,5))
+            f=np.maximum(.68,1.46*np.sin(np.radians(y)))
+            # grid-relative pressure-gradient wind with frictional inflow
+            u=(py-.42*px)*56/f;v=(px+.42*py)*56/f
+            sp=np.hypot(u,v)
+            mag=(.53+.18*sea+.09*self.solar(t))/(1+sp/49)
+            a,b=(u*self.c+v*self.s)*mag,(v*self.c-u*self.s)*mag
+            keep=np.exp(-t/5).item()
+            U=keep*self.u+(1-keep)*a;V=keep*self.v+(1-keep)*b
+            speed=np.hypot(U,V)
+            mix=np.exp(-t/12).item()
+            ua=mix*self.u8+(1-mix)*(1.48*U-.54*V+2.4)
+            va=mix*self.v8+(1-mix)*(1.48*V+.54*U)
+            if t:
+                T=self.adv(T,.66*U+.28*ua,.66*V+.28*va)
+                D=self.adv(D,.78*U+.32*ua,.78*V+.32*va)
+                B=self.adv(B,.83*ua,.83*va)
+                n=.94*self.adv(n,ua+4,va)+.42*noise(1.2)
+                n2=.96*self.adv(n2,.65*ua+4,.65*va)+.31*noise(3.5)
+            lift=(gx*(ua*self.c-va*self.s)-gy*(va*self.c+ua*self.s))/1500
+            oro=np.clip(1+lift+.00034*H,.28,3.25)
+            supply=east+mid+west+lee*clip((D-.002*H+7)/9)
+            rate=supply*oro*np.exp(np.clip(.39*n+.37*n2-.17,-1.4,1.04))
+            rate=np.maximum(0,rate-.036)
+            wet=clip(rate**.52)
+            if t:
+                C=self.adv(C,.5*ua+4,.6*va)
+                C=np.maximum(clip(supply*3.5)**.58,.90*C+.1*clip((D-T+10)/12))
+                C=np.maximum(C,self.cold*np.exp(-t/5).item())
+                cold=self.W*clip(-lag/2)*clip((-x-99)/10)*clip((y-31)/7)
+                B+=.023*(self.t8-B-5*cold)+.054*sea*(seaT-2-B)
+                T+=.026*(soil-T)+.037*(B-.9-T)+.14*sea*(seaT-T)
+                D+=.014*(self.dp-D)+.12*sea*(seaT-3-D)
+                D+=.32*wet*np.maximum(0,T-.0038*H-1-D)
+                T+=.12*wet*(B-2.8-T)*clip((-x-110)/7)
+                T-=wet*.13*np.maximum(0,T-D-.0038*H)
+                A+=.32*(amp(C,speed)-A)
+            temp=T+A*self.solar(t)
+            if t:
+                temp+=wet*.48*(T-temp)
+                D=np.minimum(D,temp-.0038*H+2)
+            dew=np.minimum(D,temp-.0038*H)
+            gust=np.maximum(speed,keep*self.g+(1-keep)*(speed*1.46+1.3+.12*np.hypot(ua,va)+wet*1.2))
+            yield t,dict(mslp=p,temp=temp,dew=dew,u=U,v=V,gust=gust,rate=rate,b850=B)
+    def radar_init(self):
+        # Local one-hour echo motion. Correlate smoothed echo structure within
+        # overlapping windows, using a regional steering prior for weak texture.
+        x,y=self.x,self.y
+        priorx=np.where(x<-108,5,np.where(x<-84,6,6.7))
+        priory=np.where(x<-108,9,np.where(x<-84,4,7))
+        u0=priorx*self.c-priory*self.s
+        v0=priorx*self.s+priory*self.c
+        prev,now=self.comp[-2:]
+        def echo(a):
+            m=self.reduce(np.isfinite(a).astype('f'))
+            z=self.reduce(np.nan_to_num(clip((a-5)/31)))/np.maximum(m,.01)
+            return (z-smooth(z,3))*clip(m*2)
+        r,s=echo(prev),echo(now)
+        def avg(a):return nd.uniform_filter(a,11)
+        ss=avg(s*s)
+        top=np.full_like(x,-100);du=u0.copy();dv=v0.copy()
+        for dy in range(-4,8):
+            for dx in range(-4,7):
+                q=nd.shift(r,(dy,dx),order=0)
+                score=avg(q*s)/np.sqrt(np.maximum(0,ss*avg(q*q))+.000018)
+                score-=.001*((dx/.24-u0)**2+(dy/.24+v0)**2)
+                use=score>top
+                du[use]=dx/.24;dv[use]=-dy/.24;top=np.maximum(top,score)
+        w=clip((top-.12)*1.65)
+        self.dx=self.full(smooth(w*du+(1-w)*u0,3))*1.2
+        self.dy=self.full(smooth(w*dv+(1-w)*v0,3))*1.2
+        self.I,self.J=np.indices(self.z.shape,dtype='f')
+        self.valid=np.isfinite(now).astype('f')
+        # Blend low sweep and composite in linear rain-rate space
+        def zr(a):
+            # Limit melting-layer enhancement in widespread stratiform echoes
+            z=np.clip(np.nan_to_num(a,nan=-32),-32,49)
+            r=10**((z-24.6)/15.6)
+            return 11*np.tanh(r/11)
+        rr=.74*zr(self.low)+.26*zr(now)
+        rr*=1-.52*clip((5-self.full(self.t)+self.z*.0058)/4)*clip((rr-2)/5)
+        support=nd.uniform_filter((now>=10).astype('f'),7)
+        self.obs=np.where(now>=7,rr*clip(2.7*support),0)
+        self.dz=self.z-self.full(self.h)
+        self.fine=np.clip(1+self.dz*.00055,.63,1.5)
+        self.freezing=self.full(self.t7)
+    def products(self):
+        self.radar_init()
+        total=np.zeros_like(self.z);snow=total.copy();kuch=total.copy()
+        for t,b in self.evolve():
+            p={k:self.full(v) for k,v in b.items()}
+            T=p['temp']-.0058*self.z
+            D=np.minimum(T,p['dew']-.002*self.z)
+            rate=p.pop('rate')*self.fine
+            if t<10:
+                coords=[self.I+t*self.dy,self.J-t*self.dx]
+                def move(a):return nd.map_coordinates(a,coords,order=1,mode='constant')
+                m=move(self.valid)
+                rr=move(self.obs)
+                if t:
+                    rr=smooth(rr,.55*t);m=smooth(m,.55*t)
+                w=np.exp(-(t/3.9)**1.35).item()
+                rate=rate*(1-w*m)+w*rr
+            rate[rate<.016]=0
+            # Rain/snow transition via wet bulb and warmest accessible layer
+            wetbulb=T-(T-D)*np.clip(.33+.006*T,.22,.50)
+            warm=p.pop('b850')-.006*np.maximum(1450,self.z+100)
+            upper=self.freezing-.006*np.maximum(3000,self.z+150)
+            warm=np.maximum(warm,upper*np.exp(-t/36).item()-4*(1-np.exp(-t/36).item()))
+            fraction=clip((2.35-wetbulb)/2.35)*clip((3.5-warm)/3.1)
+            hottest=np.maximum(T,warm)
+            ratio=np.clip(np.where(hottest>-2.15,12-2*(hottest+2.15),12-(hottest+2.15)),5,27)
+            if t:
+                rain=(last+rate)*.5
+                sf=(last*lastf+rate*fraction)/np.maximum(.00001,2*rain)
+                sf=clip(sf)
+                total+=rain
+                snow+=rain*sf*10
+                kuch+=rain*sf*(ratio+lastr)*.5
+            else:
+                rain=np.zeros_like(T);sf=rain.copy()
+            last,lastf,lastr=rate,fraction,ratio
+            z=23+16*np.log10(np.maximum(.001,rate))
+            low=np.where(rate>0,np.maximum(0,z-1.6*fraction),-32)
+            comp=np.where(rate>0,np.maximum(2,z+3+fraction),-32)
+            if t==0:
+                low=np.where(np.isfinite(self.low),self.low,low)
+                comp=np.where(np.isfinite(self.comp[-1]),self.comp[-1],comp)
+            p.update(temp=T,dew=D,rain=rain,qpf=total,snow10=snow,kuchera=kuch,snowfrac=sf,
+                     refl=np.maximum(comp,low),refl1=low)
+            out={}
+            for k,v in p.items():
+                a=v.astype('f' if k in ('rain','qpf','snow10','kuchera','mslp','snowfrac') else 'e')
+                a[~self.mask]=np.nan
+                out[k]=a
+            out['gust']=np.maximum(out['gust'],np.hypot(out['u'].astype('f'),out['v'].astype('f'))).astype('f')
+            yield t,out
+
+def main(src,dest):
+    start=time.monotonic()
+    dest=Path(dest);dest.mkdir(exist_ok=True,parents=True)
+    model=Evolution(open_case(src))
+    for t,out in model.products():
+        np.savez(dest/f'f{t:03}.npz',**out)
+        print(t,round(time.monotonic()-start,2),*[round(float(np.nanmax(out[k])),2) for k in ('rain','qpf','snow10','gust')],flush=True)
+    from maps import render
+    render(src,dest,[1,3,6,12,24,36,48,60,84])
+    from verify import verify
+    verify(src,dest)
+    print('elapsed seconds',time.monotonic()-start)
+if __name__=='__main__':main(*sys.argv[1:])

@@ -1,0 +1,46 @@
+import numpy as np
+from pathlib import Path
+import csv,sys
+from PIL import Image
+
+def verify(src,dest):
+    with np.load(Path(src)/'weather.npz',allow_pickle=False) as d:
+        m=d['active']
+    assert m.shape==(1077,1805) and m.sum()==1867520
+    dest=Path(dest)
+    keys='refl refl1 temp dew u v gust mslp rain qpf snow10 kuchera snowfrac'.split()
+    assert len(list(dest.glob('f???.npz')))==85
+    prev={k:np.zeros(m.sum(),'f') for k in ('qpf','snow10','kuchera')}
+    with (dest/'diagnostics.csv').open('w') as f:
+        w=csv.writer(f)
+        w.writerow(['lead','wet_percent','snow_percent']+[k+'_'+s for k in keys for s in ('min','mean','max')])
+        for h in range(85):
+            a={}
+            with np.load(dest/f'f{h:03}.npz',allow_pickle=False) as d:
+                assert set(d.files)==set(keys)
+                for k in keys:
+                    v=d[k]
+                    assert v.shape==m.shape and v.dtype.kind=='f'
+                    if k in prev or k=='rain':assert v.dtype==np.float32
+                    assert np.isnan(v[~m]).all()
+                    a[k]=v[m].astype('f')
+                    assert np.isfinite(a[k]).all()
+            for k in ('rain','qpf','snow10','kuchera','snowfrac'):
+                assert a[k].min()>=0 and (h or a[k].max()==0)
+            assert a['snowfrac'].max()<=1
+            assert (a['temp']>=a['dew']).all()
+            assert (a['gust']>=np.hypot(a['u'],a['v'])).all()
+            assert (a['refl']>=a['refl1']).all() and a['refl1'].min()>=-32
+            assert np.array_equal(a['qpf'],prev['qpf']+a['rain'])
+            ice=a['rain']*a['snowfrac']
+            assert np.array_equal(a['snow10'],prev['snow10']+ice*10)
+            assert (a['kuchera']>=prev['kuchera']+ice*5-.0002).all()
+            assert (a['kuchera']<=prev['kuchera']+ice*27+.0002).all()
+            for k in prev:prev[k]=a[k]
+            w.writerow([h,100*(a['rain']>.01).mean(),100*(ice>.01).mean()]+[float(z) for k in keys for z in (a[k].min(),a[k].mean(),a[k].max())])
+    for h in [1,3,6,12,24,36,48,60,84]:
+        with Image.open(dest/'maps'/f'f{h:03}.png') as im:
+            assert im.size==(2000,2625)
+            im.verify()
+    print('verified 85 grids and 9 maps')
+if __name__=='__main__':verify(*sys.argv[1:])
