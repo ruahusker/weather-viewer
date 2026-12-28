@@ -1,0 +1,1266 @@
+{
+ "check": "57a377389516b51f03944ad38204dab2e5e1faf74fa769d9f43fd6c303ea74c9",
+ "code": "715f7fccbe2aaaa387d9da7dbb3235838954d249697dfb7950dd9a882236ab61",
+ "data": "62cde67b6123f305eb878f3a2edbc8c6c992b02087e4566f3229b65b673bc189",
+ "dates": [
+  490982,
+  491274,
+  491446,
+  491942,
+  492158,
+  492294,
+  492466,
+  492666,
+  493210,
+  493574,
+  493714,
+  493986,
+  494674,
+  495326,
+  495414,
+  495598,
+  495810,
+  495974,
+  496134,
+  496354,
+  496718,
+  496846,
+  497130,
+  497310,
+  497750,
+  498182,
+  498318,
+  498710,
+  499118,
+  499258,
+  499346
+ ],
+ "drivers": "aa1fd2392edfbd82e02b9ec0fbc6dc57d36b33574ac752a44a31dfbc02df5fc3",
+ "external": [
+  {
+   "col": 1223,
+   "lat": 31.14,
+   "lon": -87.05,
+   "name": "CRNH0203-2026-AL_Brewton_3_NNE.txt",
+   "row": 799,
+   "wban": "63899"
+  },
+  {
+   "col": 1230,
+   "lat": 32.85,
+   "lon": -86.61,
+   "name": "CRNH0203-2026-AL_Clanton_2_NE.txt",
+   "row": 735,
+   "wban": "63891"
+  },
+  {
+   "col": 1201,
+   "lat": 34.66,
+   "lon": -87.35,
+   "name": "CRNH0203-2026-AL_Courtland_2_WSW.txt",
+   "row": 670,
+   "wban": "63868"
+  },
+  {
+   "col": 1220,
+   "lat": 34.2,
+   "lon": -86.8,
+   "name": "CRNH0203-2026-AL_Cullman_3_ENE.txt",
+   "row": 685,
+   "wban": "63867"
+  },
+  {
+   "col": 1198,
+   "lat": 30.55,
+   "lon": -87.88,
+   "name": "CRNH0203-2026-AL_Fairhope_3_NE.txt",
+   "row": 824,
+   "wban": "63869"
+  },
+  {
+   "col": 1245,
+   "lat": 34.29,
+   "lon": -85.96,
+   "name": "CRNH0203-2026-AL_Gadsden_19_N.txt",
+   "row": 680,
+   "wban": "63857"
+  },
+  {
+   "col": 1183,
+   "lat": 32.84,
+   "lon": -88.14,
+   "name": "CRNH0203-2026-AL_Gainesville_2_NE.txt",
+   "row": 740,
+   "wban": "63892"
+  },
+  {
+   "col": 1199,
+   "lat": 32.72,
+   "lon": -87.62,
+   "name": "CRNH0203-2026-AL_Greensboro_2_WNW.txt",
+   "row": 743,
+   "wban": "63893"
+  },
+  {
+   "col": 1243,
+   "lat": 31.92,
+   "lon": -86.31,
+   "name": "CRNH0203-2026-AL_Highland_Home_2_S.txt",
+   "row": 768,
+   "wban": "73802"
+  },
+  {
+   "col": 1192,
+   "lat": 34.77,
+   "lon": -87.64,
+   "name": "CRNH0203-2026-AL_Muscle_Shoals_2_N.txt",
+   "row": 667,
+   "wban": "63894"
+  },
+  {
+   "col": 1199,
+   "lat": 33.22,
+   "lon": -87.59,
+   "name": "CRNH0203-2026-AL_Northport_2_S.txt",
+   "row": 724,
+   "wban": "73801"
+  },
+  {
+   "col": 1191,
+   "lat": 34.45,
+   "lon": -87.71,
+   "name": "CRNH0203-2026-AL_Russellville_4_SSE.txt",
+   "row": 679,
+   "wban": "63895"
+  },
+  {
+   "col": 1242,
+   "lat": 34.69,
+   "lon": -86.0,
+   "name": "CRNH0203-2026-AL_Scottsboro_2_NE.txt",
+   "row": 665,
+   "wban": "63896"
+  },
+  {
+   "col": 1212,
+   "lat": 32.46,
+   "lon": -87.24,
+   "name": "CRNH0203-2026-AL_Selma_13_WNW.txt",
+   "row": 751,
+   "wban": "63858"
+  },
+  {
+   "col": 1221,
+   "lat": 32.33,
+   "lon": -86.98,
+   "name": "CRNH0203-2026-AL_Selma_6_SSE.txt",
+   "row": 755,
+   "wban": "63897"
+  },
+  {
+   "col": 1244,
+   "lat": 33.57,
+   "lon": -86.06,
+   "name": "CRNH0203-2026-AL_Talladega_10_NNE.txt",
+   "row": 707,
+   "wban": "73803"
+  },
+  {
+   "col": 1198,
+   "lat": 31.88,
+   "lon": -87.74,
+   "name": "CRNH0203-2026-AL_Thomasville_2_S.txt",
+   "row": 774,
+   "wban": "23802"
+  },
+  {
+   "col": 1253,
+   "lat": 31.79,
+   "lon": -86.0,
+   "name": "CRNH0203-2026-AL_Troy_2_W.txt",
+   "row": 772,
+   "wban": "23801"
+  },
+  {
+   "col": 1254,
+   "lat": 34.57,
+   "lon": -85.62,
+   "name": "CRNH0203-2026-AL_Valley_Head_1_SSW.txt",
+   "row": 668,
+   "wban": "63862"
+  },
+  {
+   "col": 1065,
+   "lat": 35.82,
+   "lon": -91.78,
+   "name": "CRNH0203-2026-AR_Batesville_8_WNW.txt",
+   "row": 636,
+   "wban": "23904"
+  },
+  {
+   "col": 484,
+   "lat": 31.59,
+   "lon": -110.51,
+   "name": "CRNH0203-2026-AZ_Elgin_5_S.txt",
+   "row": 761,
+   "wban": "53132"
+  },
+  {
+   "col": 467,
+   "lat": 32.24,
+   "lon": -111.17,
+   "name": "CRNH0203-2026-AZ_Tucson_11_W.txt",
+   "row": 734,
+   "wban": "53131"
+  },
+  {
+   "col": 454,
+   "lat": 35.76,
+   "lon": -112.34,
+   "name": "CRNH0203-2026-AZ_Williams_35_NNW.txt",
+   "row": 599,
+   "wban": "53155"
+  },
+  {
+   "col": 379,
+   "lat": 32.84,
+   "lon": -114.19,
+   "name": "CRNH0203-2026-AZ_Yuma_27_ENE.txt",
+   "row": 696,
+   "wban": "53154"
+  },
+  {
+   "col": 169,
+   "lat": 38.32,
+   "lon": -123.07,
+   "name": "CRNH0203-2026-CA_Bodega_6_WSW.txt",
+   "row": 435,
+   "wban": "93245"
+  },
+  {
+   "col": 293,
+   "lat": 33.44,
+   "lon": -117.19,
+   "name": "CRNH0203-2026-CA_Fallbrook_5_NE.txt",
+   "row": 655,
+   "wban": "53151"
+  },
+  {
+   "col": 219,
+   "lat": 37.24,
+   "lon": -120.88,
+   "name": "CRNH0203-2026-CA_Merced_23_WSW.txt",
+   "row": 491,
+   "wban": "93243"
+  },
+  {
+   "col": 205,
+   "lat": 40.65,
+   "lon": -122.61,
+   "name": "CRNH0203-2026-CA_Redding_12_WNW.txt",
+   "row": 355,
+   "wban": "04222"
+  },
+  {
+   "col": 221,
+   "lat": 34.41,
+   "lon": -119.88,
+   "name": "CRNH0203-2026-CA_Santa_Barbara_11_W.txt",
+   "row": 600,
+   "wban": "53152"
+  },
+  {
+   "col": 320,
+   "lat": 36.6,
+   "lon": -117.14,
+   "name": "CRNH0203-2026-CA_Stovepipe_Wells_1_SW.txt",
+   "row": 540,
+   "wban": "53139"
+  },
+  {
+   "col": 254,
+   "lat": 37.76,
+   "lon": -119.82,
+   "name": "CRNH0203-2026-CA_Yosemite_Village_12_W.txt",
+   "row": 480,
+   "wban": "53150"
+  },
+  {
+   "col": 671,
+   "lat": 40.04,
+   "lon": -105.54,
+   "name": "CRNH0203-2026-CO_Boulder_14_W.txt",
+   "row": 468,
+   "wban": "94075"
+  },
+  {
+   "col": 574,
+   "lat": 37.26,
+   "lon": -108.5,
+   "name": "CRNH0203-2026-CO_Cortez_8_SE.txt",
+   "row": 561,
+   "wban": "03061"
+  },
+  {
+   "col": 576,
+   "lat": 40.24,
+   "lon": -108.97,
+   "name": "CRNH0203-2026-CO_Dinosaur_2_E.txt",
+   "row": 449,
+   "wban": "94082"
+  },
+  {
+   "col": 713,
+   "lat": 37.86,
+   "lon": -103.82,
+   "name": "CRNH0203-2026-CO_La_Junta_17_WSW.txt",
+   "row": 553,
+   "wban": "03063"
+  },
+  {
+   "col": 604,
+   "lat": 38.54,
+   "lon": -107.69,
+   "name": "CRNH0203-2026-CO_Montrose_11_ENE.txt",
+   "row": 516,
+   "wban": "03060"
+  },
+  {
+   "col": 696,
+   "lat": 40.81,
+   "lon": -104.76,
+   "name": "CRNH0203-2026-CO_Nunn_7_NNE.txt",
+   "row": 441,
+   "wban": "94074"
+  },
+  {
+   "col": 1432,
+   "lat": 25.9,
+   "lon": -81.32,
+   "name": "CRNH0203-2026-FL_Everglades_City_5_NE.txt",
+   "row": 968,
+   "wban": "92826"
+  },
+  {
+   "col": 1424,
+   "lat": 27.15,
+   "lon": -81.37,
+   "name": "CRNH0203-2026-FL_Sebring_23_SSE.txt",
+   "row": 923,
+   "wban": "92827"
+  },
+  {
+   "col": 1437,
+   "lat": 28.62,
+   "lon": -80.69,
+   "name": "CRNH0203-2026-FL_Titusville_7_E.txt",
+   "row": 866,
+   "wban": "92821"
+  },
+  {
+   "col": 1400,
+   "lat": 30.81,
+   "lon": -81.46,
+   "name": "CRNH0203-2026-GA_Brunswick_23_S.txt",
+   "row": 790,
+   "wban": "63856"
+  },
+  {
+   "col": 1304,
+   "lat": 31.19,
+   "lon": -84.45,
+   "name": "CRNH0203-2026-GA_Newton_11_SW.txt",
+   "row": 789,
+   "wban": "63829"
+  },
+  {
+   "col": 1303,
+   "lat": 31.31,
+   "lon": -84.47,
+   "name": "CRNH0203-2026-GA_Newton_8_W.txt",
+   "row": 784,
+   "wban": "63828"
+  },
+  {
+   "col": 1325,
+   "lat": 33.78,
+   "lon": -83.39,
+   "name": "CRNH0203-2026-GA_Watkinsville_5_SSE.txt",
+   "row": 689,
+   "wban": "63850"
+  },
+  {
+   "col": 1014,
+   "lat": 41.56,
+   "lon": -93.29,
+   "name": "CRNH0203-2026-IA_Des_Moines_17_E.txt",
+   "row": 423,
+   "wban": "54902"
+  },
+  {
+   "col": 471,
+   "lat": 43.46,
+   "lon": -113.56,
+   "name": "CRNH0203-2026-ID_Arco_17_SW.txt",
+   "row": 310,
+   "wban": "04126"
+  },
+  {
+   "col": 385,
+   "lat": 43.2,
+   "lon": -116.75,
+   "name": "CRNH0203-2026-ID_Murphy_10_W.txt",
+   "row": 302,
+   "wban": "04127"
+  },
+  {
+   "col": 1154,
+   "lat": 40.05,
+   "lon": -88.37,
+   "name": "CRNH0203-2026-IL_Champaign_9_SW.txt",
+   "row": 472,
+   "wban": "54808"
+  },
+  {
+   "col": 1136,
+   "lat": 41.84,
+   "lon": -88.85,
+   "name": "CRNH0203-2026-IL_Shabbona_5_NNE.txt",
+   "row": 406,
+   "wban": "54811"
+  },
+  {
+   "col": 1209,
+   "lat": 38.89,
+   "lon": -86.57,
+   "name": "CRNH0203-2026-IN_Bedford_5_WNW.txt",
+   "row": 511,
+   "wban": "63898"
+  },
+  {
+   "col": 922,
+   "lat": 39.1,
+   "lon": -96.61,
+   "name": "CRNH0203-2026-KS_Manhattan_6_SSW.txt",
+   "row": 516,
+   "wban": "53974"
+  },
+  {
+   "col": 797,
+   "lat": 38.87,
+   "lon": -100.96,
+   "name": "CRNH0203-2026-KS_Oakley_19_SSW.txt",
+   "row": 521,
+   "wban": "03067"
+  },
+  {
+   "col": 1225,
+   "lat": 37.25,
+   "lon": -86.23,
+   "name": "CRNH0203-2026-KY_Bowling_Green_21_NNE.txt",
+   "row": 571,
+   "wban": "63849"
+  },
+  {
+   "col": 1265,
+   "lat": 38.09,
+   "lon": -84.75,
+   "name": "CRNH0203-2026-KY_Versailles_3_NNW.txt",
+   "row": 535,
+   "wban": "63838"
+  },
+  {
+   "col": 1072,
+   "lat": 30.09,
+   "lon": -91.87,
+   "name": "CRNH0203-2026-LA_Lafayette_13_SE.txt",
+   "row": 849,
+   "wban": "53960"
+  },
+  {
+   "col": 1060,
+   "lat": 32.88,
+   "lon": -92.12,
+   "name": "CRNH0203-2026-LA_Monroe_26_N.txt",
+   "row": 746,
+   "wban": "53961"
+  },
+  {
+   "col": 1612,
+   "lat": 42.21,
+   "lon": -71.11,
+   "name": "CRNH0203-2026-MA_Blue_Hill_0_W.txt",
+   "row": 311,
+   "wban": "94785"
+  },
+  {
+   "col": 1646,
+   "lat": 46.96,
+   "lon": -67.88,
+   "name": "CRNH0203-2026-ME_Limestone_4_NNW.txt",
+   "row": 118,
+   "wban": "94645"
+  },
+  {
+   "col": 1647,
+   "lat": 44.93,
+   "lon": -68.7,
+   "name": "CRNH0203-2026-ME_Old_Town_2_W.txt",
+   "row": 197,
+   "wban": "94644"
+  },
+  {
+   "col": 1173,
+   "lat": 46.33,
+   "lon": -86.92,
+   "name": "CRNH0203-2026-MI_Chatham_1_SE.txt",
+   "row": 236,
+   "wban": "54810"
+  },
+  {
+   "col": 1235,
+   "lat": 44.91,
+   "lon": -84.72,
+   "name": "CRNH0203-2026-MI_Gaylord_9_SSW.txt",
+   "row": 282,
+   "wban": "54854"
+  },
+  {
+   "col": 943,
+   "lat": 48.31,
+   "lon": -95.87,
+   "name": "CRNH0203-2026-MN_Goodridge_12_NNW.txt",
+   "row": 174,
+   "wban": "04994"
+  },
+  {
+   "col": 1017,
+   "lat": 46.11,
+   "lon": -92.99,
+   "name": "CRNH0203-2026-MN_Sandstone_6_W.txt",
+   "row": 254,
+   "wban": "54932"
+  },
+  {
+   "col": 1020,
+   "lat": 39.87,
+   "lon": -93.15,
+   "name": "CRNH0203-2026-MO_Chillicothe_22_ENE.txt",
+   "row": 486,
+   "wban": "13301"
+  },
+  {
+   "col": 981,
+   "lat": 37.43,
+   "lon": -94.58,
+   "name": "CRNH0203-2026-MO_Joplin_24_N.txt",
+   "row": 578,
+   "wban": "23908"
+  },
+  {
+   "col": 1064,
+   "lat": 37.63,
+   "lon": -91.72,
+   "name": "CRNH0203-2026-MO_Salem_10_W.txt",
+   "row": 568,
+   "wban": "23909"
+  },
+  {
+   "col": 1138,
+   "lat": 34.82,
+   "lon": -89.43,
+   "name": "CRNH0203-2026-MS_Holly_Springs_4_N.txt",
+   "row": 669,
+   "wban": "23803"
+  },
+  {
+   "col": 1156,
+   "lat": 32.34,
+   "lon": -89.07,
+   "name": "CRNH0203-2026-MS_Newton_5_ENE.txt",
+   "row": 760,
+   "wban": "63831"
+  },
+  {
+   "col": 496,
+   "lat": 45.16,
+   "lon": -113.01,
+   "name": "CRNH0203-2026-MT_Dillon_18_WSW.txt",
+   "row": 251,
+   "wban": "04137"
+  },
+  {
+   "col": 576,
+   "lat": 46.88,
+   "lon": -110.29,
+   "name": "CRNH0203-2026-MT_Lewistown_42_WSW.txt",
+   "row": 199,
+   "wban": "04140"
+  },
+  {
+   "col": 510,
+   "lat": 48.74,
+   "lon": -113.43,
+   "name": "CRNH0203-2026-MT_St._Mary_1_SSW.txt",
+   "row": 119,
+   "wban": "04130"
+  },
+  {
+   "col": 713,
+   "lat": 48.31,
+   "lon": -105.1,
+   "name": "CRNH0203-2026-MT_Wolf_Point_29_ENE.txt",
+   "row": 163,
+   "wban": "94060"
+  },
+  {
+   "col": 711,
+   "lat": 48.49,
+   "lon": -105.21,
+   "name": "CRNH0203-2026-MT_Wolf_Point_34_NE.txt",
+   "row": 156,
+   "wban": "94059"
+  },
+  {
+   "col": 1341,
+   "lat": 35.42,
+   "lon": -82.56,
+   "name": "CRNH0203-2026-NC_Asheville_13_S.txt",
+   "row": 625,
+   "wban": "53878"
+  },
+  {
+   "col": 1340,
+   "lat": 35.49,
+   "lon": -82.61,
+   "name": "CRNH0203-2026-NC_Asheville_8_SSW.txt",
+   "row": 623,
+   "wban": "53877"
+  },
+  {
+   "col": 1441,
+   "lat": 35.97,
+   "lon": -79.09,
+   "name": "CRNH0203-2026-NC_Durham_11_W.txt",
+   "row": 588,
+   "wban": "03758"
+  },
+  {
+   "col": 851,
+   "lat": 46.77,
+   "lon": -99.48,
+   "name": "CRNH0203-2026-ND_Jamestown_38_WSW.txt",
+   "row": 229,
+   "wban": "54937"
+  },
+  {
+   "col": 751,
+   "lat": 46.89,
+   "lon": -103.38,
+   "name": "CRNH0203-2026-ND_Medora_7_E.txt",
+   "row": 219,
+   "wban": "94080"
+  },
+  {
+   "col": 787,
+   "lat": 48.97,
+   "lon": -102.17,
+   "name": "CRNH0203-2026-ND_Northgate_5_ESE.txt",
+   "row": 145,
+   "wban": "94084"
+  },
+  {
+   "col": 729,
+   "lat": 42.42,
+   "lon": -103.74,
+   "name": "CRNH0203-2026-NE_Harrison_20_SSE.txt",
+   "row": 384,
+   "wban": "94077"
+  },
+  {
+   "col": 916,
+   "lat": 40.7,
+   "lon": -96.85,
+   "name": "CRNH0203-2026-NE_Lincoln_11_SW.txt",
+   "row": 456,
+   "wban": "94996"
+  },
+  {
+   "col": 924,
+   "lat": 40.85,
+   "lon": -96.57,
+   "name": "CRNH0203-2026-NE_Lincoln_8_ENE.txt",
+   "row": 451,
+   "wban": "94995"
+  },
+  {
+   "col": 791,
+   "lat": 42.07,
+   "lon": -101.44,
+   "name": "CRNH0203-2026-NE_Whitman_5_ENE.txt",
+   "row": 401,
+   "wban": "94079"
+  },
+  {
+   "col": 1608,
+   "lat": 43.17,
+   "lon": -70.93,
+   "name": "CRNH0203-2026-NH_Durham_2_N.txt",
+   "row": 276,
+   "wban": "54794"
+  },
+  {
+   "col": 1608,
+   "lat": 43.11,
+   "lon": -70.95,
+   "name": "CRNH0203-2026-NH_Durham_2_SSW.txt",
+   "row": 278,
+   "wban": "54795"
+  },
+  {
+   "col": 606,
+   "lat": 32.61,
+   "lon": -106.74,
+   "name": "CRNH0203-2026-NM_Las_Cruces_20_N.txt",
+   "row": 739,
+   "wban": "03074"
+  },
+  {
+   "col": 626,
+   "lat": 35.86,
+   "lon": -106.52,
+   "name": "CRNH0203-2026-NM_Los_Alamos_13_W.txt",
+   "row": 620,
+   "wban": "03062"
+  },
+  {
+   "col": 609,
+   "lat": 34.36,
+   "lon": -106.89,
+   "name": "CRNH0203-2026-NM_Socorro_20_N.txt",
+   "row": 674,
+   "wban": "03048"
+  },
+  {
+   "col": 422,
+   "lat": 39.01,
+   "lon": -114.21,
+   "name": "CRNH0203-2026-NV_Baker_5_W.txt",
+   "row": 470,
+   "wban": "53138"
+  },
+  {
+   "col": 297,
+   "lat": 41.85,
+   "lon": -119.64,
+   "name": "CRNH0203-2026-NV_Denio_52_WSW.txt",
+   "row": 333,
+   "wban": "04139"
+  },
+  {
+   "col": 353,
+   "lat": 36.62,
+   "lon": -116.02,
+   "name": "CRNH0203-2026-NV_Mercury_3_SSW.txt",
+   "row": 547,
+   "wban": "53136"
+  },
+  {
+   "col": 1474,
+   "lat": 42.44,
+   "lon": -76.25,
+   "name": "CRNH0203-2026-NY_Ithaca_13_E.txt",
+   "row": 336,
+   "wban": "64758"
+  },
+  {
+   "col": 1546,
+   "lat": 41.79,
+   "lon": -73.74,
+   "name": "CRNH0203-2026-NY_Millbrook_3_W.txt",
+   "row": 344,
+   "wban": "64756"
+  },
+  {
+   "col": 1331,
+   "lat": 40.76,
+   "lon": -81.91,
+   "name": "CRNH0203-2026-OH_Wooster_3_SSE.txt",
+   "row": 425,
+   "wban": "54856"
+  },
+  {
+   "col": 774,
+   "lat": 36.6,
+   "lon": -101.59,
+   "name": "CRNH0203-2026-OK_Goodwell_2_E.txt",
+   "row": 605,
+   "wban": "03055"
+  },
+  {
+   "col": 774,
+   "lat": 36.57,
+   "lon": -101.61,
+   "name": "CRNH0203-2026-OK_Goodwell_2_SE.txt",
+   "row": 606,
+   "wban": "53182"
+  },
+  {
+   "col": 907,
+   "lat": 36.12,
+   "lon": -97.09,
+   "name": "CRNH0203-2026-OK_Stillwater_2_W.txt",
+   "row": 627,
+   "wban": "53926"
+  },
+  {
+   "col": 907,
+   "lat": 36.13,
+   "lon": -97.11,
+   "name": "CRNH0203-2026-OK_Stillwater_5_WNW.txt",
+   "row": 627,
+   "wban": "53927"
+  },
+  {
+   "col": 188,
+   "lat": 43.27,
+   "lon": -124.32,
+   "name": "CRNH0203-2026-OR_Coos_Bay_8_SW.txt",
+   "row": 248,
+   "wban": "04141"
+  },
+  {
+   "col": 226,
+   "lat": 44.42,
+   "lon": -123.33,
+   "name": "CRNH0203-2026-OR_Corvallis_10_SSW.txt",
+   "row": 214,
+   "wban": "04236"
+  },
+  {
+   "col": 321,
+   "lat": 44.56,
+   "lon": -119.65,
+   "name": "CRNH0203-2026-OR_John_Day_35_WNW.txt",
+   "row": 235,
+   "wban": "04125"
+  },
+  {
+   "col": 310,
+   "lat": 43.47,
+   "lon": -119.69,
+   "name": "CRNH0203-2026-OR_Riley_10_WSW.txt",
+   "row": 274,
+   "wban": "04128"
+  },
+  {
+   "col": 1506,
+   "lat": 39.86,
+   "lon": -75.79,
+   "name": "CRNH0203-2026-PA_Avondale_2_N.txt",
+   "row": 427,
+   "wban": "03761"
+  },
+  {
+   "col": 1608,
+   "lat": 41.49,
+   "lon": -71.54,
+   "name": "CRNH0203-2026-RI_Kingston_1_NW.txt",
+   "row": 340,
+   "wban": "54796"
+  },
+  {
+   "col": 1608,
+   "lat": 41.48,
+   "lon": -71.54,
+   "name": "CRNH0203-2026-RI_Kingston_1_W.txt",
+   "row": 341,
+   "wban": "54797"
+  },
+  {
+   "col": 1390,
+   "lat": 33.36,
+   "lon": -81.33,
+   "name": "CRNH0203-2026-SC_Blackville_3_W.txt",
+   "row": 696,
+   "wban": "63826"
+  },
+  {
+   "col": 1451,
+   "lat": 33.15,
+   "lon": -79.36,
+   "name": "CRNH0203-2026-SC_McClellanville_7_NE.txt",
+   "row": 693,
+   "wban": "03728"
+  },
+  {
+   "col": 858,
+   "lat": 45.71,
+   "lon": -99.13,
+   "name": "CRNH0203-2026-SD_Aberdeen_35_WNW.txt",
+   "row": 269,
+   "wban": "54933"
+  },
+  {
+   "col": 750,
+   "lat": 45.52,
+   "lon": -103.3,
+   "name": "CRNH0203-2026-SD_Buffalo_13_ESE.txt",
+   "row": 270,
+   "wban": "94081"
+  },
+  {
+   "col": 824,
+   "lat": 44.02,
+   "lon": -100.35,
+   "name": "CRNH0203-2026-SD_Pierre_24_S.txt",
+   "row": 330,
+   "wban": "94085"
+  },
+  {
+   "col": 923,
+   "lat": 43.73,
+   "lon": -96.62,
+   "name": "CRNH0203-2026-SD_Sioux_Falls_14_NNE.txt",
+   "row": 343,
+   "wban": "04990"
+  },
+  {
+   "col": 1262,
+   "lat": 36.01,
+   "lon": -85.13,
+   "name": "CRNH0203-2026-TN_Crossville_7_NW.txt",
+   "row": 613,
+   "wban": "63855"
+  },
+  {
+   "col": 873,
+   "lat": 30.62,
+   "lon": -98.08,
+   "name": "CRNH0203-2026-TX_Austin_33_NW.txt",
+   "row": 831,
+   "wban": "23907"
+  },
+  {
+   "col": 806,
+   "lat": 32.04,
+   "lon": -100.25,
+   "name": "CRNH0203-2026-TX_Bronte_11_NNE.txt",
+   "row": 776,
+   "wban": "03072"
+  },
+  {
+   "col": 871,
+   "lat": 26.53,
+   "lon": -98.06,
+   "name": "CRNH0203-2026-TX_Edinburg_17_NNE.txt",
+   "row": 982,
+   "wban": "12987"
+  },
+  {
+   "col": 725,
+   "lat": 31.62,
+   "lon": -102.81,
+   "name": "CRNH0203-2026-TX_Monahans_6_ENE.txt",
+   "row": 787,
+   "wban": "03047"
+  },
+  {
+   "col": 733,
+   "lat": 33.96,
+   "lon": -102.77,
+   "name": "CRNH0203-2026-TX_Muleshoe_19_S.txt",
+   "row": 701,
+   "wban": "03054"
+  },
+  {
+   "col": 948,
+   "lat": 31.78,
+   "lon": -95.72,
+   "name": "CRNH0203-2026-TX_Palestine_6_WNW.txt",
+   "row": 789,
+   "wban": "53968"
+  },
+  {
+   "col": 706,
+   "lat": 29.35,
+   "lon": -103.21,
+   "name": "CRNH0203-2026-TX_Panther_Junction_2_N.txt",
+   "row": 870,
+   "wban": "22016"
+  },
+  {
+   "col": 913,
+   "lat": 28.3,
+   "lon": -96.82,
+   "name": "CRNH0203-2026-TX_Port_Aransas_32_NNE.txt",
+   "row": 918,
+   "wban": "23906"
+  },
+  {
+   "col": 486,
+   "lat": 41.62,
+   "lon": -112.54,
+   "name": "CRNH0203-2026-UT_Brigham_City_28_WNW.txt",
+   "row": 382,
+   "wban": "04138"
+  },
+  {
+   "col": 500,
+   "lat": 38.3,
+   "lon": -111.29,
+   "name": "CRNH0203-2026-UT_Torrey_7_E.txt",
+   "row": 511,
+   "wban": "53149"
+  },
+  {
+   "col": 1523,
+   "lat": 37.29,
+   "lon": -75.93,
+   "name": "CRNH0203-2026-VA_Cape_Charles_5_ENE.txt",
+   "row": 522,
+   "wban": "03739"
+  },
+  {
+   "col": 1445,
+   "lat": 38.0,
+   "lon": -78.47,
+   "name": "CRNH0203-2026-VA_Charlottesville_2_SSE.txt",
+   "row": 510,
+   "wban": "03759"
+  },
+  {
+   "col": 314,
+   "lat": 48.54,
+   "lon": -121.45,
+   "name": "CRNH0203-2026-WA_Darrington_21_NNE.txt",
+   "row": 81,
+   "wban": "04223"
+  },
+  {
+   "col": 247,
+   "lat": 47.51,
+   "lon": -123.81,
+   "name": "CRNH0203-2026-WA_Quinault_4_NE.txt",
+   "row": 101,
+   "wban": "04237"
+  },
+  {
+   "col": 399,
+   "lat": 47.42,
+   "lon": -117.53,
+   "name": "CRNH0203-2026-WA_Spokane_17_SSW.txt",
+   "row": 145,
+   "wban": "04136"
+  },
+  {
+   "col": 1095,
+   "lat": 44.06,
+   "lon": -90.17,
+   "name": "CRNH0203-2026-WI_Necedah_5_WNW.txt",
+   "row": 326,
+   "wban": "54903"
+  },
+  {
+   "col": 1410,
+   "lat": 39.01,
+   "lon": -79.47,
+   "name": "CRNH0203-2026-WV_Elkins_21_ENE.txt",
+   "row": 478,
+   "wban": "03733"
+  },
+  {
+   "col": 596,
+   "lat": 42.68,
+   "lon": -108.67,
+   "name": "CRNH0203-2026-WY_Lander_11_SSE.txt",
+   "row": 360,
+   "wban": "94078"
+  },
+  {
+   "col": 547,
+   "lat": 43.66,
+   "lon": -110.71,
+   "name": "CRNH0203-2026-WY_Moose_1_NNE.txt",
+   "row": 316,
+   "wban": "04131"
+  },
+  {
+   "col": 717,
+   "lat": 44.52,
+   "lon": -104.44,
+   "name": "CRNH0203-2026-WY_Sundance_8_NNW.txt",
+   "row": 304,
+   "wban": "94088"
+  }
+ ],
+ "fields": [
+  "temp",
+  "dew",
+  "speed",
+  "sky",
+  "spread",
+  "wet",
+  "six_raw"
+ ],
+ "grid": "2087ab8f6f341c03072100bdec8bf7f9b9e094addc7f0cb3eaaa26453d0ca32d",
+ "issued": "2026-12-28T22:04:13.865480+00:00",
+ "sources": {
+  "490982": {
+   "launch": "d28076b7843f3cab7697094b6d65430fa03d4d839f755d6581324e9121b00e01",
+   "prediction": "159323fea77918be46a4b6510069a28ce594b9bedbd7fd5b846c58bb1951a80f",
+   "sounding": 490980
+  },
+  "491274": {
+   "launch": "9dfa32cc04d044c294d3bf09839f51e45ca3e7b02e5ed392331a98a73700b19e",
+   "prediction": "09daae8209defe61ed9e2f798c4332387e8fb30f36fb9df08b95c3c758f870b5",
+   "sounding": 491268
+  },
+  "491446": {
+   "launch": "b1dc62614415b0310df91ef579766ecc534fe9098186032ddc766ec5177956fb",
+   "prediction": "6e3c9a98a5edbb8581398f69346b9b39b3ed444755270ddac832c2be622b6b01",
+   "sounding": 491436
+  },
+  "491942": {
+   "launch": "31e3972e524de9b3b166930b53deaba04d1516a6e460c3eb352ee73a66b021d2",
+   "prediction": "76a4d0b7d7731ed34516312499839cd85cd931a2b8c74b940d4b53604486b25a",
+   "sounding": 491940
+  },
+  "492158": {
+   "launch": "ba0735bf4eb7e5dd3511cd65fbda037868544b172a28ff5dec1c60c8d8f5e333",
+   "prediction": "b242ca5041852f7fedd82e0e073c98aeac2085713bff75c80a0197438d3944ba",
+   "sounding": 492156
+  },
+  "492294": {
+   "launch": "c512889f37640e6f0118264b52721dafcf1a8a5fbdf2f6ebe2d66f89ba310997",
+   "prediction": "730013e682c6ebb4f4d5185ba9edb67ee2ab2ff4486c29a9942c079a51e1739f",
+   "sounding": 492288
+  },
+  "492466": {
+   "launch": "5e4087fea1f9a9e616976958305a50ac64303a2602366cd802742a14c3e9664b",
+   "prediction": "d42139809b2086781d7ce05168ddfac3c709d86132c001c8f37925ac7b844832",
+   "sounding": 492456
+  },
+  "492666": {
+   "launch": "a1a35ff1a453089589b523bea9ca8e7756a6cda4d314839e45b4de79f02ea785",
+   "prediction": "964520044b05a11cc7eb3ab5ace782a1c4313cee68f499879b32174421c2a19f",
+   "sounding": 492660
+  },
+  "493210": {
+   "launch": "65eae228d87805229a1844fc5f8e0ed94032e88fd597a770e640da32cfb9ba3a",
+   "prediction": "5415b9a870f53f651b19218a1a6a423886b1c726a44092eada5fa2aceab7ef26",
+   "sounding": 493200
+  },
+  "493574": {
+   "launch": "c8c8f6bb7c07621dd0ac5f7a3868dc6f79d36744ff0830c04bc339cef2aa022d",
+   "prediction": "f45587e04cfeb7bc99095d648d96b86b0c2872ff5003e21db0e8dc2e517f4585",
+   "sounding": 493572
+  },
+  "493714": {
+   "launch": "49731183f68157159800959e34bb43f9f844d4c97687c0f5b150bc43dea0c6f0",
+   "prediction": "047cce0809a184682e2b8c2218e8e2a8e106b89c58eb0a85530cb244152d087d",
+   "sounding": 493704
+  },
+  "493986": {
+   "launch": "829ace699466a5bb68202d37429cada87d733c043af9dddfb1f156f11dde8b93",
+   "prediction": "add4913327f747e9877d0d389127e49b302e419e80c82dfed25465120b3ab13d",
+   "sounding": 493980
+  },
+  "494674": {
+   "launch": "7ae8b33d4cc74f3c387cbc83286861237cdd45c8c2b47a83fb439ed76dcd5fae",
+   "prediction": "80c2d7b1c38b565accbef8c1e575cc0f4cdbbb1a62f1b8a7ee6410302c52a832",
+   "sounding": 494664
+  },
+  "495326": {
+   "launch": "b404ff039aa6f596492858a0e966a10cfe3d218fb6a9ce4f83f3127e51c03d8c",
+   "prediction": "d785fbd4cf55840dc0d2bd9d4f8b9d6c3a91cc7de4c42bae7d1f6997fc066c0c",
+   "sounding": 495324
+  },
+  "495414": {
+   "launch": "4ff775989fb65e9d4aada791b0472a1ff28de3ef6eab9eb57d50f0ecedb82a86",
+   "prediction": "cda93c3721d4d3821289c171982e468e4f1ec12949a36ddc39bb93d3668be5ce",
+   "sounding": 495408
+  },
+  "495598": {
+   "launch": "6b6c2ecd676c0120b1c636e06a472f56078db1b8f55cd61c8ae3e507bc0ddd7f",
+   "prediction": "a4b65f2cc3f228ecf4291a698136a757f5567a227f788da4086cf2e03ab2ff84",
+   "sounding": 495588
+  },
+  "495810": {
+   "launch": "2b3f952b971c127fa4506ccd34e6547d772e4824ae84ce4eafb2fc89e5c41a5d",
+   "prediction": "518ebb7cd553a41208075ccdb464b3128712efdd98df9f7dddc7270ac416ca33",
+   "sounding": 495804
+  },
+  "495974": {
+   "launch": "29917e525c84df68f3b5615b7e53b8d251798c9fc752592ff57697d962a6054b",
+   "prediction": "788f728a695fb8a9de22d40d97ae746611b7900ea33eadaf1dc6b4d6c639655a",
+   "sounding": 495972
+  },
+  "496134": {
+   "launch": "4da45e1b0e76ec975254ed12d51ab0c887f04ff6fa577b983478e32ae923cb59",
+   "prediction": "702c4d23244a1720f225d6074401861a4ebb378dd28e16b9dbc36afa00a8a47e",
+   "sounding": 496128
+  },
+  "496354": {
+   "launch": "8e742678f2c120919cf4f937957735858dba8991331e6e665bb8f5e1ffb2be60",
+   "prediction": "5de59798e2664e77d428c4ad2ce9114c7fa145fec33c741060cf3540bc233604",
+   "sounding": 496344
+  },
+  "496718": {
+   "launch": "79d10d16aea07a7118cd38c59fb1763625941b6a4ca0f23d3d2e354e0221d696",
+   "prediction": "0a3520be0df00e07dc0d65fd0a0f15009c173df3f33e45f09f381ea9c1d7e43f",
+   "sounding": 496716
+  },
+  "496846": {
+   "launch": "578ed5ac877989f8538b0c95294dc90f0d402330ef639159ae0da9d8637faedf",
+   "prediction": "93641c00c5c51da94ca59a0ed97891637becb3a4502508688f48ccc9637705d5",
+   "sounding": 496836
+  },
+  "497130": {
+   "launch": "508ab05474098d55ee7f8fbf3952db03faeccd6a297c4d815851a31dfd6195a7",
+   "prediction": "3339edff9f7ed2c35c9ee53764823c76130e59332636ba2aacbd9978238ba352",
+   "sounding": 497124
+  },
+  "497310": {
+   "launch": "d09cbcd6a62aa82d8f17cf64f3aa84fd59dabf5394d17c6d6d6cf4b38d81267b",
+   "prediction": "235f59c0df4ca9503262dbf0263cc916f020daac5bb8eefad966682493858de1",
+   "sounding": 497304
+  },
+  "497750": {
+   "launch": "16665c31df052847ecfbdc7260e98159e4c4c4b972d34ff77363908394500f59",
+   "prediction": "72a823c3248bd6cfa79e9fe6edb34cb18accb09ce25ac5b83e8e7851e31b629e",
+   "sounding": 497748
+  },
+  "498182": {
+   "launch": "4dd257bf3a263012604f2c6ff2854723463dd12fd6edc81d21acbd6c50f732ac",
+   "prediction": "cc4f92278518747b96620312a4a9c5689afe5d26dfc1074533329ea28785b998",
+   "sounding": 498180
+  },
+  "498318": {
+   "launch": "d076a0da0377648aaa9dda0039da83c6d16c760b80890b7c1993a5ed351ce28b",
+   "prediction": "f4dd7353c033d8a6aae1a20d0664e9759d24e80a7c3a2175d534f63e26260613",
+   "sounding": 498312
+  },
+  "498710": {
+   "launch": "a885d1baf8b0a559e42420f21729e9037e253d81ed1b0d6d97d344d079062572",
+   "prediction": "153eff959acbb6df3471f071b65dd178f8ed5e95611abf7e4698ced62c28ddea",
+   "sounding": 498708
+  },
+  "499118": {
+   "launch": "f7345215cfe854424be2f8fca26d44034a120cef329db922b7a6a56f8f10a05e",
+   "prediction": "7578bf958c873061e68cbaf5a206763520947180c41205aa0e8d2ab8950eeed7",
+   "sounding": 499116
+  },
+  "499258": {
+   "launch": "88cc25aed7f1449a3ace8ab25dfbd4532039bb7b7d16794df129e4f1e33a400b",
+   "prediction": "3759bfd036ae73876ad8b0e40d2b1e079057006a313b40cd01d349d2cb18f57a",
+   "sounding": 499248
+  },
+  "499346": {
+   "launch": "3cfd4ef0eaf2e6cf05f82c6e6cf28343efd4a6f7fa2cd11dc63dd75860bc18c3",
+   "prediction": "ea207e47455437c1619f922c6abe5a154bfd344055c38273ebc9aeaca756dcd8",
+   "sounding": 499344
+  }
+ },
+ "torch": "2.16.0"
+}

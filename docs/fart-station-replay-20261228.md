@@ -45,7 +45,7 @@ At F13–60 the three-hour forecast lowered squared probability error against th
 
 The six-hour forecast lowered probability error on its own verification sample by 20.58% and 18.95% vs seasonal odds at F13–60. The six-hour event has different odds and a different denominator. The best argument for showing longer periods after F36 is the tiny value of specifying a tighter time then.
 
-**Persistence is still a problem.** Of 805,230 paired late ASOS periods, the three- and six-hour chances imply 36,295 with precipitation in both halves but only 29,108 occurred. The independent counts were 7,040 predicted and 6,067 observed in 162,409 pairs. F37–60 ASOS periods were wet 6.22% of the time while the forecast averaged 7.91%. More conservative late probabilities and better estimates of continuation would help. Any next attempt needs new validation data. [All scores and counts](fart-station-replay-20261228/separate/rain.json)
+**Persistence is still a problem.** Of 805,230 paired late ASOS periods, the three- and six-hour chances imply 36,295 with precipitation in both halves but only 29,108 occurred. The independent counts were 7,040 predicted and 6,067 observed in 162,409 pairs. F37–60 ASOS periods were wet 6.22% of the time while the forecast averaged 7.91%. More conservative late probabilities and better estimates of continuation would help. [A subsequent 31-launch check](fart-wet-spells-20261228.md) reduced the duration bias. Its change to three-hour odds was inconclusive. [All scores and counts](fart-station-replay-20261228/separate/rain.json)
 
 ## First freeze and temperature error
 

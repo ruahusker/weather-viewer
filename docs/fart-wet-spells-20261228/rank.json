@@ -1,0 +1,426 @@
+{
+ "initial": "20fdbc87a74667965eda40eceaa14e03aed5ec8b9309d42082586b2dee24116d",
+ "networks": {
+  "asos": {
+   "1-12": {
+    "20": {
+     "calls": 9989,
+     "change_in_detection": {
+      "bounds": [
+       -0.0031806828814365255,
+       0.0030186301142654717
+      ],
+      "valid_draws": 10000,
+      "value": 0.0
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.001885039531842023,
+       0.001933204189288175
+      ],
+      "valid_draws": 10000,
+      "value": 0.0
+     },
+     "equal_calls_hits": 4348.0,
+     "gain_issues": 12,
+     "loss_issues": 9,
+     "n": 76402,
+     "previous_hits": 4348,
+     "wet": 6093
+    },
+    "50": {
+     "calls": 3019,
+     "change_in_detection": {
+      "bounds": [
+       -0.003215434083601286,
+       0.0029674031026875386
+      ],
+      "valid_draws": 10000,
+      "value": -0.00016412276382734285
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.00589475496597048,
+       0.006726457399103139
+      ],
+      "valid_draws": 10000,
+      "value": 0.0003312355084465055
+     },
+     "equal_calls_hits": 2059.0,
+     "gain_issues": 10,
+     "loss_issues": 12,
+     "n": 76402,
+     "previous_hits": 2060,
+     "wet": 6093
+    }
+   },
+   "13-36": {
+    "20": {
+     "calls": 20665,
+     "change_in_detection": {
+      "bounds": [
+       -0.0016646437597182184,
+       0.005281003899880899
+      ],
+      "valid_draws": 10000,
+      "value": 0.0019306639805254763
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.0030300741526756722,
+       0.0009486911290519641
+      ],
+      "valid_draws": 10000,
+      "value": -0.0011129929833051052
+     },
+     "equal_calls_hits": 6875.0,
+     "gain_issues": 16,
+     "loss_issues": 10,
+     "n": 152710,
+     "previous_hits": 6852,
+     "wet": 11913
+    },
+    "50": {
+     "calls": 3740,
+     "change_in_detection": {
+      "bounds": [
+       -0.0002988432240763128,
+       0.0031656558395986995
+      ],
+      "valid_draws": 10000,
+      "value": 0.0013430705951481576
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.011532283614244077,
+       0.0009386218658759616
+      ],
+      "valid_draws": 10000,
+      "value": -0.0042780748663101605
+     },
+     "equal_calls_hits": 2058.0,
+     "gain_issues": 7,
+     "loss_issues": 6,
+     "n": 152710,
+     "previous_hits": 2042,
+     "wet": 11913
+    }
+   },
+   "13-60": {
+    "20": {
+     "calls": 38179,
+     "change_in_detection": {
+      "bounds": [
+       -0.00462305870722571,
+       0.003841856737395957
+      ],
+      "valid_draws": 10000,
+      "value": -0.00042556813345816664
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.00232107040799944,
+       0.0029154621126534796
+      ],
+      "valid_draws": 10000,
+      "value": 0.0002619240943974436
+     },
+     "equal_calls_hits": 11426.0,
+     "gain_issues": 15,
+     "loss_issues": 15,
+     "n": 304080,
+     "previous_hits": 11436,
+     "wet": 23498
+    },
+    "50": {
+     "calls": 4679,
+     "change_in_detection": {
+      "bounds": [
+       -5.284566750944047e-05,
+       0.0026721754899418754
+      ],
+      "valid_draws": 10000,
+      "value": 0.0012341475870286834
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.012864274465955191,
+       0.00038071093447879304
+      ],
+      "valid_draws": 10000,
+      "value": -0.006197905535370806
+     },
+     "equal_calls_hits": 2502.0,
+     "gain_issues": 6,
+     "loss_issues": 6,
+     "n": 304080,
+     "previous_hits": 2473,
+     "wet": 23498
+    }
+   },
+   "37-60": {
+    "20": {
+     "calls": 17514,
+     "change_in_detection": {
+      "bounds": [
+       -0.00910255585086146,
+       0.0038673158259882917
+      ],
+      "valid_draws": 10000,
+      "value": -0.0028485110056107035
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.002383644962257733,
+       0.006559410808099956
+      ],
+      "valid_draws": 10000,
+      "value": 0.0018842069201781431
+     },
+     "equal_calls_hits": 4551.0,
+     "gain_issues": 11,
+     "loss_issues": 15,
+     "n": 151370,
+     "previous_hits": 4584,
+     "wet": 11585
+    },
+    "50": {
+     "calls": 939,
+     "change_in_detection": {
+      "bounds": [
+       -9.913922485487371e-05,
+       0.0028166739130508988
+      ],
+      "valid_draws": 10000,
+      "value": 0.001122140699179974
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.020342654307955753,
+       0.003969449225473304
+      ],
+      "valid_draws": 10000,
+      "value": -0.013844515441959531
+     },
+     "equal_calls_hits": 444.0,
+     "gain_issues": 3,
+     "loss_issues": 1,
+     "n": 151370,
+     "previous_hits": 431,
+     "wet": 11585
+    }
+   }
+  },
+  "crn": {
+   "1-12": {
+    "20": {
+     "calls": 1821,
+     "change_in_detection": {
+      "bounds": [
+       -0.011178090978767591,
+       0.0032869060057958057
+      ],
+      "valid_draws": 10000,
+      "value": -0.004159733777038269
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.002076978339098438,
+       0.007671390634449029
+      ],
+      "valid_draws": 10000,
+      "value": 0.0027457440966501922
+     },
+     "equal_calls_hits": 805.0,
+     "gain_issues": 4,
+     "loss_issues": 8,
+     "n": 15262,
+     "previous_hits": 810,
+     "wet": 1202
+    },
+    "50": {
+     "calls": 472,
+     "change_in_detection": {
+      "bounds": [
+       -0.0008467759600516805,
+       0.009237982010902741
+      ],
+      "valid_draws": 10000,
+      "value": 0.004159733777038269
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.024064317391965736,
+       0.0020246007074713216
+      ],
+      "valid_draws": 10000,
+      "value": -0.01059322033898305
+     },
+     "equal_calls_hits": 333.0,
+     "gain_issues": 4,
+     "loss_issues": 1,
+     "n": 15262,
+     "previous_hits": 328,
+     "wet": 1202
+    }
+   },
+   "13-36": {
+    "20": {
+     "calls": 3903,
+     "change_in_detection": {
+      "bounds": [
+       0.0,
+       0.01388339976033355
+      ],
+      "valid_draws": 10000,
+      "value": 0.007036747458952306
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.00898882016859545,
+       0.0
+      ],
+      "valid_draws": 10000,
+      "value": -0.004611837048424289
+     },
+     "equal_calls_hits": 1456.0,
+     "gain_issues": 12,
+     "loss_issues": 3,
+     "n": 30436,
+     "previous_hits": 1438,
+     "wet": 2558
+    },
+    "50": {
+     "calls": 678,
+     "change_in_detection": {
+      "bounds": [
+       -0.0007680860947936373,
+       0.0023052940353162736
+      ],
+      "valid_draws": 10000,
+      "value": 0.0007818608287724785
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.007704234467730108,
+       0.0038095238095238095
+      ],
+      "valid_draws": 10000,
+      "value": -0.0029498525073746312
+     },
+     "equal_calls_hits": 417.0,
+     "gain_issues": 3,
+     "loss_issues": 1,
+     "n": 30436,
+     "previous_hits": 415,
+     "wet": 2558
+    }
+   },
+   "13-60": {
+    "20": {
+     "calls": 7323,
+     "change_in_detection": {
+      "bounds": [
+       -0.003417586525847533,
+       0.008697637544324333
+      ],
+      "valid_draws": 10000,
+      "value": 0.0025210084033613447
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.005772005772005772,
+       0.002156341880551077
+      ],
+      "valid_draws": 10000,
+      "value": -0.0016386726751331422
+     },
+     "equal_calls_hits": 2347.0,
+     "gain_issues": 14,
+     "loss_issues": 8,
+     "n": 60918,
+     "previous_hits": 2335,
+     "wet": 4760
+    },
+    "50": {
+     "calls": 885,
+     "change_in_detection": {
+      "bounds": [
+       -0.0012510477533413313,
+       0.0010692957095739765
+      ],
+      "valid_draws": 10000,
+      "value": 0.0
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.004906952183694088,
+       0.008818471833177714
+      ],
+      "valid_draws": 10000,
+      "value": 0.0
+     },
+     "equal_calls_hits": 521.0,
+     "gain_issues": 3,
+     "loss_issues": 2,
+     "n": 60918,
+     "previous_hits": 521,
+     "wet": 4760
+    }
+   },
+   "37-60": {
+    "20": {
+     "calls": 3420,
+     "change_in_detection": {
+      "bounds": [
+       -0.01011643708716564,
+       0.0052841269942079045
+      ],
+      "valid_draws": 10000,
+      "value": -0.0027247956403269754
+     },
+     "change_in_false_share": {
+      "bounds": [
+       -0.003495801299623093,
+       0.006528004255525761
+      ],
+      "valid_draws": 10000,
+      "value": 0.0017543859649122807
+     },
+     "equal_calls_hits": 891.0,
+     "gain_issues": 8,
+     "loss_issues": 7,
+     "n": 30482,
+     "previous_hits": 897,
+     "wet": 2202
+    },
+    "50": {
+     "calls": 207,
+     "change_in_detection": {
+      "bounds": [
+       -0.0030785017957927143,
+       0.0
+      ],
+      "valid_draws": 10000,
+      "value": -0.0009082652134423251
+     },
+     "change_in_false_share": {
+      "bounds": [
+       0.0,
+       0.05770624303232979
+      ],
+      "valid_draws": 9999,
+      "value": 0.00966183574879227
+     },
+     "equal_calls_hits": 104.0,
+     "gain_issues": 0,
+     "loss_issues": 1,
+     "n": 30482,
+     "previous_hits": 106,
+     "wet": 2202
+    }
+   }
+  }
+ },
+ "source": "4a0923e151047a081eaa3ad924ed6f1406dbdfed2efa3a02cc825dbb4f48a759"
+}

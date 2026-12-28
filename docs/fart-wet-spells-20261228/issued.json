@@ -1,0 +1,19 @@
+{
+ "changes": {
+  "changed_slots": 46836,
+  "max_abs_change": 0.2332364586059011,
+  "mean_abs_change": 0.0002279678195605085,
+  "original_short_above_six": 0,
+  "original_sum_below_six": 0,
+  "over_five_points": 162,
+  "pairs": 243970,
+  "roundoff_max": 0.0
+ },
+ "coherence": "d854b9755dd5b88b36f7ee226fba7a98937cb4ad70a5e1b26a9f54cfac5772b2",
+ "data": "dab1d7e6ab5d387ef2c61ba82d0f979b192ed76946f57d242431c9e6a8e97fa6",
+ "fit": "c0c97d1075d0b2c62e1963961e09e6f206ec6a24f0cf48b50a71bb743547229c",
+ "forecast": "762eef3e3f172f696ebcdc50513d78e6e4e9b4978f1a724bd78a6674052fcfd0",
+ "old": "dd3e91558c2d74bf912c4bd83ee2ff8a16b8de75f3afecbb23517fe71551abe8",
+ "saved": "2026-12-28T22:05:01.357200+00:00",
+ "source": "edef0700f7fc353c36fc3fff8a5286303412c5c2b6f5f0b02a9e20e53b40e6f7"
+}

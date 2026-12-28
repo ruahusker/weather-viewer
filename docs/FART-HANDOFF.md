@@ -28,6 +28,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Wet-spell duration](fart-wet-spells-20261228.md) | Four-outcome Brier error improved 0.44% and 0.40% on 31 starts. Improvements to three-hour odds were inconclusive. At 50%, detection fell. | Keep the original preview. Reduced duration bias alone does not resolve timing and placement. |
 | [More weather dates and thermometer checks](fart-station-replay-20261228.md) | 164 starts on 34 days supported broad wet chances. Separate first-day minimum lowered error 0.18–0.19 °F. Only 61.8% of USCRN lows inside the proposed 80% band. | Keep r29a. The hourly correction added false freeze calls. Do not publish the interval or claim exact onset. |
 | [Temperature timing](fart-temperature-timing-20261228.md) | 1,182 of 2,432 first sustained freezes within three hours for FART vs 638 for Astra with decisions and 480 for repeating yesterday. Rapid drops timed similarly to yesterday with many fewer false forecasts. | Average low about 1 °F too warm. Test separately on more weather dates before drawing conclusions. |
 | [Point forecast preview](fart-precipitation-windows-20261228.md#corrected-odds-in-the-point-preview-at-2138-utc) | Consistent F13–60 probabilities retained 16.71% skill against local odds at ASOS and 15.16% at USCRN. Slight short-range loss. Too many consecutive wet periods. | Check independent dates and calibration. No forecast of exact onset or duration. |
@@ -136,6 +137,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**Dec 28, 22:08 UTC.** [Wet spell on 31 further launches](fart-wet-spells-20261228.md). Duration overprediction declined, but there was no clear three-hour or location advantage and false negatives rose. No promotion. 1,166 tests passed. [Timestamped forward gauge comparison](fart-precipitation-windows-20261228.md#forward-check-planned-at-2158-utc) uses the earlier locked forecast.
 
 **Dec 28, 21:57 UTC.** [Additional station replays](fart-station-replay-20261228.md) completed on M5 with Vibe verification. The most defensible near-term alternative to precise late reflectivity is a probability of measurable precipitation per period. The 164 additional launches support three hours through F36, then six hours. Excess continuation and temperature uncertainty still need work.
 

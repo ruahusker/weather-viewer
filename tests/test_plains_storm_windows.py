@@ -9,6 +9,7 @@ from scripts.fart_windows import (
     coherence,
     consistency_check,
     fit,
+    forward,
     gauges,
     preview,
     recount,
@@ -253,3 +254,49 @@ class PreviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             preview.amount(x, 6, gauge=False)
         self.assertEqual(preview.amount(np.nan_to_num(x), 6, gauge=False)[0, 0, 0], 80)
+
+
+class ProspectiveWindowTests(unittest.TestCase):
+    def test_retrospective_hours_are_excluded(self) -> None:
+        np.testing.assert_array_equal(forward.slots(6, 6), [])
+        np.testing.assert_array_equal(forward.slots(6, 3), [1])
+        np.testing.assert_array_equal(forward.slots(22, 3), [1, 2, 3, 4, 5, 6])
+        np.testing.assert_array_equal(forward.slots(22, 6), [1, 2])
+        for args in ((6, 2), (25, 6), (0, 3)):
+            with self.assertRaises(ValueError):
+                forward.slots(*args)
+
+    def test_no_accumulation_as_event_and_no_incomplete_period(self) -> None:
+        x = np.array([[[0.254, 0.2, 0.4], [0.1, 0.2, np.nan], [0, 0.15, 0]]], dtype="f")
+        np.testing.assert_array_equal(forward.event(x), [[1, 0, np.nan]])
+        with self.assertRaises(ValueError):
+            forward.event(-x)
+
+    def test_start_and_observed_completeness(self) -> None:
+        hold = np.zeros((8, 4))
+        hold[:, 2] = np.nan
+        obs = np.zeros_like(hold)
+        obs[0] = 1
+        obs[3, 0] = 0.254
+        obs[4, 3] = np.nan
+        obs[-1] = 1
+        forecast = np.zeros_like(hold)
+        forecast[5, 1] = 0.3
+        values = {
+            k: {"rain": a}
+            for k, a in (
+                ("r29a", forecast),
+                ("astra", np.zeros_like(hold)),
+                ("observed", obs),
+                ("hold", hold),
+            )
+        }
+        odds = np.full((4, 4), 0.3)
+        z = forward.compute(3, np.array([1]), values, odds, odds, np.full((12, 4), 0.1))
+        self.assertEqual((z["n"], z["events"]), (2, 1))
+        self.assertEqual(z["amount_calls"]["r29a"]["false"], 1)
+        self.assertEqual(z["amount_calls"]["r29a"]["misses"], 1)
+        self.assertEqual(z["amount_calls"]["astra"]["hits"], 0)
+        self.assertAlmostEqual(z["probability"]["forecast"]["brier"], 0.29)
+        with self.assertRaises(ValueError):
+            forward.compute(3, np.array([0]), values, odds, odds, hold)

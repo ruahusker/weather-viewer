@@ -113,3 +113,7 @@ All 276 numerical rows in the [pre-valid inventory](fart-astra-2026122820/preval
 For the 18Z replay through F02, the main 20 dBZ placement score went from .8335 for FART to .8730 for Astra at F01, then .7810 to .7623 at F02. At F02 the extra false coverage exceeded nine cells per 1,000 clear. On identical launch and outcome coverage, stationary radar scored .9061 and .8420, above both programs at both leads. Early real-world weather checks remain provisional. The [additional station comparison](../scripts/fart_astra/direct_surface.py) reproduces the original basic station scores first. It treats winds below 1 mph as calm for all methods, excludes missing directions at greater speeds, and checks angles only with at least 5 mph observed and all three forecasts non-calm. The vector comparison uses the site's speed and meteorological bearing.
 
 A separate [wet-window check](fart-precipitation-windows-20261228.md) on the same archive examines how useful FART's existing station probabilities are even when exact radar echoes are hard to place. It does not feed later observations into any forecast.
+
+### Direct precipitation amounts at 21:58 UTC
+
+For the prospective 20Z run, add [a wet-period comparison](fart-precipitation-windows-20261228.md#forward-check-planned-at-2158-utc) against the same station observations. Keep probability and amount scores separate. Several adjacent wet hours count as one wet period. This cannot affect either forecast.

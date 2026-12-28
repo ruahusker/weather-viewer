@@ -1,0 +1,60 @@
+{
+ "archive": "5faccdf3df9b014951c74ca01de2229fcfb740b7db3857c3d28f145c9055c288",
+ "code": "715f7fccbe2aaaa387d9da7dbb3235838954d249697dfb7950dd9a882236ab61",
+ "count": 2200800,
+ "drivers": "aa1fd2392edfbd82e02b9ec0fbc6dc57d36b33574ac752a44a31dfbc02df5fc3",
+ "external": [],
+ "grid": "2087ab8f6f341c03072100bdec8bf7f9b9e094addc7f0cb3eaaa26453d0ca32d",
+ "maximum": {
+  "dew": 0.0,
+  "six_raw": 0.0,
+  "sky": 0.0,
+  "speed": 0.0,
+  "spread": 0.0,
+  "temp": 0.0,
+  "wet": 0.0
+ },
+ "sources": {
+  "482186": {
+   "launch": "9de24c5c0ac37eb03999d438308ecbea8c5b389a76ead53a10731ce89e04a874",
+   "prediction": "e4d7655f71be13d40568c11f7680d49d7379d3469708f840e354dfd7aa580804",
+   "sounding": 482184
+  },
+  "482190": {
+   "launch": "5ad855b9ff75818f0515061cf7fed057d6381929d358167ff88ef02fa54eb34c",
+   "prediction": "240262145c49479b077455a69c6bffba7628019cfc73b23aed4d8457bf96c5b7",
+   "sounding": 482184
+  },
+  "482194": {
+   "launch": "c65ac05889499232a2e7ed2ac9778f0732f7bedb5ee7319852e297620e8828b7",
+   "prediction": "b48d3fe789aea2a02b5718554330bb6645cc19fba8dd6842a60161b113f437a4",
+   "sounding": 482184
+  },
+  "482198": {
+   "launch": "a73b657de4ebc7997d149e5f04db832da5d45438bf37e3d10af840b318baf93c",
+   "prediction": "5d1eeb65975f232ec62d6fef90e4ea43383e554fd6bb088bb3079b08b851577f",
+   "sounding": 482196
+  },
+  "482202": {
+   "launch": "93d46c86151cba7a3a69e31e66dba1bd4f8ffd7889ad8077a84cdb0296c70949",
+   "prediction": "f24fe551273d33a02f0e8aff22c818315c4d974c93b690674feb0ff0c5777774",
+   "sounding": 482196
+  },
+  "482206": {
+   "launch": "9c25316bff787aafd1767f50ee94843b078da0cf2032c2c2a7d690fb64c59193",
+   "prediction": "f950b97dd49f52459ec3b49a1542fa508bc06eb6d8353771725a9a06f85aba61",
+   "sounding": 482196
+  },
+  "482522": {
+   "launch": "d8995a7d54922f13a06879b2e435d6c18c5eaed4c84ad90826ee9845a8a275d9",
+   "prediction": "97f9a778a579c4deead990f3ce596b5afefb7080b7c0b996bac394c492e0dcbf",
+   "sounding": 482520
+  },
+  "482526": {
+   "launch": "707c6b10f96000c3977aef96edefd5b5ad2863e72869cd0355ff0ccccc5a8af1",
+   "prediction": "24e306f47e653ca2f82c79a05f4355d3fff16321da945818d9b039eed4d7efb3",
+   "sounding": 482520
+  }
+ },
+ "torch": "2.16.0"
+}
