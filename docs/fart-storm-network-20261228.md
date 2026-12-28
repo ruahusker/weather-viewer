@@ -263,3 +263,16 @@ In `gate06` each pair uses the same M5 weights, epochs 4, 7 and 10 and same seed
 | Narrower and inhibit growth | 1 | +.01076 | −.00137 | +2.131 | +.325 | −.02 / .00 |
 
 The last setting recovered 2,029 late hits on formerly blocked pixels. It also introduced 15,912 false returns there. It failed equal-area placement, false share and separation between clearing and continuation. This 500-draw six-day screen cannot support a release. Report `ddf0edd375c219c8bc2b134941c59e9b6563ae8beca9bfeef1c79837ee85b748`. Vibe 490 checks passed with the same combined-suite import warning. M5 49 passed.
+
+### Distinguishing local placement from recognition of a rainy day · 00:47 UTC
+
+The [local check](../scripts/fart_storm/spatial.py) compares ≥20 dBZ to <20 dBZ only within the **same scan**, using weighted radar footprints at 6 km, with ties at .001 getting half credit. The statistic is the fraction of wet versus dry pairs ordered correctly. A station surrounded entirely by one class adds no pairs. A second check includes every measured cell and subtracts spatial Brier error from the error of that forecast’s own mean over the measured scene. The mean uses the coverage mask only during verification. Neither result can be used by the forecasting code. A constant forecast for each scan has zero gain, even if it correctly identifies every wet day.
+
+| Six launches, F36–60 | Weather | Aligned | Displaced | Aligned P5 ranking 20 dBZ | Aligned spatial Brier gain |
+|---|---|---|---|---|---|
+| Epochs 4, 7, 10 | .556 | .562 | .549 | .575 | +.000144 |
+| Epochs 2, 4 | .539 | .554 | .545 | .555 | +.000088 |
+
+On pixels previously blocked by r29a, the later mixture ranks within-scan pairs correctly 57.4% of the time. The previous pooled binned value of 68.0% on the same dates also mixes different days and sites and uses a different grid. The local trend term alone yielded .472 across all late pairs. The later mixture improved spatial Brier error over both controls on two of six dates. The early one did so on three. No reliable incremental placement gain yet. Compare the full folds and a loss that emphasizes within-scene differences while retaining absolute calibration. Keep the same matched training procedure for both controls.
+
+Spatial reports for `joint06` and `early06` use SHA-256 `9e4ae5c045f552ae0b54e4e5827b26be130777454685c91dd45939d1671327f0` and `807f27884a8e6a2451d6c14ecfd953d9012bf366e7179b08fc769f4691f4d3eb`. Vibe 493 tests passed including the same import warning, M5 52 passed, 30 module digests matched between Vibe and M5.

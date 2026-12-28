@@ -36,6 +36,7 @@ from scripts.fart_storm import (
     reserve,
     score,
     signals,
+    spatial,
     targets,
     weather,
 )
@@ -751,6 +752,57 @@ class DiagnosticTest(unittest.TestCase):
         self.assertNotIn("common", diagnose.segments(y, base, mask, 0))
         with self.assertRaises(ValueError):
             diagnose.add(stats, 1, regions, y[1] >= 20, {"p20": np.ones(5) * -1})
+
+
+class LocalPlacementTest(unittest.TestCase):
+    def test_ranking_is_conditioned_on_the_same_scan(self) -> None:
+        area = np.ones((2, 3))
+        y = np.array([[0.0, 1.0, 1.0], [0.0, 0.0, 1.0]])
+        q = np.stack((y, 1 - y, np.full_like(y, 0.4)))
+        stats = spatial.compare(area, y, q)
+        np.testing.assert_array_equal(stats[:, 4] / stats[:, 5], [1, 0, 0.5])
+        err = ((q - y) ** 2).mean((1, 2))
+        uniform = ((q.mean(axis=(1, 2), keepdims=True) - y) ** 2).mean((1, 2))
+        np.testing.assert_allclose(
+            (2 * stats[:, 3] - stats[:, 2]) / 6, uniform - err, atol=1e-12
+        )
+        # Perfect identification of wet days alone produces no local pairs.
+        for value in (0.0, 1.0):
+            a = np.full_like(y, value)
+            stats = spatial.compare(area, a, a[None])
+            self.assertFalse(stats[:, 2:].any())
+
+    def test_partial_overlap_and_missing_observations(self) -> None:
+        a = np.array([[0, 0.5, 0.25, 1.0]])
+        wet = np.array([[0, 0.25, 0.25, 0.0]])
+        p = np.array([[[0.7, 0.1, 0.6, 0.05]]])
+        stats = spatial.compare(a, wet, p)
+        pairs = agree = 0
+        for i in range(4):
+            for j in range(4):
+                w = wet[0, i] * (a[0, j] - wet[0, j])
+                pairs += w
+                agree += w * (0.5 if i == j else float(p[0, 0, i] > p[0, 0, j]))
+        np.testing.assert_allclose(stats[0, 4:], [agree, pairs])
+        self.assertFalse(spatial.compare(a * 0, wet * 0, p).any())
+        for wrong in (wet + 1, wet - 1, wet * np.nan):
+            with self.assertRaises(ValueError):
+                spatial.compare(a, wrong, p)
+
+    def test_footprints_partition_measured_area(self) -> None:
+        y = np.full((128, 128), np.nan)
+        y[10:44, 40:71] = 21
+        y[40:42, 48:58] = -32
+        base = np.tile(np.repeat([-32.0, -32.0, 9.0, 21.0], 32), (128, 1))
+        dry = np.zeros_like(base, dtype=bool)
+        dry[:, :32] = True
+        for center in ((0, 1), (1, 0)):
+            a = spatial.breakdown(y, base, dry, center)
+            np.testing.assert_array_equal(a[0], a[1:].sum(0))
+            self.assertEqual(a[0, 0].sum() * 4, np.isfinite(y).sum())
+            self.assertEqual(a[0, 1].sum() * 4, (y >= 20).sum())
+        with self.assertRaises(ValueError):
+            spatial.breakdown(y, base, ~dry, (0, 1))
 
 
 class ExamplesForReview(unittest.TestCase):
