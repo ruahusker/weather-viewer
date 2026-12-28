@@ -184,3 +184,26 @@ The [week sensitivity check](../scripts/fart_unified/timing_stability.py) rechec
 | KAKQ Dec 19 08 UTC, F36 | 121 | 17 → 30 | 63 → 110 of 481 |
 
 Check these examples to understand failure modes, never to set a location or date rule. The 77 extra late stale classifications across the three sequences were partly offset by other dates. Pooled across the separated dates the count went from 783 to 852 of 2,575. The compact [reproducible count report](fart-centered-timing-20261228.json) is a copy of `$J/unified/timing-stability/centered.json`, SHA-256 `f7fe096e12d7a7ffaa4290eb31797e821f5be27ec4a6e7cb0fe96f99ad4ab396`.
+
+## Echoes returning after a gap at 06:26 UTC
+
+**A two-hour error can hide a one-hour dip below 20 dBZ.** This is a retrospective diagnosis of the centered candidate. It uses the [original late scores](#gentle-coverage-control-at-0545-utc), fixed positions and thresholds. The [new reader](../scripts/fart_unified/timing_paths.py) reproduces the original eligible totals and net changes. It then checks whether both forecasts still reached 20 dBZ in the middle hour. It excludes missing middle observations from the path counts and reports them separately. Every qualifying late common hit here had a measured middle hour.
+
+| Late outcomes on prior common hits | False, wet all three hours | False, wet after one-hour gap | Correct, wet all three hours | Correct, wet after one-hour gap |
+|---|---:|---:|---:|---:|
+| [12 calibration starts](fart-echo-timing-20261228/extra.json) | 1,695 → 1,645 | 614 → 617 | 1,257 → 1,254 | 452 → 456 |
+| [24 development starts](fart-echo-timing-20261228/fit.json) | 1,978 → 1,978 | 1,373 → 1,457 | 2,220 → 2,194 | 1,422 → 1,546 |
+| [All daily triplets](fart-echo-timing-20261228/triplets.json) | 1,614 → 1,611 | 886 → 920 | 1,134 → 1,174 | 1,264 → 1,347 |
+| [Separated daily triplets](fart-echo-timing-20261228/triplets.json) | 448 → 469 | 335 → 383 | 222 → 267 | 571 → 619 |
+
+Each arrow goes from r29a to centered. False and correct refer to the **last** hour. These are cell counts within the common-hit transitions. The dip refers to the forecast and can also occur when real rain continues. Net changes can conceal different pixels crossing the threshold. On the 24 starts the after-gap category accounted for all 84 net extra stale pixels. On the separated dates it accounted for 48 of 69. Those same dates also gained 48 net retained pixels after a gap and 45 during continuous forecasts. Suppressing every return after a gap would also punish correct detections. Check both effects in the transition comparison. Do not assume a two-hour stale classification proves a storm physically stalled.
+
+**Inspect the three largest increases.** The [plotting code](../scripts/fart_unified/timing_examples.py) reopens the signed 2025 forecasts and radar, recomputes the two-hour counts and outlines the identical set of affected pixels in each panel. These were selected by the size of the error. They illustrate the problem and do not measure typical performance. Gray denotes unavailable radar. Apply the same measurement footprint to all rows.
+
+- [North Platte, Nebraska · KLNX](fart-echo-timing-20261228/lnx.png). Of the 36 additional false cells, radar had 36 → 33 → 0 at or above 20 dBZ. The live method replay had 36 → 0 → 0 and centered had 36 → 15 → 36. The final median of the candidate was 29.6 dBZ. The matched parent already produced all 36 late returns.
+- [Topeka, Kansas · KTWX](fart-echo-timing-20261228/twx.png). Among the 28 additional false cells, radar had 28 → 26 → 0, r29a had 28 → 8 → 0 and centered had 28 → 12 → 28. The final measured median was 17 dBZ.
+- [Virginia · KAKQ](fart-echo-timing-20261228/akq.png). Centered brought back 12 of 13 after a gap. Its final median in the extra false cells was only 21.1 dBZ.
+
+**Correction to the preliminary native result.** With positions 1–17 now available, the apparent regional advantage of peak convergence has disappeared. F36–60 dry-area point / maximum AUC is .5211 / .5192 by hour and .4865 / .4891 by site. Humidity remains the strongest single signal (.6241 / .5451 for its point value). The overlapping four-start sample stays documented. The broader report has digest `88f7a718f7807c181687f5df8fbaa87cf7ee41b1cead8cc1524bab108b7ab778`. Still run all 24 launches and compare the trained alternatives before deciding on native inputs.
+
+At 06:21 UTC the M5 lid reopened and its previous jobs resumed. The 12 calibration launches now have 1,248 prior forecast pairs, receipt `c089a84a1556eabaeec7a9ce1e2fb42b6b052a8734f927c43712b8e7de7b5c40`. The M1 continues physics and earlier scans. Vibe passed all 659 related checks. No release or service change.

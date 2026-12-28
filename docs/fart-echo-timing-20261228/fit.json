@@ -1,0 +1,185 @@
+{
+ "all": {
+  "earlier": {
+   "retained": {
+    "eligible": 16404,
+    "full_radar": {
+     "candidate": {
+      "gap_also_observed": 316,
+      "gap_not_observed": 1534,
+      "gap_then_wet": 1850,
+      "wet_final": 6785,
+      "wet_throughout": 4935
+     },
+     "gained_by_continuing": 99,
+     "gained_by_reentry": 100,
+     "lost_continuing": 88,
+     "lost_reentry": 31,
+     "r29a": {
+      "gap_also_observed": 326,
+      "gap_not_observed": 1495,
+      "gap_then_wet": 1821,
+      "wet_final": 6705,
+      "wet_throughout": 4884
+     }
+    },
+    "unmeasured_middle": 1
+   },
+   "stale": {
+    "eligible": 18269,
+    "full_radar": {
+     "candidate": {
+      "gap_also_observed": 1456,
+      "gap_not_observed": 1282,
+      "gap_then_wet": 2738,
+      "wet_final": 7327,
+      "wet_throughout": 4589
+     },
+     "gained_by_continuing": 106,
+     "gained_by_reentry": 99,
+     "lost_continuing": 107,
+     "lost_reentry": 75,
+     "r29a": {
+      "gap_also_observed": 1445,
+      "gap_not_observed": 1270,
+      "gap_then_wet": 2715,
+      "wet_final": 7304,
+      "wet_throughout": 4589
+     }
+    },
+    "unmeasured_middle": 0
+   },
+   "three_observations": 8968568,
+   "total_paths": {
+    "candidate": [
+     8601499,
+     84850,
+     54601,
+     46194,
+     75469,
+     21904,
+     38919,
+     45132
+    ],
+    "r29a": [
+     8651086,
+     71417,
+     48313,
+     37796,
+     68537,
+     19088,
+     34615,
+     37716
+    ],
+    "radar": [
+     8147477,
+     196823,
+     126287,
+     91745,
+     169044,
+     38940,
+     82415,
+     115837
+    ]
+   }
+  },
+  "late": {
+   "retained": {
+    "eligible": 14855,
+    "full_radar": {
+     "candidate": {
+      "gap_also_observed": 200,
+      "gap_not_observed": 1346,
+      "gap_then_wet": 1546,
+      "wet_final": 3740,
+      "wet_throughout": 2194
+     },
+     "gained_by_continuing": 71,
+     "gained_by_reentry": 108,
+     "lost_continuing": 65,
+     "lost_reentry": 16,
+     "r29a": {
+      "gap_also_observed": 197,
+      "gap_not_observed": 1225,
+      "gap_then_wet": 1422,
+      "wet_final": 3642,
+      "wet_throughout": 2220
+     }
+    },
+    "unmeasured_middle": 0
+   },
+   "stale": {
+    "eligible": 15027,
+    "full_radar": {
+     "candidate": {
+      "gap_also_observed": 768,
+      "gap_not_observed": 689,
+      "gap_then_wet": 1457,
+      "wet_final": 3435,
+      "wet_throughout": 1978
+     },
+     "gained_by_continuing": 93,
+     "gained_by_reentry": 95,
+     "lost_continuing": 67,
+     "lost_reentry": 37,
+     "r29a": {
+      "gap_also_observed": 743,
+      "gap_not_observed": 630,
+      "gap_then_wet": 1373,
+      "wet_final": 3351,
+      "wet_throughout": 1978
+     }
+    },
+    "unmeasured_middle": 0
+   },
+   "three_observations": 9669476,
+   "total_paths": {
+    "candidate": [
+     9274063,
+     91000,
+     72147,
+     40924,
+     96988,
+     19550,
+     43230,
+     31574
+    ],
+    "r29a": [
+     9337328,
+     76689,
+     62317,
+     33323,
+     82251,
+     16019,
+     36246,
+     25303
+    ],
+    "radar": [
+     8644664,
+     214104,
+     147643,
+     114305,
+     216299,
+     47038,
+     112870,
+     172553
+    ]
+   }
+  }
+ },
+ "code": "24e4e7fe64b782b695af93bc5abab228a27f072af86e02bba3b7aa432c46f7b3",
+ "forecast": "centered",
+ "group": "fit",
+ "labels": [
+  "000",
+  "001",
+  "010",
+  "011",
+  "100",
+  "101",
+  "110",
+  "111"
+ ],
+ "maps": "28f7992ccf41e3fb7dd38ea249cee631dca377ce658085cfca69a830d9947785",
+ "score": "7787ded9ac287864a57781f2b11d6124459770d54ef4399ec3363fb5648410f4"
+}
