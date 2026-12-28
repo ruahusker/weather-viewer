@@ -8,6 +8,8 @@ At Boston Logan on the May 14 06Z replay, the 5–8 AM local forecast gave 57% o
 
 [The check on 164 additional starts](fart-station-replay-20261228.md#measurable-precipitation) also found less than half a percent benefit from distinguishing three-hour windows beyond F36, with persistent wet conditions overpredicted.
 
+[Choosing a drier period](fart-dry-window-20261228.md) lowered the chance of encountering measurable precipitation at both networks. The test assumed all four three-hour options were usable.
+
 ## Results from the 30 earlier launches
 
 At hours 13–60, a three-hour probability made from FART's existing hourly probabilities reduced mean squared probability error by **16.68%** compared with local seasonal odds. It won on 29 of 30 launch days. Of 297,874 station windows, 24,040 were wet. The average probability was 8.63% and the observed frequency was 8.07%. The method leaned wet, especially beyond hour 36.

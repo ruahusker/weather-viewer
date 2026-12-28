@@ -6,11 +6,11 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 21:57 UTC
+### Current status · 28 December 2026 at 22:15 UTC
 
-**r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe [finished the 17Z issue](fart-storm-formation-20261228.md#live-run-and-next-matched-hours-at-1810-utc) with 398 seconds to spare. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
+**r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe [finished the 21Z issue](fart-storm-formation-20261228.md#a-choice-of-drier-periods-at-2215-utc) with 229 seconds to spare. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
 
-**Direction under study.** [When will precipitation reach a gauge?](fart-precipitation-windows-20261228.md) [Try the point forecast](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-precipitation-windows-20261228/preview/review.html). A three-hour chance consistent with the six-hour product reduced Brier error 16.71% versus station climatology during F13–60. [164 launches on additional dates](fart-station-replay-20261228.md) confirmed the gain. Exact timing added little after F36. [First freeze timing](fart-temperature-timing-20261228.md) favored FART over Astra on the original 30. Hold both temperature adjustments and the range. No public changes.
+**Direction under study.** [When will precipitation reach a gauge?](fart-precipitation-windows-20261228.md) [Try the point forecast](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-precipitation-windows-20261228/preview/review.html). A three-hour chance consistent with the six-hour product reduced Brier error 16.71% versus station climatology during F13–60. [164 launches on additional dates](fart-station-replay-20261228.md) confirmed the gain. [Choosing a drier three-hour period](fart-dry-window-20261228.md) had measurable benefits, especially through F36. The [duration correction](fart-wet-spells-20261228.md) improved one aggregate measure but missed more events. [First freeze timing](fart-temperature-timing-20261228.md) favored FART over Astra on the original 30. Hold both temperature adjustments and the range. No public changes.
 
 **Astra comparison.** [Two direct F00–84 runs](fart-astra-versus-r29-20261228.md), [prospective 20Z sheets](fart-astra-2026122820/README.md), [portable forecast on archived observations](fart-astra-archive-20261228/README.md) and [measured liquid and snow](fart-astra-archive-20261228/precipitation.md). The 30-launch archive rejected replacement of r29a. The archive measurements and 18Z direct program are separate experiments. Do not pool either with the earlier four-hour trial.
 
@@ -28,6 +28,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Drier three-hour choice](fart-dry-window-20261228.md) | With four options at F13–36, airport wet rates fell from 6.93% at random to 4.65% for the lowest displayed chance. USCRN went from 7.03% to 4.83%. Confirmed on 31 additional starts. | Test with realistic time restrictions. Lowest peak hourly probability tied or slightly beat the adjusted ranking. No radar or production change. |
 | [Wet-spell duration](fart-wet-spells-20261228.md) | Four-outcome Brier error improved 0.44% and 0.40% on 31 starts. Improvements to three-hour odds were inconclusive. At 50%, detection fell. | Keep the original preview. Reduced duration bias alone does not resolve timing and placement. |
 | [More weather dates and thermometer checks](fart-station-replay-20261228.md) | 164 starts on 34 days supported broad wet chances. Separate first-day minimum lowered error 0.18–0.19 °F. Only 61.8% of USCRN lows inside the proposed 80% band. | Keep r29a. The hourly correction added false freeze calls. Do not publish the interval or claim exact onset. |
 | [Temperature timing](fart-temperature-timing-20261228.md) | 1,182 of 2,432 first sustained freezes within three hours for FART vs 638 for Astra with decisions and 480 for repeating yesterday. Rapid drops timed similarly to yesterday with many fewer false forecasts. | Average low about 1 °F too warm. Test separately on more weather dates before drawing conclusions. |
@@ -137,6 +138,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**Dec 28, 22:15 UTC** — [Station choices](fart-dry-window-20261228.md) give a practical reason to use the precipitation probabilities. The three-hour display saved an additional six to seven wet choices per thousand over simply choosing the better six-hour period at F13–36. A 20-point difference was meaningful but uncommon. The 21Z r29a run completed at 22:09:51 UTC with all 85 hours and 154 products. The public API showed the full run.
 
 **Dec 28, 22:08 UTC.** [Wet spell on 31 further launches](fart-wet-spells-20261228.md). Duration overprediction declined, but there was no clear three-hour or location advantage and false negatives rose. No promotion. 1,166 tests passed. [Timestamped forward gauge comparison](fart-precipitation-windows-20261228.md#forward-check-planned-at-2158-utc) uses the earlier locked forecast.
 
