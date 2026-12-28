@@ -1,6 +1,6 @@
 # FART reflectivity review · 28 December 2026
 
-**r29a remains live. One candidate earned an independent test.** Of the four proposed changes, separating echo placement from total echo coverage has the strongest evidence so far. The main unresolved question is how much of the gain comes from correctly forecasting precipitation. These are private development results.
+**r29a remains live.** The [independent 2026 test](fart-independent-20261228/README.md) found better neighborhood placement at F36–60 and a small increase in the fraction of forecast echoes that were false. Both samples passed 16 of 17 checks. Keep the challenger private. [Download the offline radar comparison](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-independent-20261228/review/review.html). The tables below cover the earlier development results.
 
 [Current handoff](FART-HANDOFF.md#start-here) · [Full log](fart-storm-formation-20261228.md) · [Fixed evaluation rules](fart-echo-lifetime-20261227.md#release-criteria) · [Example forecasts and radar](fart-radar-placement-2025.png) · [National replay](fart-continental-10z-20261228.png)
 

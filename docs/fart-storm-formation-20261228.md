@@ -1986,3 +1986,22 @@ The [17Z Northeast trial at F01](fart-llm-northeast-20261228.md#first-northeast-
 ### Individual storm locations and timing at 18:45 UTC
 
 [Secondary protocol](fart-llm-national-20261228.md#did-individual-storms-arrive-at-the-right-time-and-place) frozen on Vibe before 19 UTC at `24b7ee6feeb96d484882960c395adf968c0994deb497e3c86910d8b75d59922b`. The M1 [diagnostic replays](fart-llm-national-20261228.md#how-much-came-from-storm-placement) completed and were received on Vibe at 18:42:24 UTC, receipt `9ea498184b0e777370d760782ba6edfcc31fe416134f988fa9ad09987b49db19`. The net reduction in strong forecast area at F04 came mainly from the condensation decisions. Need radar to check skill. All 74 focused tests passed. No changes to published weather or forecast selection.
+
+### Verified independent radar archive at 18:52 UTC
+
+The collection finished on M5 at 18:50:16 UTC after 4,815 seconds. The existing 235 scans plus 9,548 additional scans gave 9,783 unique measured volumes on a 10,080-frame schedule. The other 297 are missing. No substitutions. The M5 reader continued after the SSH session closed and Vibe matched its final receipt. The locked method, inventory and the exact aligned scans were checked in separate steps.
+
+| Private evidence relative to the analysis directory | SHA-256 |
+|---|---|
+| `unified/independent-pairs/precommit.json` | `c287586561ac5410d0ad62b194eee168ecd25793b42a5b7de05de260d3e0e16d` |
+| `storm/reserve/truth/receipt.json` | `568f2d80b4e28ecd0688dffd680a724bc6e306c34954fc98ef22fcd16b65a5ab` |
+| `storm/reserve/locked/receipt.json` | `211fa3a2cb44bb504362995c9a8978c6e6da27c6d7ee81e168392c5ed6e843f3` |
+| `storm/reserve/labels/receipt.json` | `38e8e7b68f2b8a6f383641e159cdda2884967cfad194c0e646f5a4273b6f65b7` |
+
+The full analysis, lifetime, moisture, echo and storm regression suite passed 1,065 tests on Vibe. The previously observed NumPy binary-size warning appeared during the full suite. The national forecast, evaluation, object, attribution and independent comparison modules all imported successfully with this warning promoted to an error. Live FART kept rendering on Vibe during verification.
+
+### Independent decision at 18:54 UTC
+
+**Hold. Keep r29a live.** [Report and diagnostics](fart-independent-20261228/README.md). The precommitted `survival-constant` challenger passed 16 of 17 checks on both calendars. All 9,783 measured frames were counted. F36–60 20 dBZ FSS33 .16154 → .17955, change +.01801 [+.00327,+.04200]. Equal area +.00221. Detection +1.020 points, critical success +.00649, false per thousand clear +2.213. One-hour lingering −1.173 points and retention −.777. Two-hour lingering −.576 and retention −.468. False share rose .473 points [−2.971,+2.302]. Its point estimate failed, as did the +.376 points on the reduced sample. Keep the original rules. Do not select a new hour range or refit against this reserve.
+
+Official receipt `5608cf7ca64679af1aa25c51e3f02f342af434c1f935543cb29a0935805d0137` in `$U/independent-pairs/report.json`. Independent recount checked FSS, hits, false calls and transitions on both schedules, example receipt `a72cbe35115151f9a16e9f0886ec544f3143d047a302fbe3ad9f962a9155967b`. The [review](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-independent-20261228/review/review.html) passed Chromium checks across 27 views and seven widths plus keyboard and playback. Review receipt `92116f5ae60aa2d5f7cda5d90969a3a20f3b498e61d4e0951a66488b551762ef`. The stricter native radar screen is running after the recorded decision. The HRRR comparison is now eligible and remains outside all forecast or selection code.
