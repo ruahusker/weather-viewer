@@ -286,3 +286,28 @@ triplets  666c482fb7f703dfece39ae65f6e9e9b7deb746669d99a7f6b3ab18b0d5434c3 cd071
 ```
 
 Vibe verified the copies of all 393 forecast archives and three scorecards at 06:58. Keep the original receipts with the forecasts.
+
+
+## Direct comparisons between components
+
+A positive difference from r29a does not by itself establish that a specific input helped. Compare the changes in the same launches and use a direct 8,000-draw paired week interval. For equal coverage, crop each comparison to **one common count** in each radar scene, the smallest 20 dBZ area across r29a and both alternatives. The two individual equal-area scores versus r29a can have different matched counts. Subtracting those scores would answer a different question. For clearing and survival keep all initially correct r29a cells fixed. Retain the ordinary common-hit scores for the promotion decision.
+
+Use these contrasts on the same 2025 clocks. Compare tails with center interpolation, weather and rotated forcing. Compare the two wind branches with weather, fixed history, shared clock, opposite winds and the masked-history control. Then compare measured-label supervision with forecast-only and the paired measured-history model with its direct counterpart. Keep all exploratory results subordinate to the signed r29a comparisons.
+
+
+The [direct scorer](../scripts/fart_unified/component_effect.py) recomputed the late scores for moving full-radar placement versus the gentle amount adjustment on all three calendars. It reproduced each signed forecast's ordinary FSS, CSI, detection, false coverage, false share and one- and two-hour results on fixed r29a hits. The table measures **gentle minus placement** at F36–60.
+
+| Sample | Ordinary FSS change | Matched area | Direct equal-area FSS change [95%] | Matched point hits change | False cells per 1,000 change |
+|---|---:|---:|---:|---:|---:|
+| 2024 | −.000580 | 203,969 | +.001190 [+.000511, +.001631] | +45 | −.208 |
+| 24 starts | −.000548 | 447,272 | +.000906 [+.000607, +.001215] | −72 | −.201 |
+| Daily | −.000303 | 299,460 | +.001386 [+.000917, +.001851] | +96 | −.100 |
+| Separated daily | −.000395 | 121,191 | +.000891 [+.000303, +.001478] | +10 | −.078 |
+
+The gentle adjustment gives slightly better neighborhood placement for a matched count. The 24 starts illustrate the difference between nearby rain and an exact point hit. None of the ordinary FSS differences separated from zero. [Five tests](../tests/test_plains_storm_component_effect.py) cover exact matching, missing support, ties, reversed pair order and fixed initial hits. A test initially expected a perfect one-point score gap between disjoint footprints. Their 33 km neighborhoods still overlapped. Corrected that expectation and confirmed all 688 checks passed. Report files on the M5 are `$J/unified/component-effects/{extra,fit,triplets}/amount.json`, in order.
+
+```text
+extra     fa6a479d3a1cf579b99cbecf6e124e8c953bed91efe611cad835cb8c3117e54a
+fit       dec85fdfb42d797e7e2b9b7b2f5004352bd5edb62911ed5d8b500bfacc6e55c9
+triplets  34904c375d58e993c2122e173b7cda47a1994d7e2a1e3c65e65aefb3e032f7b1
+```
