@@ -1818,3 +1818,69 @@ Vibe passed **978 tests** covering the FART analysis, moisture, lifetime, echo a
 If the daily evidence earns one independent comparison, the [issue program](../scripts/fart_unified/blind_run.py) will require the signed decision. Register the parallel proof before using `--workers 2`. The assignment alternates complete as-yet-unissued dates in the existing deterministic order. A single exclusive lock remains in effect for the whole forecast set. No clocks, sites, weather inputs, models, score thresholds or comparison rules changed. A single worker can resume without changing a completed forecast. See [tests](../tests/test_plains_storm_workers.py). Historical comparisons of other forecast systems remain isolated.
 
 **Fixed a validation error before scoring.** Each development calendar has 16 checks. An independent result has **17**, including a positive lower 95% limit on the primary gain. The [secondary reader](../scripts/fart_unified/blind_quality.py) had expected 16 and would have rejected a completed report. It now requires exactly all 17 named checks with boolean outcomes and a consistent failure list, and recomputes the signed score before rechecking any radar. Both failed and successful reports are valid inputs. Neither the official evaluation nor its conditions changed. Tested against the key set produced from both *development* calendars in memory and on synthetic successes, failures and malformed reports. All 985 related tests passed, with the pre-existing NumPy import warning. No independent verifying radar was loaded.
+
+### Independent comparison earned at 15:49 UTC
+
+The M1 finished the 3,505 selected radar site-hours. The input inventory and each returned mask were validated on Vibe. The [daily comparison](../scripts/fart_unified/daily_rescore.py) rechecked all 357 starts, reproducing the earlier scores on the original measurements. The additional screens only change the verifying radar. [Decision rules recorded before results](#before-examining-the-new-weights-or-the-daily-masks-at-1453-utc) apply unchanged.
+
+| Sample | Filter | Δ FSS33 [95%] | Δ FSS99 | Equal area [95%] | Extra false per 1,000 | Δ FAR in pp [95%] | Δ FSS33 once per site-hour |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Daily | original | +0.02625 [+0.01453, +0.04075] | +0.04367 | +0.00536 [+0.00311, +0.00830] | +1.266 | −1.353 [−2.851, −0.038] | +0.02542 |
+| Daily | rho90 | +0.01696 [+0.00905, +0.02652] | +0.02987 | +0.00511 [+0.00291, +0.00803] | +1.434 | +0.126 [−0.967, +1.417] | +0.01695 |
+| Daily | rho95 | +0.01298 [+0.00626, +0.02111] | +0.02330 | +0.00498 [+0.00279, +0.00789] | +1.511 | +0.809 [−0.426, +2.341] | +0.01308 |
+| Daily | two_levels | +0.01860 [+0.00973, +0.02979] | +0.03185 | +0.00500 [+0.00277, +0.00784] | +1.445 | −0.165 [−1.261, +1.025] | +0.01804 |
+| Separated | original | +0.03264 [+0.01380, +0.05787] | +0.05421 | +0.00542 [+0.00237, +0.00978] | +1.452 | −2.567 [−5.405, −0.287] | +0.03412 |
+| Separated | rho90 | +0.02381 [+0.00973, +0.04351] | +0.04072 | +0.00532 [+0.00224, +0.00970] | +1.613 | −0.948 [−2.893, +1.474] | +0.02525 |
+| Separated | rho95 | +0.01909 [+0.00720, +0.03563] | +0.03271 | +0.00529 [+0.00222, +0.00968] | +1.697 | −0.091 [−1.804, +2.749] | +0.02043 |
+| Separated | two_levels | +0.02406 [+0.00916, +0.04481] | +0.04076 | +0.00570 [+0.00227, +0.01064] | +1.655 | −0.883 [−2.726, +1.412] | +0.02578 |
+
+All differences compare `survival-constant` with r29a for 20 dBZ at F36–60. The full sample has 4,840 frames across 4,080 distinct site-hours. Its separated subset has 2,334 frames across 1,986 site-hours. The last column gives a total weight of one to each distinct site-hour. The .90 and .95 screens use the correlation measurement on weaker echoes. The two-level check looks for vertical confirmation. The separated dates are a subset, so these are related tests.
+
+**Decision.** Gains at equal area and in the full score persisted under .90 in both samples. Excess false coverage remained below three per 1,000 measured clear cells. The share of forecast echoes that were false rose by 0.126 percentage points on all dates and fell by 0.948 on separated dates. Both uncertainty intervals include zero. Giving each measured site-hour the same weight changed these to +0.003 and −1.133 points. Precision is still a risk, especially given the earlier 24-start result. Both larger samples would have had to lose precision to trigger the added stop rule. The stricter training arm had already failed. These results justify **one** comparison against the withheld calendar. No change to the requirement on false-alarm share for release. No candidate is approved for publication.
+
+Receipts in `$U/qc` cover the radar masks (`b5d76cc733cdb1a89275ef8291b339f0f170b5e0de60334122acb8a3ff707c48`) and `daily-rescore-survival-constant/report.json` (`69c7e4ffbcaee963b4322600dc70a4e79aa91d9db492be5ce48e272f237afa62`). The [decision program](../scripts/fart_unified/trial_decision.py) returned an empty list of concerns. Checks through 15:45 included 985 FART tests, 88 backend tests and 94 frontend tests. The prior NumPy import warning remained.
+
+### Frozen forecasts and comparison plan at 15:50 UTC
+
+Development closed with `$U/selection-20261228.json` (`b3b83dcafab462d9878bec28279109050940ab99ed310d3e7cf56c9649f13487`). The [forecast registration](../scripts/fart_unified/blind_run.py) in `$U/independent-pairs/method.json` has digest `307fd7e49a3ce7d92bb39ed1ff993b0396f4f212d09b514acc69f9fa1dcb9f96`. It binds the pre-issue weather, schedule, code and weights, the development decision and the successful CPU concurrency proof. Vibe started issuing 30 historical launches at 15:49:54 UTC. Use two low-priority single-thread workers to keep the exact CPU implementation previously verified. Forecast all 3,360 three-hour windows before retrieving the radar to score them. Recheck the comparison excluding the 164 windows near older radar exposures. Repeat the .90 measurement check only after recording the official result.
+
+**External comparison plan.** After FART scores and the accuracy decision are recorded, extend the [separate 2025 comparison](#secondary-measurement-and-operating-checkpoint-at-1508-utc) to the exact 2026 paired forecasts and measured radar. Freeze exports and run in a separate `data/performance/fart-scorecard-20261228/independent` directory. The schedule alone yields 311 eligible issue/lead combinations across 28 launches. Before missing radar this gives 976 frames at F13–18, 1,984 at F19–35 and 2,016 at F36–48. The last band covers 19 launches. Include all qualifying sites from each combination with any measured radar. Retain the exact same grid cells for all three forecasts and report missing observations. Use paired resampling by launch and the predeclared exposure sensitivity. No comparison at F49–60. Never use these results or any other forecast system for inputs, tuning, decisions on the candidate, or verification truth.
+
+### Location and timing across 357 dates at 15:51 UTC
+
+Reused the [same decomposition and exchange of endpoints](#area-location-and-time-on-36-launches-at-1526-utc) on the larger 2025 set. Totals rechecked against both fixed scores. These are descriptive diagnostics.
+
+| Sample | Radar | Δ FSS33 | Mean component | Local component [95%] | Local at equal area [95%] | Local at 99 km |
+|---|---|---:|---:|---:|---:|---:|
+| Daily | Original | +.02625 | +.01292 | +.01332 [+.00683, +.02167] | +.00297 [+.00099, +.00563] | +.00950 |
+| Daily | .90 | +.01696 | +.00953 | +.00742 [+.00401, +.01187] | +.00274 [+.00076, +.00537] | +.00602 |
+| Separated | Original | +.03264 | +.01925 | +.01339 [+.00501, +.02482] | +.00265 [−.00009, +.00673] | +.00900 |
+| Separated | .90 | +.02381 | +.01593 | +.00788 [+.00288, +.01476] | +.00256 [−.00022, +.00666] | +.00578 |
+
+The .90 screen still gives +.00742 of the +.01696 gain from local agreement. Fixing the total coverage reduces that local gain to +.00274. Its interval excludes zero here, unlike the smaller 24-launch sample and the separated subset. This supports modest improvement within a scene, with substantial calendar dependence.
+
+| Sample | Radar | Span | Pairs | r29a | Candidate [95%] | Difference [95%] |
+|---|---|---|---:|---:|---:|---:|
+| Daily | Original | 1h | 3,308 | −.00134 | −.00007 [−.00360, +.00379] | +.00128 [+.00014, +.00270] |
+| Daily | Original | 2h | 1,684 | +.00415 | +.00669 [−.00395, +.02110] | +.00255 [−.00086, +.00665] |
+| Daily | .90 | 1h | 3,308 | −.00103 | −.00018 [−.00375, +.00375] | +.00086 [−.00016, +.00213] |
+| Daily | .90 | 2h | 1,684 | +.00526 | +.00603 [−.00510, +.02114] | +.00077 [−.00227, +.00442] |
+| Separated | Original | 1h | 1,592 | −.00284 | −.00124 [−.00522, +.00213] | +.00160 [+.00024, +.00359] |
+| Separated | Original | 2h | 806 | +.00054 | +.00421 [−.00590, +.01410] | +.00367 [−.00077, +.00924] |
+| Separated | .90 | 1h | 1,592 | −.00306 | −.00166 [−.00571, +.00178] | +.00140 [+.00015, +.00321] |
+| Separated | .90 | 2h | 806 | +.00026 | +.00310 [−.00672, +.01277] | +.00284 [−.00077, +.00755] |
+
+Positive scores mean the true order beats exchanging the endpoint hours. The candidate weakens the one-hour reversal seen with r29a but even its own one-hour point estimates remain just below zero. The two-hour differences all have intervals spanning zero. Do not claim success predicting exact storm timing. Receipt `$U/qc/time-order-triplets/report.json`, `837329987e3dbdb14ea00d94539e904f9df12ea81ade1613593097b11ae7c170`.
+
+### Clustering on daily scenes at 15:51 UTC
+
+[Definition and launch samples](#clustering-on-the-signed-development-starts-at-1529-utc). Differences from measured radar in percentage points, r29a → regional candidate.
+
+| Sample | Radar | 9 km | 15 km | 33 km | 63 km | 99 km |
+|---|---|---:|---:|---:|---:|---:|
+| Daily | Original | +4.71 → +4.92 | +2.87 → +2.85 | −0.53 → −1.22 | −2.77 → −3.75 | −3.65 → −4.04 |
+| Daily | .90 | +3.55 → +3.75 | +1.94 → +1.93 | −1.11 → −1.79 | −3.13 → −4.11 | −3.43 → −3.83 |
+| Separated | Original | +5.97 → +5.97 | +4.03 → +3.64 | +0.45 → −0.96 | −2.36 → −4.09 | −3.35 → −4.19 |
+| Separated | .90 | +4.37 → +4.37 | +2.68 → +2.30 | −0.48 → −1.89 | −3.02 → −4.75 | −3.37 → −4.21 |
+
+Both versions still cluster echoes too tightly at 9–15 km. The candidate worsens the shortfall at 63 and 99 km on every daily comparison. Better agreement on regional amounts does not by itself solve the organization problem. Receipt `$U/qc/structure-triplets/report.json`, `e7041fb7c853a071f841e84608a02b403f4e5822b8bf314d3b44429b8170c602`.

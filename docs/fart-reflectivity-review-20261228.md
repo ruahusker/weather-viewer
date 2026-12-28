@@ -1,6 +1,6 @@
 # FART reflectivity review · 28 December 2026
 
-**Keep r29a live while the radar check runs.** Of the four proposed changes, separating echo placement from total echo coverage has the strongest evidence so far. The main unresolved question is how much of the gain comes from correctly forecasting precipitation. These are private development results.
+**r29a remains live. One candidate earned an independent test.** Of the four proposed changes, separating echo placement from total echo coverage has the strongest evidence so far. The main unresolved question is how much of the gain comes from correctly forecasting precipitation. These are private development results.
 
 [Current handoff](FART-HANDOFF.md#start-here) · [Full log](fart-storm-formation-20261228.md) · [Fixed evaluation rules](fart-echo-lifetime-20261227.md#release-criteria) · [Example forecasts and radar](fart-radar-placement-2025.png) · [National replay](fart-continental-10z-20261228.png)
 
@@ -39,13 +39,17 @@ On [4,840 daily frames](fart-storm-formation-20261228.md#daily-object-results-at
 - [Airport reports](fart-storm-formation-20261228.md#station-check-at-1348-utc) corroborated precipitation near 5 of 42 such hits in the two initial samples. On [more dates](fart-storm-formation-20261228.md#station-evidence-on-the-2025-daily-sequences-at-1415-utc), 6 of 28 had precipitation reports. A radar echo aloft can miss a gauge or evaporate before reaching the ground. These are small samples. The evidence raises concern about what the network learns from some returns.
 - [One controlled training change](fart-storm-formation-20261228.md#one-training-change-registered-at-1348-utc) repeated the three full-observation networks with the new correlation cutoff of .90 at radar gates below 50 dBZ. It preserves missing correlation and strong gates. The launch inputs, code, seeds, original scoring rules and regional placement model stay fixed. No verifying radar, station report or external model becomes a predictor.
 
-**[The controlled training change fell short](fart-storm-formation-20261228.md#stop-the-90-retraining-after-paired-maps-at-1515-utc).** Using the stricter radar filter throughout training reduced the additional false echoes in 2025 from 2.04 to 1.17 per 1,000 clear cells. The 33 km score improved by .00960 over r29a, below the required .010. In 2024 the gain was .00837. The original regional candidate remains the only eligible version pending the daily radar check.
+**[The controlled training change fell short](fart-storm-formation-20261228.md#stop-the-90-retraining-after-paired-maps-at-1515-utc).** Using the stricter radar filter throughout training reduced the additional false echoes in 2025 from 2.04 to 1.17 per 1,000 clear cells. The 33 km score improved by .00960 over r29a, below the required .010. In 2024 the gain was .00837. The original regional candidate remained the only eligible version.
+
+[The larger radar check](fart-storm-formation-20261228.md#independent-comparison-earned-at-1549-utc) preserved a 33 km gain of +.01696 and an equal-area gain of +.00511 with the .90 filter. Extra false echoes stayed at 1.43 per 1,000 clear cells. The false-alarm share rose 0.13 percentage points overall and fell 0.95 points on separated dates. Both intervals include zero. This met the rule to test **one frozen version** on [30 additional launches](fart-storm-formation-20261228.md#frozen-forecasts-and-comparison-plan-at-1550-utc). The release checks still apply.
 
 ## Where the gain comes from
 
 On the 24 launches in 2025, [within-scene agreement](fart-storm-formation-20261228.md#area-location-and-time-on-36-launches-at-1526-utc) accounted for about a third of the .01529 gain. The rest came from better agreement on the average across a radar scene. Given the same area to cover, the candidate had no clear advantage in placing rain within each scene. Both versions generally did better in the correct time order than when the same two hours were exchanged on that calendar. There was no conclusive improvement in timing over r29a.
 
-[The clustering pattern persists](fart-storm-formation-20261228.md#clustering-on-the-signed-development-starts-at-1529-utc). Both forecasts crowd 20 dBZ returns together at 9 and 15 km, then scatter them too much at 99 km.
+[Across 357 dates](fart-storm-formation-20261228.md#location-and-timing-across-357-dates-at-1551-utc), there was a small measurable gain in local agreement even at the same coverage. It was less certain in the separated subset. Exchanging the two hours in a pair still made little difference to the scores.
+
+[The clustering pattern persists](fart-storm-formation-20261228.md#clustering-on-the-signed-development-starts-at-1529-utc). Both forecasts crowd 20 dBZ returns together at 9 and 15 km, then scatter them too much at 99 km. [Repeating this on the daily data](fart-storm-formation-20261228.md#clustering-on-daily-scenes-at-1551-utc) found that the candidate increased the shortfall at 63 and 99 km.
 
 ## Delivery cost
 
