@@ -1,0 +1,65 @@
+"""Independent readback checks, national and regional numerical diagnostics."""
+from pathlib import Path
+import sys,csv
+from PIL import Image
+import numpy as np
+import pyproj
+from forecast import packet,leads
+
+def check(d,out,count=85):
+    out=Path(out)
+    mask=d['active']
+    assert mask.shape==(1077,1805) and mask.sum()==1867520
+    assert sorted(x.name for x in out.glob('f*.npz'))==[f'f{i:03d}.npz' for i in range(count)]
+    limits=dict(temp=(-80,60),dew=(-90,50),u=(-100,100),v=(-100,100),gust=(0,130),
+                mslp=(880,1100),rain=(0,200),qpf=(0,2000),snow10=(0,20000),kuchera=(0,60000),
+                snowfrac=(0,1),refl=(-32,85),refl1=(-32,85))
+    row,col=np.nonzero(mask)
+    lon,lat=pyproj.Transformer.from_crs(5070,4326,always_xy=True).transform((col-939.5)*3000,(1111.5-row)*3000)
+    zones={'Northeast':(lon>-80)&(lat>39)&(lon<-67)&(lat<47),
+           'PacificNW':(lon<-117)&(lon>-125)&(lat>42)&(lat<49),
+           'California':(lon<-117)&(lon>-124.5)&(lat>33)&(lat<=42),
+           'GreatLakes':(lon>=-96)&(lon<=-80)&(lat>41)&(lat<49),
+           'interiorWest':(lon>=-117)&(lon<-104)&(lat>33)&(lat<49),
+           'Plains':(lon>=-104)&(lon<-91)&(lat>=29)&(lat<41)}
+    prev=dict(qpf=0,snow10=0,kuchera=0)
+    with (out/'diagnostics.csv').open('w') as f,(out/'regions.csv').open('w') as g:
+        w=csv.writer(f);z=csv.writer(g)
+        w.writerow(['lead']+[k+'_'+suffix for k in limits for suffix in ('min','mean','max')]+['wet_area_pct_ge_0.1','echo_area_pct_ge_20'])
+        z.writerow(['lead','box','mean_rain','mean_qpf','max_qpf','max_snow10','max_kuchera','max_gust','min_mslp'])
+        for h in range(count):
+            grids={};stats=[h]
+            with np.load(out/f'f{h:03d}.npz',allow_pickle=False) as data:
+                assert set(data.files)==set(limits) and len(data.files)==len(limits)
+                for k,(lo,hi) in limits.items():
+                    a=data[k]
+                    assert a.shape==mask.shape and (a.dtype==np.float32 or (k.startswith('refl') and a.dtype==np.float16))
+                    assert np.isnan(a[~mask]).all(),(h,k)
+                    b=a[mask].astype('f',copy=False)
+                    lower,upper=b.min(),b.max()
+                    assert lo<=lower<=upper<=hi,(h,k,lower,upper)
+                    stats.extend([lower,b.mean(dtype='d'),upper])
+                    grids[k]=b
+            t=grids
+            assert (t['dew']<=t['temp']).all() and (t['refl1']<=t['refl']).all()
+            assert (t['gust']+1.e-5>=np.hypot(t['u'],t['v'])).all()
+            assert np.array_equal(t['qpf'],prev['qpf']+t['rain']),h
+            assert all((t[k]>=prev[k]).all() for k in prev)
+            if not h:assert all(t[k].max()==0 for k in (*prev,'rain','snowfrac'))
+            water=t['rain']*t['snowfrac']
+            assert np.allclose(t['snow10'],prev['snow10']+10*water,rtol=3e-6,atol=2e-5),h
+            assert (t['kuchera']>=prev['kuchera']+4*water-3e-4).all(),h
+            assert (t['kuchera']<=prev['kuchera']+30*water+3e-4).all(),h
+            prev={k:t[k] for k in prev}
+            stats.extend([100*(t['rain']>=.1).mean(),100*(t['refl']>=20).mean()])
+            w.writerow(stats)
+            for region,m in zones.items():
+                z.writerow([h,region,t['rain'][m].mean(),t['qpf'][m].mean(),*[t[k][m].max() for k in ('qpf','snow10','kuchera','gust')],t['mslp'][m].min()])
+            if h in leads and count==85:
+                with Image.open(out/'maps'/f'f{h:03d}.png') as im:
+                    assert im.format=='PNG' and im.size==(1980,2530)
+                    im.load()
+                    assert all(lo<hi for lo,hi in im.getextrema())
+            if h%12==0:print('readback passed through',h,flush=True)
+    print('passed',count,'files and',len(leads) if count==85 else 0,'map sheets')
+if __name__=='__main__':check(packet(sys.argv[1]),Path(sys.argv[2]))

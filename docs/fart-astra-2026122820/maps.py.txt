@@ -1,0 +1,76 @@
+"""Render one valid time from saved grids. python maps.py CASE OUTPUT HOUR"""
+from forecast import packet
+from pathlib import Path
+import sys,datetime
+import numpy as np
+import matplotlib
+matplotlib.use('Agg')
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.colors import ListedColormap,BoundaryNorm
+from PIL import Image
+import pyproj
+
+def draw(case,out,h):
+    path=Path(out)
+    (path/'maps').mkdir(exist_ok=True)
+    with np.load(path/f'f{h:03d}.npz',allow_pickle=False) as f:
+        g={k:f[k].astype('f') for k in ['temp','dew','mslp','u','v','refl','qpf','snow10','kuchera']}
+    g['speed']=np.hypot(g['u'],g['v'])
+    issue=datetime.datetime.fromtimestamp(int(case['epoch']),datetime.UTC)
+    valid=issue+datetime.timedelta(hours=h)
+    bg='#0b1725';ink='#dae6ed';muted='#9bb1c5'
+    fig=Figure(figsize=(18,23),facecolor=bg,dpi=110)
+    canvas=FigureCanvasAgg(fig)
+    fig.text(.031,.971,'NATIONAL FORECAST     /     F%03d'%h,size=24,weight='bold',color='white')
+    fig.text(.97,.972,valid.strftime('%a   %d %b %Y     %H:%M UTC').upper(),ha='right',size=19,color='#89e2ce',weight='bold')
+    fig.text(.032,.951,issue.strftime('EXPERIMENTAL     •     Issued %d %b %Y at %H:%M UTC     •     3 km output'),size=13,color=muted)
+    fig.text(.97,.951,'Wind arrows show flow direction     /     Isobars every 4 hPa',ha='right',size=13,color=muted)
+    colors=['#283849','#40536e','#4e73ab','#43a0c0','#70d7be','#55bb80','#28945c','#f6dd60','#ef9f44','#d95145','#ac2850','#b461ce','#f4c8ff']
+    snow=['#283849','#445773','#417cac','#49abd0','#96ddf4','#e5faff','#b3b4ff','#8b77d4','#8c439d','#c353a0','#ed809a','#ffba97','#fdeb93']
+    radar=['#283849','#425574','#5483bb','#5ac9ed','#65da9c','#23af67','#168243','#ffe165','#ffac41','#f96239','#d52c44','#ce53bb','#f3c8ff']
+    therm=['#4e367c','#6657ab','#527cc7','#479fd2','#64c7e3','#b1e2ef','#e3f3df','#97d69c','#5fb775','#e3d55d','#ffaf53','#eb6848','#c23e53','#882447']
+    wind=['#283849','#405975','#36789a','#379faf','#5ec6ab','#bdda77','#ffda6f','#ffa75d','#f57153','#d43d66','#a95eae','#dec2ff']
+    panels=[
+        ('refl','Composite reflectivity','dBZ',range(0,61,5),radar),
+        ('qpf','Total precipitation','mm',[.2,1,2,5,10,15,25,40,60,80,120,160,220],colors),
+        ('temp','2 m temperature','°C',range(-24,29,4),therm),
+        ('dew','2 m dew point','°C',range(-28,25,4),therm),
+        ('speed','10 m wind','m/s',[0,2,4,6,8,10,12,15,18,21,25,30],wind),
+        ('mslp','Sea level pressure','hPa',range(984,1037,4),therm[::-1]),
+        ('snow10','Total snow   /   10 to 1','mm',[1,5,10,20,40,60,100,150,200,300,400,600,900],snow),
+        ('kuchera','Total snow   /   Kuchera','mm',[1,5,10,20,40,60,100,150,200,300,400,600,900],snow)]
+    for n,(k,name,unit,bounds,pal) in enumerate(panels):
+        x=.033+.48*(n%2);y=.737-.233*(n//2)
+        ax=fig.add_axes([x,y,.454,.185],facecolor=bg)
+        ax.axis('off')
+        cmap=ListedColormap(pal);cmap.set_bad(bg)
+        edges=list(bounds)+[bounds[-1]+bounds[-1]-bounds[-2]]
+        norm=BoundaryNorm(edges,cmap.N,clip=True)
+        ax.imshow(g[k],cmap=cmap,norm=norm,interpolation='nearest',aspect='auto')
+        for col,lw in [('#0d1829',1.18),('#f1f5f4',.48)]:
+            ax.plot(*case['states'].T,color=col,lw=lw,alpha=.74)
+        if k=='speed':
+            i,j=np.mgrid[26:1077:54,26:1805:54]
+            lon,_=pyproj.Transformer.from_crs(5070,4326,always_xy=True).transform((j-939.5)*3000,(1111.5-i)*3000)
+            ang=np.deg2rad((lon+96)*.6029)
+            u,v=g['u'][i,j],g['v'][i,j]
+            hvel=(u+1j*v)*np.exp(1j*ang)/np.fmax(3,np.hypot(u,v))
+            ax.quiver(j,i,hvel.real,hvel.imag,scale=51,width=.0018,color='white',edgecolor=bg,linewidth=.36,pivot='middle')
+        if k=='mslp':
+            cs=ax.contour(g[k],levels=np.arange(960,1060,4),colors=bg,linewidths=.85)
+            ax.clabel(cs,fmt='%d',fontsize=7)
+        ax.set(xlim=(0,1804),ylim=(1076,0))
+        ax.set_title(name,loc='left',fontsize=15,color=ink,weight='bold',pad=6)
+        ax.set_title(unit,loc='right',fontsize=14,color=ink,pad=6)
+        bar=fig.add_axes([x,y-.011,.454,.009])
+        bar.imshow(np.arange(len(pal))[None,:],aspect='auto',cmap=cmap,interpolation='nearest')
+        bar.set_yticks([]);bar.set_xticks(range(len(pal)),[str(v) for v in bounds])
+        bar.tick_params(colors=ink,length=0,pad=3,labelsize=10)
+        for spine in bar.spines.values():spine.set_visible(False)
+    canvas.draw()
+    Image.fromarray(np.asarray(canvas.buffer_rgba())).convert('RGB').save(path/'maps'/f'f{h:03d}.png',compress_level=4)
+    fig.clear()
+
+if __name__=='__main__':
+    draw(packet(sys.argv[1]),sys.argv[2],int(sys.argv[3]))

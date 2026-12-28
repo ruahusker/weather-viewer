@@ -89,3 +89,11 @@ The [24-hour study](fart-astra-archive-20261228/precipitation.md) will use dated
 ### Daily amount check at 20:38 UTC
 
 The [raw observer audit and results](fart-astra-archive-20261228/precipitation.md) support keeping r29a. For 29 archive launches the fresh-decision Astra variant detected just 11.3% of reports of measurable liquid and 7.0% of reports of measurable snow using Kuchera. FART's reconstruction detected 71.3% and 53.7%. Both forecasts need better heavy-snow detection. A zero forecast has lower all-report absolute snow error than either model.
+
+## Second direct delivery at 20:39 UTC
+
+[20Z forecast sheets](fart-astra-2026122820/README.md). GPT‑6.3 Astra medium received only the new primary-data packet, static geography, an empty work area and its instructions. The observation receipt was `cf0d2b7dd872327c11e827294c79c2719d4a13d470272d45b398142027858623`. The last included Level II sweep ended at 20:09:47 UTC. The analysis cutoff was 20:25 UTC.
+
+The forecast session ran from 20:25:18.753 to 20:39:35.395 UTC. The immutable [delivery inventory](fart-astra-2026122820/manifest.json) was recorded at 20:39:43.355 UTC, 1,216.645 seconds before the first valid hour. The [independent checker](../scripts/fart_astra/prospective.py) opened the observations, matched the digests, reopened the 85 hourly files, checked active and inactive cells and decoded the nine forecast sheets. The first check stopped with code 143 after logging F72. A fresh pass on the exact same locked files completed through F84. No forecast was repeated or edited.
+
+Each national forecast contains 2,063,609,600 active numerical values. The agent designed the method and issued commands. Its Python programs on Vibe performed the grid calculations and map drawing. The CLI counted 3,342,543 input tokens of which 3,262,138 were cached, and 25,358 output tokens. This records a single issue's interaction, including repeated context. It is not a billing estimate. Prescribed storm paths and fronts are part of this issue-specific forecast. The method can be coded and run within an hour, but this demonstration does not show that unattended hourly regeneration is reliable or that the forecast beats r29a.

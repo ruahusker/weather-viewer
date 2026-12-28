@@ -1,0 +1,3 @@
+# Preserve these source records byte for byte against the original digest list.
+*.py.txt -text
+forecast.py.txt whitespace=-blank-at-eol

@@ -6,11 +6,11 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 20:06 UTC
+### Current status · 28 December 2026 at 20:42 UTC
 
 **r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe [finished the 17Z issue](fart-storm-formation-20261228.md#live-run-and-next-matched-hours-at-1810-utc) with 398 seconds to spare. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
 
-**Astra comparison.** [Direct F00–84 run and F01 report](fart-astra-versus-r29-20261228.md) and [portable forecast on archived observations](fart-astra-archive-20261228/README.md). The 30-launch archive rejected replacement of r29a. The archive measurements and 18Z direct program are separate experiments. Do not pool either with the earlier four-hour trial.
+**Astra comparison.** [Two direct F00–84 runs](fart-astra-versus-r29-20261228.md), [prospective 20Z sheets](fart-astra-2026122820/README.md), [portable forecast on archived observations](fart-astra-archive-20261228/README.md) and [measured liquid and snow](fart-astra-archive-20261228/precipitation.md). The 30-launch archive rejected replacement of r29a. The archive measurements and 18Z direct program are separate experiments. Do not pool either with the earlier four-hour trial.
 
 **Regional candidate development is closed.** [One regional candidate](fart-storm-formation-20261228.md#independent-comparison-earned-at-1549-utc) earned an independent comparison. The stricter radar test on 4,840 daily frames retained a +.01696 improvement in 33 km FSS at F36–60, +.00511 at equal area and 1.43 extra false cells per 1,000 clear. The false-alarm share rose slightly overall and fell on separated dates. [Timing remains uncertain](fart-storm-formation-20261228.md#location-and-timing-across-357-dates-at-1551-utc). [Training on the stricter radar](fart-storm-formation-20261228.md#stop-the-90-retraining-after-paired-maps-at-1515-utc) fell short in both years.
 
@@ -128,6 +128,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December, 20:42 UTC.** The independent [20Z Astra issue](fart-astra-2026122820/README.md) was locked before the first valid hour. All 85 hours, nine sheets and numerical consistency checks passed. [Exact clocks and limitations](fart-astra-versus-r29-20261228.md#second-direct-delivery-at-2039-utc). Compare with r29a after its matching issue reaches F84. Keep separate from the 30-launch archive and four-hour agent tests.
 
 **28 December, 20:38 UTC.** [Daily rain and snow comparison](fart-astra-archive-20261228/precipitation.md) verified 475,585 daily liquid reports and 348,822 snow reports against the annual archive. M5 reproduced every original hourly digest on the 29 eligible launch dates. The December 12 launch has no matching 24-hour interval. FART won the detection comparison. The direct 20Z experiment is separate. No live changes.
 

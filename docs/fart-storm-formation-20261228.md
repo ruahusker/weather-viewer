@@ -2091,3 +2091,9 @@ For reproduction, use the project's single-thread numerical environment. Run `sc
 The precipitation comparison favors the archived FART reference. Much of the apparent Astra improvement in average absolute snow error disappears once reports of measurable snow are scored separately. No forecast or service changes.
 
 The 38 focused Astra checks and all 1,110 analysis, lifetime, moisture, echo and storm tests passed. The existing NumPy binary-size warning at import remains.
+
+### Prospective Astra delivery at 20:42 UTC
+
+[Run and clock](fart-astra-versus-r29-20261228.md#second-direct-delivery-at-2039-utc). [Map sheets and program](fart-astra-2026122820/README.md). On Vibe the issue directories are `/home/main/wx-trial.O8c1gMxM` and `/home/main/wx-replay.cFb7BpJy` for 18Z and 20Z, respectively. Each has a read-only input for the forecaster at `raw/<issue>/` and its delivery in `lab/out/`. Keep execution traces private. The scored cases use `$J/unified/qc/astra/{18,20}`. Leave issued code and inputs untouched.
+
+The new program used a 15 km internal circulation, 3 km output and explicitly chosen paths for December 28. The agent wrote all forecasting and graphics code for this issue. It completed at 20:39:35 UTC. The 20:39:43 delivery was fixed before verification and the independent review passed at 20:42:08 after a single interrupted readback. The issue starts prospectively at F01. Manifest `96474a659885ddf1a3db06f2b3ba21e79085e0586315096c4e7b73cf35d49ef2`, audit `84f40991a249a58c8ad697e93c6a365b37b4ba98a335c2385e510fe64a7043f2`. The numerical issue occupies 4,329,083,712 bytes on Vibe. All work is off the public forecast path.

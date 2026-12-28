@@ -1,0 +1,505 @@
+"""Observation-driven short-range experiment. Coordinates on the internal grid are in km."""
+import os
+from pathlib import Path
+os.environ['OPENBLAS_NUM_THREADS']='1'
+os.environ['MPLCONFIGDIR']=os.path.abspath('tmp/mpl')
+os.environ['XDG_CACHE_HOME']=os.path.abspath('tmp')
+import sys,time,hashlib,json,zipfile,datetime
+import numpy as np
+from scipy.ndimage import gaussian_filter as smooth,map_coordinates as sample
+from scipy.spatial import cKDTree
+import pyproj
+
+def packet(src):
+    p=Path(src)
+    with open(p/'weather.npz','rb') as f:
+        assert hashlib.file_digest(f,'sha256').hexdigest()==json.loads((p/'receipt.json').read_text())['packet']
+    return np.load(p/'weather.npz',allow_pickle=False)
+
+def xy(lon,lat):
+    a,b=transform.transform(lon,lat)
+    return np.asarray(a)/1000,np.asarray(b)/1000
+
+def interp(s,v,scale=90,n=10,near=21):
+    a,b=xy(*s[:,:2].T)
+    good=np.isfinite(v+a+b)
+    dist,idx=cKDTree(np.c_[a[good],b[good]]).query(np.stack((X,Y),-1),k=min(n,good.sum()))
+    w=np.exp(-np.minimum((dist/scale)**2,70))/(near**2+dist**2)
+    return ((w*v[good][idx]).sum(-1)/w.sum(-1)).astype('f')
+
+def adv(a,u,v,dt=1):
+    return sample(a,[I+v*(3.6*dt/D),J-u*(3.6*dt/D)],order=1,mode='nearest')
+def sat(a):
+    return np.clip(a,0,1)
+def bell(x):
+    return np.exp(-.5*x*x)
+def blob(lon,lat,w,h,tilt=0):
+    y=(L-lat)*111
+    return bell(((O-lon)*K-tilt*y)/w)*bell(y/h)
+def rotate(u,v):
+    return C*u-S*v,S*u+C*v
+def reduce(a):
+    return a[:ny*step,:nx*step].reshape(ny,step,nx,step).mean((1,3))
+def expand(a):
+    # bilinear interpolation at cell centers, including both edge strips
+    f=a.astype('f',copy=False)
+    t=f[ri,:]+rw[:,None]*(f[ri+1,:]-f[ri,:])
+    return t[:,ci]+cw*(t[:,ci+1]-t[:,ci])
+def weights(n,m):
+    x=np.clip((np.arange(n)-step//2)/step,0,m-1)
+    r=np.minimum(x.astype(int),m-2)
+    return r,(x-r).astype('f')
+
+def init(d):
+    global transform,X,Y,O,L,K,C,S,I,J,step,D,nx,ny,ri,rw,ci,cw,H,Z,sea,valid,clock,decl,day
+    transform=pyproj.Transformer.from_crs(4326,5070,always_xy=True)
+    valid=d['active']
+    H=np.nan_to_num(d['elev'])*.001
+    step=5
+    D=3*step
+    ny,nx=np.array(H.shape)//step
+    ri,rw=weights(H.shape[0],ny)
+    ci,cw=weights(H.shape[1],nx)
+    I,J=np.indices((ny,nx),dtype='f')
+    X=(J+.5)*D-2820
+    Y=3336-(I+.5)*D
+    O,L=[a.astype('f') for a in transform.transform(X*1000,Y*1000,direction='INVERSE')]
+    K=111*np.cos(np.deg2rad(L))
+    ang=np.deg2rad(.6029*(O+96))
+    C,S=np.cos(ang),np.sin(ang)
+    Z=reduce(H)
+    sea=smooth(reduce(((H==0)&valid).astype('f')),1)
+    day=datetime.datetime.fromtimestamp(int(d['epoch']),datetime.UTC)
+    clock=day.hour+O/15
+    decl=-23.44*np.cos((day.timetuple().tm_yday+10)*2*np.pi/365.25)
+
+def solar(t):
+    sunrise=12-np.arccos(np.clip(-np.tan(np.deg2rad(L))*np.tan(np.deg2rad(decl)),-1,1))*12/np.pi
+    hr=(clock+t-sunrise)%24
+    peak=14.7-sunrise
+    f=sat(hr/peak)
+    return .5-.5*np.cos(f*np.pi)-1.06*(1-np.exp(-np.maximum(hr-peak,0)/5.7))-.4
+
+def community(d,t,b):
+    if 'pws0' not in d:return t,b
+    s=d['pws0']
+    x,y=xy(*s[:,:2].T)
+    j=(x+2820)/D-.5;i=(3336-y)/D-.5
+    a=(s[:,3]-32)/1.8
+    g=np.log(np.clip(s[:,4]/100,.03,1))+17.62*a/(243.12+a)
+    for ref,obs,limit in [(t,a+5.7*s[:,2]/1000,5),(b,243.12*g/(17.62-g)+2*s[:,2]/1000,6)]:
+        r=obs-sample(ref,[i,j],order=1,mode='nearest')
+        use=np.isfinite(r)&(abs(r)<limit)&(i>=0)&(i<ny)&(j>=0)&(j<nx)
+        ix=(np.rint(i[use]).astype(int).clip(0,ny-1),np.rint(j[use]).astype(int).clip(0,nx-1))
+        n=np.zeros_like(ref);v=n.copy()
+        np.add.at(n,ix,1);np.add.at(v,ix,r[use])
+        # keep station network as the bias reference
+        bias=np.median(r[use]) if use.any() else 0.
+        ref+=.68*smooth(v-bias*n,1.45)/(.17+smooth(n,1.45))
+    return t,b
+
+def analysis(d):
+    s=d['sites'];a=d['asos'];b=a[-1]
+    def field(v,*args):return interp(s,v,*args)
+    t,td=community(d,field((b[:,0]-32)/1.8+.0057*s[:,2]),field((b[:,1]-32)/1.8+.002*s[:,2]))
+    u,v=rotate(field(b[:,2]*.44704,110),field(b[:,3]*.44704,110))
+    p=1000+field(b[:,6],145,16,46)
+    gust=field(b[:,5]*.44704)
+    sky=field(b[:,9]*.01)
+    span=field(np.where(np.isfinite(b[:,0]),np.ptp(np.where(np.isfinite(a[:,:,0]),a[:,:,0],b[:,0]),axis=0)/1.8,np.nan),150)
+    abi=d['abi'][-1].astype('f')
+    ir=reduce(np.nan_to_num(abi[0],nan=5))
+    vapor=reduce(np.nan_to_num(abi[1],nan=-22))
+    cold=sat((-ir-9)/28)
+    cloud=sat(.7*sky+.3*sat((t-ir-3)/17)+.45*cold)
+    # infer marine boundary sources from coast temperatures, with a smaller diurnal range
+    
+    marine=np.where(O<-110,12-.39*(L-39),np.clip(15-1.04*(L-35),2,25))
+    t=t*(1-sea)+sea*(.4*t+.6*marine)
+    td=td*(1-sea)+sea*(.48*td+.52*(marine-4))
+    q=d['upper'][-1];r=d['upper_sites']
+    def level(l,k):return smooth(interp(r,q[:,l,k],370,10,125),4)
+    ua,va=rotate(level(1,2)*.51444,level(1,3)*.51444)
+    um,vm=rotate(level(2,2)*.51444,level(2,3)*.51444)
+    deep=sat((level(2,1)-level(2,0)+20)/17)
+    age=(int(d['epoch'])-int(d['upper_t'][-1]))/3600
+    theta=adv(level(1,0)+.0058*level(1,4),ua,va,age*.66)
+    deep=adv(deep,um,vm,age*.67)
+    # broad 500 hPa trough signal and lower inversion diagnosis
+    uj,vj=rotate(level(3,2)*.51444,level(3,3)*.51444)
+    zeta=(np.gradient(vj,axis=1)+np.gradient(uj,axis=0))/15000
+    rotation=adv(smooth(zeta,5),.52*uj,.52*vj,age)
+    inversion=adv(level(0,0)+.0058*level(0,4),ua,va,age*.55)-theta
+    snowobs=field(b[:,13],72)
+    gauge=field(b[:,8]*25.4,66)
+    returnflow=adv(level(1,1)+3,ua,va,age*.7)
+    return dict(t=t,td=td,u=u,v=v,p=p,gust=gust,cloud=cloud,span=span,marine=marine,
+                ua=ua,va=va,um=um,vm=vm,theta=theta,deep=deep,rotation=rotation,inversion=inversion,snowobs=snowobs,gauge=gauge,returnflow=returnflow,cold=cold,wv=sat((-vapor-24)/22))
+
+def tracks(t):
+    # interpreted motion of maritime cyclone, weak northern wave, western trough
+    a=-74.45+.414*t-.00155*t*t
+    b=39.25+.304*t/(1+t/39)
+    c=-96.8+.474*t
+    e=47.8-4.6*np.sin(min(t/49,1)*np.pi*.89)
+    f=-126.4+.29*t
+    return a,b,c,e,f
+def systems(t):
+    a,b,c,e,f=tracks(t)
+    # pressure perturbations in hPa
+    depth=(29+5*(1-np.exp(-t/9)))*np.exp(-max(t-18,0)/46)
+    east=-depth*(.64*blob(a,b,280+t*2,265+t*2,.22)+.36*blob(a,b,570,510,.3))
+    east+=10*blob(-69+.34*t,47.5,680,360)*np.exp(-t/36)
+    wave=-(6+5*sat(t/20))*blob(c,e,405,380,-.12)
+    ridge=9*blob(-88+.29*t,40-.11*t,610,670,-.25)+9*blob(-107+.45*t,42+.03*t,530,590,.2)
+    west=-(23-10*sat(t/27))*blob(f,48+.125*t,530,620,.03)
+    west-= (9+3*sat(t/14))*blob(-123+.272*t,39-.078*t,430,575,-.32)
+    west+=7*blob(-134+.35*t,42,570,680,-.3)
+    lee=-14*sat((t-29)/33)*blob(-105+.29*max(t-53,0),39+.055*max(t-50,0),460,520,-.14)
+    return 1019+east+wave+ridge+west+lee
+def wind(p,old,t):
+    # gradient flow turned across isobars, nonlinear drag, pressure-tendency correction
+    gy,gx=np.gradient(smooth(p,5.2),D)
+    dy,dx=np.gradient(smooth(p-old,6),D)
+    scale=410/(.85+.32*np.hypot(gx,gy)/.034)*(1+.38*sea)
+    u=(gy-.42*gx)*scale-155*dx
+    v=(gx+.42*gy)*scale+155*dy
+    return u,v
+
+def lift(t):
+    """Kinematic ascent envelopes for phased short waves. Return mm/h potential and cloud forcing."""
+    a,b,c,e,f=tracks(t)
+    # occluding low: Atlantic feed north of center, bent-back front to west, dry slot to south
+    east=(3.7*blob(a+2.45,b+3.1,217,130,.57)+
+          1.55*blob(a-.85,b+2.45,220,172,-.25)+
+          1.13*blob(a-2.15,b+.5,99,204,.05))*np.exp(-t/21)
+    wrap=.45*blob(a-3,b-.2,185,260,.35)*np.exp(-t/26)
+    # compact wave in the northwesterlies with a weak, mostly dry trailing boundary
+    north=(.41+.29*sat(t/18))*blob(c+1.5,e+.57,299,142,-.62)
+    trail=.26*blob(-93+.39*t,39.7-.125*t,86+t*2,304,.33)*np.exp(-t/26)
+    # sloping frontal band intercepted by coastal ranges and Sierra
+    dist=(O+122.15)*K+43*(L-38)-t*(14+.115*t)
+    lat0=39.7-.16*min(t,32)
+    front=bell(dist/(86+1.38*t))*bell((L-lat0)/4.65)
+    pac=front*(2.75*np.exp(-t/21)+.49)*(.56+.44*sat((-O-110)/10))
+    secondary=blob(-128+.29*t,45-.073*t,198,390,-.42)
+    showers=blob(-126+.22*t,43-.16*t,311,453,-.17)
+    west=.55*secondary+.36*showers+.52*blob(f+2,48.3,252,258,-.4)
+    inland=.49*blob(-120+.35*t,44-.09*t,204,349,-.52)*sat(t/10)*np.exp(-t/56)
+    # downstream redevelopment as pressure falls east of the divide
+    lee=sat((t-46)/26)*(.85*blob(-102+.39*(t-52),41,273,217,-.45)+
+                          .92*blob(-102+.39*(t-52),34,123,351,.46))
+    return east+wrap,north+trail,pac,west+inland,lee,dist
+
+def evolve(a):
+    p=a['p'];base=systems(0)
+    pfix=p-base
+    u=a['u'];v=a['v']
+    u0,v0=wind(p,p,0)
+    amp0=np.clip(.35*a['span']+7.5+sat((a['t']-a['td'])/20)*4,7,19)
+    def amplitude(cloud,speed):
+        return amp0*(1-.69*cloud)*(.67+.33*sat(1.4-speed/9))*(1-.84*sea)
+    cloud=a['cloud']
+    amp=amplitude(cloud,np.hypot(u,v))
+    mean=a['t']-amp*solar(0)
+    land=.74*smooth(mean,7)+.26*(a["theta"]-1.4)
+    td=a['td']
+    aloft=a['theta']
+    humidity=.49*a['cold']+.27*a['deep']+.24*a['wv']
+    dryref=smooth(td,7)
+    gy,gx=np.gradient(smooth(Z,1.45),D)
+    terrain=sat(Z/1.7)
+    marine=a['marine']
+    rot=a['rotation']
+    # Approximate lake footprints and boundary-layer fetch
+    lake=sat(2.1*(blob(-87,43.9,49,153,-.12)+blob(-82.5,44.7,62,103,-.32)+
+                   blob(-87.8,47.65,173,57,.05)+blob(-81.4,42.17,67,29,1.47)+
+                   blob(-77.8,43.67,65,26,1.15))-.92)
+    fetch=0*lake
+    for t in range(85):
+        ne,mw,front,west,lee,dist=lift(t)
+        sun=solar(t)
+        if t:
+            old=p
+            # blend station residuals toward the moving pressure solution
+            p=systems(t)+adv(pfix,5,1,t*.52)*np.exp(-t/13)
+            p+=smooth((land-mean)*.36,12)*sat(t/18)
+            bgx,bgy=wind(p,old,t)
+            q=np.exp(-t/5)
+            u=bgx+(a['u']-u0)*q
+            v=bgy+(a['v']-v0)*q
+            mix=(.83+.26*sun+.08*cloud)*(1-.24*terrain)
+            mix=sea+(1-sea)*mix
+            u*=mix;v*=mix
+        speed=np.hypot(u,v)
+        # a deeper less frictional steering flow, backing out part of surface inflow
+        q=np.exp(-t/11)
+        ux=1.37*u+.42*v
+        vy=1.37*v-.42*u
+        wx=q*a['ua']+(1-q)*ux
+        wy=q*a['va']+(1-q)*vy
+        mx=q*a['um']+(1-q)*(.84*ux+7.4)
+        my=q*a['vm']+(1-q)*(.84*vy-1.6)
+        conv=sat(-(np.gradient(smooth(u,3),axis=1)-np.gradient(smooth(v,3),axis=0))*.85)
+        up=np.clip((.58*wx+.42*mx)*gx-(.58*wy+.42*my)*gy,-.14,.16)
+        if t:
+            rot=.969*adv(rot,.63*mx+4,.68*my)
+        # differential vorticity advection and downstream enhancement
+        pva=sat((adv(rot,mx,my,3)-rot)*43000)
+        fetch=sat(.76*adv(fetch,.55*(u+wx),.55*(v+wy))+.44*lake)
+        stream=fetch*sat((4.8-aloft)/4.5)*sat(speed/5)
+        force=ne+mw+front+west+lee+stream*.44
+        if t:
+            # semi-Lagrangian lower and middle troposphere
+            bx=.68*u+.32*wx
+            by=.68*v+.32*wy
+            advt=adv(mean,bx,by)
+            aloft=adv(aloft,.72*wx+.28*mx,.72*wy+.28*my)
+            # cold sectors of the two troughs
+            cold=sat((-dist-45)/185)*sat((-O-105)/8)*bell((L-41)/8)
+            target=land+2-6*cold-3.6*blob(tracks(t)[2]-3,47,495,370)
+            aloft+=.046*(target-aloft)
+            mean=advt+.024*(land-advt)+.019*(aloft-2-advt)
+            mean+=sea*.19*(marine-mean)
+            td=adv(td,.78*bx+.22*u,.78*by+.22*v)
+            td+=.021*np.exp(-t/18)*sat(sun+.52)*(a['returnflow']-td)
+            td+=.09*stream*np.maximum(1-td,0)
+            mean+=.1*lake*(3-mean)
+            td+=.014*(dryref-td)+sea*.20*(marine-3-td)
+            humidity=adv(humidity,.8*mx+.2*wx,.8*my+.2*wy)
+            humidity=sat(.897*humidity+.065*sat((td-mean+10)/13)+.139*sat(force*1.55)+.036*conv)
+            cloud=.64*adv(cloud,.55*mx+.45*bx,.55*my+.45*by)+.36*sat(.61*humidity+
+                .53*sat((td-mean+3+2*Z)/4)+.79*sat(force*2.4)+1.7*up)
+            amp=.72*amp+.28*amplitude(cloud,speed)
+        t2=mean+amp*sun-5.7*Z
+        deficit=np.maximum(0,t2-td+2*Z)
+        humid=sat(1-deficit/14)
+        # subcloud evaporation, rain shadow and terrain condensation
+        avail=sat(.14+.58*humid+.47*humidity)
+        rate=(ne+front+mw*(.34+.66*avail)+west*(.23+.77*avail)+lee*humid*sat((td+4)/15))
+        rate*=np.clip(1+up*4,.35,1.63)
+        rate+=.56*stream+.61*pva*sat((humidity-.41)*2.5)*avail
+        rate*=.91+.21*conv+.23*pva
+        rate+=np.maximum(up-.013,0)*5.1*sat((humidity-.39)*1.9)*sat(.28+force)*avail
+        rate+=1.05*sat((humidity-.58)*2)*sat((conv-.26)*1.8)*humid
+        rate*=np.exp(-np.maximum(0,deficit-3)*.103)
+        if t:
+            wet=sat(rate*1.6)
+            cooling=np.minimum(deficit*.24,3.4)*wet
+            mean-=.26*cooling
+            t2-=cooling
+            td+=wet*.23*np.maximum(t2+2*Z-td,0)
+            td-=.035*sat(.62+sun)*(1-cloud)*np.maximum(td+5-mean,0)
+            td=np.minimum(td,t2+2*Z+.9)
+            t2+=.3*np.maximum(td-2*Z-t2,0)
+        dew=np.minimum(t2,td-2*Z)
+        gust=np.maximum(speed,(1.51+.18*sun)*speed+1.5+sat(rate/3)*2.4)
+        gust=gust+(a['gust']-gust)*np.exp(-t/4)
+        # translate echoes with environmental flow and propagation of the frontal phase
+        right=sat((O+85)/6)
+        left=sat((-O-109)/7)
+        ex=(.45*mx+.32*wx+3.25)*(1-left)+left*(.24*mx+4)
+        ey=(.4*my+.36*wy+right*5.5)*(1-left)+left*(.52*my+.18*wy)
+        yield dict(temp=t2,dew=dew,mslp=p,u=C*u+S*v,v=C*v-S*u,gust=np.maximum(gust,speed),
+                   rate=rate,gauge=a['gauge'],aloft=aloft,cloud=cloud,ex=ex,ey=ey,humid=humidity,up=up)
+
+def motion(radar,m):
+    """Track masked echoes over two hours using local normalized cross-correlation."""
+    from scipy.signal import fftconvolve
+    from scipy.ndimage import zoom
+    def coarsen(r):
+        a=r[:1076,:1804].reshape(538,2,902,2)
+        n=np.isfinite(a).sum((1,3))
+        return np.where(n>0,np.nansum(np.maximum(a-6,0),axis=(1,3))/np.maximum(n,1),np.nan).astype('f')
+    before,now=map(coarsen,radar)
+    # window 240 km, search +/- 150 km
+    pad=45
+    before=np.pad(before,pad,constant_values=np.nan)
+    now=np.pad(now,pad,constant_values=np.nan)
+    ii=np.arange(0,ny,8);jj=np.arange(0,nx,8)
+    du=np.zeros((len(ii),len(jj)),dtype='f');dv=du.copy();wt=du.copy()
+    di,dj=np.indices((51,51),dtype='f')-25
+    for n,i in enumerate(ii):
+        for l,j in enumerate(jj):
+            y=pad+int(i*2.5);x=pad+int(j*2.5)
+            block=now[y-20:y+20,x-20:x+20]
+            if np.sum(block>1)<65:continue
+            src=before[y-45:y+45,x-45:x+45]
+            def corr(a,b):
+                return fftconvolve(a,b[::-1,::-1],mode='valid')
+            good=np.isfinite(block).astype('f')
+            prev=np.isfinite(src).astype('f')
+            b=np.nan_to_num(block);s=np.nan_to_num(src)
+            count=np.maximum(corr(prev,good),1)
+            sb=corr(prev,b);ss=corr(s,good)
+            var=np.maximum(1,corr(prev,b*b)-sb**2/count)*np.maximum(1,corr(s*s,good)-ss**2/count)
+            c=(corr(s,b)-ss*sb/count)/np.sqrt(var)
+            c*=sat((count-220)/520)
+            score=c-.00047*((dj+1.2*m['ex'][i,j])**2+(di-1.2*m['ey'][i,j])**2)
+            k=np.unravel_index(score.argmax(),c.shape)
+            wt[n,l]=sat((c[k]-.19)*1.55)
+            du[n,l]=-dj[k]/1.2
+            dv[n,l]=di[k]/1.2
+    def up(a):
+        return sample(smooth(a,.88),[I/8,J/8],order=1,mode='nearest')
+    w=up(wt)
+    return [(up(delta*wt)+.21*m[key])/(.21+w) for delta,key in zip((du,dv),('ex','ey'))]
+
+def echoes(d,m):
+    base=d['base'].astype('f')
+    if 'volume' in d:
+        vol=d['volume'].astype('f')
+        comp=np.where(np.isfinite(vol[:,0]),vol[:,0],base[::2])
+        low=np.where(np.isfinite(vol[-1,1]),vol[-1,1],base[-1])
+    else:
+        comp=base[::2];low=base[-1]
+    z=np.fmax(comp[-1],low)
+    r=np.where(np.isfinite(low),low,np.maximum(-32,z-4))
+    drift=motion((comp[0],z),m)
+    # Adaptive Z-R, deemphasize elevated virga and the highest bright-band returns.
+    wet=sat((m['temp']-m['dew'])*(-.093)+1.1)
+    env=expand(sat(.04+.63*wet+.44*m['cloud']))
+    # background gauge analysis suppresses bright-band maxima in cold overrunning
+    frozen=sat((4.-m['temp'])/4)
+    cap=expand(np.clip(5.7+.98*m['gauge']-frozen*2.2,3.,12.))
+    eff=np.where(r>-10,.64*r+.36*z,z-5)
+    rate=np.where(eff>=7,10**((np.minimum(eff,46)-23.8)/17.3),0)*env**2
+    rate=np.minimum(rate,cap)
+    rate=.54*rate+.46*smooth(rate,1.4)
+    return z,r,rate,drift
+
+def pattern(rng):
+    # correlated unit-variance fluctuations spanning shower to frontal scales
+    out=np.zeros_like(H)
+    from scipy.ndimage import zoom
+    for n,w in [(2,.33),(5,.46),(12,.63),(27,.54)]:
+        x=rng.standard_normal((H.shape[0]//n,H.shape[1]//n),dtype='f')
+        x=zoom(x,np.array(H.shape)/x.shape,order=1)
+        out+=w*x/x.std()
+    return out
+
+def displacement(a,b):
+    return (np.arange(H.shape[0],dtype='f')[:,None]+expand(b)*1.2,
+            np.arange(H.shape[1],dtype='f')[None,:]-expand(a)*1.2)
+def rate_to_echo(rate,snow,atten):
+    z=23.5+16.1*np.log10(np.maximum(rate,.015))-2.2*snow
+    return np.where(rate>.025,z+atten,-32),np.where(rate>.04,z-1.4,-32)
+
+def grids(d):
+    a=analysis(d)
+    rng=np.random.default_rng(5070)
+    noise1=pattern(rng);noise2=pattern(rng)
+    # local relief relative to internal model orography
+    dz=H-expand(Z)
+    small=H-smooth(H,5)
+    slope_y,slope_x=np.gradient(smooth(H,2),3)
+    qpf=np.zeros_like(H);snow10=qpf.copy();kuchera=qpf.copy()
+    for t,m in enumerate(evolve(a)):
+        if t==0:
+            z,r,observed,(ax,ay)=echoes(d,m)
+            ex,ey=m['ex'],m['ey']
+        # smooth changes in steering; periodic handover to a fresh texture
+        if t%8==0 and t:
+            noise1,noise2=noise2,pattern(rng)
+            ex,ey=m['ex'],m['ey']
+        tau=t%8
+        # common trajectory for the end and start of adjacent cycles
+        if tau==0:
+            nextx,nexty=ex.copy(),ey.copy()
+        def shifted(n,x,y,h):
+            return sample(n,displacement(x*h,y*h),order=1,mode='reflect')
+        fluct=shifted(noise1,ex,ey,tau)*np.cos(tau*np.pi/16).astype('f')
+        if tau:
+            fluct+=shifted(noise2,nextx,nexty,tau-8)*np.sin(tau*np.pi/16).astype('f')
+        factor=np.clip(1+.16*small+.075*dz,.78,1.28)
+        u=expand(m['u'])*factor;v=expand(m['v'])*factor
+        speed=np.hypot(u,v)
+        gust=np.maximum(speed,expand(m['gust'])*factor)
+        relief=slope_x*expand(m['ex'])-slope_y*expand(m['ey'])
+        t2=expand(m['temp'])-5.95*dz
+        dew=np.minimum(t2,expand(m['dew'])-2.55*dz)
+        # allow incomplete coverage under weak broad lift
+        bg=expand(m['rate'])
+        coarse=np.maximum(bg-.064,0)
+        weight=sat((.49-coarse)*2.1)
+        modifier=np.exp(np.clip(.52*fluct-.15+1.22*relief,-2,1.42))
+        instant=coarse*modifier*sat(1.15+weight*(fluct-.62))
+        wetbulb=t2-.32*(t2-dew)
+        warm=expand(m['aloft'])-5.8*np.maximum(1.5,H+.25)
+        nose=expand(m['aloft']+a['inversion']*np.exp(-t/10))-5.8*np.maximum(.78,H+.16)
+        warm=np.maximum(warm,.62*nose+.38*wetbulb)
+        phase=sat((1.78-wetbulb)/1.58)*sat((3.85-warm)/2.94)
+        if t<12:
+            influence=expand(a['snowobs'])*np.float32(np.exp(-t/4))
+            phase=sat(phase+(1-phase)*influence*sat((3-wetbulb)/2))
+        # maximum column temperature in Celsius, Kuchera piecewise slope about -2 C
+        peak=np.maximum(t2,warm)
+        ratio=np.clip(np.where(peak>-2,12-2*(peak+2),12-(peak+2)),4,30)
+        att=1.1+expand(sat((m['temp']-m['dew'])/8))*3
+        sim,sim1=rate_to_echo(instant,phase,att)
+        if t<=12:
+            coords=displacement(ax*t,ay*t)
+            known=np.isfinite(z)
+            def shift(x):
+                return sample(x,coords,order=1,mode='constant',cval=0)
+            mask=shift(known.astype('f'))
+            alpha=mask*np.float32(np.exp(-t/3.75)*min(1,(13-t)/3))
+            advrate=shift(observed)/np.maximum(.01,mask)
+            instant=alpha*advrate+(1-alpha)*instant
+            instant=np.minimum(instant,14-9*phase)
+            # combine in linear precipitation space, retaining residual observed structure
+            sim,sim1=rate_to_echo(instant,phase,att)
+            def merge(field,model):
+                hit=shift((field>-32).astype('f'))
+                val=shift(np.where(field>-32,field,0))/np.maximum(.01,hit)
+                return np.where((hit>.5)&(alpha>.09)&((instant>.012)|(att<3.0)),np.maximum(model,val+16*np.log10(np.maximum(.001,alpha))),model)
+            sim=merge(z,sim);sim1=merge(r,sim1)
+            if t==0:
+                sim=np.where(known,z,sim)
+                sim1=np.where(known,r,sim1)
+        if t:
+            # time integral using endpoint quadrature, keeping separate frozen water mass
+            rain=.5*(last+instant)
+            solid=.5*(lastsolid+instant*phase)
+            frac=sat(solid/np.maximum(1e-30,rain))
+            qpf+=rain
+            snow10+=10*solid
+            kuchera+=.5*(lastk+instant*phase*ratio)
+        else:
+            rain=np.zeros_like(H);frac=rain
+        last=instant;lastsolid=instant*phase;lastk=lastsolid*ratio
+        sim=np.where(sim<=-31.9,-32,np.clip(sim,-31.5,65))
+        sim1=np.minimum(sim,np.where(sim1<=-31.9,-32,sim1))
+        fields=dict(refl=sim.astype('e'),refl1=sim1.astype('e'),temp=t2,dew=dew,u=u,v=v,gust=gust,
+                    mslp=expand(m['mslp']),rain=rain,qpf=qpf,snow10=snow10,kuchera=kuchera,snowfrac=frac)
+        for key,x in fields.items():
+            assert x.dtype==np.float32 or key in ('refl','refl1'),(key,x.dtype)
+            x[~valid]=np.nan
+        yield t,fields
+
+def save(path,data):
+    with zipfile.ZipFile(path,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:
+        for key,v in data.items():
+            with z.open(key+'.npy','w') as f:np.lib.format.write_array(f,v,allow_pickle=False)
+
+leads=(1,3,6,12,24,36,48,60,84)
+def run(src,out,limit=84):
+    start=time.monotonic()
+    d=packet(src);init(d)
+    out=Path(out);out.mkdir(exist_ok=True)
+    for h,data in grids(d):
+        path=out/f'f{h:03d}.npz'
+        save(path,data)
+        print(h,round(time.monotonic()-start,2),path.stat().st_size,
+              *[round(float(np.nanmax(data[k])),2) for k in ['gust','rain','qpf','snow10']],flush=True)
+        if h==limit:break
+    if limit==84:
+        from maps import draw
+        for h in leads:draw(d,out,h)
+        print('maps complete',time.monotonic()-start,flush=True)
+        from validate import check
+        check(d,out)
+        print('validated',time.monotonic()-start,flush=True)
+
+if __name__=='__main__':
+    run(*sys.argv[1:])
