@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from scripts.fart_agent import atlas, bundle, evaluate
+from scripts.fart_agent import atlas, bundle, contrast, evaluate
 from scripts.fart_agent import files as f
 
 
@@ -88,6 +88,66 @@ class OutcomeIsolation(unittest.TestCase):
         self.assertFalse(results["4"]["agent-r29a"]["within_limits"])
         with self.assertRaises(ValueError):
             evaluate.incremental(pooled["physics"], dict(pooled["agent"], observed=44))
+
+
+class Comparison(unittest.TestCase):
+    def test_changes_and_missing(self) -> None:
+        y = np.array([[20, 30, 0, 10, np.nan]], dtype="f")
+        control = np.array([[0, 20, 0, 40, 20]])
+        trial = np.array([[20, 5, 20, 5, 0]])
+        self.assertEqual(
+            contrast.changes(y, control, trial, 20),
+            {
+                "hits_added": 1,
+                "hits_removed": 1,
+                "false_added": 1,
+                "false_removed": 1,
+                "unmeasured_changes": 1,
+            },
+        )
+        for d in (-32, 10):
+            with self.assertRaises(ValueError):
+                contrast.changes(y, control, trial, d)
+
+    def test_less_coverage_and_ties(self) -> None:
+        rng = np.random.default_rng(7701)
+        y = rng.integers(0, 60, (36, 36)).astype("f")
+        y[1:4, 6:10] = np.nan
+        fields = rng.integers(0, 45, (2, *y.shape)).astype("f")
+        fields[0, :5] = 0
+        h = 1
+        raw = {
+            str(d): {
+                str(h): {
+                    n: evaluate.scores(evaluate.cells(y, z, d))
+                    for n, z in zip(("physics", "agent"), fields, strict=True)
+                }
+            }
+            for d in evaluate.THRESHOLDS
+        }
+        one = contrast.match(y, fields, raw, h)
+        self.assertEqual(contrast.match(y, fields, raw, h), one)
+        for d, q in one.items():
+            expected = min(s["forecast"] for s in raw[d]["1"].values())
+            self.assertEqual(
+                [s["forecast"] for s in q["equal_area"].values()], [expected, expected]
+            )
+        raw["20"]["1"]["physics"]["hits"] += 1
+        with self.assertRaises(ValueError):
+            contrast.match(y, fields, raw, h)
+
+    def test_fixed_support_does_not_hide_uncertain_origins(self) -> None:
+        y = np.array([[20, 20, 0, 0, np.nan]])
+        a = np.array([[20, 0, 20, 0, 20]])
+        s = np.array([[[1, 0, 1, 1, 0]], [[1, 1, 0, 1, 0]]], dtype="f")
+        result = contrast.support(y, np.stack([a, a]), s)
+        self.assertEqual(result["both"]["agent"]["measured"], 2)
+        self.assertEqual(result["both"]["agent"]["hits"], 1)
+        self.assertEqual(result["one_or_both_weak"]["physics"]["false"], 1)
+        self.assertEqual(result["one_or_both_weak"]["agent"]["measured"], 2)
+        self.assertEqual(result["one_or_both_weak"]["agent"]["hits"], 0)
+        with self.assertRaises(ValueError):
+            contrast.support(y, np.stack([a, a]), s + 1.0)
 
 
 class OfflineReview(unittest.TestCase):

@@ -6,9 +6,9 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 16:36 UTC
+### Current status · 28 December 2026 at 17:12 UTC
 
-**r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe is serving the 16Z issue as it renders. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
+**r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe [finished the 16Z issue](fart-storm-formation-20261228.md#live-timing-and-matched-forecast-area-at-1712-utc) with 117 seconds to spare. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
 
 **Development is closed.** [One regional candidate](fart-storm-formation-20261228.md#independent-comparison-earned-at-1549-utc) earned an independent comparison. The stricter radar test on 4,840 daily frames retained a +.01696 improvement in 33 km FSS at F36–60, +.00511 at equal area and 1.43 extra false cells per 1,000 clear. The false-alarm share rose slightly overall and fell on separated dates. [Timing remains uncertain](fart-storm-formation-20261228.md#location-and-timing-across-357-dates-at-1551-utc). [Training on the stricter radar](fart-storm-formation-20261228.md#stop-the-90-retraining-after-paired-maps-at-1515-utc) fell short in both years.
 

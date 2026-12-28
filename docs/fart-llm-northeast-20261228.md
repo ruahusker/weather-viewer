@@ -15,6 +15,10 @@ At F04, does the agent improve 20 dBZ 33 km neighborhood skill over the same sol
 
 Show each hour and the F01–04 total. Include 5 and 35 dBZ and the 1 km radar slice. Compare hourly precipitation with ASOS gauges, four-hour totals where all four reports exist and surface temperature and dew point against measured stations. A snow ratio can be checked for numerical consistency even when measured snow depth or new snowfall is unavailable. No credit for reproducing the look of another model.
 
+### What explains any difference
+
+Before 17Z observations are packaged, specify [three descriptive checks](../scripts/fart_agent/contrast.py). For each hour count hits and false echoes both added and removed by the decisions, report changed cells without radar separately, and reconcile those totals to the main table. Repeat the comparison using the smaller of the two forecast areas at each threshold, ranking intensity within the measured grid with a shared tie order. This checks placement with identical coverage. Also show direct detection and false alarms where **both** forecasts trace at least half their pattern back to observed radar and where either falls short. These diagnostics leave all fields and the primary score unchanged.
+
 ## What computes each field
 
 1. [The input packer](../scripts/fart_agent/packet.py) checks scan times, station files and the 16Z geography choice. It converts the station winds to grid-relative components. Terrain outside the slanted national boundary in 258 peripheral halo cells receives nearest-edge elevation. These cells are beyond the permitted travel distance into the target square.
