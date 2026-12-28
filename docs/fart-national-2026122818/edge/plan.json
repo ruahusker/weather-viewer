@@ -1,0 +1,31 @@
+{
+ "original": "5f58e0bb5360690f42af91520ac9b44f4a89e3559941986658c0cb15ab55f7f8",
+ "program": {
+  "additional": "5f91d549579ac524fa53c77dc17c71dd14c31bfc226792860631585e9dec1956",
+  "extension": "cbc4c7a15013cc6a45ba8cdc867f3a68f39b9e203dcf23ad0d5ab7f3d9097f7a",
+  "national_issue": "7e4058e2f880ce1bde06e307f7d339aeb705eb4df7ad02525e5833c3b1fe1e69",
+  "pipeline.plains.thermo": "cc4f818425ea1e06dc2c502d7524280d3d93a92ff1cdb33157e078b42a3f929a",
+  "pipeline.plains.winter": "01646ff281dbb3a03e749decf376ce355c64bd789f3d8d57cb63cd25c1b00ece",
+  "pipeline.weather_indices": "bf6b23dc107a186650d3b60edda00c868e11311b94bec64c0801a353d819743d",
+  "scripts.fart_agent.continental": "1926d4bbfe29693fa7bb74a28ce0b38a2b51c24baadeea81abaa013e4a6da82f",
+  "scripts.fart_agent.environment": "595769a4661b867ef17f93695ab20ae56b02e642e343d9966d2a3bbd72482502",
+  "scripts.fart_agent.files": "4a593c2e37acab2de5ef73d2204d01ccd8d7eb870d47f04883f4282e5ec975c5",
+  "scripts.fart_agent.footprint": "4a0fa82e8d23678e749fd925bd0dfe1932d2fd5ec34d9a39e263cade6b8a6d5a",
+  "scripts.fart_agent.issue": "1db566132510a156589cc92db2a2fe7c2406e918f415a09d7f12f80d612bdcce",
+  "scripts.fart_agent.motion": "60bf93a3bbe10026206d92957b1cfabf3d7d974c9037522edb2c1b7c7e03494f",
+  "scripts.fart_agent.national_packet": "a6bfd5bce09089ba6420470ba5c9ecb44a9b6678d3d362fd22c92451082c5a2c",
+  "scripts.fart_agent.national_water": "d3aac3ea25709757d1c171c133b87e3b671527e6bd7223cf4eb894c8f56a9be2",
+  "scripts.fart_agent.packet": "766cf6389b09b750e3503f9b178d480a30c63a8185f618d14480b3f4a68be76b",
+  "scripts.fart_agent.transport": "c6bad4db7e89e8c8e336488079c0d0d38cbd4bcb78f6c4e6ca4dc19253298ba8",
+  "scripts.fart_agent.water": "dbe7272ec1213a4409f834a2398d84a69695b221b06b1ca56971a2501a8d4832"
+ },
+ "rules": {
+  "change": "Use a local screened Laplace extension for the radar rate in unmeasured cells. Keep all measured values, winds, physics and all ten observed band decisions fixed.",
+  "inputs": "Only the same sealed 18Z observation packet and the same recorded agent choices. No guidance products, later weather or revised observations.",
+  "pairs": "Compare changed physics control against original physics control and changed agent against original agent. Measure the agent contribution separately under the new fill.",
+  "scope": "Supplementary experiment chosen after looking at the appearance of the 18Z maps. The official paired comparison remains unchanged.",
+  "score": "Compare 20 dBZ F04 33 km FSS under the original measured mask, changes in false rate per thousand clear <=3 and non-increasing false fraction. Check all hours, low level, 5/35, common wet area, common support and ASOS. No promotion.",
+  "time": "Freeze the two extra outputs before 18:50 UTC, valid for the original four hours."
+ },
+ "time": "2026-12-28T18:32:08.443597+00:00"
+}

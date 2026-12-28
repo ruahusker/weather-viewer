@@ -1,0 +1,170 @@
+{
+ "architecture": "arm64",
+ "cv2": "5.1.0",
+ "deltas": {
+  "agent": {
+   "coverage": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "density": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "dew_c": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "kuchera_mm": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "precip_mm": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "ratio": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "refl_1km": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "threshold_flips": {
+     "20": 0,
+     "35": 0,
+     "5": 0
+    }
+   },
+   "reflectivity": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "threshold_flips": {
+     "20": 0,
+     "35": 0,
+     "5": 0
+    }
+   },
+   "snow10_mm": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "snow_water_mm": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "temp_c": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "total_mm": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "wet_c": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   }
+  },
+  "physics": {
+   "coverage": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "density": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "dew_c": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "kuchera_mm": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "precip_mm": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "ratio": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "refl_1km": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "threshold_flips": {
+     "20": 0,
+     "35": 0,
+     "5": 0
+    }
+   },
+   "reflectivity": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0,
+    "threshold_flips": {
+     "20": 0,
+     "35": 0,
+     "5": 0
+    }
+   },
+   "snow10_mm": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "snow_water_mm": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "temp_c": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "total_mm": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   },
+   "wet_c": {
+    "changed": 0,
+    "max_abs": 0.0,
+    "mean_abs": 0.0
+   }
+  }
+ },
+ "host": "m1",
+ "numpy": "2.5.5",
+ "peak_mib": 3390.4375,
+ "seal": "5f58e0bb5360690f42af91520ac9b44f4a89e3559941986658c0cb15ab55f7f8",
+ "setup_seconds": 3.482631625025533,
+ "solve_seconds": {
+  "agent": 46.765786250005476,
+  "physics": 46.79063904104987
+ },
+ "source": "a24ea5f5532e8186da622f60b690eac98585c2afb2dd7a3e7cc8140f8f8cee6a"
+}

@@ -78,3 +78,23 @@ The M5 started at 18:23:56. Both branches finished and passed their internal che
 **Important weaknesses.** Strong echoes diminish rapidly, and [the composite maps](fart-national-2026122818/agent-reflectivity.png) show artificial arcs near the limits of initial radar coverage on both coasts. A cell can have a valid numerical value without good upstream data. Use the [coverage panels](fart-national-2026122818/agent-coverage.png) to interpret those estimates. Do not promote either branch from a visually convincing region or exclude cells with weak initial support from the main score.
 
 The [Vibe seal](fart-national-2026122818/sealed.json) is `5f58e0bb5360690f42af91520ac9b44f4a89e3559941986658c0cb15ab55f7f8`. The offline file contains all 88 native weather rasters. Chromium tests passed without network access at eight widths from 320 to 1,210 px. No website changes.
+
+## Checking the coastal arcs
+
+On the 18Z input, the multiscale average can bring a strong offshore echo across intervening radar cells measuring clear air. On row 344, column 76, the estimate of the radar rain marker was 0.377 mm/h in an unsampled area. Columns 96–101 include measured zeros between this position and the band farther east. This is an initialization problem. Altering the map palette cannot repair it.
+
+The M1 independently [replayed the original M5 forecasts](fart-national-2026122818/repeat-m1.json). Reading branches in reverse order, it reproduced all 13 fields for both arms over four hours with zero changed samples. M1 setup was 3.48 seconds and each solve took about 46.8 seconds. Peak process memory was 3,390 MiB. Its SSH session ended early with exit 143, but the computation survived and the completed receipt matched when downloaded.
+
+**Supplementary test only.** The [additional plan](fart-national-2026122818/edge/plan.json) was locked at 18:32:08 UTC, after seeing the artifact and the earlier Northeast F01 result, and before the 19Z verifying weather. No external forecast inputs. The two original forecasts and their primary comparison stay fixed. This is a diagnostic of a specific calculation and cannot be used to pick a winning forecast after the fact.
+
+The [additional estimator](../scripts/fart_agent/edge_field.py) holds every radar measurement fixed. Each missing value must equal the sum of its four immediate neighbors divided by `4 + 1/35²`. The weak decay preserves the previous nominal 105 km length in a uniform one-dimensional field. It is a smoothness assumption. It provides no new offshore observations. A continuous measured barrier of zeros blocks diffusion. Each estimated patch above a threshold should connect by four-neighbor steps to a measured source at that level. A [direct linear solve on a small irregular field](../tests/test_plains_storm_agent_edge.py) checked the iterative algorithm independently.
+
+| Initial estimates on the full working grid | Original | Local extension |
+|---|---:|---:|
+| 5 dBZ or above | 68,198 | 71,349 |
+| 20 dBZ or above | 19,757 | 6,311 |
+| 35 dBZ or above | 641 | 8 |
+| Disconnected 20 dBZ cells | 2,203 | 0 |
+| Disconnected 35 dBZ cells | 616 | 0 |
+
+These values count estimates at missing input points only. They are neither hits nor false alarms. Over the same grid the observed counts at 20 and 35 dBZ stayed exactly 55,305 and 19,865. Both branches use the previous winds, gauges, measured water state, decision list and solver. Verify the delivered forecasts with the original radar mask, including the possibility that some real echoes will be lost.
