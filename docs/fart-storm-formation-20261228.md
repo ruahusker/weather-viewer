@@ -681,3 +681,59 @@ Both sets of historical physics are complete. The M1 finished #8 through F60 at 
 The M5 saved a training radar inventory covering 19,497 of 19,588 earlier observations with SHA-256 `89b58a42edd0e821857790fb77f45e709727e709ba53c6732d450d6c3bd63996`. The file count matches Vibe. Audit the paired observations on the M5 as a separate step before comparing neural variants. With the lid closed, the Mac has mostly been active for brief periods. M5 weights have not been promoted.
 
 [Pressure wind transfer](../scripts/fart_unified/wind_archive.py) keeps the exact projected float32 column winds for [the whole-window comparison](../scripts/fart_unified/wind_rank.py). The [dry-support audit](../scripts/fart_unified/formation_reach.py) runs **after** the initiation forecast receipt exists. Its `after_allocation` count is a ceiling under the actual tendency and neighborhood corrections. Compare with `issued20` and `new20_outside_parent`. All 746 tests passed with the pre-existing import warning, including [constant-wind equivalence, missing and future winds](../tests/test_plains_storm_wind_rank.py) and [support accounting](../tests/test_plains_storm_formation_reach.py).
+
+## Replication of the last hour on 2024 at 08:43 UTC
+
+The **two-hour** ranking signal showed up in the 12-launch schedule too. At 33 km, 8,885 of the 10,027 initially correct shared wet cells had room for both directions. Across 29 informative scenes the upstream AUC was .5274, a gain of .0854 [.0229, .1632] over reversed and .0551 [−.0505, .1643] over fixed. That translates to about 31 additional hits [−39, +119] at the same gentle count. The one-hour common result was about −8 hits [−147, +115]. For additional initial gentle hits the two-hour estimate was −14 [−33, +1].
+
+On final-frame **forecast-only** decisions, equally mixing current and upstream ranks improved FSS by .00021 [−.00087, .00118] and equal-area FSS by .00076 relative to gentle. Upstream alone improved FSS by .00080 but lost 2.06 points of one-hour retention and 1.90 points at two hours against r29a. The equal mixture lost .74 and .80 points of retention. The wider, upstream-only footprint with equal weights lost .00148 FSS and 2.04 points of two-hour retention. Both fixed (−.00057 FSS) and reverse (−.00239) ranked below the equal mixture again. Keep the direction finding separate from the decision to use it. Forecast-only verification on 2024 does not yet support using wind alone or widening that footprint.
+
+```text
+Vibe $J/unified/forcing/extra/
+diagnostics/supply.json        88f582e6c0e9259b807eb2e9154c0a539f97cbb0360f7ad3065052e76feb0572
+diagnostics/supply-area.json   880942d24bfb8c7f19ba5f5cb504b081c3477b4cb0845af84187bc44174d03a6
+supply-forecasts/receipt.json  780c815bb019e5b864919ae1d9707769d988e4b060ea09137597d31259cc42e7
+supply-forecasts/report.json   e3b383963199477b9ac309a43dcdd04d148278ce2a522d187366da3490e9da87
+```
+
+## Whole-window results on 36 launches at 08:48 UTC
+
+The [two-hour forecast selection](../scripts/fart_unified/wind_rank.py) changes only the locations of existing predicted intensities at F36–60. All three frames in each window use r29a at lead minus two. The control is the unaltered gentle forecast. Positive lingering is harmful, positive retention is helpful. Scores are differences from r29a.
+
+| Year and method | FSS33 | FSS99 | Equal FSS33 | False / 1,000 | 1 h lingering / retained, pp | 2 h lingering / retained, pp |
+|---|---:|---:|---:|---:|---:|---:|
+| 2024 gentle | +.02166 | +.03409 | +.00312 | +.459 | −.94 / +.16 | −.92 / +.02 |
+| 2024 half upstream, half current | +.02041 | +.03380 | +.00104 | +.475 | +.33 / −.75 | −2.29 / −.86 |
+| 2025 gentle | +.02048 | +.03641 | +.00134 | +2.779 | +.35 / +.28 | +.56 / +.66 |
+| 2025 half upstream, half current | +.02021 | +.03604 | +.00040 | +2.791 | +.07 / +.65 | +.12 / +2.02 |
+
+Both half-upstream results passed the main scorecards. The 33 km intervals were [.0051, .0452] for 2024 and [.0094, .0333] for 2025. **The additional wind step cost placement versus gentle in both years.** It helped timing on the 24 launches and lost some retention on the other 12. Reversing wind failed retention on 2024, while the wider footprint lost equal-area skill on 2025. The 6 km flow here is the mean of levels 2 through 7 of the fine solver. The explicit 700–500 hPa pressure wind is a separate experiment. Its inexpensive archive covers the daily schedule. The 357 daily launches lack full 6 km integrations. Do not attribute the pressure result to the 6 km variant or imply a pass on separated daily dates from this table.
+
+### Before interpreting the wind effect
+
+Check how far real radar echoes moved within each window and how far the forecast moved its own echoes. At one and two hours, compare the current 33 km wet fraction with earlier wet fractions at the same location and upstream. Compare reverse, half and 1.5 times forecast flow on a second common footprint. Center both fields within the same footprint in each scene to remove effects of different regional coverage. Require real coverage in both earlier and current windows, a valid wind path and identical locations across fields. Use the same observations only for verification. A high correlation between two forecasts can reflect stuck echoes. The direction and speed comparison against radar matters more than a high absolute forecast correlation.
+
+### Native signal on 2024
+
+Vibe measured 421,999 of 672,778 observed wet cells in originally unsupported F36–60 areas (62.7%). After a clear hour 156,674 of 8,211,386 unsupported cells turned wet (1.91%). Same-site deep humidity AUC was .51865 for the center and .52042 for the peak, difference +.00177 [−.00032, +.00442]. At the same hour across sites that change was −.00023. The peak of low-level moisture convergence gave +.00965 [−.00018, +.02401] across sites but −.00341 [−.00965, +.00185] within a site. No dependable new local ranking signal yet. Following humidity for two hours in moving air gave .4304 AUC for distinguishing continued echoes from clearing, versus .4815 at a fixed position. With 34 contributing scenes, the difference interval [−.1533, +.0911] spans zero. See Vibe `$J/unified/forcing/extra/diagnostics/`, including `all.json` (`df25ae27c0b85741f8fe05035130324718669f514c21921818da6742664a39ca`) and the [humidity test](../scripts/fart_unified/parcel_score.py) (`8bd47d315f3e249ae89bf8d29b08c33df61fdeeac66f34370666631b657025ba`).
+
+## Measuring actual displacement at 08:54 UTC
+
+The [direct comparison](../scripts/fart_unified/component_effect.py) independently reconstructed FSS and fixed-hit timing for both gentle and the two-hour 6 km blend. On a three-way equal area of 203,637 cells in 2024, using upstream ranks lost .00206 FSS and 224 hits. In 2025, with 447,204 cells, it lost .00094 and 31 hits. The paired intervals on equal-area placement include zero for both calendars. Changes in raw FSS were −.00125 [−.00322, −.00006] and −.00027 [−.00117, +.00069]. Against gentle on fixed r29a hits the wind step changed two-hour lingering / retention by −1.79 / −1.00 points in 2024 and −.36 / +1.28 in 2025. Vibe receipts in `$J/unified/component-effects/{extra,fit}/flow6.json` start with `e2975ad6d9f0` and `0c28e95c13c4`.
+
+[Motion verification](../scripts/fart_unified/flow_alignment.py) correlates the **same source** one or two hours apart, after centering its 33 km wet fraction separately for each time within the matched part of the scene. The sources are measured radar, r29a, gentle and the half-upstream blend. At the final F36–60 frame, require a measured center and at least 75% of each neighborhood observed. Every interpolation weight and wind trajectory must be valid. The original forecast stays sealed throughout. The last two columns below are comparisons of a forecast with its own history. They do **not** measure forecast accuracy.
+
+| Year, lag | Pixels retained across all five velocities | Radar fixed | Radar following wind | Radar reversed | Radar half speed | Radar 1.5× | r29a following wind | Gentle following wind |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2024, 1 h | 51.0% | .563 | .644 | .381 | .626 | .608 | .794 | .757 |
+| 2024, 2 h | 23.8% | .315 | .333 | .147 | .329 | .322 | .600 | .534 |
+| 2025, 1 h | 46.9% | .541 | .601 | .353 | .599 | .548 | .773 | .746 |
+| 2025, 2 h | 21.0% | .299 | .323 | .205 | .327 | .296 | .707 | .576 |
+
+On the larger footprint requiring only fixed and upstream, the radar one-hour gains were +.085 [.021, .133] and +.076 [.042, .114] respectively. At two hours the gains were +.039 [−.071, .114] and +.079 [.030, .134]. Nominal and half-speed radar intervals overlap in all four comparisons. The original forecast has stronger two-hour wind-following correlations than radar. Differences in wet coverage, storm population, forecast smoothing and radar gaps may affect these values. Check area-matched fields before attributing this entirely to decay. File digests under `$J/unified/steering/{extra,fit}/flow6-alignment.json` are `3d200f102c80171deac906ed94899999e12b0ae0fd514f4f2b7e1a1f4f9d0162`, `44beaa83c423d2948c747bb9f40afbcb5cf1c26a8271aaee5d31ea5605ce6f8a`.
+
+The first diagnostic stopped on a three-hour mask shape check. The archived mask has one plane per window. Each hourly plane is now required to match before reducing to that shape. The [six motion tests](../tests/test_plains_storm_flow_alignment.py) cover wind units, missing support, direction, constant fields and window alignment. The full related suite passed 752 tests with the existing NumPy import warning. Mounted r29a passed 240 file and 15 companion checks at 08:53 UTC.
+
+### Native conditional survival check
+
+[Survival comparisons](../scripts/fart_unified/continuation_score.py) used four 2024 folds and forecasts on the 24 launches in 2025. Among late shared hits the two-hour AUC for physics / rotated physics was .4630 / .5141 on 2024 and .4921 / .4991 on 2025. At the exact common forecast count the physics arm lost 137 hits and 190 hits respectively. In the actual map test the 2025 physics arm gained .01987 FSS vs r29a, +.00091 equal area and +2.830 false cells per 1,000, but false share rose .028 percentage points. Rotation produced almost the same results. The humidity-only version also failed false share. All passed the 2024 scorecard. **Reject this conditional adjustment.** This test used individual native signals for existing echoes. The pre-generator initiation comparison is still separate. Vibe weights receipt `e6d634305352547f4e1708baead9e956af131c37da497f68188cd2cb6c22d50e`. Results under `$J/unified/models/regional/{extra,fit}/stay-{humidity,physics,physics-rotated}/report.json`.
