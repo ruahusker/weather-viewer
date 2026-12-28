@@ -327,3 +327,47 @@ class EngineeringReport(unittest.TestCase):
             f.write_bytes(b"bad data")
             with self.assertRaises(ValueError):
                 report.example(folder, "a", 36, test, valid)
+
+
+class RegionalDisplays(unittest.TestCase):
+    def test_change_display_pools_edges_and_counts_native_cells(self) -> None:
+        from scripts.fart_unified import continental_plot as plot
+
+        a = np.zeros((4, 7), "f")
+        b = a.copy()
+        a[1, 1] = 20
+        a[3, 6] = 20
+        b[1, 0] = 20
+        b[3, 6] = 20
+        b[0, 6] = 80
+        valid = np.ones_like(a, bool)
+        valid[0, 6] = False
+        (x, y, delta), counts = plot.classify(a, b, valid)
+        self.assertEqual(delta.shape, (2, 3))
+        self.assertEqual(delta[0, 0], 5)
+        self.assertEqual(delta[1, 2], 2)
+        self.assertEqual(y[0, 2], 1)
+        self.assertEqual(counts, (2, 2, 1, 1))
+        np.testing.assert_array_equal(x, y)
+        with self.assertRaises(ValueError):
+            plot.classify(a, b[1:], valid)
+
+    def test_geographic_partition_conserves_all_counts(self) -> None:
+        from scripts.fart_unified import continental_regions as zones
+
+        area = np.array([1, 1, 1, 1, 0], bool)
+        land = np.array([1, 1, 0, 0, 0], bool)
+        support = np.array([1, 0, 1, 0, 1], bool)
+        regions = zones.groups(area, land, support)
+        np.testing.assert_array_equal(regions, [1, 2, 3, 4, 0])
+        old = np.array([8, 35, 20, 5, 0], "f")
+        new = np.array([20, 35, 0, 10, 0], "f")
+        a = zones.tally(old, new, regions)
+        np.testing.assert_array_equal(a.sum(0), [4, 4, 3, 2, 2, 1, 1, 1, 1, 0, 1])
+        self.assertEqual(a[0, 5], 1)
+        self.assertEqual(a[2, 6], 1)
+        new[1] = 36
+        with self.assertRaises(ValueError):
+            zones.tally(old, new, regions)
+        with self.assertRaises(ValueError):
+            zones.groups(area, support, land)
