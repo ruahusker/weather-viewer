@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Radar replay • FART and Astra</title>
+<style>
+:root { color-scheme: dark; --ink:#f4f7fb;--muted:#adbed2;--panel:#142331;--line:#334250;--base:#09141e;--cyan:#70ded9;--void:#293949;--clear:#071019 }
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--ink);font:15px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(100%,1296px);margin:auto;padding:clamp(14px,2.7vw,35px)}
+header,.row,.period,.picker,.key,.tag,.score{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.row,.period{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:16px}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(24px,3.2vw,36px);letter-spacing:-.045em;line-height:1.12;margin:4px 0}
+h2{font-size:clamp(16px,2.4vw,23px);letter-spacing:-.03em}
+.overline,.small,label,.score{font-size:13px;color:var(--muted)}
+.overline{font-size:11px;letter-spacing:.15em;color:var(--cyan);font-weight:700;text-transform:uppercase}
+label{display:flex;flex-direction:column;gap:5px;min-width:0}
+button,select{font:inherit;font-weight:550;font-size:14px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);padding:9px 11px;min-height:44px;cursor:pointer}
+button:hover,select:hover{border-color:var(--cyan)}
+button[aria-pressed=true]{color:#061f27;background:var(--cyan);border-color:var(--cyan)}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ffa537;outline-offset:3px}
+.picker{align-items:flex-end;margin:20px 0 16px}
+.picker label{flex:1 1 205px}
+.picker select{max-width:100%;width:100%}
+#where{margin-top:6px}
+.period{padding:12px 0}
+.tag{gap:4px}
+.tag button{min-width:58px}
+.key{gap:6px 12px;min-height:32px;margin:7px 0 12px;font-size:12px;color:var(--muted)}
+.key span{display:inline-flex;align-items:center;gap:4px}
+.key i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+figure{background:var(--panel);border-radius:10px;overflow:hidden}
+figcaption,.values{padding:12px}
+figcaption{font-size:15px;line-height:1.25;font-weight:650}
+figcaption span{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:3px}
+canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;background:var(--void)}
+.values{font-size:12px;line-height:1.45;color:var(--muted)}
+.values b{color:var(--ink);font-size:20px;letter-spacing:-.035em;display:block;font-weight:600}
+#legend b{color:var(--ink)}
+#clock{font-weight:600}
+#hint{padding:12px 0;color:var(--muted);font-size:13px}
+.detail{margin-top:18px;border-top:1px solid var(--line);padding:14px 0 0}
+.score{gap:8px 22px;margin-top:8px}
+.score strong{font-weight:600;color:var(--ink);font-size:16px}
+details{margin-top:18px;color:var(--muted);font-size:13px;max-width:92ch}
+summary{font-weight:600;color:var(--ink);cursor:pointer;min-height:32px}
+details p{margin:8px 0}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.picker{gap:7px}.picker label{flex:1 1 194px}}
+@media(max-width:490px){body{font-size:14px}.picker label{flex:1 1 100%}.grid{gap:6px}figcaption,.values{padding:9px}figcaption{font-size:13px}.values{font-size:11px}.values b{font-size:17px}.key{gap:7px}.key i{width:12px;height:12px}.key span{font-size:11px}.period{padding:6px 0}header{padding-bottom:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="overline">WX Viewer &nbsp; / &nbsp; Research</div><h1>FART and Astra against radar</h1>
+<p class="small">30 starts in 2026 · 3 km cells · Forecast hours 13–60</p></div>
+<div class="small">Experimental archive · All times UTC</div>
+</header>
+<div class="picker">
+<label>Launch<select id="issue"></select></label>
+<label>Three-hour example<select id="pick"><option>Largest observed area</option><option>Largest forecast area</option><option>Biggest Astra change</option></select></label>
+<label>Display<select id="style"><option>Reflectivity</option><option>Agreement at 20 dBZ</option><option>Agreement at 35 dBZ</option></select></label>
+</div>
+<div id="where" aria-live="polite"><div class="period"><div><h2 id="station">Loading radar</h2><div id="clock"></div></div>
+<div id="hours" class="tag" role="group" aria-label="Forecast hour"><button type="button"></button><button type="button"></button><button type="button"></button></div></div></div>
+<div id="legend" class="key"></div>
+<div class="grid" id="maps">
+<figure><figcaption>NEXRAD<span>Observed composite</span></figcaption><canvas width="128" height="128"></canvas><div class="values"></div></figure>
+<figure><figcaption>FART r29a<span>Archived control</span></figcaption><canvas width="128" height="128"></canvas><div class="values"></div></figure>
+<figure><figcaption>Astra program<span>Automatic</span></figcaption><canvas width="128" height="128"></canvas><div class="values"></div></figure>
+<figure><figcaption>Astra with decisions<span>Fresh launch guidance</span></figcaption><canvas width="128" height="128"></canvas><div class="values"></div></figure>
+</div>
+<p id="hint">Each panel spans 384 km. All four share the same measured area. Counts use 20 dBZ unless 35 dBZ is selected.</p>
+<section class="detail"><div class="overline">All locations for this launch</div><div class="score" id="daily"></div></section>
+<section class="detail"><div class="overline">All 30 launches</div><div class="score" id="overall"></div></section>
+<details><summary>How the examples and scores work</summary>
+<p>Each example shows three consecutive measured hours at one radar. For each date, the first view chooses the middle hour with the largest observed 20 dBZ area. The second chooses the largest 20 dBZ area forecast by any method. The third chooses the largest number of 20 dBZ cells that changed when Astra made a fresh decision. The first occurrence breaks ties. An unavailable option means there was no eligible event at the middle hours. These deliberately selected scenes illustrate differences. All available scans count toward the scores.</p>
+<p>At the selected threshold, a hit means forecast and radar both had an echo at the exact cell. A miss means only radar did. A false alarm means only the forecast did. Areas outside the observed footprint are excluded.</p>
+<p>The scores below the maps always use 20 dBZ Fractions Skill Score in 33 km boxes. The score compares the fraction covered by echoes around each point. One is a perfect match. Scores pool the complete radar sample across the period indicated, including dry scenes. Nearby radars can overlap.</p>
+</details>
+</main>
+<script>
+'use strict';
+const packet = /*EVIDENCE*/null;
+const byId = key => document.getElementById(key);
+const issue = byId('issue'), pick = byId('pick'), style = byId('style');
+const figures = Array.from(document.querySelectorAll('figure'));
+const hours = Array.from(document.querySelectorAll('#hours button'));
+const colors = ['#293949','#071019','#00a1df','#006ec6','#156caf','#14d740','#00b92b','#058a28','#ffef00','#e8c000','#ff9700','#ff3400','#d60400','#a80800','#ef48ef','#ffe7ff'];
+const match = [colors[0], colors[1], '#5de0ad','#ffad54','#bca1ff'];
+const decode = pal => pal.map(hex => [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)));
+const date = stamp => new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric'}).format(new Date(stamp.slice(0,4)+'-'+stamp.slice(4,6)+'-'+stamp.slice(6,8)+'T00:00:00Z'))+' · '+stamp.slice(8)+'Z';
+const names = ['FART','Automatic','With decisions'];
+const format = n => n.toLocaleString('en-US');
+const percent = (n,d) => d?(n*100/d).toFixed(1)+'%':'—';
+const label = (n) => 'F'+String(n).padStart(2,'0');
+const scale = document.createElement('canvas');
+scale.width=512;
+scale.height=384;
+const ctx=scale.getContext('2d',{willReadFrequently:true});
+let cache = null, hour = 1, example, request=0;
+function scores(key,values,count) {
+  const row=byId(key);
+  row.replaceChildren();
+  const tag = document.createElement('span');
+  tag.textContent=format(count)+' scenes · 20 dBZ FSS';
+  row.append(tag);
+  names.forEach((text,i)=>{
+    const el=document.createElement('span');
+    const number=document.createElement('strong');
+    number.textContent=values[i]===null?'—':values[i].toFixed(3);
+    el.append(text+' ',number);
+    row.append(el);
+  });
+}
+function legend() {
+  const node=byId('legend');
+  const mode=style.selectedIndex;
+  node.replaceChildren();
+  const lab=document.createElement('b');
+  lab.textContent=mode?'Cells':'dBZ';
+  node.append(lab);
+  const labels=mode?['Unobserved','Clear','Hit / observed','Miss','False alarm']:['Unobserved','Below 5',...packet.levels.map(x=>String(x))];
+  labels.forEach((v,i)=>{
+    const key=document.createElement('span'), box=document.createElement('i');
+    box.style.background=(mode?match:colors)[i];
+    key.append(box,v);
+    node.append(key);
+  });
+}
+function draw() {
+  if(!cache) return;
+  const mode=style.selectedIndex;
+  const dbz=mode===2?35:20;
+  const threshold=2+packet.levels.indexOf(dbz);
+  const pal=decode(mode?match:colors);
+  byId('clock').textContent='Valid '+date(example.valid[hour])+' · '+label(example.start+hour);
+  hours.forEach((btn,i)=>{
+    btn.textContent=label(example.start+i);
+    btn.setAttribute('aria-pressed',String(hour===i));
+  });
+  legend();
+  const stride=512*4,offset=hour*stride*128;
+  figures.forEach((figure,column)=>{
+    const cvs=figure.querySelector('canvas');
+    const c=cvs.getContext('2d');
+    const image=c.createImageData(128,128);
+    let seen=0, observed=0, predicted=0, hit=0;
+    for(let y=0;y<128;y++) for(let x=0;x<128;x++){
+      const address=offset+y*stride+4*x;
+      const obs=cache[address],f=cache[address+512*column];
+      const a=obs>=threshold,b=f>=threshold;
+      seen+=Number(obs>0);
+      observed+=Number(a);
+      predicted+=Number(b);
+      hit+=Number(a&&b);
+      const bin=mode?(!obs?0:a?(b?2:3):b?4:1):f;
+      const color=pal[bin], pos=4*(y*128+x);
+      image.data[pos]=color[0]; image.data[pos+1]=color[1];image.data[pos+2]=color[2];image.data[pos+3]=255;
+    }
+    if(dbz===20 && predicted!==example.check[column][hour]) throw Error('Saved cell count mismatch');
+    c.putImageData(image,0,0);
+    const amount=figure.querySelector('.values');
+    const n=document.createElement('b');
+    n.textContent=percent(predicted,seen)+' coverage';
+    const detail=column?format(hit)+' hit · '+format(observed-hit)+' missed · '+format(predicted-hit)+' false':format(observed)+' of '+format(seen)+' at least '+dbz+' dBZ';
+    amount.replaceChildren(n,detail);
+    cvs.setAttribute('aria-label',figure.querySelector('figcaption').firstChild.textContent+' '+detail);
+    cvs.setAttribute('role','img');
+  });
+  document.body.dataset.ready=String(request);
+}
+function show() {
+  const index=issue.selectedIndex;
+  const day=packet.dates[index];
+  for(let i=0;i<3;i++) pick.options[i].disabled=day.examples[i]===null;
+  if(pick.selectedOptions[0].disabled)pick.selectedIndex=0;
+  example=packet.scenes[day.examples[pick.selectedIndex]];
+  byId('station').textContent=example.place+' · '+example.radar;
+  scores('daily',day.fss,day.n);
+  const img=new Image(), token=++request;
+  cache=null;
+  document.body.dataset.ready='';
+  img.onload=()=>{
+    if(request!==token)return;
+    ctx.drawImage(img,0,0);
+    cache=ctx.getImageData(0,0,512,384).data;
+    draw();
+  };
+  img.onerror=()=>{throw Error('Missing radar data')};
+  img.src='data:image/png;base64,'+example.image;
+}
+for(const day of packet.dates)issue.add(new Option(date(day.key),day.key));
+hours.forEach((btn,i)=>btn.addEventListener('click',function choose(){hour=i;draw()}));
+issue.addEventListener('change',show);
+pick.addEventListener('change',show);
+style.addEventListener('change',draw);
+scores('overall',packet.all.fss,packet.all.n);
+show();
+</script>
+</body>
+</html>

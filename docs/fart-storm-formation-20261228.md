@@ -2056,3 +2056,7 @@ prediction=9b6d100b1ec956f55caaba03da587a1d0794986c44aeb626827466c267356798
 ```
 
 Checksums of the summary and independent recount are `a4ef2aab7f8ddfd3364d9c84a32ae694e2aff6ceec6410932a58952bedca5b3f` and `9abafd3b434eea0a7d0fbe21327ba6e20fabae0c99a9e382d5619eeffdd81335`. The direct 18Z forecast and archive programs differ. They must remain separate in reports. [20Z plan](fart-astra-versus-r29-20261228.md#prospective-check-registered-at-2005-utc) aims to finish the second direct forecast before observations at +1 hour. No changes to public forecasts, inputs, training, retrieval or hosting.
+
+### Offline comparison at 20:10 UTC
+
+[Archive review](fart-astra-archive-20261228/README.md). Every date has three measured hours for its largest middle-hour radar echo. Where possible the viewer also shows the largest forecast echo and largest operator decision impact. The [producer](../scripts/fart_astra/review.py) uses identical radar coverage, threshold-preserving bins and no image smoothing. 82 selectable examples, 74 distinct sequences. [Offline Chromium test](../tests/fart-astra.browser.cjs) matched counts across all 984 panel selections, checked 320, 390, 736 and 1,240 pixel widths, the 20 and 35 dBZ agreement views and the absence of network requests. No site changes.

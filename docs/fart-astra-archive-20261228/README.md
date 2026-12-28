@@ -6,6 +6,8 @@ Private retrospective study, registered December 28 at 19:48 UTC. [Study overvie
 
 **Keep FART r29a.** It placed 20 dBZ echoes better than the Astra forecast with issue-specific decisions on 25 of 30 dates. Both forecasts missed a large share of observed echoes. The difference is large enough to matter even after grouping all nearby radars and lead times by launch. This comparison says nothing about whether either forecast matches HRRR.
 
+[Download the radar comparison](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-astra-archive-20261228/review.html). Open the file in a browser, then choose the date and the three-hour example. The 30 dates include 74 distinct sequences. See June 15 at 18Z for a large echo that all three forecast methods captured to different degrees. June 24 at 06Z shows a large miss in all three. The largest observed area is intentionally selected for each example by default. These images illustrate the forecasts. The scores below include **every available scene**. [Selection and binning](../../scripts/fart_astra/review.py) · [File receipt](review.json)
+
 [All scores by issue, lead and period](report.json) · [Recount and distribution of misses](diagnosis.json) · [Model instructions](engine/FORECAST.md) · [Recorded decisions](decisions/README.md) · [Input schedule](schedule.json) · [Forecast receipt](sealed.json)
 
 | Radar check | r29a | Astra program | Astra with decisions |
