@@ -220,3 +220,29 @@ Use the same 25% marginal and 75% conditional blend, split evenly between the tw
 The [paired model](../scripts/fart_unified/path_model.py) uses 95 inputs, including eight fractions by forecast history. `transition_fit --radar <pin> --paired` fits `transition-path`, with `path` and `latent` sharing all model parameters at initialization. Measured counts are grouped by mode, forecast pair, radar pair or unavailable, and endpoint. The direct loss sums over the radar bins before training. The latent arm adds balanced earlier-history log loss with weight .10 and conditional endpoint log loss with weight .14. Neither its checkpoint assessment nor the issued path receives the measured histories. [Tests](../tests/test_plains_storm_history_mix.py) permute earlier radar bins and check both the invariants and the intended sensitivity of latent training. All nine new checks passed on the M5. The first run on Vibe omitted the four [original path counters](../tests/test_plains_storm_paths.py) because of a test filename collision. Restored that file verbatim, gave the new checks a separate name, and confirmed all 668 Vibe checks together at 06:40 with the existing NumPy import warning. Both paired arms completed a synthetic optimizer step on the M5 GPU with fallback disabled. The initial CPU and GPU scores differed by about 1.6e−9. Skill remains unmeasured.
 
 **Research storage at 06:37 UTC.** M5 free space fell to 25.6 GiB with concurrent physics and radar. Vibe and M5 independently matched 1,646 older `$D/episodes/dev/b*.npz` files, 3,563,333,572 bytes. Both inventories are `$J/unified/cache-check/episodes-dev.json`, SHA-256 `e247f8d8fe9c9f9661b6355551700974eb43e09353c5145f1c99e891c7bf6724`. Rechecked every M5 file before removing those duplicates only. Vibe retains the originals. Copy the listed files from Vibe to the same paths under M5 `results` to rerun that older experiment. No immediate free-space credit. No OS snapshot or public files changed. The M5 completed its four assigned 2025 starts at 06:35. All 22 finished 2025 start files have been checked, including the last M5 one on Vibe. Two M1 starts remain.
+
+
+## Diagnosing clearing at fixed coverage
+
+Before scoring the new transition models, measure whether the final within-site ranking alone separates continuing rain from cells that clear two hours later. Restrict this **diagnostic only** to cells where r29a and the fixed gentle control initially agreed on a real 20 dBZ echo, both radar endpoints are measured, and the final hour belongs to the stated lead band. This keeps exactly the same cells for every challenger. Split by a dry or wet intervening **forecast** from the gentle control. For the sensitive subset, also require a final gentle-control echo within 2.5 dBZ of the threshold at F16 or later. This is an upper bound on which decisions can move.
+
+Compare within-scene AUC (a tie earns half a win) and expected retained hits when taking exactly the number of final wet predictions that r29a issued on the same cells of each scene. Use fractional credit at a tied cutoff. At fixed counts, every extra retained hit corresponds to one fewer false remainder. Include all scenes for the count score. AUC averages only scenes with both outcomes and gives each scene equal weight. Group weekly resamples by the same clocks as the main comparison. Compare raw r29a and gentle-control intensities first, then check the calibrated wet probabilities separately to distinguish ranking issues from the drawing step. Never apply a radar-defined support mask at issue. The primary release rule stays the same.
+
+
+**First comparison at 06:46 UTC.** The [ranking check](../scripts/fart_unified/timing_skill.py) reproduced the eligible clearing and retention counts from each signed scorecard. The F36–60 results below use 8,000 weekly resamples. AUC of .5 means a tied or chance ordering when comparing one continuing cell and one clearing cell from the same scene.
+
+| Calendar | Confirmed cells | Scenes with both outcomes | r29a AUC | Gentle AUC | r29a retained hits | Change at fixed count and 95% interval |
+|---|---:|---:|---:|---:|---:|---:|
+| 24 starts | 29,882 | 80 | .5347 | .5371 | 3,642 | −15 [−70, +21] |
+| Daily | 15,741 | 68 | .5010 | .5020 | 2,398 | −7 [−23, +6] |
+| Separated daily | 5,552 | 25 | .5127 | .5119 | 793 | −12 [−26, −1] |
+
+In the separated sample 3,808 cells had a forecast gap. Of these 2,197 were wet in the verifying final radar. The gentle forecast lost 10 expected retained hits [−23, −1] at r29a's fixed count within this subgroup. Only 16 separated scenes had both outcomes in the sensitive band. Interpret these small-sample diagnostics cautiously. They explain why higher 33 km skill and weak cell-level clearing can coexist. They do not estimate forecast accuracy over the whole country.
+
+The [probability check](../scripts/fart_unified/transition_probe.py) signs each launch's float32 probabilities, clock, sites and r29a contents before a separate verifying pass. Reproduce every hash before accepting a result. The launch files are reconstructed from checked inputs to avoid storing another dense archive. [Six checks](../tests/test_plains_storm_separation.py) cover ties, time order, priors, exact matched counts and missing radar. All 674 Vibe tests passed with the existing NumPy warning. Results in `$J/unified/timing-skill/{extra,fit,triplets}/centered.json` in that order.
+
+```text
+extra     aab33a9f8af5385bfc0adebd1e9d50229f16953271349982801b678a7795f555
+fit       0a4d5cfdeb8b4163717a23dcf46f8f4cb9f90469a65075408df5a33b42937511
+triplets  fe844f747f415b170041d5c4bc8ce07207d5d7378dd77ece5e1d34063c3df9ea
+```
