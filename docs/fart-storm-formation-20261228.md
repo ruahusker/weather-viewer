@@ -737,3 +737,24 @@ The first diagnostic stopped on a three-hour mask shape check. The archived mask
 ### Native conditional survival check
 
 [Survival comparisons](../scripts/fart_unified/continuation_score.py) used four 2024 folds and forecasts on the 24 launches in 2025. Among late shared hits the two-hour AUC for physics / rotated physics was .4630 / .5141 on 2024 and .4921 / .4991 on 2025. At the exact common forecast count the physics arm lost 137 hits and 190 hits respectively. In the actual map test the 2025 physics arm gained .01987 FSS vs r29a, +.00091 equal area and +2.830 false cells per 1,000, but false share rose .028 percentage points. Rotation produced almost the same results. The humidity-only version also failed false share. All passed the 2024 scorecard. **Reject this conditional adjustment.** This test used individual native signals for existing echoes. The pre-generator initiation comparison is still separate. Vibe weights receipt `e6d634305352547f4e1708baead9e956af131c37da497f68188cd2cb6c22d50e`. Results under `$J/unified/models/regional/{extra,fit}/stay-{humidity,physics,physics-rotated}/report.json`.
+
+### Coverage controls for motion
+
+Use the larger forward footprint. Keep two independent checks. First, in every scene with at least one 20 dBZ pixel per source at both times, reduce all four sources to their common minimum count at each time using the existing intensity tie rule. Also compare the untouched subset where counts across sources differ by at most a factor of two at each end. Both select on storms, so report sample size. Second, trace each valid endpoint upstream to a location at which radar and all forecasts actually agreed on rain, and compare the fraction still wet at the endpoint in untouched maps. Check the same-location case separately. This compares the same starting hits within each direction. No such masks or information will be supplied to the generator.
+
+## Tracking the same storms at 08:58 UTC
+
+The [coverage check](../scripts/fart_unified/flow_matched.py) reproduced the earlier correlations exactly before doing the two additional comparisons. It uses only the existing issued forecasts, with no path back to training. Weekly intervals below group by valid time.
+
+| Year, lag | Windows with wet area at both ends | Equal-area correlation, radar / r29a / gentle | Shared upstream hits | Wet at destination, radar / r29a / gentle / blend |
+|---|---:|---:|---:|---:|
+| 2024, 1 h | 69 | .581 / .781 / .772 | 9,626 | 69.3 / 67.4 / 67.9 / 70.2% |
+| 2024, 2 h | 66 | .386 / .560 / .547 | 7,155 | 64.2 / 55.1 / 55.5 / 57.7% |
+| 2025, 1 h | 153 | .538 / .650 / .641 | 23,117 | 69.7 / 52.0 / 54.4 / 56.2% |
+| 2025, 2 h | 147 | .304 / .437 / .431 | 14,295 | 66.0 / 40.9 / 43.8 / 45.9% |
+
+Reducing all sources, including radar, to the same number of strong returns still left stronger correlation in r29a. For the 2025 two-hour test the difference was +.133 [−.039, +.364]. The restriction to naturally similar areas left only 4–19 windows. These estimates are too uncertain for a choice of speed or decay.
+
+**Tracking the same starting hits changes the interpretation.** Among 14,295 endpoint samples with radar and all forecasts wet at the two-hour departure point on 2025 dates, 9,439 still had observed rain. The r29a rate was 25.1 percentage points below the observed rate [−38.1, −4.2]. Even the blend was 20.1 points low [−32.3, −1.2]. These are frequencies, not detection rates. R29a forecast rain on 40.1% of those continuing cells, but also on 42.6% of those that cleared. For 2024 the blend bias was −6.5 [−20.2, +9.3]. This sample conditions on earlier forecast success. Its upstream accuracy is unknown when making a forecast. Applying a generic lifetime reduction to all echoes risks losing still more continuing rain. The [latent transition training](../scripts/fart_unified/path_model.py) is designed to estimate probable earlier hits using only forecast inputs and to average across uncertain prior states.
+
+Vibe `$J/unified/steering/{extra,fit}/flow6-matched.json` receipts are `0928bb4512760d64438f6c49d6a51a0be3e0328cc506c98a42881722844a296a` and `64273baebb8f188d06a9e87928f5b58097ab6dd6c261f4eb3945a6b90dd99cb6`. [Coverage tests](../tests/test_plains_storm_flow_matched.py) include missing upstream paths, exactly 20 dBZ, shifted fields and the measured-only equal-area trim. All 756 related tests passed with the existing import warning.
