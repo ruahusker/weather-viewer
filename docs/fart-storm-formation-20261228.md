@@ -1982,3 +1982,7 @@ The [17Z Northeast trial at F01](fart-llm-northeast-20261228.md#first-northeast-
 ### Split the effect of the national decisions at 18:40 UTC
 
 [Attribution protocol](fart-llm-national-20261228.md#how-much-came-from-storm-placement) `11318ca5070be83d3ea7718b19d5d416733d10bd15dd3fab676f3e4459c75559`. M1 uses the original 18Z observations and decisions to separate motion from condensation. Do not change the forecasts or use these explanatory replays as additional candidates.
+
+### Individual storm locations and timing at 18:45 UTC
+
+[Secondary protocol](fart-llm-national-20261228.md#did-individual-storms-arrive-at-the-right-time-and-place) frozen on Vibe before 19 UTC at `24b7ee6feeb96d484882960c395adf968c0994deb497e3c86910d8b75d59922b`. The M1 [diagnostic replays](fart-llm-national-20261228.md#how-much-came-from-storm-placement) completed and were received on Vibe at 18:42:24 UTC, receipt `9ea498184b0e777370d760782ba6edfcc31fe416134f988fa9ad09987b49db19`. The net reduction in strong forecast area at F04 came mainly from the condensation decisions. Need radar to check skill. All 74 focused tests passed. No changes to published weather or forecast selection.

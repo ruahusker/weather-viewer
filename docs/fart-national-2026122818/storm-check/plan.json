@@ -1,0 +1,12 @@
+{
+ "program": "1434517e596cdfd7e4815dd33570285fbaec11f7dfca32903d72e662124b5600",
+ "reference": "1c3597d0ca8c8168e0aa5dc0d048bd996882df14af62837303c4a5995933bc8f",
+ "rules": {
+  "evidence": "Retain all four hours and the actual count comparison even when the matched count is zero. One trial cannot establish stable skill. No selection.",
+  "objects": "8-connected groups of at least 9 measured grid cells. Exclude groups touching an unmeasured neighbor or the grid edge in the interior check. Match group centers one-to-one up to 33 km on the projected grid. Keep the largest k forecast groups for an additional check, k equal to the fewest in any arm. Never trim observation groups.",
+  "scope": "Composite reflectivity at 20 and 35 dBZ from the original r29a, physics and agent. The national F04 primary score remains unchanged.",
+  "timing": "At locations measured at 18Z and all four valid hours, find first threshold crossing from the 18Z state. Report misses separately, compare timing on shared hits, count incorrect crossings and check returns after clearing. These are Eulerian changes, not Lagrangian tracks."
+ },
+ "seal": "5f58e0bb5360690f42af91520ac9b44f4a89e3559941986658c0cb15ab55f7f8",
+ "time": "2026-12-28T18:44:56.421678+00:00"
+}
