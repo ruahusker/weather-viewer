@@ -1423,3 +1423,107 @@ For the 882 earlier cases the placement gain over calibrated was +.00795 [.00271
 - A verified duplicate of the earlier, separate `$D/episodes/future/b*.npz` research cache was removed only from M5. The complete 1,500 files remain on Vibe with 4,863,908,838 bytes and a matching `$J/unified/cache-check/episodes-future.json` inventory on both machines (`6dad76be995d`). Free space on M5 did not immediately rebound. No system snapshots or backups were changed.
 - Current practice is to score the smaller 12/24 development sets on Vibe when possible. After copying a forecast set, read each file's hash against the same receipt on both hosts before releasing just the experimental M5 map copies. Vibe retains the 3 km arrays, M5 retains the method, receipts and trained weights. To restore, copy the numbered NPZs to the same relative directory. The paired CPU replays on Vibe use independent copies of original inputs.
 - Vibe passed 902 related tests with the existing NumPy import warning. Public r29a remains unchanged. The independent 2026 check has not been opened.
+
+## Transition decision at 13:34 UTC
+
+**Proceed with the simpler [half adjustment](#conditional-amount-results-at-1150-utc) as the sole finalist, subject to the CPU replay checks.** All ten original motion variants, all five variants using observed clearing as an extra training target, and all six path variants exceeded the one percentage point limit on two-hour lingering on separated 2025 cases. The simple rule passed this check on the same cases. Do not use the new motion fits for issuance. Keep r29a public. This decision was made without opening the independent radar.
+
+| Adjustment vs r29a, F36–60 | 24 starts ΔFSS33 | 24 starts ΔFSS99 | Daily ΔFSS33 | Daily ΔFSS99 | Separated ΔFSS33 | Separated extra false per 1,000 | Separated 2h lingering, pp |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Half adjustment | +.01529 | +.02793 | +.02625 | +.04367 | +.03264 | +1.452 | +.19 |
+| Weather without history | +.02017 | +.03603 | +.03535 | +.05736 | +.04522 | +1.98 | +2.65 |
+| Static and advected, by lead | +.02010 | +.03598 | +.03568 | +.05784 | +.04543 | +1.97 | +2.11 |
+| Add observed transition supervision | +.02006 | +.03597 | +.03569 | +.05787 | +.04549 | +1.98 | +2.08 |
+| Path | +.01937 | +.03513 | +.03524 | +.05731 | +.04526 | +1.94 | +1.61 |
+| Latent path | +.02005 | +.03592 | +.03535 | +.05742 | +.04525 | +1.96 | +1.84 |
+
+- [Direct comparisons](../scripts/fart_unified/component_effect.py) re-read both signed map sets and verify the published forecast counts. Paired intervals below use 8,000 resamples of weeks with replacement, by issue week for the starts and valid week for the daily sequences. These are separate diagnostics on related weather, without corrections for the number of variants tried.
+- At fixed area **both histories helped on the daily sample**, gaining .000597 [.000291, .000884] over weather alone and .000405 [.000170, .000648] on separated cases. At 24 starts the change was −.000021 [−.000190, +.000176]. Against reversed motion, the correctly oriented flow improved matched-area FSS by .000421 [.000059, .000827] on separated cases. It lost .000006 on the 24 starts. This is weak evidence for learning the actual wind direction.
+- Extra training labels for observed transitions changed raw FSS versus both histories by −.000036 [−.000127, +.000038] on 24 starts and +.000015 [−.000088, +.000120] on daily cases. Latent histories improved the 24-start raw FSS against explicit paths by .000680 [.000282, .001011] and cost .000246 at equal area on daily sequences. Against weather alone, latent paths reduced stale echoes among the same initial r29a hits in both series. The unmodified output still trails too often on the separated cases.
+- [Joint initiation and persistence before drawing](../scripts/fart_unified/joint_support.py) passed on 2024. On 24 launches, weather / point / tail / rotated gained .01550 / .01521 / .01527 / .01529 FSS, with +1.306 / +1.290 / +1.292 / +1.295 false per thousand. All lost .00062–.00064 at equal area. Tail gained .000058 [.000005, .000146] versus point but **zero additional equal-count hits**. Rotating the native forcing gained one equal-count hit. Reject all four.
+- [Timing skill before drawing](../scripts/fart_unified/timing_skill.py) ranks the final hour only at common initial hits on the centered maps with both endpoints observed. The number kept in each example is the number r29a forecast at the end. This is a diagnosis with a known initial hit, unavailable to the operational forecast. Every paired interval for these changes against r29a includes zero. No direction was consistent across the three 2025 groups.
+
+| Locations retained correctly, two hours later | 2024 out of 4,018 | 24 starts out of 6,993 | Daily out of 4,898 | Separated out of 1,576 |
+|---|---:|---:|---:|---:|
+| r29a | 1,709 | 3,642 | 2,398 | 793 |
+| Weather only | 1,844 | 3,879 | 2,422 | 712 |
+| Static | 1,738 | 3,728 | 2,573 | 794 |
+| Advected | 1,755 | 3,549 | 2,530 | 779 |
+| Both | 1,830 | 3,688 | 2,530 | 745 |
+| Observed supervision | 1,833 | 3,652 | 2,532 | 748 |
+| Path | 1,819 | 3,785 | 2,503 | 737 |
+| Latent | 1,825 | 3,852 | 2,470 | 728 |
+
+On Vibe use `$J/unified/timing-skill/{extra,fit,triplets}` with filenames starting `408a849199`, `e9b5a6589a` and `7ad8d48ea7`. Direct tests are in `component-effects/{fit,triplets}` under `both-hist`, `true-advect`, `history-rosa` (half adjustment to weather), `direct-labels`, `path-probs`, `path-quality`, `path-flow`, and the 24-launch `joint-peaks` and `joint-location`. Complete scores are under `models/regional/{extra,fit}` and `models/pairs-matched/triplets` in the individual `shift-*` and `joint-*` directories, with daily scores under `timing`. Joint initiation was limited to 2024 and the 24 starts. The Vibe scorer resumed from the individual signed counts after interruption. The complete M5 daily comparisons moved to Vibe after digest checks, freeing the duplicate map copies.
+
+### First complete CPU replay
+
+The [paired Vibe replay](../scripts/fart_unified/portable_pairs.py) on 2024 completed all 4,032 forecasts and scored 3,955 with measured radar. Across the 66,060,288 forecast locations, r29a had 51,636 at ≥35 dBZ, each retained at its exact intensity in the candidate. The paired reissue is essential. Against the prior Mac archive, nine 20 dBZ and two 35 dBZ decisions differed for r29a, 16 and two for the candidate. Both 35 dBZ differences on r29a were within .0005 dBZ of threshold. All 20 absolute r29a changes larger than 1 dBZ were flips between the −32 clear sentinel and a 5.000–5.005 dBZ return. Four support flags differed. The test compares new unrounded CPU forecasts to one another.
+
+Late FSS .132266 → .148618, gain .016352 [.004081, .036278]. Equal-area gain .002292 [.000820, .004433]. False-alarm ratio .837972 → .820358. Extra false per thousand +.195. All 16 development checks passed. See `$J/unified/portable-pairs-v3/extra`, paired receipt `6c739d1d2171`, [score](../scripts/fart_unified/portable_score.py) `908c18b7886c`. The 2025 replay is in progress.
+
+### Independent launch inputs
+
+[The isolated sensor collector](../scripts/fart_unified/blind_inputs.py) verified all 30 station drivers, their four pre-issue surface histories and the frozen schedule. All 30 pairs of water vapor and thermal infrared scenes are available. It requests 2,207 pairs of launch radar scans. Each pair ends by the nominal issue and the earlier scan ends by issue minus 20 minutes. Use only these as optional predictors. Keep missing sensors missing. Collection cannot change the sample. No verifying radar was opened. The older radar archive has 80 exact site-time opportunities overlapping the schedule. The previously registered sensitivity check removes every nearby opportunity and leaves 3,196 whole windows before missing observations.
+
+## Quality sensitivity and next check at 13:41 UTC
+
+**A new concern before spending the one independent comparison.** The M1 completed all 592 late 2025 volumes containing an exact hit for at least one forecast. All 4,088 scenes, including the zero-hit scenes, remain in the totals. Original 20 dBZ scores are unchanged. The calculation repeats the native maximum after screening individual range gates, preserves ≥50 dBZ gates and keeps missing correlation in the first two tests. The last row asks for a return on two tilts. Neither test identifies precipitation unambiguously.
+
+| 24 starts, F36–60 | r29a hits | Candidate hits | New hits where originally unsupported | Change in false-alarm share, pp |
+|---|---:|---:|---:|---:|
+| Registered radar | 91,887 | 105,699 | 10,923 | −.017 |
+| Correlation ≥.90 where present | 91,060 | 100,699 | 6,783 | +.732 |
+| Correlation ≥.95 where present | 90,644 | 98,213 | 4,728 | +1.104 |
+| Require a reported value ≥.95 | 90,372 | 97,950 | 4,727 | +1.095 |
+| Two tilts ≥20 dBZ | 76,057 | 83,762 | 4,937 | +.676 |
+
+For the .95 diagnostic, 1,227 of 3,324 original unsupported hits remained on 17 September and 392 of 1,843 on 17 October. In contrast 730 of 780 remained on 3 July. The [M1 report](../scripts/fart_unified/polar_hits.py) is `$J/unified/qc/hits-fit/report.json` (`efa2660f2cd8`). All 592 scan receipts and the combined digest verified on Vibe. This sensitivity would reverse the earlier narrow false-alarm improvement. The original candidate stays fixed for now. Before opening the reserve, repeat on 2024 and verify ground precipitation separately. This is a check on what the target represents.
+
+- Examine the 2024 and 2025 ASOS reports for station pixels that are within the same measured radar area. Match station, hour and footprint, require actual reports in both bracketing hourly records and use the pre-existing monthly gauge completeness rule. Count distinct station-hours only once. Use 3 km cells and 15 and 33 km squares centered on the site. Show direct hits, new forecast echoes and actual radar overlap, and a separate ≥.01 inch gauge check. A radar echo can occur without measurable ground precipitation.
+- Recover native quality masks for the F36–60 development observations in case a forecast did not initially have a hit. Use the same clocks and require the original composite to reproduce at every measured point. Preserve measured support. Recheck both 33 and 99 km, fixed-area skill, coverage and timing on 2024 and 2025. Use cases with no 20 dBZ cells as unchanged under the stricter masks. Keep only compact quality masks and scan metadata.
+- The 30 independent launches now have a [sealed predictor inventory](../scripts/fart_unified/blind_inputs.py) `3317f04d2ba1` with 2,138 of 2,207 possible pairs of pre-issue sweeps. All 69 missing pairs are listed in `$J/unified/independent-inputs/coverage.json`. The [verification reader](../scripts/fart_unified/blind_score.py) reproduced every 2024 paired score on 3,955 measured frames in a temporary rehearsal. No independent forecast has been registered and the independent outcomes are untouched. The launch files contain no verification data.
+
+## Station check at 13:48 UTC
+
+**There is reason to distrust some of the new echoes as precipitation.** The [station check](../scripts/fart_unified/surface_witness.py) follows the 13:41 plan. For each side of the nominal radar time take the last ASOS report in its hour. Require both wet flags, both gauges and two hours passing the station-month completeness rule. “Wet” includes a trusted trace, a positive gauge or a precipitation code. “Measurable” requires at least .01 inch in either report. A hit means radar and forecast coincide at ≥20 dBZ in a common measured cell. New unsupported hits require zero original forecast ≥20 anywhere in the window and no original physical support at **every** new ≥20 cell. Three and 15 km results are different neighborhoods around many of the same stations.
+
+| Sample | Window | Complete station-hours | Wet reports / r29a hits | Wet reports / candidate hits | Wet reports / new unsupported hits | Measurable / new unsupported hits |
+|---|---|---:|---:|---:|---:|---:|
+| 2024 | 3 km | 9,654 | 28 / 28 | 32 / 32 | 1 / 1 | 0 / 1 |
+| 2024 | 15 km | 8,378 | 80 / 82 | 81 / 95 | 1 / 13 | 1 / 13 |
+| 2024 | 33 km | 6,908 | 127 / 146 | 134 / 178 | 3 / 27 | 2 / 27 |
+| 2025 | 3 km | 19,688 | 70 / 75 | 78 / 91 | 2 / 10 | 2 / 10 |
+| 2025 | 15 km | 17,069 | 192 / 218 | 199 / 253 | 4 / 29 | 3 / 29 |
+| 2025 | 33 km | 14,136 | 270 / 327 | 280 / 400 | 5 / 66 | 4 / 66 |
+
+In 15 km squares, 22 of the 42 new unsupported hits had clear skies reported in both observations. Only five of those 42 had a wet report and four had measurable precipitation. For comparison 272 of 300 original radar hits had a wet report, 236 measurable. These are small, clustered samples and different populations. We cannot identify an individual echo type from this. A gauge can miss rain elsewhere in its square or precipitation that evaporates on the way down. The discrepancy in both years and the native correlation test together argue for testing the supervision target before more spatial changes.
+
+M1 initially stopped on a duplicate station-hour in the third 2025 launch. Some valid hours have coverage from two windows. Select the closest sampled antenna pixel by squared distance and break ties by site ID before looking at forecast or intensities. Keep the same choice at all square sizes, requiring the whole square to be observed. This removed 12 duplicates in 2025 and zero in 2024. All 2024 counts reproduced. Files on Vibe and M1 are `$J/unified/qc/ground-v2-{extra,fit}.json`, digests `920787d16433` and `b5de5162d611`. The reports cover 410 and 415 stations.
+
+## One training change registered at 13:48 UTC
+
+The observed ground discrepancy and the sensitivity of 2025 unsupported hits justify checking one change before using the reserved launches. Keep the original candidate and all its scores fixed. Repeat the **three full observation experts** with the same training data, seeds, network, loss, early stopping and masks, changing only the radar training targets. Require correlation ≥.90 instead of ≥.78 for individual sub-50 dBZ gates where reported. Preserve very strong gates and missing correlation as in the base reader. Reconstruct the full vertical composite and original cleanup before aggregation. Treat .95 and two tilts strictly as sensitivity tests. No post-issue ASOS, radar, correlation or quality mask is a forecast feature. Do not supply independent time periods to fitting.
+
+- Reuse each distinct 2020–24 Level II volume across all original launch leads. Verify all original projected values exactly. Check the expected 9,795 unique site-times and 26,977 within-year examples. A target below 5 everywhere cannot acquire an echo by tightening the screen. Training years 2020–23, stop on 2024. Compare the two networks on matched 2024 and 2025 hours. First measure raw and corrected probabilities before drawing. Hold the original location and area operator fixed to isolate what changes during echo generation.
+- Preserve the original score requirements and run forecasts without labels. Check both the registered scores and sensitivity on late measured radar, plus ground corroboration. Stop if the change only removes hits or breaks protection without improving the evidence for the new echoes. The 30-launch independent comparison remains closed. This decision supersedes proceeding immediately with the half adjustment.
+
+## 2024 quality check at 13:53 UTC
+
+M1 finished all 267 qualifying Level II volumes. The [diagnostic](../scripts/fart_unified/polar_hits.py) retained all 2,032 late measured scenes. The false-alarm ratio improved throughout in 2024, though the improvement shrank with the correlation screen. Original results remain frozen.
+
+| Diagnostic | r29a hits | Candidate hits | New hits on unsupported ground | False-alarm ratio change, pp |
+|---|---:|---:|---:|---:|
+| Original | 35,646 | 40,962 | 4,484 | −1.761 |
+| .90 | 35,491 | 39,462 | 3,146 | −1.174 |
+| .95 | 35,322 | 38,559 | 2,417 | −.855 |
+| .95 reported | 35,191 | 38,429 | 2,415 | −.857 |
+| Two tilts | 29,001 | 32,640 | 2,744 | −1.132 |
+
+The strongest single contribution again came from September. On 17 September, 1,052 of 2,452 unsupported hits remained under the .95 screen. The corresponding numbers on 3 May were 596 of 616. The Vibe and M1 report `$J/unified/qc/hits-extra/report.json` is `802c5798fa15`. Verified all 267 contributing files. The [full late fields](../scripts/fart_unified/polar_fields.py) are being reconstructed on the M5, including radar wet areas neither method forecast, to test neighborhood scores. [Training targets](../scripts/fart_unified/polar_targets.py) began on the M1. Target records only hold the four class counts and provenance. The independent test remains closed.
+
+### Test and recovery notes
+
+- On Vibe, 919 tests passed, including [issuance and verification isolation](../tests/test_plains_storm_blind.py) and [quality masks, station pairing and calendar boundaries](../tests/test_plains_storm_corroboration.py). The existing NumPy import warning remains. No platform code or services changed.
+- The [single candidate issuer](../scripts/fart_unified/blind_run.py) is for the existing half adjustment only. Do not run it while comparing supervision targets. It validates the predictor inventory, forecast components and four development comparisons and takes a file lock. The [reader](../scripts/fart_unified/blind_score.py) also checks the CPU replays before precommit, binds the full radar inventory, then verifies again before scoring. Both use explicit SHA-256 receipts. These local checks protect against accidental mixing or reuse.
+- If resuming, check `$J/unified/independent-inputs/inventory.json`, `$J/unified/independent-pairs`, and `$J/storm/reserve/{truth,locked,labels}` before any attempt. If the last three folders exist, never start a different forecast on the same observations. Keep all 30 launches and all attempts, including missing observations. The 2024 rehearsal ran only in a temporary directory with old 2024 labels.
