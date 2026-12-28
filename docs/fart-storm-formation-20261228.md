@@ -1954,3 +1954,7 @@ The second Vibe reserve reader also terminated with status 143, after 235 stored
 ### National check before observations at 17:57 UTC
 
 The [summary, scoring and map tools](fart-llm-national-20261228.md#how-to-inspect-the-weather-and-judge-the-decisions) run separately from the registered forecast program. Forty-five agent tests passed. A synthetic M1 test with uncorrelated 40% missing observations had zero 33 km windows meeting the 109-cell support requirement. The equal-area check correctly refused to score it. With contiguous gaps, the M1 scored a synthetic national four-hour case in 11.42 seconds at 1,098 MiB process peak. This is a runtime check with no weather result. Checked the map projection against the 17Z observations. M1 also verified the national registration. No live changes.
+
+### Tools for inspection at 18:06 UTC
+
+[National swipe comparison](fart-llm-national-20261228.md#offline-comparison-and-replay). Checked the before and after formats against synthetic inputs in offline Chromium at widths from 320 to 1,210 px, including switching products, maintaining the same region, swapping sides, moving the divider and animating all four hours. Enlarged mobile city labels and preserved the 20 dBZ tick on small screens. Forty-six trial checks passed. The operational website remains unchanged. A missing MSG5 warning in a separate M5 observation log concerns nominal tilt angles. The existing volume decoder uses the measured elevation of each ray and checks the spread of a tilt. Do not overwrite or resample the registered observations.

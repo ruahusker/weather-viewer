@@ -13,6 +13,7 @@ from scripts.fart_agent import evaluate as e
 from scripts.fart_agent import files as f
 from scripts.fart_agent import national_brief as brief
 from scripts.fart_agent import national_evaluate as score
+from scripts.fart_agent import national_gallery as gallery
 from scripts.fart_agent import national_maps as plots
 from scripts.fart_agent import national_packet as n
 
@@ -141,6 +142,23 @@ class NationalVerification(unittest.TestCase):
 
 
 class NationalMaps(unittest.TestCase):
+    def test_gallery_cannot_offer_missing_observations(self) -> None:
+        after = gallery.catalog(True)
+        for key, spec in gallery.catalog(False).items():
+            self.assertEqual(spec["arms"], ["physics", "agent"])
+            self.assertEqual(len(spec["edges"]), len(spec["colors"]))
+            self.assertEqual("radar" in after[key]["arms"], key in e.RADAR)
+            self.assertEqual("r29a" in after[key]["arms"], key in e.MAPS.values())
+        with self.assertRaises(ValueError):
+            gallery.page(after, {}, {}, "")
+        with patch.object(gallery, "geography", return_value=("dummy", [])):
+            demo = {"x": {"arms": ["agent"]}}
+            cards = {f"agent-x-{h}": "dummy" for h in range(1, 5)}
+            page = gallery.page(demo, cards, {}, "</script>bad")
+            self.assertNotIn("</script>bad", page)
+            self.assertNotIn("__REVIEW_DATA__", page)
+            self.assertIn("default-src 'none'", page)
+
     def test_missing_clear_and_outside_have_separate_colors(self) -> None:
         with patch.object(n, "SHAPE", (1, 6)):
             mask = np.array([[1, 1, 1, 1, 1, 0]], bool)

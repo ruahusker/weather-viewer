@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>FART · National storm comparison · Dec 28 2026</title>
+<style>
+:root{color-scheme:dark;--page:#0b131e;--panel:#101f2d;--line:#314555;--ink:#eef6ff;--dim:#b2c4d6;--green:#81e7d2;--blue:#8dcaff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.42 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1220px;margin:auto;padding:20px 24px 32px}
+header,.heading,.toolbar,.compare,.steps,.meta,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.compare,.meta,.row{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:15px}
+.brand{display:flex;gap:13px;align-items:center}
+strong{font-weight:650}
+.brand strong{font-size:20px;font-weight:820;letter-spacing:-.05em}
+.brand span{border-left:1px solid var(--line);padding-left:14px;font-weight:500;color:var(--dim)}
+header small{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:#ffc878}
+h1{font-size:clamp(21px,3vw,30px);letter-spacing:-.037em;margin:0}
+h2{font-size:18px;letter-spacing:-.02em;margin:0}
+p{margin:5px 0}
+.toolbar{gap:12px;margin:13px 0;justify-content:space-between}
+select,button{font:inherit;background:var(--panel);border:1px solid var(--line);padding:7px 11px;border-radius:7px;min-height:39px;color:var(--ink);max-width:100%;font-weight:550}
+select,button,input{cursor:pointer}
+button:hover,select:hover{border-color:var(--blue)}
+button[aria-pressed=true]{background:var(--green);color:#10212b;border-color:var(--green)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ffd782;outline-offset:3px}
+form{margin:0}
+.steps{gap:5px}
+#play{min-width:62px}
+#hour{font-size:16px;color:var(--green);font-weight:650}
+.compare{gap:16px;background:var(--panel);padding:10px;border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0}
+.compare label{min-width:0;display:flex;flex:1 1 0;align-items:center;gap:9px}
+.compare label:last-child{justify-content:flex-end}
+.compare select{background:#0c1924;min-width:0;max-width:100%}
+#left{color:var(--blue)}
+#right{color:var(--green)}
+.compare span{font-size:12px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+#flip{font-size:19px;padding:3px 10px}
+#viewport{position:relative;isolation:isolate;aspect-ratio:1805/1077;background:#102031;overflow:hidden;touch-action:pan-y}
+canvas{width:100%;height:100%;display:block;image-rendering:auto}
+#handle{position:absolute;inset-block:0;left:50%;width:2px;pointer-events:none;background:#fff;box-shadow:0 0 4px #0015}
+#handle::after{content:"◀ ▶";font-size:11px;display:grid;place-items:center;height:34px;width:34px;border-radius:50%;color:#102031;background:#fff;position:absolute;top:48%;transform:translate(-47%,-50%);box-shadow:0 2px 8px #001a}
+#wipe{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y}
+#viewport:focus-within{outline:2px solid #ffd782;outline-offset:1px}
+#message{position:absolute;inset:0;display:grid;place-items:center;background:#0b131ea8;color:var(--ink);font-weight:600;padding:12px}
+[hidden]{display:none!important}
+.legend{margin:0;display:flex;align-items:stretch;padding:14px 13px 10px;gap:12px;border:1px solid var(--line);border-top:none;border-radius:0 0 10px 10px;background:var(--panel)}
+#scale{display:flex;flex:1;min-width:0}
+#scale span{flex:1;min-width:0;border-top:9px solid var(--swatch);font-size:12px;padding-top:3px;}
+#unit{font-weight:600;font-size:13px}
+@media(max-width:770px) {
+    #scale[data-radar] span:nth-child(n){color:transparent}
+    #scale[data-radar][data-dense] span:nth-child(3n+1){color:var(--ink)}
+}
+.meta{color:var(--dim);margin:10px 1px 22px;font-size:13px}
+#gray::before{content:"";display:inline-block;width:11px;height:11px;background:#49596a;margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;text-align:right;width:100%;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px}
+th{font-size:13px;font-weight:550;color:var(--dim)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+th abbr{text-decoration:none}
+#scores p,footer{font-size:14px;color:var(--dim)}
+td:nth-child(3),td:nth-child(4){color:var(--ink)}
+td:nth-child(2){font-weight:650}
+footer{margin-top:15px;padding-top:12px;border-top:1px solid var(--line)}
+#scores:not([hidden])+footer{border-top:none;padding-top:0}
+@media(max-width:770px){
+main{padding:13px 14px 20px}.toolbar{gap:7px}.steps{width:100%}
+.steps button{flex:1;padding:7px 4px}.compare{gap:6px;padding:7px}.compare label{display:block}
+.compare span{display:none}.compare select{width:100%;padding:6px 3px}
+.heading{display:grid;grid-template-columns:1fr auto;width:100%;gap:7px}.heading select{width:100%;min-width:0}
+#scale span{font-size:10px}#scale[data-dense] span:nth-child(even){color:transparent}
+.legend{gap:5px;padding:9px 7px 6px}.row{gap:3px}
+}
+@media(max-width:520px){
+body{font-size:14px}main{padding-inline:10px}header{gap:4px}
+.brand strong{font-size:18px}button,select{font-size:13px;min-height:43px}
+.heading select{padding-inline:5px}.compare select{font-size:12px}#flip{padding:3px 6px}
+#hour{font-size:14px}.meta{gap:3px}.meta span:last-child{display:block}
+#scale[data-medium] span:nth-child(even){color:transparent}
+#scale[data-medium] span:nth-child(5){font-size:9px}
+th,td{padding:8px 3px;font-size:12px}th{font-size:11px}#scores p,footer{font-size:13px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><strong>FART</strong><span>National storm comparison</span></div>
+<small>Private experiment</small>
+</header>
+<div class="row">
+<h1 id="title">Composite reflectivity</h1>
+<output id="hour" aria-live="polite"></output>
+</div>
+<div class="toolbar">
+<div class="heading">
+<select id="product" aria-label="Weather product"></select>
+<select id="region" aria-label="Map region"></select>
+</div>
+<div class="steps" role="group" aria-label="Forecast hour">
+<button type="button" id="play">Play</button>
+<button type="button" data-hour="1">F01</button>
+<button type="button" data-hour="2">F02</button>
+<button type="button" data-hour="3">F03</button>
+<button type="button" data-hour="4">F04</button>
+</div>
+</div>
+<div class="compare">
+<label><span>Left</span><select id="left" aria-label="Left side"></select></label>
+<button type="button" id="flip" aria-label="Swap left and right">⇄</button>
+<label><span>Right</span><select id="right" aria-label="Right side"></select></label>
+</div>
+<div id="viewport">
+<canvas id="map" width="1805" height="1077" role="img" aria-label="Forecast comparison"></canvas>
+<div id="handle" aria-hidden="true"></div>
+<input id="wipe" type="range" min="0" max="100" step="0.25" value="50" aria-label="Fraction of the map showing the left image">
+<div id="message" role="status">Reading maps…</div>
+</div>
+<div class="legend"><div id="scale"></div><span id="unit"></span></div>
+<div class="meta"><span>Drag across the map to compare. Select a region to zoom.</span><span id="gray">Gray marks unsampled radar</span></div>
+<section id="scores" hidden>
+<div class="row"><h2>Against measured radar at 20 dBZ</h2><span id="support"></span></div>
+<table>
+<thead><tr><th>Run</th><th>33 km<br>skill</th><th>Detected</th><th>False<br>share</th><th>False per<br>1,000 clear</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<p>National scores use the same radar observations for all three forecasts. Higher neighborhood skill and detection are better. Lower false-alarm rates are better.</p>
+</section>
+<footer>
+<p id="source"></p>
+<p id="details"></p>
+</footer>
+</main>
+<script type="application/json" id="payload">__REVIEW_DATA__</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId('payload').textContent);
+const map = byId('map');
+const ctx = map.getContext('2d', {alpha:false});
+const width = map.width;
+const height = map.height;
+const left = byId('left');
+const right = byId('right');
+const product = byId('product');
+const region = byId('region');
+const message = byId('message');
+const wipe = byId('wipe');
+const state = {hour:4, split:0.5, frame:0, playing:null, ready:null};
+const cache = new Map();
+function options(select, entries, preferred) {
+    select.replaceChildren();
+    for (const [id,text] of entries) select.append(new Option(text, id));
+    select.value = entries.some(([key]) => key === preferred) ? preferred : entries[0][0];
+}
+function load(key) {
+    if (cache.has(key)) return cache.get(key);
+    const image = new Image();
+    const pending = new Promise((resolve,reject) => {
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Missing map layer'));
+    });
+    image.src = 'data:image/png;base64,' + data.images[key];
+    cache.set(key, pending);
+    if (cache.size > 12) cache.delete(cache.keys().next().value);
+    return pending;
+}
+function crop() {
+    const [x,y,w] = data.regions[region.value];
+    return [x,y,w,w*height/width];
+}
+function paint() {
+    if (!state.ready) return;
+    const [a,b,outline] = state.ready;
+    const cut = Math.round(state.split*width);
+    const [x,y,w,h] = crop();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(b,x,y,w,h,0,0,width,height);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,0,cut,height);
+    ctx.clip();
+    ctx.drawImage(a,x,y,w,h,0,0,width,height);
+    ctx.restore();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(outline,x,y,w,h,0,0,width,height);
+    const zoom = width/w;
+    const scale = Math.min(width/map.clientWidth,6.5);
+    const size = Math.round((map.clientWidth < 550 ? 10.5 : 12)*scale);
+    ctx.font = '600 ' + size + 'px system-ui,sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    const used = [[width/2-17*scale, width/2+17*scale, height*.48]];
+    const visible = zoom < 1.5 ? data.cities.slice(0, data.primaryCities) : data.cities;
+    const compact = ['Seattle','Los Angeles','Denver','Dallas','Chicago','Atlanta','New York','Miami','Minneapolis'];
+    const towns = map.clientWidth<555 && zoom<1.5
+        ? visible.filter(([name])=>compact.includes(name)).sort(([a],[b])=>Number(b==='New York')-Number(a==='New York'))
+        : visible;
+    for (const [name,lon,lat] of towns) {
+        const u = (lon-x)*zoom;
+        const v = (lat-y)*zoom;
+        if (u < 12 || u > width-12 || v < size || v > height-size) continue;
+        const len = ctx.measureText(name).width;
+        const offsets = [[size*.45,0],[-len-size*.45,0],[-len/2,-size],[-len/2,size]];
+        const location = offsets.find(([dx,dy]) => {
+            const l=u+dx, r=l+len, cy=v+dy;
+            return l>8 && r<width-8 && cy>size*.8 && cy<height-size*.8 &&
+                !used.some(([s,t,q]) => !(l>t+size*.65 || r+size*.65<s || Math.abs(cy-q)>size*1.65));
+        });
+        if(!location) continue;
+        const l=u+location[0], cy=v+location[1];
+        used.push([l,l+len,cy]);
+        ctx.strokeStyle = '#0c1825';
+        ctx.fillStyle = '#f2f7ff';
+        ctx.lineWidth = size/4;
+        ctx.beginPath();
+        ctx.arc(u,v,size/5,0,2*Math.PI);
+        ctx.stroke();
+        ctx.fill();
+        ctx.strokeText(name,l,cy);
+        ctx.fillText(name,l,cy);
+    }
+}
+function updateWipe() {
+    state.split = wipe.valueAsNumber/100;
+    byId('handle').style.left = wipe.value + '%';
+    wipe.setAttribute('aria-valuetext', Math.round(state.split*100) + '% ' + data.labels[left.value]);
+    paint();
+}
+function drawLegend(spec) {
+    const bar = byId('scale');
+    bar.replaceChildren();
+    bar.toggleAttribute('data-dense',spec.colors.length>10);
+    bar.toggleAttribute('data-medium',spec.colors.length>7);
+    bar.toggleAttribute('data-radar',spec.unit==='dBZ');
+    spec.colors.forEach((color,i)=>{
+        const swatch = document.createElement('span');
+        swatch.style.setProperty('--swatch',color);
+        swatch.textContent = spec.edges[i];
+        bar.append(swatch);
+    });
+    byId('unit').textContent=spec.unit;
+}
+function score(key) {
+    const card = data.scores?.[key]?.[state.hour];
+    byId('scores').hidden=!card;
+    if(!card) return;
+    byId('support').textContent=card.physics.measured.toLocaleString('en-US')+' observed cells';
+    byId('rows').replaceChildren();
+    const rate=v => v==null ? '—' : (100*v).toFixed(1)+'%';
+    const fmt=(v,d) => v==null ? '—' : v.toFixed(d);
+    for (const id of ['r29a','physics','agent']) {
+        const v=card[id];
+        const row=document.createElement('tr');
+        for (const s of [data.labels[id],fmt(v.fss33,4),rate(v.pod),rate(v.far),fmt(v.per1000,2)]) {
+            const cell=document.createElement('td');
+            cell.textContent=s;
+            row.append(cell);
+        }
+        byId('rows').append(row);
+    }
+}
+async function render() {
+    const token=++state.frame;
+    const key=product.value;
+    const field=data.products[key];
+    const selection=Object.entries(data.labels).filter(([k])=>field.arms.includes(k));
+    options(left,selection,left.value || data.defaultLeft);
+    options(right,selection,right.value || 'agent');
+    if (left.value === right.value) {
+        const other=selection.find(([id])=>id!==right.value);
+        left.value=other[0];
+    }
+    left.dataset.previous=left.value;
+    right.dataset.previous=right.value;
+    byId('title').textContent=field.name;
+    byId('hour').textContent='Dec 28  ·  '+(18+state.hour)+' UTC  ·  '+state.hour+' PM CST';
+    document.querySelectorAll('[data-hour]').forEach(button => {
+        button.setAttribute('aria-pressed',String(Number(button.dataset.hour)===state.hour));
+    });
+    byId('gray').hidden=left.value!=='radar' && right.value!=='radar';
+    byId('details').textContent=field.note;
+    drawLegend(field);
+    score(key);
+    const ids=[left.value,right.value].map(id=>[id,key,state.hour].join('-'));
+    map.setAttribute('aria-label',field.name+', '+byId('hour').textContent+'. '+data.labels[left.value]+' on the left and '+data.labels[right.value]+' on the right. '+region.value);
+    state.ready=null;
+    message.textContent='Reading maps…';
+    message.hidden=false;
+    try {
+        const results=await Promise.all([...ids.map(load), load('overlay')]);
+        if (results.some(layer => layer.naturalWidth!==width || layer.naturalHeight!==height)) {
+            throw new Error('Unexpected grid dimensions');
+        }
+        if(token!==state.frame) return;
+        state.ready=results;
+        updateWipe();
+        message.hidden=true;
+        map.dataset.ready=String(token);
+    } catch(error) {
+        if(token===state.frame) {
+            stop();
+            message.textContent=error.message;
+        }
+    }
+}
+function switchSide(event) {
+    const other=event.target===left?right:left;
+    if (other.value===event.target.value) other.value=event.target.dataset.previous;
+    render();
+}
+function next() {
+    state.hour=state.hour%4+1;
+    render();
+}
+function stop() {
+    clearInterval(state.playing);
+    state.playing=null;
+    byId('play').textContent='Play';
+}
+function togglePlayback() {
+    if (state.playing) return stop();
+    next();
+    state.playing=setInterval(next,1150);
+    byId('play').textContent='Pause';
+}
+function selectHour(event) {
+    stop();
+    state.hour=Number(event.currentTarget.dataset.hour);
+    render();
+}
+function swap() {
+    const old=left.value;
+    left.value=right.value;
+    right.value=old;
+    render();
+}
+function setRegion() {
+    render();
+}
+function init() {
+    options(product,Object.entries(data.products).map(([key,v])=>[key,v.name]),'reflectivity');
+    options(region,Object.keys(data.regions).map(k=>[k,k]),'National');
+    byId('source').textContent=data.note;
+    document.querySelectorAll('[data-hour]').forEach(b=>b.addEventListener('click',selectHour));
+    for (const node of [left,right]) node.addEventListener('change',switchSide);
+    product.addEventListener('change',render);
+    region.addEventListener('change',setRegion);
+    byId('play').addEventListener('click',togglePlayback);
+    byId('flip').addEventListener('click',swap);
+    wipe.addEventListener('input',updateWipe);
+    window.addEventListener('resize',paint);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+    render();
+}
+init();
+</script>
+</body>
+</html>
