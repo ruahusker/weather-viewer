@@ -2068,3 +2068,7 @@ The [second direct trial](fart-astra-versus-r29-20261228.md#scoring-plan-before-
 ### Additional diagnostic registered at 20:18 UTC
 
 [Persistence and transition plan](fart-astra-versus-r29-20261228.md#supplementary-question-about-the-sharp-loss-after-three-hours). Determine whether the two direct forecasts add useful information beyond the latest radar image on equal coverage, especially at the F03 to F04 transition. Do not mix these counts with the original all-measured-cell scores.
+
+### First-hour persistence at 20:21 UTC
+
+[Direct 18Z check](fart-astra-versus-r29-20261228.md#one-hour-cross-check-at-2020-utc). `scripts.fart_astra.direct` re-read both sealed numerical fields and the paired sensor images. Recount matched the published 20 dBZ statistics exactly. Zero-motion placement .9061 beat both models in the first hour. Unchanged echoes dominate. Receipt `f0c682a36c7530b116adab82111c7240e1c3b44d6d80b0377f131b12148229c9`. The 29 focused tests passed including the new missing-coverage and transition checks. No changes to the two forecasts.
