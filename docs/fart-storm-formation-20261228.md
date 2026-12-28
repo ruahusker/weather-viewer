@@ -468,3 +468,41 @@ comparison-triplets.json f8fb49b2198d31eb7725866daa2bcadfed09215c3d8822d2beddf0c
 ```
 
 All 711 Vibe checks passed with the pre-existing NumPy import warning. The six [new tests](../tests/test_plains_storm_continuation.py) cover ordering, gaps, rotational controls, masking, folds and exposure to training labels.
+
+## Comparing the unchanged forecast with conditional revisions
+
+For F16–60, use the 20 dBZ peak of the two earlier r29a forecasts at the same grid cell as an indicator of existing rain. Require both earlier fields to be known. Fade in the restriction smoothly from 5 to 20 dBZ. Outside earlier echoes keep the gentle forecast. In earlier rain first accept half the difference between r29a and the gentle forecast, then test a stricter tenth as a control. Blend in linear reflectivity with a 5 dBZ floor for an originally visible gentle echo, and always preserve the gentle 5 dBZ footprint and r29a 35 dBZ intensities.
+
+Compare the half blend with acceptance conditional on continuation. Use the one-hour and two-hour calibrated predictions at prior wet cells, with weights 2 and 1 when both are available. Compare log odds to each training average. When greater, favor whichever map has the stronger echo. Reverse that preference when lower. Saturate the reliability shift smoothly over 2.5 dBZ of disagreement. Use the area version and its rotation on all cases. For 6 km launches add the humidity change, all physics and rotated physics. Missing columns give no physical correction. Require performance beyond the unchanged blend before attributing any gain to survival estimation. A uniform choice can still be tested if it independently meets all release gates. Keep the timing test on separated cases and the fixed original hits.
+
+## Testing humidity change along the flow
+
+A fixed spot can get wetter simply because a moist band arrived. Use the previous two hours of each 6 km forecast to separate that effect from moistening while moving with the air. Test the following as a diagnostic before adding another predictor to the networks.
+
+- Use the original 32 by 32 network centers. Trace a two-hour path backwards with four steps per hour. Use the mean wind on the lowest three layers for low humidity and the mean steering wind in model layers 3–8 for mid-level humidity. These are the solver's grid-relative winds. Also trace in the reverse direction as a control. Only compare endpoints with both directions, both layers and the fixed spot available. Do not fill missing areas.
+- Calculate the two layers separately and the smaller of their relative humidities. Compare current humidity, two-hour change here, change along the flow and change using reversed winds. Also inspect net condensation, the low layer moisture convergence and cloud water. Compare late and earlier hours separately. Use measured 20 dBZ outcomes on originally unsupported areas, including after measured clear radar, and cells with a correct initial r29a forecast two hours earlier. Number of prior hits, storm size or a radar coverage mask cannot enter the predictors.
+- Give each scene with both wet and dry endpoints one vote in AUC. Include cells with tied predictor values and check the count surviving the path requirement. Use paired issue-week resampling. Test 2025 and then the 2024 launches with identical formulas. A promising direction would beat the same-point change and reversed winds in both sets. Report any failure and avoid assuming material change is an independent release candidate.
+
+## First compromise and air motion results at 08:01 UTC
+
+The [compromise test](../scripts/fart_unified/continuation_maps.py) used all 12 cross-fitted starts. The table gives late 2024 calibration scores against r29a. All rows passed the aggregate checks **on this calendar**, including the one- and two-hour tests. No release follows from that. Steering the blend using the learned area chance gave no measurable advantage here. Retain the simpler alternatives as controls.
+
+| Share of gentle correction where earlier rain was forecast | FSS gain | Equal-count gain | Extra false per 1,000 | Lingering 1 / 2 hours, points | Retained 1 / 2 hours, points |
+|---|---:|---:|---:|---:|---:|
+| All, gentle | .02166 | .00312 | .459 | −.94 / −.92 | +.16 / +.02 |
+| Half | .02116 | .00203 | .754 | −.52 / −.48 | +.04 / +.06 |
+| One tenth | .02019 | .00133 | .956 | −.08 / −.11 | +.05 / +.14 |
+| Area chance | .02112 | .00208 | .736 | −.54 / −.44 | +.02 / +.06 |
+| Area reversed | .02105 | .00205 | .731 | −.56 / −.42 | −.05 / −.06 |
+
+The [motion diagnostic](../scripts/fart_unified/parcel.py) used all 24 national starts from 2025. Table entries are mean AUC over informative F36–60 scenes. The comparison requires overlap of the low and mid-level paths in both directions. The first two samples refer to the original dry support mask. The final row requires a correct initial r29a prediction only. Do not compare its absolute AUC with the smaller pool that required the gentle map to have been correct too.
+
+| 20 dBZ endpoint | Scenes | Covered / eligible cells | Current deep RH | Change at fixed spot | Change following wind | Reversed flow |
+|---|---:|---:|---:|---:|---:|---:|
+| Unsupported | 3,182 | 24,799,629 / 25,554,895 | .5234 | .4959 | .4920 | .5030 |
+| Unsupported after clear radar | 2,086 | 15,809,078 / 16,286,329 | .5153 | .4935 | .4918 | .5026 |
+| Two hours after initial hit | 79 | 29,912 / 31,391 | .5155 | .5614 | .5316 | .5454 |
+
+Following the forecast wind fell short of the fixed and reversed comparisons on each late group. At earlier leads, the initial-hit deep RH change reached .5370 vs .5019 at a fixed spot and .5022 reversed, with both paired difference intervals including zero. For the late initial hits, the fixed-location **mid-layer** change scored .5667 vs .5158 following flow. Net condensation, low-layer moisture convergence and cloud water were .5101, .4849 and .5052. Keep the unchanged 2024 replication. These scores test moisture changes. [Moving earlier reflectivity](../scripts/fart_unified/transport.py) and learning a conditional probability is a separate experiment.
+
+Vibe saved the [motion results](../scripts/fart_unified/parcel_score.py) under `$J/unified/forcing/fit/diagnostics/motion.json` with SHA-256 `36a35983354f643c64be79eb6befb5661e47af28026e1a88a14ac8195e2d1920`. The [uniform and learned blends](../tests/test_plains_storm_continuation_maps.py) and [moving and static humidity checks](../tests/test_plains_storm_parcel.py) bring Vibe to 721 passing tests with the pre-existing NumPy import warning. Vibe verified all 240 r29a files and 15 companions at 07:56 UTC. Disk use fell from 87% to 84% during automatic rotation. No changes to retention.
