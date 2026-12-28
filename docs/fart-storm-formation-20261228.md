@@ -2060,3 +2060,7 @@ Checksums of the summary and independent recount are `a4ef2aab7f8ddfd3364d9c84a3
 ### Offline comparison at 20:10 UTC
 
 [Archive review](fart-astra-archive-20261228/README.md). Every date has three measured hours for its largest middle-hour radar echo. Where possible the viewer also shows the largest forecast echo and largest operator decision impact. The [producer](../scripts/fart_astra/review.py) uses identical radar coverage, threshold-preserving bins and no image smoothing. 82 selectable examples, 74 distinct sequences. [Offline Chromium test](../tests/fart-astra.browser.cjs) matched counts across all 984 panel selections, checked 320, 390, 736 and 1,240 pixel widths, the 20 and 35 dBZ agreement views and the absence of network requests. No site changes.
+
+### Before the prospective 20Z issue at 20:16 UTC
+
+The [second direct trial](fart-astra-versus-r29-20261228.md#scoring-plan-before-the-second-direct-run) uses separate launch, forecast and control receipts. The monitor and site keep r29a. The shared scorer now rejects a mismatch between the reference grid folder and the forecast issue. Reopening the old 18Z delivery reproduced its first-hour radar counts, scores and surface results exactly before the next station refresh. The original F01 score records the scorer at commit `70132cd`. All 25 Astra checks and all 1,097 analysis, lifetime, moisture, echo and storm tests passed. The broader tests still show the existing NumPy binary-size warning during import.

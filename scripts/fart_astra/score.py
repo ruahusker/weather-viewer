@@ -110,8 +110,18 @@ def one(
     idx: tuple,
     radar: Path,
     station: Path,
+    *,
+    start: datetime = START,
 ) -> tuple:
-    at = START + timedelta(hours=h)
+    if (
+        start.tzinfo != UTC
+        or start.strftime(sensors.LEX) != r.folder.name
+        or start.minute
+        or start.second
+        or start.microsecond
+    ):
+        raise ValueError("Forecast reference clock mismatch")
+    at = start + timedelta(hours=h)
     if not 1 <= h <= 84 or datetime.now(UTC) < at + timedelta(minutes=20):
         raise ValueError("Verification time not reached")
     ids, calc, valid = idx

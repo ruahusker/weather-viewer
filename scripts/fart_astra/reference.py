@@ -46,6 +46,18 @@ def capture(dest: Path, root: Path = Path("data/plains")) -> str:
     item = proof(dest)
     if not datetime.fromisoformat(item["checked"]) < datetime.now(UTC):
         raise ValueError("Unverified forecast")
+    return store(dest, root, audit.ISSUE, GATE)
+
+
+def store(dest: Path, root: Path, issue: str, seal: str) -> str:
+    """A matching control may be read only after a verified forecast delivery."""
+    receipt = f.check(dest / "sealed.json", seal)
+    if (
+        receipt["issue"] != issue
+        or receipt["delivery"] != f.hash_file(dest / "sha256")
+        or datetime.fromisoformat(receipt["checked"]) >= datetime.now(UTC)
+    ):
+        raise ValueError("Wrong forecast for r29a pairing")
     release = root / "conus/promotion"
     if (
         f.hash_file(release / "r29/snapshot.sha256") != R29
@@ -77,7 +89,7 @@ def capture(dest: Path, root: Path = Path("data/plains")) -> str:
     ):
         if b[k] != f.hash_file(Path("pipeline/plains") / k):
             raise ValueError("Unrecognized pipeline source")
-    r = grids.Reader(root / "grids", audit.ISSUE)
+    r = grids.Reader(root / "grids", issue)
     if not r.extended or r.cells != audit.N or r.ready != 84:
         raise ValueError("Incomplete site forecast")
     paths = [r.folder / "index.json"]
@@ -87,7 +99,7 @@ def capture(dest: Path, root: Path = Path("data/plains")) -> str:
         if sorted(r.hours[name]) != list(range(first, last + 1)):
             raise ValueError(f"Unpaired hour {name}")
         paths.append(r.storage.path(name))
-    folder = dest / "reference" / audit.ISSUE
+    folder = dest / "reference" / issue
     folder.mkdir(parents=True, exist_ok=True)
     saved = {}
     for src in paths:
@@ -105,8 +117,8 @@ def capture(dest: Path, root: Path = Path("data/plains")) -> str:
     return f.record(
         dest / "reference.json",
         {
-            "issue": audit.ISSUE,
-            "seal": GATE,
+            "issue": issue,
+            "seal": seal,
             "reference": "r29a",
             "release": R29A,
             "same_echo_source_as": R29,
