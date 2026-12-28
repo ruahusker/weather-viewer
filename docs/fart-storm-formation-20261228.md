@@ -340,3 +340,50 @@ M5 previous forecasts     560f7ef43413b3e4928b3f2d243130500f227d5005a589e9aa726f
 The 24 raw histories match. The independently produced summary archives have identical column totals and different receipt hashes. Check the uncompressed values before mixing them. M5 is the designated network host. Keep all fitted comparisons on a single host's derived arrays.
 
 At 07:12 UTC the M5 became unreachable after the above receipts and the 1,700/1,720 training forecast progress entry. The powered M1 continued 2024 national launches in reverse with positions 12 and 11. Vibe verified all 6,467 available historical radar scans in its first block of 6,500 (`e722d9485f687cfde7ed617fb4241824324e6ed15e746357366393bb946ef8f8`). The M1 is collecting the last block. Vibe assisted with a gap in the middle. A host with only part of the original radar file collection derives a shorter calendar when recreating it locally. Use the frozen plan and verify all 24,513 target cases. Never substitute that smaller sample.
+
+## Does humidity help after a correct forecast
+
+The [opportunity audit](../scripts/fart_unified/opportunities.py) uses the 24 starts on Vibe with both current and two-hours-earlier physical coverage. At F36–60 r29a missed 1,561,250 of 1,653,137 radar cells at or above 20 dBZ. Of those misses 1,068,130 had no physical support, **68.42%**. The older 69.9% was from a different sample. Of 25,554,895 measured cells without support, only 9,663 had any positive weight on the above-75% humidity feature. That feature was positive for only 123 of 1,068,130 unsupported wet cells, or 0.012%. The continuous variable remains important. Keep missing radar separate from clear. These counts include all valid sites and hours. They are spatially and temporally correlated.
+
+One apparent result needs careful weighting. Among initially correct r29a echoes, rank the 20 dBZ outcomes two hours later using the change in transformed mean humidity over that period from the **same forecast launch**. With within-site cell-pair weighting, AUC was .7272 [95% interval .5391, .8608] over F36–60. Issue 483602 supplied 42.7% of eligible cell pairs. Removing it lowered AUC to .5910. Averaging within each of 20 informative issues first gave .6249. Among r29a forecasts that dipped below threshold for an hour it was .7676 with 55.2% of weight from one issue. The comparison against absolute humidity was inconclusive.
+
+The [second test](../scripts/fart_unified/forcing_survival.py) uses only cells where both r29a and the gentle forecast initially predicted actual rain. Every radar scene with both wet and clear outcomes gets one AUC vote. This changes the population as well as the weighting. Hold the r29a wet count fixed **within each scene and group** and split ties evenly. The counts match the signed two-hour report. The physics fields cover all 64,555 initial common hits across the earlier and late hours. The table shows each method's late AUC. A gap uses the gentle forecast at the middle hour. Rotation reverses both spatial axes of the physical signal in each scene. AUC has no units. All intervals use 8,000 paired issue-week draws.
+
+| F36–60 group | Informative scenes | r29a | Gentle | Current humidity | Two-hour change | Rotated change | Aligned minus rotated [95%] |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Initial common hit | 80 | .5347 | .5371 | .5179 | .5574 | .4728 | +.0846 [+.0065, +.1647] |
+| Gap | 76 | .5307 | .5289 | .5249 | .5648 | .4635 | +.1013 [+.0314, +.1895] |
+| Stayed wet | 51 | .5338 | .5386 | .4823 | .5838 | .4798 | +.1040 [−.0499, +.2447] |
+| Near final threshold | 41 | .5190 | .5235 | .5343 | .6160 | .4073 | +.2086 [+.0286, +.3824] |
+
+On the 80 scenes, the change vs r29a was +.0227 [−.042, +.081]. At the same 6,993 final wet cells the new rank gave 85.9 more expected hits [−371.2, +560.9]. Earlier, AUC for humidity change was .4957 vs .4980 for r29a and .5364 for rotated. This is exploratory evidence of late location dependence, with a wide interval against the incumbent and several comparisons. A humidity signal alone does not clear a release test. Retain earlier behavior in any targeted experiment. Keep the same comparator, independently test the gap subset in 2024, and compare full forecast results. Keep observed hits and verification budgets out of all forecast inputs.
+
+Vibe receipts in `$J/unified/forcing/fit/diagnostics` are `opportunities.json` (`28c1fa340c977fe892b67b3f3792a78161c7cfe2391a461374168ea09f8c2468`) and `survival.json` (`26cfceb0618f2c5c2664bbab28b380bb66d1b3958f813a3fc2267c6e0a22c9de`). The first stores issue-level pair contributions. The second stores each issue's informative scene count, AUC sum and wet count. Use them to reconstruct influence and paired contrasts. There is no calibration claim for rank scores.
+
+## All earlier radar targets on Vibe at 07:30 UTC
+
+The M5 returned at 07:21 with the lid closed. It finished 1,720 training launches at 07:23. The earlier forecast generator reproduced the same weather and noise for all 16,650 eligible long-range examples, SHA-256 `5566aaf760070a5547a20fc9f956011dc3fe05bbd30777ba71d181ee80493523`. Its next fit request is waiting on SSH. Look for `$J/unified/logs/shift-fit-base.log` before repeating it. No power settings changed.
+
+The M1 finished the last 8,588 requests with 8,558 available scans. Its own [audit](../scripts/fart_unified/transition_audit.py) verified that receipt on the originating host. Reusing the M1 byte hashes on Vibe was rejected for five independently decoded overlaps (AMA, ATX, BLX, BMX and FFC). Both copies had identical scan identities, grid coordinates and metadata. Auxiliary target values differed by at most .0078125 in stored units. All five had identical final observed dBZ grids, masks and 5/20/35 dBZ classes. See `$J/unified/cache-check/compare-m1-radar.json` and `radar-m1/`. Keep each host's actual byte hashes.
+
+Vibe's ordinary local source list covered only 327 of 24,513 cases. [Training mirror](../scripts/fart_unified/training_mirror.py) addresses this by checking all 9,795 original 2020–24 endpoint files (837,213,828 bytes) from the M1 under `$J/unified/transition-training/calendar`, with the same launch selection code and frozen calendar hash. It scopes the alternate directory to a private reader and restores the original path on exit. No writes into public data. The ordinary collector then found four more scans on retry, leaving 91 unavailable. One KDDC volume was unusable. Withhold labels where unavailable. Do not overwrite an already verified inventory.
+
+The independent Vibe audit verified **19,497 of 19,588** earlier scans and all **24,513** endpoint examples. These collapse to 9,795 distinct radar endpoints, 9,722 with both earlier measurements and overlapping coverage. The table counts simultaneous measured cells from those unique three-hour sequences. No future radar goes into a forecast.
+
+| Radar at −2 and −1 hours | Clear at endpoint | Wet at endpoint | Chance of ≥20 dBZ |
+|---|---:|---:|---:|
+| Clear, clear | 63,165,480 | 1,332,612 | 2.07% |
+| Clear, wet | 975,104 | 664,641 | 40.53% |
+| Wet, clear | 1,387,712 | 296,704 | 17.61% |
+| Wet, wet | 680,176 | 1,035,558 | 60.36% |
+
+The return rate after a gap supports testing a distinct history state. It describes radar observations at fixed locations and includes storms moving into or out of the grid cell. It does not give the skill of forecast histories. Compare the paired direct and hidden-history models on 2024 and 2025. Use only the fitted model's estimate of the state at forecast time.
+
+```text
+M1 endpoint files      ed2e0ce0e636d2235f967765c3c7d82431f262409265f3e96e7d929cae191945
+M1 earlier audit       0d262502b0263f5088d912e7706f70b322a66b6ee8e0ca702fac6451860fc7df
+Vibe full scan list    c8d94ef14fdcb9afc434fffbd64437ab148b15158dacddf43000e64d413264ab
+Vibe full audit        5d97c2551ad5fd290b33b8190374cd699376f71abbfa48e752c3b579eeaabb13
+```
+
+The [opportunity](../tests/test_plains_storm_opportunities.py), [survival](../tests/test_plains_storm_forcing_survival.py) and [training mirror](../tests/test_plains_storm_training_mirror.py) tests bring the Vibe regression count to 698 passing with the existing NumPy warning. The live release still matched all 240 files and 15 companions at 07:27 UTC.
