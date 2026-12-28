@@ -6,13 +6,13 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 06:46 UTC
+### Current status · 28 December 2026 at 07:15 UTC
 
 **Keep r29a live.** The public 3 km FART forecast runs through F84, with reflectivity through F60. The current experiments run privately on the M5 with the M1 assisting on historical 6 km launches. The mounted release passed all 240 file and 15 companion checks. No new experimental weights, maps, retention settings or service changes went live in this round.
 
 **The [full radar placement test](fart-storm-formation-20261228.md#overlapping-regions-at-0533-utc) passed both main 2025 development reports.** In the 24 starts it improved late 33 km skill by .02103, with +.00041 equal-area placement and +2.980 false cells per 1,000 clear. In the 2,835 triplets it improved skill by .03611 with +1.853 false per 1,000. Two-hour lingering rose by 3.03 percentage points in the separated subset. A [gentle coverage adjustment](fart-storm-formation-20261228.md#gentle-coverage-control-at-0545-utc) reduced that to 2.68 points. The [weekly sensitivity check](fart-storm-formation-20261228.md#training-inventory-and-sensitivity-at-0615-utc) identified three clear examples. Keep it private and improve timing. No claim of parity with HRRR.
 
-**Resume here** with [the four authorized experiments](fart-storm-formation-20261228.md). [Three-hour radar examples](fart-storm-formation-20261228.md#echoes-returning-after-a-gap-at-0626-utc) show how echoes return after a gap. In 17 launches the early advantage of peak moisture convergence disappeared. [Within-scene ranking](fart-storm-formation-20261228.md#diagnosing-clearing-at-fixed-coverage) was close to chance on daily two-hour clearing examples. The M5 resumed at 06:21 UTC. Finish the matched 6 km comparison on both Macs and test conditional transitions. Hard regional budgets erased too much continuing rain. Moving regions reduced straight edges. Wider layers and terrain added little. Keep 2026 verification closed until a single candidate passes development and is frozen. Primary observations, geography and FART's own calculations only. HRRR is for separate comparisons. Require national replay and delivery checks before promotion.
+**Resume here** with [the four authorized experiments](fart-storm-formation-20261228.md). [Three-hour radar examples](fart-storm-formation-20261228.md#echoes-returning-after-a-gap-at-0626-utc) show how echoes return after a gap. [The 24 national 6 km starts](fart-storm-formation-20261228.md#full-native-column-diagnostic-at-0712-utc) are complete. Continuous humidity was stronger than peak convergence at distinguishing missed echoes. Check the independent summaries on both hosts. The M5 lost connectivity at 07:12 UTC. Check logs before resuming. Finish the 2024 training comparison and test conditional transitions. Hard regional budgets erased too much continuing rain. Moving regions reduced straight edges. Wider layers and terrain added little. Keep 2026 verification closed until a single candidate passes development and is frozen. Primary observations, geography and FART's own calculations only. HRRR is for separate comparisons. Require national replay and delivery checks before promotion.
 
 ### Reflectivity decisions
 
@@ -20,6 +20,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [All 24 national 6 km launches](fart-storm-formation-20261228.md#full-native-column-diagnostic-at-0712-utc) | Full footprints touched 100% of inner columns vs 35.25%. On late suppressed cells, same-hour humidity AUC .63334 → .63353 with the maximum, moisture convergence .51768 → .52012. Both intervals include zero. | The 75% humidity threshold rarely triggers. Check continuous humidity and changes during clearing, then finish the original fitted comparison. |
 | Direct comparison of placement and gentle adjustment · 07:04 UTC | Holding all three counts equal improved late FSS by .00091 on the 24 starts, .00139 on daily and .00089 on separated daily. With that same area the 24 starts lost 72 exact point hits. | [Measure the incremental benefit](fart-storm-formation-20261228.md#direct-comparisons-between-components) on shared cells. The adjustment alone does not resolve false persistence. |
 | FART wind versus static echoes · 06:57 UTC | Late two-hour downwind FSS rose from .09367 to .10597 on daily but fell from .12257 to .11196 on the 24 starts. Both change intervals cross zero. Downwind histories covered 88.67% and 87.31% of measured endpoint cells. | [Wind and cutout audit](fart-storm-formation-20261228.md#wind-and-cutout-audit). Keep the static alternative. Preserve an upstream margin and missing-state fallback. |
 | Two-hour persistence at fixed wet counts · 06:46 UTC | On 68 informative late daily scenes, within-scene AUC was .5010 for r29a and .5020 for the gentle forecast. In 25 separated scenes with both outcomes AUC was .5127 and .5119. At the same final count the gentle ranking lost 12 retained hits [−26, −1] in the separated subset. | [Weak discrimination after a correct first echo](fart-storm-formation-20261228.md#diagnosing-clearing-at-fixed-coverage). Test the probabilities before drawing. Do not ban redevelopment. |
@@ -60,6 +61,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December, 07:15 UTC.** The M5 and Vibe verified the same 24 national histories. See [full native diagnostics](fart-storm-formation-20261228.md#full-native-column-diagnostic-at-0712-utc) for early versus complete results, the radar archive and host recovery. Keep r29a public. M1 continues the 2024 launches and Vibe is helping collect the remaining earlier training scans.
 
 **28 December · 06:53 UTC.** The [joint test](fart-storm-formation-20261228.md#joint-initiation-and-survival-design-at-0651-utc) combines predicted prior wetness and the native onset head before the draw. A 336-frame M5 replay with synthetic new weights matched the original control and passed the protection checks. The M5 finished 2,782 paired priors for the 2,835 daily timing cases. 23 of 24 national 2025 launches are ready on either Mac. No release or independent verification.
 

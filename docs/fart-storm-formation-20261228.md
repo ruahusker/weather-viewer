@@ -311,3 +311,32 @@ extra     fa6a479d3a1cf579b99cbecf6e124e8c953bed91efe611cad835cb8c3117e54a
 fit       dec85fdfb42d797e7e2b9b7b2f5004352bd5edb62911ed5d8b500bfacc6e55c9
 triplets  34904c375d58e993c2122e173b7cda47a1994d7e2a1e3c65e65aefb3e032f7b1
 ```
+
+## Full native column diagnostic at 07:12 UTC
+
+Both Macs finished all 24 national 6 km launches for 2025. The M1 calculated positions 7–10 and 17–20, including last issue 489502. The M5 completed positions 21–24. Positions 1–6 and 11–16 were already available. The M5 verified the complete archive. Vibe verified each local copy and independently rebuilt the same archive receipt. In 2,688 three-hour sequences the original interpolation touched 3,881,472 of 11,010,048 inner columns (35.25%). The footprint method touched all of them. This counts individual cutouts, including repeats. Forecast histories through two preceding hours reproduced r29a input fields in all 2,528 cases needing the long-range forecast generator. Earlier hours without that history remain explicitly unknown.
+
+Use [patch discrimination](../scripts/fart_unified/patch_discrimination.py) with all 24 starts. Only consider F36–60 cells where the original generator has no physical support. AUC measures the chance of ranking a measured wet cell above a measured clear cell, assigning half credit to ties. The same-hour score can compare different sites at the same valid time. Within-site pairs hold both site and hour fixed. Confidence intervals are 8,000 paired resamples of the 24 launch weeks. The values below are diagnostics. They do not include new issued echoes.
+
+| Pair group | Variable | Center | Maximum | Change [95%] |
+|---|---|---:|---:|---:|
+| Across sites | Moisture convergence | .51768 | .52012 | +.00244 [−.00976, +.01516] |
+| Across sites | Deep humidity | .63334 | .63353 | +.00018 [−.00046, +.00088] |
+| Within site | Moisture convergence | .49093 | .49129 | +.00036 [−.00469, +.00530] |
+| Within site | Deep humidity | .54771 | .54710 | −.00061 [−.00133, +.00016] |
+| Across sites after clear radar | Moisture convergence | .51312 | .51842 | +.00530 [−.00638, +.01739] |
+| Across sites after clear radar | Deep humidity | .61884 | .61921 | +.00037 [−.00027, +.00108] |
+
+No peak improvement separates from zero. The full 2025 sample supersedes the apparent four-start head start. The fraction of the footprint with both layers over 75% relative humidity scored .49981 on late same-hour unsupported pairs. Continuous humidity carries considerably more information. A preliminary one-in-four sample of interior 6 km columns at the first hour of each triplet found fewer than 1% over that threshold at F36–58. Check how often that feature applies on the actual measured grid, and how much humidity change helps in initially correct rain. Continue the preregistered neural comparison with the original thresholds intact.
+
+```text
+2025 physics both hosts   66a7b480ec8faaace9170109fd994be1ea9449f09de4211ee1b28cccbd363f2e
+2025 pooled M5            32e86363ae100fbad630c3b89e3b86add4f4b6eaf19b0b70b8121e85367e1a63
+2025 pooled Vibe          106a0163b41393f44e383c3f7d63b892598d4933ce8b19ba875edbd2d4cf8045
+Vibe diagnostics/all.json 967ce3bbd7acbc08edc70b1e6795c02ccf678ea82d5c41eaa6a4325567436a6d
+M5 previous forecasts     560f7ef43413b3e4928b3f2d243130500f227d5005a589e9aa726f793a7b8999
+```
+
+The 24 raw histories match. The independently produced summary archives have identical column totals and different receipt hashes. Check the uncompressed values before mixing them. M5 is the designated network host. Keep all fitted comparisons on a single host's derived arrays.
+
+At 07:12 UTC the M5 became unreachable after the above receipts and the 1,700/1,720 training forecast progress entry. The powered M1 continued 2024 national launches in reverse with positions 12 and 11. Vibe verified all 6,467 available historical radar scans in its first block of 6,500 (`e722d9485f687cfde7ed617fb4241824324e6ed15e746357366393bb946ef8f8`). The M1 is collecting the last block. Vibe assisted with a gap in the middle. A host with only part of the original radar file collection derives a shorter calendar when recreating it locally. Use the frozen plan and verify all 24,513 target cases. Never substitute that smaller sample.
