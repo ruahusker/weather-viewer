@@ -9,11 +9,14 @@ from __future__ import annotations
 
 import argparse
 import logging
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
 from scripts.fart_analysis.calendar import digest, freeze
+from scripts.fart_moisture import late_decision as stats
+from scripts.fart_moisture import metrics, placement, surface_scores
 from scripts.fart_storm import archive, cases, evaluation, score
 from scripts.fart_unified import (
     arrays,
@@ -34,6 +37,38 @@ from scripts.fart_unified import (
 
 LOG = logging.getLogger(__name__)
 TESTS = ("original", "rho90", "rho95", "two_levels")
+
+
+def exposure(site: np.ndarray, times: np.ndarray) -> np.ndarray:
+    """Give each antenna and valid hour total weight one across launch leads."""
+    if times.ndim != 1 or site.shape != times.shape or not len(times):
+        raise ValueError("Expected paired verification times")
+    keys = list(zip(site, times, strict=True))
+    count = Counter(keys)
+    return np.array([1.0 / count[k] for k in keys])
+
+
+def balanced(data: dict, ok: np.ndarray) -> dict:
+    times = data["valid"][ok]
+    w = exposure(data["site"][ok], times)
+    blocks = surface_scores.records(times, draws=8000)
+    counts = stats.combine(data["scores"][ok, :, 1] * w[:, None, None], *blocks)
+    same = stats.combine(data["placed"][ok] * w[:, None], *blocks)
+    if not np.allclose(counts[:, 0, :2], counts[:, 1, :2]):
+        raise ValueError("Unpaired radar data")
+    n, y, p, h = np.moveaxis(counts[..., :4], -1, 0)
+    values = metrics.scores(counts)
+    return {
+        "frames": len(times),
+        "site_hours": round(float(w.sum())),
+        "weeks": blocks[1].shape[1],
+        "equal_area20": stats.paired(placement.compute(same)),
+        "false_per_1000": stats.paired(metrics.ratio(1000 * (p - h), n - y)),
+        **{
+            k: stats.paired(values[..., metrics.SCORES.index(k)])
+            for k in ("fss33", "fss99", "far", "csi", "detection")
+        },
+    }
 
 
 class Measurements:
@@ -179,6 +214,7 @@ def evaluate(root: Path, inputs: str, fields: str, other: list | None = None) ->
             LOG.info("Daily check %d/%d", ix, len(plan))
     use.complete()
     results = {"all": {}, "separate": {}}
+    weighted = {"all": {}, "separate": {}}
     for k in TESTS:
         raw = evaluation.aggregate(frames[k], moves[k])
         for key, part in (
@@ -189,9 +225,13 @@ def evaluate(root: Path, inputs: str, fields: str, other: list | None = None) ->
             card = evaluation.scoring.group(part, ok, part["pair_base"] >= 36, 8000)
             card["weather_support"] = evaluation.summarize_strata(part, ok)
             results[key][k] = polar_rescore.extract(card)
+            weighted[key][k] = balanced(part, ok)
     for key, original in (("all", report), ("separate", report["separate"])):
         polar_rescore.verify(original, results[key], None)
-    return freeze(out / "report.json", {"signature": method, "late20": results})
+    return freeze(
+        out / "report.json",
+        {"signature": method, "late20": results, "unique20": weighted},
+    )
 
 
 if __name__ == "__main__":

@@ -94,3 +94,11 @@ class DailyQuality(unittest.TestCase):
         self.path.write_bytes(b"changed")
         with self.assertRaises(ValueError):
             m.one("DMX", 482300, self.y)
+
+    def test_balance_same_site_and_hour(self) -> None:
+        w = score.exposure(
+            np.array(["DMX", "DMX", "DIX", "DMX"]), np.array([11, 12, 11, 11])
+        )
+        np.testing.assert_array_equal(w, [0.5, 1, 1, 0.5])
+        with self.assertRaises(ValueError):
+            score.exposure(np.array(["DMX"]), np.array([11, 12]))

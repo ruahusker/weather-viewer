@@ -1630,3 +1630,87 @@ Vibe issued the [paired 2025 forecasts](../scripts/fart_unified/portable_pairs.p
 **Separate HRRR comparison** · After a FART-only decision is recorded, [export](../scripts/fart_scorecard/daily_export.py) the previously scored 2025 daily pairs into `data/performance/fart-scorecard-20261228/late`. Compare the same issue and lead on identical radar support with the [one-way verifier](../scripts/fart_scorecard/daily.py). The daily schedule gives 449 exposures at F13–18, 1,104 at F19–35 and 902 at F36–48. The 2,455 exposures cover 2,228 distinct site-hours. Keep repeats together by verification week and report 8,000 paired resamples. No F49–60 HRRR map is available on this schedule. No data from this comparison go to FART. At this point only simulated fields in unit tests have exercised the new comparison reader.
 
 The complete window inventory is `$U/qc/daily-windows/receipt.json`, SHA-256 `433334655c9816ad1c4f00a3e91daae3bb851c302ca01f78418472c0c1b27782`. Vibe checked all original maps and scores, then M1 verified the 3,505-entry inventory and method. [Evaluator](../scripts/fart_unified/daily_rescore.py) requires exact reproduction of the official daily results at 20 dBZ. [Nine additional tests](../tests/test_plains_storm_daily_radar.py) including [benchmark isolation](../tests/test_plains_storm_daily_scorecard.py) bring the checked total to 942, all passed with the existing NumPy binary-size import warning.
+
+### Before examining the new weights or the daily masks at 14:53 UTC
+
+The original pooled 16 checks and the owner's limits stand. Compare the .90 target fit on the two launch samples first. If the new fit breaks a required check, stop it there. Otherwise require the daily and separated daily checks and a paired CPU replay on both launch samples. To replace the original finalist it should fix the false-share reversal on the .90 screen on the 24 starts, preserve better late 33 km and equal-area placement under that screen, stay within the false coverage allowance and retain evidence of improved placement without worse precision on the wider daily sample. Removing discredited hits alone does not count as an improvement. No threshold tuning. Use the .95 and vertical consistency checks to describe uncertainty.
+
+The original half adjustment passed the registered tests and its second CPU replay. If it remains the only eligible method, compare once to r29a on the untouched calendar, provided the larger .90 comparison still shows real placement skill. Treat the 24-start concern explicitly. If the apparent gain disappears at equal coverage or precision degrades on both larger daily checks as well, preserve the fresh calendar and investigate the signal first. Publish no candidate on the strength of the development score alone. If issued, score the exact same frozen forecasts a second way against .90 as a check after the official independent result. Never fit or rerank based on either independent score. A failed or unreliable result stays private.
+
+**Delivery check in progress** · The [sparse replay](../scripts/fart_unified/sparse_replay.py) repeats the private 10Z experiment. Skip only generator work that cannot contribute to either positive blend. Keep every conditioning field, source noise and tile overlap unchanged in contributing areas. Include an eleven-pixel margin around each possible contribution for the original eight-connected, 12-pixel cleanup. Require equality before rounding at the blended generator output and exact matches to the original final viewer hashes. Switch the order of the two timing measurements every hour. No forecast method or delivery changes from this test.
+
+### Weight each observed station-hour once at 14:58 UTC
+
+Repeated FART starts can target the same volume. Check sensitivity to how much the repetition matters by weighting each forecast by the reciprocal of the number of exposures of its site and valid hour, then resampling whole valid weeks. Recompute the weights after excluding nearby windows. This is a separate check on spatial metrics. The official score and timing groups stay unchanged. Using the previously signed *original* daily counts gave the following changes versus r29a.
+
+| Late calendar | Exposures / site-hours | 33 km FSS change [95% interval] | Equal area | False share, pp | False per 1,000 |
+|---|---:|---:|---:|---:|---:|
+| All 51 weeks | 4,840 / 4,080 | +.02542 [+.01439, +.03838] | +.00589 | −1.340 | +1.233 |
+| Separated, 43 weeks | 2,334 / 1,986 | +.03412 [+.01444, +.06013] | +.00586 | −2.664 | +1.493 |
+
+[Balanced counts](../scripts/fart_unified/daily_rescore.py) preserve the regional result when each measurement gets one vote. Their exact 3 km detection on the full sample is still only 4.24% for r29a and 5.36% for the candidate. This is a demanding exact-pixel, exact-hour measure with sparse forecasts. It is distinct from neighborhood or storm matching. Check the same analysis with the native screens.
+
+### First coverage optimization at 15:02 UTC
+
+[Timing and verification](../scripts/fart_unified/sparse_replay.py) on Vibe used the same r29a issue, inputs and forecast noise at every hour from F16 to F60. It reduced the extra generator from 4,287 to 2,059 active tiles. Cumulative elapsed time inside that drawing step was 168.24 → 113.07 seconds. CPU time was 165.66 → 112.53 seconds. This excludes the 126.59 seconds of preparation and later processing, the original r29a computation and archive overhead. The combined two-path benchmark peaked at 5,385 MiB RSS.
+
+**Rejected for exact delivery.** All 45 maps matched the original at viewer precision, but 11 had one or more changes in the unrounded intermediate field. There were 1,952 such differences, at most .00000763 dBZ each. No exposure to outcome data. Audit at `$U/continental/2026122810/sparse/audit.json` with SHA-256 `005d2a0330ae00e6b683b1aa341538820a78d77101df5231dac77e59427f06f8`. [Next check](../scripts/fart_unified/sparse_batches.py) keeps the original per-tile batch dimensions and includes some extra evaluations to fill complete batches. Use the same strict equality test.
+
+The 2022 targets also reached Vibe, passed the content checks and went to M5. Four years complete. The M1 began streaming the 3,505 qualifying native daily volumes at 15:00 UTC. The M5 was over three quarters through 2024.
+
+### All five target years verified at 15:06 UTC
+
+Vibe verified the signed methods, file inventories and every digest from M1 (2020–22) and M5 (2023–24). Each changed volume reproduces the old values at all measured grid points before applying the stricter correlation rule. The training reader checks the station and valid hour for every occurrence before replacing the target. Measured area remains fixed. The table counts each distinct site and valid hour once, even if several forecast leads used it. Percentages are reductions in the number above each reflectivity threshold.
+
+| Year | Forecast examples | Site-hours | Original 20 dBZ cells | .90 cells | Δ≥5 | Δ≥20 | Δ≥35 | Receipt prefix |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 2020 | 4,185 | 1,504 | 499,477 | 455,279 | −20.19% | −8.85% | −.93% | `2b534bee1a00` |
+| 2021 | 5,668 | 2,058 | 727,675 | 683,763 | −16.26% | −6.03% | −.66% | `99bb1353fa28` |
+| 2022 | 5,681 | 2,065 | 657,931 | 615,374 | −18.18% | −6.47% | −.63% | `33d8fc85cc4e` |
+| 2023 | 5,679 | 2,070 | 728,211 | 680,947 | −16.40% | −6.49% | −.70% | `0f7d6124d56b` |
+| 2024 | 5,764 | 2,098 | 724,600 | 672,216 | −17.27% | −7.23% | −.50% | `a12855d35252` |
+| All | 26,977 | 9,795 | 3,337,894 | 3,107,579 | −17.52% | −6.90% | −.66% | |
+
+Forecast accuracy still requires a separate comparison against radar. The forecast comparison still protects every ≥35 dBZ location and value of the paired reference. The 70,059,952 measured cells include 638,415 original and 634,189 corrected strong returns. M5 launched [polar_fit](../scripts/fart_unified/polar_fit.py) at 15:06 UTC, MPS enabled, automatic fallback disabled, 21,213 examples for fitting and 5,764 for stopping. See `$U/polar-training/{year}` on Vibe and M5. Only 9,517 distinct hours require raw radar. A clear frame cannot gain a return from stricter screening.
+
+### Secondary measurement and operating checkpoint at 15:08 UTC
+
+The [post-score diagnostic](../scripts/fart_unified/blind_quality.py) checks for a completed official report, the original lock, complete sensor and verification receipts and reproducible aggregate results first. It can then check the same late frames at .90 by reading the exact native volume matching each previously recorded hash. It reports the original and the restricted calendars, preserves unmeasured cells and makes no forecast decisions. Tested on the two already verified 2025 examples APX-482240 and FDX-482241. Native decoding in one pass gave exactly the recorded 43 → 43 and 113 → 111 positive cells respectively. Tests also verify rejection of incomplete results, changed identifiers and invalid coverage. No independent weather was accessed.
+
+Vibe published the unchanged public 14Z through F84 in 3,074.7 seconds and retired 08Z. The public runs API showed six complete runs of 85 hours. Filesystem use returned from 87% during processing to 83% after routine cleanup. 954 forecast and research tests passed with the existing NumPy import warning. No live deployment.
+
+### Exact batching and the service budget at 15:12 UTC
+
+[Keeping the original batch size](../scripts/fart_unified/sparse_batches.py) worked in the 10Z replay. All 45 unrounded blend fields matched element by element. All 45 final viewer hashes also matched. The second paired test on Vibe ran 2,241 of 4,287 tile evaluations including padding. In the extra generator, elapsed time fell from 145.22 to 109.11 seconds and CPU time from 144.82 to 108.76 seconds. Audit SHA-256 `1aec6561659cc3ec8de6e9d9c68225a1d2eaadfc2b3210939a2674cecddab4e1` in `$U/continental/2026122810/sparse-batches/audit.json`. Scope is one issue. The first attempt, which allowed a different batch size, stays rejected.
+
+**Scheduling constraint.** [The publisher](../pipeline/plains/service.py) reserves one heartbeat and two minutes before the next regular start. Its resulting deadline is about 73 minutes 40 seconds from nominal issue. In the last 24 successful F84 publications through 14Z, time between publication and that deadline was 114 to 525 seconds, median 308 seconds. This sample excludes failures. Add the earlier 126.59 seconds for preparation and finishing to this replay's 109.11 seconds for drawing for a rough 236-second incremental cost. Seven of those 24 issues would have lacked that much time if everything ran sequentially without further savings. A successful skill result would still need operational work and testing during overlapping workloads.
+
+### Stricter training targets and paired probabilities at 15:12 UTC
+
+The three [M5 fits](../scripts/fart_unified/polar_fit.py) finished at 15:08 UTC with weights from epochs 4, 4 and 2. The receipt at `$U/models/label90/receipt.json` has SHA-256 `dcf346ce30e61eb78036582b78527020a4e29365043382f165d19328cd92eacd`. [Paired prediction](../scripts/fart_unified/polar_predict.py) reproduced the original inputs to drawing on all 36 launches. [Probability checks](../scripts/fart_unified/polar_probability.py) below compare *retrained minus original networks* for F36–60, before rendering. Lower Brier score is better. A larger area under the ROC curve (AUC) means better ordering of echo and clear locations within each forecast scene. Each 12 km probability is evaluated at the measured native cells.
+
+| Development start years | Target | Mean probability change, pp | Brier change [95% paired interval] | Within-scene AUC change |
+|---|---|---:|---:|---:|
+| 2024 | Original | −.245 | +.000239 [−.000086, +.000582] | −.00418 |
+| 2024 | .90 | −.245 | −.000049 [−.000320, +.000272] | −.00177 |
+| 2025 | Original | −.109 | +.000041 [−.000256, +.000397] | −.00413 |
+| 2025 | .90 | −.109 | −.000285 [−.000562, +.000023] | −.00203 |
+
+At previously unsupported locations in 2025, the .90 Brier change was −.000424 [−.000604, −.000247]. Mean probability fell from 3.60% to 3.36% there. The observed rate was 3.87%. Within-scene AUC moved from .5961 to .5956 with an interval on the difference of [−.00645, +.00569]. The improvement in squared error does not establish better placement. At supported locations mean probability rose .817 percentage points. See `$U/models/label90/pre-{extra,fit}/probability.json` with SHA-256 prefixes `5a8e00967449` and `6866a009b7e9`.
+
+### Stop the .90 retraining after paired maps at 15:15 UTC
+
+The cleaner-target version, `label90`, failed primary placement on both calendars and separation of sustained and clearing rain on the second. Apply the decision agreed before the fits. Do not run it on the daily comparison or on independent observations. The generator controls agreed with the archive to a maximum discrepancy of .00000191 dBZ. Changes are against the paired r29a, F36–60 at 20 dBZ.
+
+| Development sample | FSS33, reference → retrained | Change [95% interval] | Equal area | Extra false per 1,000 | Δ false share, pp | New hits / false on unsupported ground |
+|---|---|---:|---:|---:|---:|---:|
+| 2024 | .13227 → .14064 | +.00837 [+.00214, +.01736] | +.00274 | −.503 | −1.313 | 1,054 / 1,368 |
+| 2025 | .13764 → .14724 | +.00960 [+.00209, +.02074] | +.00055 | +1.170 | −.013 | 3,768 / 17,124 |
+
+For a [direct paired test](../scripts/fart_unified/component_effect.py), holding all else fixed, replacing the original targets with .90 changed FSS by −.00799 [−.02104, +.00059] in 2024 and −.00568 [−.01523, +.00285] in 2025. The equal-area changes were +.00024 and −.00069. Neither difference is decisive with these sample sizes. Evidence in `$U/models/regional/{extra,fit}/label90/report.json` (`ff1ca55fed61`, `6a4edd86c71b`) and `$U/component-effects/{extra,fit}/clean-and-raw.json` (`102518dcdc5b`, `90d1cf0db6cd`). Reducing false coverage alone was insufficient.
+
+### Separate location and timing from amount at 15:15 UTC
+
+Diagnostic only for the signed `survival-constant` and r29a maps. Keep the original trial decision and score. On the 2024 and 2025 development starts and the 2025 daily windows, decompose 20 dBZ FSS into the amount explained by scene means and the excess due to agreement about locations within that scene. The first term is the expected score after randomly pairing the observed and forecast wet fractions among the eligible box centers of that exact scene. Compute it algebraically without changing missing coverage, the amount drawn or the distribution of neighborhood fractions. Break it down at both 33 and 99 km and at 33 km after the usual equal-area cut. Reproduce the original scores before interpreting the components.
+
+For the time check, reverse only the two endpoint forecasts on the intersection of measured support and compare correct order to reversed order for one and two hours. Again separate change in the mean from redistribution within the scene. Positive values mean that the actual order was more informative. This is a diagnostic of timing resolution and may include growth, decay and movement, with no implication of exact storm tracks. Use 8,000 paired resamples by week. Report original and .90 radar. No changes to forecast state or criteria and no use of protected outcomes.
