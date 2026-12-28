@@ -75,7 +75,9 @@ class Frame:
     pair: choices.Pair | None = None
 
     def history(self, movement: str = "advect") -> tuple:
-        a = transport.ordered(self.previous, self.wx, self.s, "static")
+        """Hide both forecast histories for the off control, including local wet cells."""
+        fixed = "none" if movement == "none" else "static"
+        a = transport.ordered(self.previous, self.wx, self.s, fixed)
         b = transport.ordered(self.previous, self.wx, self.s, movement)
         return a, b
 

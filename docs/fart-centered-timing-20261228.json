@@ -1,0 +1,938 @@
+{
+ "code": "2f06ebf018b175f75cd933568975a97eea158fecf75a5cc88c4efa328164ce09",
+ "extra": {
+  "movement20": {
+   "common": {
+    "retained": {
+     "candidate": 6837,
+     "change": 0.0016072248584111434,
+     "eligible": 13066,
+     "eligible_weeks": 10,
+     "higher": 2,
+     "lower": 6,
+     "net": 21,
+     "omit_one": [
+      -0.012032858961008908,
+      0.005597760895641743
+     ],
+     "r29a": 6816,
+     "unchanged_with_events": 2,
+     "weeks": 12
+    },
+    "stale": {
+     "candidate": 4322,
+     "change": -0.009366848470476643,
+     "eligible": 8434,
+     "eligible_weeks": 10,
+     "higher": 0,
+     "lower": 8,
+     "net": -79,
+     "omit_one": [
+      -0.01056279914177257,
+      -0.008829731154454401
+     ],
+     "r29a": 4401,
+     "unchanged_with_events": 2,
+     "weeks": 12
+    }
+   },
+   "largest_increases": [
+    {
+     "cleared": [
+      11,
+      0,
+      2
+     ],
+     "continuing": [
+      4,
+      0,
+      0
+     ],
+     "end": "2024-07-19T03:00:00+00:00",
+     "lead": 49,
+     "site": "DGX"
+    },
+    {
+     "cleared": [
+      442,
+      267,
+      269
+     ],
+     "continuing": [
+      300,
+      136,
+      142
+     ],
+     "end": "2024-11-19T08:00:00+00:00",
+     "lead": 38,
+     "site": "IWX"
+    },
+    {
+     "cleared": [
+      10,
+      0,
+      1
+     ],
+     "continuing": [
+      0,
+      0,
+      0
+     ],
+     "end": "2024-02-04T20:00:00+00:00",
+     "lead": 38,
+     "site": "TBW"
+    }
+   ],
+   "reference_hits": {
+    "retained": {
+     "candidate": 6945,
+     "change": -0.0001479946721918011,
+     "eligible": 13514,
+     "eligible_weeks": 11,
+     "higher": 2,
+     "lower": 7,
+     "net": -2,
+     "omit_one": [
+      -0.014050226794999447,
+      0.0031798034303333975
+     ],
+     "r29a": 6947,
+     "unchanged_with_events": 2,
+     "weeks": 12
+    },
+    "stale": {
+     "candidate": 4421,
+     "change": -0.015670148921982662,
+     "eligible": 8998,
+     "eligible_weeks": 11,
+     "higher": 0,
+     "lower": 8,
+     "net": -141,
+     "omit_one": [
+      -0.018985419198055895,
+      -0.009993849938499385
+     ],
+     "r29a": 4562,
+     "unchanged_with_events": 3,
+     "weeks": 12
+    }
+   }
+  },
+  "two_hour20": {
+   "common": {
+    "retained": {
+     "candidate": 1710,
+     "change": 0.00020383204239706482,
+     "eligible": 4906,
+     "eligible_weeks": 10,
+     "higher": 1,
+     "lower": 5,
+     "net": 1,
+     "omit_one": [
+      -0.017549668874172187,
+      0.004858657243816254
+     ],
+     "r29a": 1709,
+     "unchanged_with_events": 4,
+     "weeks": 12
+    },
+    "stale": {
+     "candidate": 2262,
+     "change": -0.009177894942394065,
+     "eligible": 5121,
+     "eligible_weeks": 10,
+     "higher": 0,
+     "lower": 7,
+     "net": -47,
+     "omit_one": [
+      -0.010507432086109688,
+      -0.007587951253161646
+     ],
+     "r29a": 2309,
+     "unchanged_with_events": 3,
+     "weeks": 12
+    }
+   },
+   "largest_increases": [
+    {
+     "cleared": [
+      83,
+      7,
+      9
+     ],
+     "continuing": [
+      27,
+      0,
+      0
+     ],
+     "end": "2024-07-18T23:00:00+00:00",
+     "lead": 45,
+     "site": "VAX"
+    },
+    {
+     "cleared": [
+      184,
+      9,
+      11
+     ],
+     "continuing": [
+      45,
+      5,
+      5
+     ],
+     "end": "2024-11-19T08:00:00+00:00",
+     "lead": 38,
+     "site": "IWX"
+    }
+   ],
+   "reference_hits": {
+    "retained": {
+     "candidate": 1742,
+     "change": -0.001176239952950402,
+     "eligible": 5101,
+     "eligible_weeks": 10,
+     "higher": 1,
+     "lower": 5,
+     "net": -6,
+     "omit_one": [
+      -0.01877346683354193,
+      0.00318945354029343
+     ],
+     "r29a": 1748,
+     "unchanged_with_events": 4,
+     "weeks": 12
+    },
+    "stale": {
+     "candidate": 2303,
+     "change": -0.012875536480686695,
+     "eligible": 5359,
+     "eligible_weeks": 11,
+     "higher": 0,
+     "lower": 7,
+     "net": -69,
+     "omit_one": [
+      -0.01533494753833737,
+      -0.010885700148441365
+     ],
+     "r29a": 2372,
+     "unchanged_with_events": 4,
+     "weeks": 12
+    }
+   }
+  }
+ },
+ "fit": {
+  "movement20": {
+   "common": {
+    "retained": {
+     "candidate": 14111,
+     "change": 0.0028193738862143255,
+     "eligible": 37597,
+     "eligible_weeks": 20,
+     "higher": 7,
+     "lower": 11,
+     "net": 106,
+     "omit_one": [
+      -0.0018444739560277408,
+      0.0049889506462197815
+     ],
+     "r29a": 14005,
+     "unchanged_with_events": 2,
+     "weeks": 24
+    },
+    "stale": {
+     "candidate": 8106,
+     "change": 0.0034704147145583897,
+     "eligible": 23052,
+     "eligible_weeks": 20,
+     "higher": 8,
+     "lower": 11,
+     "net": 80,
+     "omit_one": [
+      -9.606147934678194e-05,
+      0.0058184639255236615
+     ],
+     "r29a": 8026,
+     "unchanged_with_events": 1,
+     "weeks": 24
+    }
+   },
+   "largest_increases": [
+    {
+     "cleared": [
+      149,
+      12,
+      69
+     ],
+     "continuing": [
+      99,
+      10,
+      29
+     ],
+     "end": "2025-05-19T19:00:00+00:00",
+     "lead": 45,
+     "site": "LOT"
+    },
+    {
+     "cleared": [
+      263,
+      91,
+      127
+     ],
+     "continuing": [
+      1035,
+      628,
+      635
+     ],
+     "end": "2025-04-05T04:00:00+00:00",
+     "lead": 50,
+     "site": "SHV"
+    },
+    {
+     "cleared": [
+      326,
+      77,
+      108
+     ],
+     "continuing": [
+      212,
+      45,
+      47
+     ],
+     "end": "2025-12-05T10:00:00+00:00",
+     "lead": 52,
+     "site": "EOX"
+    }
+   ],
+   "reference_hits": {
+    "retained": {
+     "candidate": 14483,
+     "change": -0.0001269744527401087,
+     "eligible": 39378,
+     "eligible_weeks": 20,
+     "higher": 7,
+     "lower": 13,
+     "net": -5,
+     "omit_one": [
+      -0.0038111369892017783,
+      0.0017831300392805458
+     ],
+     "r29a": 14488,
+     "unchanged_with_events": 0,
+     "weeks": 24
+    },
+    "stale": {
+     "candidate": 8325,
+     "change": 0.0006175889328063241,
+     "eligible": 24288,
+     "eligible_weeks": 20,
+     "higher": 8,
+     "lower": 11,
+     "net": 15,
+     "omit_one": [
+      -0.0030418596204485606,
+      0.0038111736682546558
+     ],
+     "r29a": 8310,
+     "unchanged_with_events": 1,
+     "weeks": 24
+    }
+   }
+  },
+  "two_hour20": {
+   "common": {
+    "retained": {
+     "candidate": 3740,
+     "change": 0.0065971053517334234,
+     "eligible": 14855,
+     "eligible_weeks": 20,
+     "higher": 8,
+     "lower": 7,
+     "net": 98,
+     "omit_one": [
+      0.0034638554216867468,
+      0.008754542451271887
+     ],
+     "r29a": 3642,
+     "unchanged_with_events": 5,
+     "weeks": 24
+    },
+    "stale": {
+     "candidate": 3435,
+     "change": 0.005589938111399481,
+     "eligible": 15027,
+     "eligible_weeks": 20,
+     "higher": 9,
+     "lower": 8,
+     "net": 84,
+     "omit_one": [
+      0.003626330311391407,
+      0.00790652113070249
+     ],
+     "r29a": 3351,
+     "unchanged_with_events": 3,
+     "weeks": 24
+    }
+   },
+   "largest_increases": [
+    {
+     "cleared": [
+      185,
+      55,
+      92
+     ],
+     "continuing": [
+      660,
+      382,
+      393
+     ],
+     "end": "2025-04-05T04:00:00+00:00",
+     "lead": 50,
+     "site": "SHV"
+    },
+    {
+     "cleared": [
+      945,
+      144,
+      175
+     ],
+     "continuing": [
+      321,
+      110,
+      122
+     ],
+     "end": "2025-03-05T04:00:00+00:00",
+     "lead": 50,
+     "site": "LOT"
+    },
+    {
+     "cleared": [
+      300,
+      64,
+      92
+     ],
+     "continuing": [
+      30,
+      6,
+      11
+     ],
+     "end": "2025-11-20T05:00:00+00:00",
+     "lead": 55,
+     "site": "ICT"
+    }
+   ],
+   "reference_hits": {
+    "retained": {
+     "candidate": 3806,
+     "change": 0.005756791720569211,
+     "eligible": 15460,
+     "eligible_weeks": 20,
+     "higher": 7,
+     "lower": 8,
+     "net": 89,
+     "omit_one": [
+      0.002667820318696373,
+      0.007740304873232762
+     ],
+     "r29a": 3717,
+     "unchanged_with_events": 5,
+     "weeks": 24
+    },
+    "stale": {
+     "candidate": 3512,
+     "change": 0.004958885192392191,
+     "eligible": 15931,
+     "eligible_weeks": 20,
+     "higher": 9,
+     "lower": 8,
+     "net": 79,
+     "omit_one": [
+      0.0029531192321889995,
+      0.007414763323402847
+     ],
+     "r29a": 3433,
+     "unchanged_with_events": 3,
+     "weeks": 24
+    }
+   }
+  }
+ },
+ "name": "centered",
+ "reports": {
+  "extra": "0ca77a1268b38a897a7d81494c9046c9ba6963e7c3c93ce22cfd1b19eee1dc66",
+  "fit": "7787ded9ac287864a57781f2b11d6124459770d54ef4399ec3363fb5648410f4",
+  "triplets": "9a4a760299e9b827c6393a53de42deb633c784d028fe808aa832d94eec2b8ae8"
+ },
+ "separated": {
+  "movement20": {
+   "common": {
+    "retained": {
+     "candidate": 2694,
+     "change": 0.03335548172757475,
+     "eligible": 7525,
+     "eligible_weeks": 21,
+     "higher": 7,
+     "lower": 5,
+     "net": 251,
+     "omit_one": [
+      0.023834351258751676,
+      0.0406591714153704
+     ],
+     "r29a": 2443,
+     "unchanged_with_events": 9,
+     "weeks": 43
+    },
+    "stale": {
+     "candidate": 1661,
+     "change": 0.006109979633401222,
+     "eligible": 3928,
+     "eligible_weeks": 25,
+     "higher": 7,
+     "lower": 5,
+     "net": 24,
+     "omit_one": [
+      0.0023690444853908922,
+      0.010756676557863502
+     ],
+     "r29a": 1637,
+     "unchanged_with_events": 13,
+     "weeks": 43
+    }
+   },
+   "largest_increases": [
+    {
+     "cleared": [
+      129,
+      18,
+      33
+     ],
+     "continuing": [
+      307,
+      19,
+      34
+     ],
+     "end": "2025-12-19T08:00:00+00:00",
+     "lead": 36,
+     "site": "AKQ"
+    },
+    {
+     "cleared": [
+      129,
+      67,
+      75
+     ],
+     "continuing": [
+      531,
+      74,
+      132
+     ],
+     "end": "2025-08-10T10:00:00+00:00",
+     "lead": 38,
+     "site": "TWX"
+    },
+    {
+     "cleared": [
+      56,
+      13,
+      21
+     ],
+     "continuing": [
+      10,
+      0,
+      0
+     ],
+     "end": "2025-11-30T13:00:00+00:00",
+     "lead": 41,
+     "site": "TYX"
+    }
+   ],
+   "reference_hits": {
+    "retained": {
+     "candidate": 2733,
+     "change": 0.02887852887852888,
+     "eligible": 7722,
+     "eligible_weeks": 21,
+     "higher": 7,
+     "lower": 5,
+     "net": 223,
+     "omit_one": [
+      0.018569194683346363,
+      0.03592364346911168
+     ],
+     "r29a": 2510,
+     "unchanged_with_events": 9,
+     "weeks": 43
+    },
+    "stale": {
+     "candidate": 1713,
+     "change": 0.003889158969372873,
+     "eligible": 4114,
+     "eligible_weeks": 25,
+     "higher": 7,
+     "lower": 7,
+     "net": 16,
+     "omit_one": [
+      0.0002509410288582183,
+      0.007337526205450734
+     ],
+     "r29a": 1697,
+     "unchanged_with_events": 11,
+     "weeks": 43
+    }
+   }
+  },
+  "two_hour20": {
+   "common": {
+    "retained": {
+     "candidate": 886,
+     "change": 0.03123950285522338,
+     "eligible": 2977,
+     "eligible_weeks": 19,
+     "higher": 7,
+     "lower": 3,
+     "net": 93,
+     "omit_one": [
+      0.01842948717948718,
+      0.03637059724349158
+     ],
+     "r29a": 793,
+     "unchanged_with_events": 9,
+     "weeks": 43
+    },
+    "stale": {
+     "candidate": 852,
+     "change": 0.02679611650485437,
+     "eligible": 2575,
+     "eligible_weeks": 23,
+     "higher": 7,
+     "lower": 6,
+     "net": 69,
+     "omit_one": [
+      0.013002364066193853,
+      0.042388059701492536
+     ],
+     "r29a": 783,
+     "unchanged_with_events": 10,
+     "weeks": 43
+    }
+   },
+   "largest_increases": [
+    {
+     "cleared": [
+      37,
+      0,
+      36
+     ],
+     "continuing": [
+      2,
+      0,
+      2
+     ],
+     "end": "2025-09-23T11:00:00+00:00",
+     "lead": 39,
+     "site": "LNX"
+    },
+    {
+     "cleared": [
+      148,
+      20,
+      48
+     ],
+     "continuing": [
+      192,
+      30,
+      55
+     ],
+     "end": "2025-08-10T10:00:00+00:00",
+     "lead": 38,
+     "site": "TWX"
+    },
+    {
+     "cleared": [
+      121,
+      17,
+      30
+     ],
+     "continuing": [
+      481,
+      63,
+      110
+     ],
+     "end": "2025-12-19T08:00:00+00:00",
+     "lead": 36,
+     "site": "AKQ"
+    }
+   ],
+   "reference_hits": {
+    "retained": {
+     "candidate": 892,
+     "change": 0.028205969170219745,
+     "eligible": 3049,
+     "eligible_weeks": 19,
+     "higher": 7,
+     "lower": 3,
+     "net": 86,
+     "omit_one": [
+      0.015186915887850467,
+      0.03503401360544218
+     ],
+     "r29a": 806,
+     "unchanged_with_events": 9,
+     "weeks": 43
+    },
+    "stale": {
+     "candidate": 866,
+     "change": 0.025037369207772796,
+     "eligible": 2676,
+     "eligible_weeks": 23,
+     "higher": 7,
+     "lower": 6,
+     "net": 67,
+     "omit_one": [
+      0.011746873815839333,
+      0.03904923599320883
+     ],
+     "r29a": 799,
+     "unchanged_with_events": 10,
+     "weeks": 43
+    }
+   }
+  }
+ },
+ "triplets": {
+  "movement20": {
+   "common": {
+    "retained": {
+     "candidate": 8819,
+     "change": 0.016861043305306935,
+     "eligible": 22122,
+     "eligible_weeks": 39,
+     "higher": 9,
+     "lower": 16,
+     "net": 373,
+     "omit_one": [
+      0.01091049531717679,
+      0.020176100628930816
+     ],
+     "r29a": 8446,
+     "unchanged_with_events": 14,
+     "weeks": 51
+    },
+    "stale": {
+     "candidate": 5739,
+     "change": -0.002770083102493075,
+     "eligible": 12635,
+     "eligible_weeks": 43,
+     "higher": 9,
+     "lower": 16,
+     "net": -35,
+     "omit_one": [
+      -0.00454793523740222,
+      -0.001200995110234194
+     ],
+     "r29a": 5774,
+     "unchanged_with_events": 18,
+     "weeks": 51
+    }
+   },
+   "largest_increases": [
+    {
+     "cleared": [
+      129,
+      18,
+      33
+     ],
+     "continuing": [
+      307,
+      19,
+      34
+     ],
+     "end": "2025-12-19T08:00:00+00:00",
+     "lead": 36,
+     "site": "AKQ"
+    },
+    {
+     "cleared": [
+      585,
+      321,
+      333
+     ],
+     "continuing": [
+      206,
+      141,
+      151
+     ],
+     "end": "2025-05-03T23:00:00+00:00",
+     "lead": 43,
+     "site": "CAE"
+    },
+    {
+     "cleared": [
+      171,
+      62,
+      73
+     ],
+     "continuing": [
+      1576,
+      526,
+      579
+     ],
+     "end": "2025-06-03T06:00:00+00:00",
+     "lead": 38,
+     "site": "FSD"
+    }
+   ],
+   "reference_hits": {
+    "retained": {
+     "candidate": 9012,
+     "change": 0.014376786106836667,
+     "eligible": 22745,
+     "eligible_weeks": 39,
+     "higher": 9,
+     "lower": 18,
+     "net": 327,
+     "omit_one": [
+      0.00843644544431946,
+      0.017336523904868877
+     ],
+     "r29a": 8685,
+     "unchanged_with_events": 12,
+     "weeks": 51
+    },
+    "stale": {
+     "candidate": 5884,
+     "change": -0.004169825625473844,
+     "eligible": 13190,
+     "eligible_weeks": 43,
+     "higher": 9,
+     "lower": 19,
+     "net": -55,
+     "omit_one": [
+      -0.0060821965418368235,
+      -0.0020557519940794344
+     ],
+     "r29a": 5939,
+     "unchanged_with_events": 15,
+     "weeks": 51
+    }
+   }
+  },
+  "two_hour20": {
+   "common": {
+    "retained": {
+     "candidate": 2521,
+     "change": 0.014438314356145088,
+     "eligible": 8519,
+     "eligible_weeks": 36,
+     "higher": 11,
+     "lower": 12,
+     "net": 123,
+     "omit_one": [
+      0.009455088330430456,
+      0.016831555955287163
+     ],
+     "r29a": 2398,
+     "unchanged_with_events": 13,
+     "weeks": 51
+    },
+    "stale": {
+     "candidate": 2531,
+     "change": 0.004292439767377458,
+     "eligible": 7222,
+     "eligible_weeks": 40,
+     "higher": 7,
+     "lower": 16,
+     "net": 31,
+     "omit_one": [
+      -0.0006958942240779402,
+      0.005787208784686155
+     ],
+     "r29a": 2500,
+     "unchanged_with_events": 17,
+     "weeks": 51
+    }
+   },
+   "largest_increases": [
+    {
+     "cleared": [
+      37,
+      0,
+      36
+     ],
+     "continuing": [
+      2,
+      0,
+      2
+     ],
+     "end": "2025-09-23T11:00:00+00:00",
+     "lead": 39,
+     "site": "LNX"
+    },
+    {
+     "cleared": [
+      148,
+      20,
+      48
+     ],
+     "continuing": [
+      192,
+      30,
+      55
+     ],
+     "end": "2025-08-10T10:00:00+00:00",
+     "lead": 38,
+     "site": "TWX"
+    },
+    {
+     "cleared": [
+      121,
+      17,
+      30
+     ],
+     "continuing": [
+      481,
+      63,
+      110
+     ],
+     "end": "2025-12-19T08:00:00+00:00",
+     "lead": 36,
+     "site": "AKQ"
+    }
+   ],
+   "reference_hits": {
+    "retained": {
+     "candidate": 2555,
+     "change": 0.012688614540466393,
+     "eligible": 8748,
+     "eligible_weeks": 37,
+     "higher": 11,
+     "lower": 13,
+     "net": 111,
+     "omit_one": [
+      0.0077416233216402565,
+      0.014873140857392825
+     ],
+     "r29a": 2444,
+     "unchanged_with_events": 13,
+     "weeks": 51
+    },
+    "stale": {
+     "candidate": 2582,
+     "change": 0.002926699481176001,
+     "eligible": 7517,
+     "eligible_weeks": 40,
+     "higher": 7,
+     "lower": 17,
+     "net": 22,
+     "omit_one": [
+      -0.0018716577540106951,
+      0.004269247189412267
+     ],
+     "r29a": 2560,
+     "unchanged_with_events": 16,
+     "weeks": 51
+    }
+   }
+  }
+ }
+}

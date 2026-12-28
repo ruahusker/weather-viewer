@@ -1,12 +1,16 @@
 """Leakage, physical masking and optimization tests for conditional forecasts."""
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import torch
 
 from scripts.fart_unified import patch_discrimination as disc
 from scripts.fart_unified import patches, region_fit, transition_part, transport
+from scripts.fart_unified import timing_stability as stability
+from scripts.fart_unified import transition_audit as audit
 from scripts.fart_unified import transition_data as data
 from scripts.fart_unified import transition_fit as fit
 from scripts.fart_unified import transition_forecast as prod
@@ -42,6 +46,47 @@ def example(measured: bool = False) -> data.Data:
 
 
 class Calendar(unittest.TestCase):
+    def test_shortest_eligible_scan_clock(self) -> None:
+        t = 450000
+        clock = audit.recorded({t: [("TLX", 7)], t + 3: [("TLX", 4)]})
+        self.assertEqual(clock, {("TLX", t + 7): 4, ("TLX", t + 8): 5})
+        for lead in (0, 1, 59):
+            with self.assertRaises(ValueError):
+                audit.recorded({t: [("TLX", lead)]})
+        with self.assertRaises(ValueError):
+            audit.recorded({495800: [("TLX", 2)]})
+
+    def test_prior_scan_receipts(self) -> None:
+        with TemporaryDirectory() as d:
+            keys = [("TLX", 450000)]
+            expected = {keys[0]: "abcd"}
+            self.assertEqual(
+                audit.entries(Path(d), keys, {"TLX-450000": "abcd"}, False), expected
+            )
+            self.assertEqual(
+                audit.entries(Path(d), keys, {"observed/TLX/450000.npz": "abcd"}, True),
+                expected,
+            )
+            for unexpected in ({}, {"../file": "abcd"}, {"TLX-450001": "abcd"}):
+                with self.assertRaises(ValueError):
+                    audit.entries(Path(d), keys, unexpected, False)
+
+    def test_measured_transition_history(self) -> None:
+        a = np.array([0.0, 20.0, 35.0, 19.99, np.nan, 32.0])
+        ok = np.ones_like(a, bool)
+        ok[-1] = False
+        z = audit.state(a, ok)
+        self.assertEqual(z.tolist(), [1, 2, 2, 1, 0, 0])
+        x = np.array([1, 1, 2, 2, 1, 2], "u1")
+        y = np.array([1, 2, 1, 2, 2, 2], "u1")
+        self.assertEqual(
+            audit.counts(x, y, z).tolist(), [[1, 0], [0, 1], [0, 1], [1, 0]]
+        )
+        y[:2] = 0
+        self.assertEqual(int(audit.counts(x, y, z).sum()), 2)
+        with self.assertRaises(ValueError):
+            audit.counts(x, y, z.astype("f"))
+
     def test_partition_guard(self) -> None:
         mid = region_fit.CHANGE
         h = np.full(5, 36, dtype="i4")
@@ -172,6 +217,24 @@ class Model(unittest.TestCase):
 
 
 class Product(unittest.TestCase):
+    def test_off_hides_both_forecasts(self) -> None:
+        z = np.full((1, 2, 128, 128), 80, "u1")
+        a = src.Frame(
+            401234,
+            np.array(["TLX"]),
+            np.array([38]),
+            np.zeros((1, 1)),
+            np.zeros(1),
+            np.ones_like(z[:, 0], bool),
+            z,
+        )
+        fixed, moving = a.history("none")
+        for v in (fixed, moving):
+            self.assertTrue((v == 255).all())
+            self.assertFalse(transport.summary(v).any())
+        self.assertTrue((a.history("static")[0] == 80).all())
+        self.assertTrue((z == 80).all())
+
     def test_map_controls(self) -> None:
         self.assertEqual(
             maps.arguments(["observed", "observed-off"]), (["observed"], True)
@@ -250,6 +313,19 @@ class Product(unittest.TestCase):
 
 
 class Discrimination(unittest.TestCase):
+    def test_week_influence(self) -> None:
+        week = np.array([430000, 430167, 430168, 430500, 430509])
+        counts = np.array([[2, 1, 0], [5, 2, 4], [1, 1, 0], [0, 0, 0], [3, 2, 3]])
+        a = stability.influence(week, counts)
+        self.assertEqual((a["eligible"], a["net"]), (11, 1))
+        self.assertEqual((a["higher"], a["lower"], a["eligible_weeks"]), (2, 1, 3))
+        np.testing.assert_allclose(a["omit_one"], [0, 0.2])
+        b = stability.influence(week[:2], counts[:2])
+        self.assertIsNone(b["omit_one"])
+        counts[1, 2] = 6
+        with self.assertRaises(ValueError):
+            stability.influence(week, counts)
+
     def test_tied_auc(self) -> None:
         z = np.array([[1, 4], [2, 4], [3, 4], [2, 4], [7, 9]])
         counts = np.array(
