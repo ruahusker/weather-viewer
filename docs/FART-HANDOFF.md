@@ -6,12 +6,21 @@
 
 ## Start here
 
+### Current status · 28 December 2026 at 04:10 UTC
+
+**Keep r29a live.** The public 3 km FART forecast runs through F84, with reflectivity through F60. The current experiments run privately on the M5. The mounted release passed all 240 file and 15 companion checks. No new experimental weights, maps, retention settings or service changes went live in this round.
+
+**The strongest result so far** is the [matched three-part network](fart-storm-decisions-20261228.md#new-evidence-on-daily-forecasts-at-0406-utc). Across 1,693 daily F36–60 forecasts from 2025 it raised 20 dBZ neighborhood skill from .13125 to .15438, with 4,921 more correctly forecast cells and 0.69 extra false cells per 1,000 clear. The owner allows three. At exact grid points detection rose from 4.8% to 5.8%. Most rain is still missed. On the earlier 24-start comparison, placement at equal coverage slipped .00072. Daily snapshots cannot clear the motion checks. No claim of parity with HRRR.
+
+**Resume here** with [current files, receipts, commands and next checks](fart-storm-decisions-20261228.md#evidence-and-work-remaining-at-0410-utc). The M5 is rebuilding 2020–24 training weather and collecting radar history. Next compare one- and two-hour movement and clearing, train the forecast correction and test the complete radar inputs. Use only primary observations, geography and FART's own calculations. HRRR is restricted to separate comparisons. Keep independent 2026 verification closed until a single candidate is frozen and has passed the development checks. Require national testing before any release.
+
 ### Reflectivity decisions
 
 Use this list before spending compute. Each row compares paired forecasts within a single experiment. Scores from different calendars are not interchangeable. FSS below means 20 dBZ in 33 km squares. The [release criteria](fart-echo-lifetime-20261227.md#release-criteria) and the owner’s false-coverage limit remain in force. Previously scored 2026 weather is for development only.
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Daily 3 km replay and storm protection](fart-storm-decisions-20261228.md) | **Hold.** Original matched fixed F36–60 FSS .13125 → .15438 on 1,693 daily forecasts. Equal area +.00352 and +.693 false per 1,000 clear. Simple storm protection missed equal-area placement on the 24-start comparison. | Test one- and two-hour transitions on more dates. Train a correction on predictions made with the verification year excluded. |
 | [Within-storm placement](fart-spatial-share-20261228.md) | **Reject.** A spatial likelihood network and three intensity transfers failed held-area placement. Forward 18 km improved FSS +.01473 but equal area fell .00097. | Learn the risk of editing an existing forecast. One March 2025 issue had costly mistakes in both directions. |
 | [Storm look-alikes](fart-lookalikes-20261228.md) | **Hold.** Matched training with fixed drawing adds 11,554 true cells at +1.074 false per 1,000. FSS .13764 → .15095, equal area .24770 → .24698. No consistent gain on daily probabilities. | Test where echoes fall within an existing storm area. Leave r29a operational. |
 | [Shared storm network, first trial](fart-unified-20261228.md#2025-development-result--hold-the-first-candidate) | **Hold.** 24 development dates. F36–60 FSS .13764 → .16679. +5.358 false per 1,000, above 3. False share 80.46% → 81.20%. Same-hour regional ranking showed more promise than within-site ranking. | Keep the limit. Test storm look-alikes and a separate regional allocation rule before the independent calendar. |
@@ -39,6 +48,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December 2026, 04:10 UTC · [Broader radar check](fart-storm-decisions-20261228.md) · [scores](fart-storm-decisions-20261228.json).** Rebuilt both competing 3 km forecasts exactly on 72 archived maps. Fifteen M5 fits generated 16,865 predictions with the case year and a seven-day boundary excluded from fitting. On the 2025 daily sample, 4,921 more 20 dBZ hits at F36–60 and a lower false share. The earlier equal-area miss remains open. Extra protection at 30 and 60 km failed. Vibe passed 570 related tests, M5 passed ten new checks. The 03Z run had rendered 83 frames at 04:10. Production r29a verified against its pin. No public deployment, model inputs from outside FART, or independent 2026 verification.
 
 **2026-12-28 03:53 UTC · M5, private.** [Spatial likelihood, organization and bidirectional intensity transfers](fart-spatial-share-20261228.md) checked. Echoes were too crowded on 9–15 km scales and less connected at 99 km. Correct geography did not outperform rotation on the 2025 adjusted maps. All seven variations missed the equal-count check. [Scores](fart-spatial-share-20261228.json) include calibration. Preserve r29a, the 3 per 1,000 limit, and independent 2026 weather. Started reconstructing r29a training maps from issue-time FART weather for a forecast-error test. No public change.
 
