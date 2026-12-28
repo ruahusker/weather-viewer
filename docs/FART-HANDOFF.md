@@ -28,6 +28,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Temperature timing](fart-temperature-timing-20261228.md) | 1,182 of 2,432 first sustained freezes within three hours for FART vs 638 for Astra with decisions and 480 for repeating yesterday. Rapid drops timed similarly to yesterday with many fewer false forecasts. | Average low about 1 °F too warm. Test separately on more weather dates before drawing conclusions. |
 | [Point forecast preview](fart-precipitation-windows-20261228.md#corrected-odds-in-the-point-preview-at-2138-utc) | Consistent F13–60 probabilities retained 16.71% skill against local odds at ASOS and 15.16% at USCRN. Slight short-range loss. Too many consecutive wet periods. | Check independent dates and calibration. No forecast of exact onset or duration. |
 | [Independent USCRN timing](fart-precipitation-windows-20261228.md#independent-gauge-result-at-2119-utc) | The same wet forecast reduced probability error by 15.10% vs nearby historical odds and 1.51% vs flat timing on 59,671 F13–60 windows. | Separate gauges confirm the timing signal on these dates. Validate on different weather, especially the small timing gain after F36. |
 | [Three-hour ground precipitation](fart-precipitation-windows-20261228.md) | At F13–60 the chance of a measurable hour reduced error 16.68% vs station climate and 1.37% vs flat probabilities over 12 hours. Timing benefit declines sharply. | Test a probability timeline against independent gauges. Keep a wet-window forecast distinct from simulated radar or an exact arrival prediction. |
@@ -134,6 +135,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**Dec 28, 21:46 UTC.** [Freeze comparison](fart-temperature-timing-20261228.md) and [additional calendar](fart-station-replay-20261228.md). Private exploration after the owner requested a direction beyond radar. New starts selected at least 85 hours from all original dates, 164 issues in 34 groups. Existing 2026 replays are for diagnosis.
 
 **Dec 28, 21:38 UTC.** [Point timeline](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-precipitation-windows-20261228/preview/review.html) saved as a separate review file. The displayed correction from 21:28 preserved the F13–60 ground skill on the same dates. Current launch fixture is under `unified/qc/windows/current` with its forecast-only adjusted version under `aligned`. Tags F01–03 retrospective, F04 and later eligible for the first time-forward checks. No live changes.
 

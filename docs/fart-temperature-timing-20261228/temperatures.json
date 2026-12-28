@@ -1,0 +1,25 @@
+{
+ "code": "6905c9bab02aa9c5c64f9c6a253fb676597e1d0cc53f11565370213695cb74d0",
+ "data": "b84876a89fe13ad0b608eee1cb7b7f92af93d57a52fbede913be9e239090cd90",
+ "forecasts_at": [
+  "1",
+  "60"
+ ],
+ "issues": 30,
+ "max_difference": 3.637978807091713e-11,
+ "models": [
+  "fart",
+  "program",
+  "astra"
+ ],
+ "paired": 1151027,
+ "programs": "9b6d100b1ec956f55caaba03da587a1d0794986c44aeb626827466c267356798",
+ "readings_at": [
+  "-23",
+  "60"
+ ],
+ "rechecked": 32400,
+ "reference": "3404ae920fcb25805715dd30d83589028f1341950b3dcbb7d303b1a8ccccc14a",
+ "stations": 655,
+ "units": "C"
+}
