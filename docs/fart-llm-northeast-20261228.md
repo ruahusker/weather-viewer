@@ -74,3 +74,21 @@ On Vibe, private working files are in `data/performance/fart-moisture-20261227/a
 The initial [four-way radar comparison](fart-northeast-2026122817/first-hour.png) uses 34,260 measured cells. At 20 dBZ, 27,684 of these were wet. The regional 33 km score was .9270 for r29a, .9373 for the physics control and .9372 for the agent decisions. Against physics, the decisions added 14 net hits and 18 net false echoes, or 2.74 per 1,000 clear. False share rose slightly, so this hour missed the combined limit. Almost the entire square was forecast wet. All three branches were too expansive. Mean absolute error of hourly water against the initial 40 gauges was 1.54, 2.39 and 2.58 mm respectively. Recheck after ASOS revisions. The preregistered primary comparison is F04.
 
 A check rejected the first attempt to read the sorted receipt because its keys were alphabetical. The verifier now binds the forecasts by name in the declared order. The forecast arrays, comparison inputs, thresholds and scoring formulas did not change. A regression check passes distinct values through that exact reader.
+
+## Four-hour decision at 22:17 UTC
+
+**Reject the weather-specific changes on this case.** They reduced the primary 20 dBZ score at F04 from .8123 to .8035. They added 162 hits and removed 345, added 626 false echoes and removed 249. The net cost was 377 extra false cells among 13,709 measured clear cells, or **27.50 per thousand** compared with the numerical control. The false share grew from 34.62% to 35.66%. With forecast area held equal at 29,539 cells, the control still led .8123 to .8039. Over the 25,359 cells where both forecasts had at least half their source supported by radar, the changes also lost hits and added false echoes.
+
+| Lead | 33 km FSS for r29a | Physics | Agent with physics | Hourly liquid MAE in mm, same order |
+|---|---:|---:|---:|---:|
+| F01 | .9270 | .9373 | .9372 | 1.54 / 2.39 / 2.58 |
+| F02 | .8761 | .8924 | .8925 | 1.83 / 1.73 / 1.77 |
+| F03 | .8333 | .8640 | .8618 | 1.84 / 1.77 / 1.73 |
+| F04 | .7718 | .8123 | .8035 | 1.71 / 1.43 / 1.49 |
+| Combined | .8556 | .8805 | .8780 | 1.73 / 1.83 / 1.89 |
+
+The [F04 image](fart-northeast-2026122817/verified/reflectivity-f04.png) explains why the 20 dBZ result is incomplete. Both experiments cleared more of the New York coast than r29a, but the heavier band west of Scranton was too weak. At 35 dBZ and F04, r29a detected 58.9% of observed echoes, the control 15.1% and the agent 13.8%. Placement scores were .5073, .2836 and .2685. At 1 km the agent picked up only 0.62% of the 35 dBZ echoes. All three approaches had substantial problems. The physics control is a useful diagnostic for broad coverage on this case.
+
+Across the 38 gauges with complete four-hour records the measured mean was 11.74 mm. Total absolute errors averaged 5.20, 5.17 and 5.16 mm. Nearly eliminating the mean total bias with the decisions did little to improve individual totals. With 167 temperature reports, hourly temperature errors averaged 0.44 °C for r29a and 0.63 °C for both experiments. Dew point errors averaged 0.47 °C and 0.57 °C. Snow was not verified.
+
+[All eight comparisons](fart-northeast-2026122817/README.md#four-hour-radar-check) · [Radar and station measurements](fart-northeast-2026122817/verified/report.json) · [Attribution](fart-northeast-2026122817/verified/contrast.json). Two station files changed after the initial score. The radar input fingerprints and scores were identical. The original preselected question concerns a single short run. Keep it separate from the national and independent direct Astra trials.

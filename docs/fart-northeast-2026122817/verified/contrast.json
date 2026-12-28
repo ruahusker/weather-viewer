@@ -1,0 +1,1276 @@
+{
+ "analysis": {
+  "refl_1km": {
+   "1": {
+    "coverage": {
+     "both": {
+      "agent": {
+       "false": 4012,
+       "far": 0.1556969885128842,
+       "hits": 21756,
+       "measured": 27104,
+       "observed": 22015,
+       "per1000": 788.3670662212616,
+       "pod": 0.9882352941176471
+      },
+      "physics": {
+       "false": 3923,
+       "far": 0.15270533281432463,
+       "hits": 21767,
+       "measured": 27104,
+       "observed": 22015,
+       "per1000": 770.8783651011987,
+       "pod": 0.9887349534408358
+      }
+     },
+     "one_or_both_weak": {
+      "agent": {
+       "false": 0,
+       "far": 0.0,
+       "hits": 2,
+       "measured": 2,
+       "observed": 2,
+       "per1000": null,
+       "pod": 1.0
+      },
+      "physics": {
+       "false": 0,
+       "far": 0.0,
+       "hits": 2,
+       "measured": 2,
+       "observed": 2,
+       "per1000": null,
+       "pod": 1.0
+      }
+     }
+    },
+    "paired": {
+     "20": {
+      "changes": {
+       "false_added": 141,
+       "false_removed": 52,
+       "hits_added": 19,
+       "hits_removed": 30,
+       "unmeasured_changes": 128
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22644,
+        "csi": 0.837718115634991,
+        "false": 3944,
+        "far": 0.15351082048886813,
+        "forecast": 25692,
+        "fss33": 0.9460522745416371,
+        "hits": 21748,
+        "measured": 27106,
+        "observed": 22017,
+        "per1000": 775.0049125564944,
+        "pod": 0.9877821683244765
+       },
+       "physics": {
+        "centers": 22644,
+        "csi": 0.8392058596761758,
+        "false": 3923,
+        "far": 0.1526934454304842,
+        "forecast": 25692,
+        "fss33": 0.9467035605554742,
+        "hits": 21769,
+        "measured": 27106,
+        "observed": 22017,
+        "per1000": 770.8783651011987,
+        "pod": 0.9887359767452423
+       }
+      }
+     },
+     "35": {
+      "changes": {
+       "false_added": 725,
+       "false_removed": 337,
+       "hits_added": 479,
+       "hits_removed": 157,
+       "unmeasured_changes": 249
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22644,
+        "csi": 0.5389700535466384,
+        "false": 4113,
+        "far": 0.3353171368009131,
+        "forecast": 12266,
+        "fss33": 0.8779025194066757,
+        "hits": 8153,
+        "measured": 27106,
+        "observed": 11014,
+        "per1000": 255.59284116331096,
+        "pod": 0.7402396949337208
+       },
+       "physics": {
+        "centers": 22644,
+        "csi": 0.5349113206303158,
+        "false": 4153,
+        "far": 0.3385781835969346,
+        "forecast": 12266,
+        "fss33": 0.875357108978307,
+        "hits": 8113,
+        "measured": 27106,
+        "observed": 11014,
+        "per1000": 258.0785483470047,
+        "pod": 0.7366079535137098
+       }
+      }
+     },
+     "5": {
+      "changes": {
+       "false_added": 4,
+       "false_removed": 1,
+       "hits_added": 0,
+       "hits_removed": 0,
+       "unmeasured_changes": 18
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22644,
+        "csi": 0.9112605290379784,
+        "false": 2391,
+        "far": 0.08836899878035259,
+        "forecast": 27057,
+        "fss33": 0.9707640066971999,
+        "hits": 24666,
+        "measured": 27106,
+        "observed": 24677,
+        "per1000": 984.3557019349527,
+        "pod": 0.99955424079102
+       },
+       "physics": {
+        "centers": 22644,
+        "csi": 0.9112605290379784,
+        "false": 2391,
+        "far": 0.08836899878035259,
+        "forecast": 27057,
+        "fss33": 0.9708042698830104,
+        "hits": 24666,
+        "measured": 27106,
+        "observed": 24677,
+        "per1000": 984.3557019349527,
+        "pod": 0.99955424079102
+       }
+      }
+     }
+    }
+   },
+   "2": {
+    "coverage": {
+     "both": {
+      "agent": {
+       "false": 5032,
+       "far": 0.20537937227051958,
+       "hits": 19469,
+       "measured": 25800,
+       "observed": 19771,
+       "per1000": 834.6326090562283,
+       "pod": 0.9847251024227404
+      },
+      "physics": {
+       "false": 4968,
+       "far": 0.2032068062827225,
+       "hits": 19480,
+       "measured": 25800,
+       "observed": 19771,
+       "per1000": 824.0172499585337,
+       "pod": 0.9852814728642962
+      }
+     },
+     "one_or_both_weak": {
+      "agent": {
+       "false": 596,
+       "far": 0.9371069182389937,
+       "hits": 40,
+       "measured": 1053,
+       "observed": 40,
+       "per1000": 588.3514313919052,
+       "pod": 1.0
+      },
+      "physics": {
+       "false": 618,
+       "far": 0.939209726443769,
+       "hits": 40,
+       "measured": 1053,
+       "observed": 40,
+       "per1000": 610.0691016781836,
+       "pod": 1.0
+      }
+     }
+    },
+    "paired": {
+     "20": {
+      "changes": {
+       "false_added": 173,
+       "false_removed": 131,
+       "hits_added": 74,
+       "hits_removed": 85,
+       "unmeasured_changes": 238
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22223,
+        "csi": 0.7669944925255704,
+        "false": 5609,
+        "far": 0.2234127300246953,
+        "forecast": 25106,
+        "fss33": 0.9130197096933717,
+        "hits": 19497,
+        "measured": 26853,
+        "observed": 19811,
+        "per1000": 796.5066742402727,
+        "pod": 0.9841502195749836
+       },
+       "physics": {
+        "centers": 22223,
+        "csi": 0.7685947159113281,
+        "false": 5586,
+        "far": 0.22249661435513424,
+        "forecast": 25106,
+        "fss33": 0.9142966447406562,
+        "hits": 19520,
+        "measured": 26853,
+        "observed": 19811,
+        "per1000": 793.2405566600397,
+        "pod": 0.9853111907526122
+       }
+      }
+     },
+     "35": {
+      "changes": {
+       "false_added": 874,
+       "false_removed": 530,
+       "hits_added": 932,
+       "hits_removed": 614,
+       "unmeasured_changes": 629
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22223,
+        "csi": 0.3060256207496442,
+        "false": 2900,
+        "far": 0.42836041358936483,
+        "forecast": 6770,
+        "fss33": 0.6820255654686166,
+        "hits": 3870,
+        "measured": 26853,
+        "observed": 9746,
+        "per1000": 169.52124861167943,
+        "pod": 0.3970859839934332
+       },
+       "physics": {
+        "centers": 22223,
+        "csi": 0.3114181356201366,
+        "false": 2848,
+        "far": 0.4206794682422452,
+        "forecast": 6770,
+        "fss33": 0.696551367602389,
+        "hits": 3922,
+        "measured": 26853,
+        "observed": 9746,
+        "per1000": 166.48155725726312,
+        "pod": 0.40242150625897805
+       }
+      }
+     },
+     "5": {
+      "changes": {
+       "false_added": 4,
+       "false_removed": 11,
+       "hits_added": 2,
+       "hits_removed": 0,
+       "unmeasured_changes": 47
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22223,
+        "csi": 0.8626907073509015,
+        "false": 3649,
+        "far": 0.13685631774368975,
+        "forecast": 26663,
+        "fss33": 0.94873664449404,
+        "hits": 23014,
+        "measured": 26853,
+        "observed": 23028,
+        "per1000": 953.9869281045752,
+        "pod": 0.9993920444676047
+       },
+       "physics": {
+        "centers": 22223,
+        "csi": 0.8625510701300648,
+        "false": 3651,
+        "far": 0.1369313280576079,
+        "forecast": 26663,
+        "fss33": 0.9486991342601874,
+        "hits": 23012,
+        "measured": 26853,
+        "observed": 23028,
+        "per1000": 954.5098039215686,
+        "pod": 0.9993051936772624
+       }
+      }
+     }
+    }
+   },
+   "3": {
+    "coverage": {
+     "both": {
+      "agent": {
+       "false": 5902,
+       "far": 0.26656429248904745,
+       "hits": 16239,
+       "measured": 23684,
+       "observed": 16707,
+       "per1000": 845.92231618174,
+       "pod": 0.9719877895492908
+      },
+      "physics": {
+       "false": 5687,
+       "far": 0.256575682382134,
+       "hits": 16478,
+       "measured": 23684,
+       "observed": 16707,
+       "per1000": 815.106779418088,
+       "pod": 0.9862931705273239
+      }
+     },
+     "one_or_both_weak": {
+      "agent": {
+       "false": 1497,
+       "far": 0.7166108185734801,
+       "hits": 592,
+       "measured": 3490,
+       "observed": 687,
+       "per1000": 534.0706386014984,
+       "pod": 0.8617176128093159
+      },
+      "physics": {
+       "false": 1481,
+       "far": 0.7168441432720233,
+       "hits": 585,
+       "measured": 3490,
+       "observed": 687,
+       "per1000": 528.3624687834463,
+       "pod": 0.851528384279476
+      }
+     }
+    },
+    "paired": {
+     "20": {
+      "changes": {
+       "false_added": 432,
+       "false_removed": 201,
+       "hits_added": 53,
+       "hits_removed": 285,
+       "unmeasured_changes": 174
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22661,
+        "csi": 0.6788609688218449,
+        "false": 7399,
+        "far": 0.30536524969046636,
+        "forecast": 24230,
+        "fss33": 0.8416496473172146,
+        "hits": 16831,
+        "measured": 27174,
+        "observed": 17394,
+        "per1000": 756.5439672801635,
+        "pod": 0.9676325169598712
+       },
+       "physics": {
+        "centers": 22661,
+        "csi": 0.6947192703880135,
+        "false": 7167,
+        "far": 0.29579034255055714,
+        "forecast": 24230,
+        "fss33": 0.8511950024050782,
+        "hits": 17063,
+        "measured": 27174,
+        "observed": 17394,
+        "per1000": 732.8220858895705,
+        "pod": 0.9809704495803151
+       }
+      }
+     },
+     "35": {
+      "changes": {
+       "false_added": 521,
+       "false_removed": 497,
+       "hits_added": 328,
+       "hits_removed": 326,
+       "unmeasured_changes": 410
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22661,
+        "csi": 0.06998158379373849,
+        "false": 1440,
+        "far": 0.6903163950143816,
+        "forecast": 2086,
+        "fss33": 0.21290186654593862,
+        "hits": 646,
+        "measured": 27174,
+        "observed": 7791,
+        "per1000": 74.29190527782077,
+        "pod": 0.08291618534206135
+       },
+       "physics": {
+        "centers": 22661,
+        "csi": 0.07125813449023861,
+        "false": 1429,
+        "far": 0.6850431447746884,
+        "forecast": 2086,
+        "fss33": 0.20654637239109958,
+        "hits": 657,
+        "measured": 27174,
+        "observed": 7791,
+        "per1000": 73.72439766805964,
+        "pod": 0.0843280708509819
+       }
+      }
+     },
+     "5": {
+      "changes": {
+       "false_added": 9,
+       "false_removed": 56,
+       "hits_added": 6,
+       "hits_removed": 8,
+       "unmeasured_changes": 71
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22661,
+        "csi": 0.8262259731568576,
+        "false": 4630,
+        "far": 0.1724202137563773,
+        "forecast": 26853,
+        "fss33": 0.9248635334161041,
+        "hits": 22223,
+        "measured": 27174,
+        "observed": 22267,
+        "per1000": 943.5500305685755,
+        "pod": 0.998023981676921
+       },
+       "physics": {
+        "centers": 22661,
+        "csi": 0.8251402667855683,
+        "false": 4646,
+        "far": 0.173016050348192,
+        "forecast": 26853,
+        "fss33": 0.924090916937331,
+        "hits": 22207,
+        "measured": 27174,
+        "observed": 22267,
+        "per1000": 946.8106786223761,
+        "pod": 0.9973054295594377
+       }
+      }
+     }
+    }
+   },
+   "4": {
+    "coverage": {
+     "both": {
+      "agent": {
+       "false": 6058,
+       "far": 0.32305887372013653,
+       "hits": 12694,
+       "measured": 21147,
+       "observed": 13564,
+       "per1000": 798.8922590003956,
+       "pod": 0.9358596284281923
+      },
+      "physics": {
+       "false": 5713,
+       "far": 0.30044701551406783,
+       "hits": 13302,
+       "measured": 21147,
+       "observed": 13564,
+       "per1000": 753.3957536595016,
+       "pod": 0.9806841639634326
+      }
+     },
+     "one_or_both_weak": {
+      "agent": {
+       "false": 1720,
+       "far": 0.6131907308377896,
+       "hits": 1085,
+       "measured": 5921,
+       "observed": 1340,
+       "per1000": 375.4638725169177,
+       "pod": 0.8097014925373134
+      },
+      "physics": {
+       "false": 1568,
+       "far": 0.5850746268656717,
+       "hits": 1112,
+       "measured": 5921,
+       "observed": 1340,
+       "per1000": 342.2833442479808,
+       "pod": 0.8298507462686567
+      }
+     }
+    },
+    "paired": {
+     "20": {
+      "changes": {
+       "false_added": 754,
+       "false_removed": 257,
+       "hits_added": 60,
+       "hits_removed": 695,
+       "unmeasured_changes": 235
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22512,
+        "csi": 0.6074861123357729,
+        "false": 7778,
+        "far": 0.36081087349816765,
+        "forecast": 21557,
+        "fss33": 0.8117687507039504,
+        "hits": 13779,
+        "measured": 27068,
+        "observed": 14904,
+        "per1000": 639.4278197961197,
+        "pod": 0.9245169082125604
+       },
+       "physics": {
+        "centers": 22512,
+        "csi": 0.6524359845909812,
+        "false": 7161,
+        "far": 0.3321890801131883,
+        "forecast": 21557,
+        "fss33": 0.8341499046291182,
+        "hits": 14396,
+        "measured": 27068,
+        "observed": 14904,
+        "per1000": 588.7043735613286,
+        "pod": 0.9659151905528717
+       }
+      }
+     },
+     "35": {
+      "changes": {
+       "false_added": 98,
+       "false_removed": 116,
+       "hits_added": 15,
+       "hits_removed": 70,
+       "unmeasured_changes": 96
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22512,
+        "csi": 0.005869884232838741,
+        "false": 280,
+        "far": 0.8860759493670886,
+        "forecast": 316,
+        "fss33": 0.026682234051163534,
+        "hits": 36,
+        "measured": 27068,
+        "observed": 5853,
+        "per1000": 13.19820881451803,
+        "pod": 0.006150691952844695
+       },
+       "physics": {
+        "centers": 22512,
+        "csi": 0.012639527248850951,
+        "false": 239,
+        "far": 0.7563291139240507,
+        "forecast": 316,
+        "fss33": 0.037237265890533965,
+        "hits": 77,
+        "measured": 27068,
+        "observed": 5853,
+        "per1000": 11.265613952392176,
+        "pod": 0.01315564667691782
+       }
+      }
+     },
+     "5": {
+      "changes": {
+       "false_added": 20,
+       "false_removed": 82,
+       "hits_added": 50,
+       "hits_removed": 33,
+       "unmeasured_changes": 102
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 22512,
+        "csi": 0.7910313901345292,
+        "false": 5512,
+        "far": 0.2065967016491754,
+        "forecast": 26680,
+        "fss33": 0.9084951005841906,
+        "hits": 21168,
+        "measured": 27068,
+        "observed": 21248,
+        "per1000": 947.0790378006873,
+        "pod": 0.9962349397590361
+       },
+       "physics": {
+        "centers": 22512,
+        "csi": 0.7888254394804614,
+        "false": 5545,
+        "far": 0.2078335832083958,
+        "forecast": 26680,
+        "fss33": 0.9068532808547923,
+        "hits": 21135,
+        "measured": 27068,
+        "observed": 21248,
+        "per1000": 952.7491408934708,
+        "pod": 0.9946818524096386
+       }
+      }
+     }
+    }
+   }
+  },
+  "reflectivity": {
+   "1": {
+    "coverage": {
+     "both": {
+      "agent": {
+       "false": 4364,
+       "far": 0.13782648517196727,
+       "hits": 27299,
+       "measured": 32403,
+       "observed": 27510,
+       "per1000": 891.8863682812181,
+       "pod": 0.9923300617957107
+      },
+      "physics": {
+       "false": 4339,
+       "far": 0.13720591955476852,
+       "hits": 27285,
+       "measured": 32403,
+       "observed": 27510,
+       "per1000": 886.7770284079297,
+       "pod": 0.9918211559432933
+      }
+     },
+     "one_or_both_weak": {
+      "agent": {
+       "false": 1380,
+       "far": 0.8886027044430135,
+       "hits": 173,
+       "measured": 1857,
+       "observed": 174,
+       "per1000": 819.9643493761141,
+       "pod": 0.9942528735632183
+      },
+      "physics": {
+       "false": 1387,
+       "far": 0.889102564102564,
+       "hits": 173,
+       "measured": 1857,
+       "observed": 174,
+       "per1000": 824.1235888294711,
+       "pod": 0.9942528735632183
+      }
+     }
+    },
+    "paired": {
+     "20": {
+      "changes": {
+       "false_added": 54,
+       "false_removed": 36,
+       "hits_added": 36,
+       "hits_removed": 22,
+       "unmeasured_changes": 29
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.8216861700535719,
+        "false": 5729,
+        "far": 0.1726434426229508,
+        "forecast": 33184,
+        "fss33": 0.9372285498267493,
+        "hits": 27455,
+        "measured": 34260,
+        "observed": 27684,
+        "per1000": 871.198296836983,
+        "pod": 0.9917280739777489
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.8218497455851541,
+        "false": 5726,
+        "far": 0.172553037608486,
+        "forecast": 33184,
+        "fss33": 0.9372940462701852,
+        "hits": 27458,
+        "measured": 34260,
+        "observed": 27684,
+        "per1000": 870.7420924574209,
+        "pod": 0.9918364398208351
+       }
+      }
+     },
+     "35": {
+      "changes": {
+       "false_added": 659,
+       "false_removed": 318,
+       "hits_added": 482,
+       "hits_removed": 162,
+       "unmeasured_changes": 0
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.5802410553288412,
+        "false": 5970,
+        "far": 0.3280580283547643,
+        "forecast": 18198,
+        "fss33": 0.8810513593939486,
+        "hits": 12228,
+        "measured": 34260,
+        "observed": 15104,
+        "per1000": 311.6517018166632,
+        "pod": 0.8095868644067796
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.5741160899981093,
+        "false": 6052,
+        "far": 0.3325640180239587,
+        "forecast": 18198,
+        "fss33": 0.8786074961233454,
+        "hits": 12146,
+        "measured": 34260,
+        "observed": 15104,
+        "per1000": 315.93234495719355,
+        "pod": 0.8041578389830508
+       }
+      }
+     },
+     "5": {
+      "changes": {
+       "false_added": 0,
+       "false_removed": 0,
+       "hits_added": 0,
+       "hits_removed": 0,
+       "unmeasured_changes": 13
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.9021015761821366,
+        "false": 3354,
+        "far": 0.0978984238178634,
+        "forecast": 34260,
+        "fss33": 0.9607761551189656,
+        "hits": 30906,
+        "measured": 34260,
+        "observed": 30906,
+        "per1000": 1000.0,
+        "pod": 1.0
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.9021015761821366,
+        "false": 3354,
+        "far": 0.0978984238178634,
+        "forecast": 34260,
+        "fss33": 0.9607761551189656,
+        "hits": 30906,
+        "measured": 34260,
+        "observed": 30906,
+        "per1000": 1000.0,
+        "pod": 1.0
+       }
+      }
+     }
+    }
+   },
+   "2": {
+    "coverage": {
+     "both": {
+      "agent": {
+       "false": 5130,
+       "far": 0.172159205315793,
+       "hits": 24668,
+       "measured": 30296,
+       "observed": 24881,
+       "per1000": 947.3684210526316,
+       "pod": 0.9914392508339697
+      },
+      "physics": {
+       "false": 5144,
+       "far": 0.17266380236305048,
+       "hits": 24648,
+       "measured": 30296,
+       "observed": 24881,
+       "per1000": 949.9538319482917,
+       "pod": 0.9906354246211969
+      }
+     },
+     "one_or_both_weak": {
+      "agent": {
+       "false": 2914,
+       "far": 0.9271396754692969,
+       "hits": 229,
+       "measured": 3964,
+       "observed": 274,
+       "per1000": 789.7018970189702,
+       "pod": 0.8357664233576643
+      },
+      "physics": {
+       "false": 2918,
+       "far": 0.9322683706070287,
+       "hits": 212,
+       "measured": 3964,
+       "observed": 274,
+       "per1000": 790.7859078590786,
+       "pod": 0.7737226277372263
+      }
+     }
+    },
+    "paired": {
+     "20": {
+      "changes": {
+       "false_added": 66,
+       "false_removed": 84,
+       "hits_added": 70,
+       "hits_removed": 33,
+       "unmeasured_changes": 47
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.7498870107565759,
+        "false": 8034,
+        "far": 0.24403134681975577,
+        "forecast": 32922,
+        "fss33": 0.892515192201165,
+        "hits": 24888,
+        "measured": 34260,
+        "observed": 25155,
+        "per1000": 882.3723228995058,
+        "pod": 0.9893858079904592
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.7484119577324864,
+        "false": 8062,
+        "far": 0.2448818419294089,
+        "forecast": 32922,
+        "fss33": 0.8923918270525881,
+        "hits": 24860,
+        "measured": 34260,
+        "observed": 25155,
+        "per1000": 885.447556287754,
+        "pod": 0.9882727092029417
+       }
+      }
+     },
+     "35": {
+      "changes": {
+       "false_added": 1080,
+       "false_removed": 770,
+       "hits_added": 1024,
+       "hits_removed": 660,
+       "unmeasured_changes": 0
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.4037015915806937,
+        "false": 6219,
+        "far": 0.444023989718692,
+        "forecast": 14006,
+        "fss33": 0.7374284309681088,
+        "hits": 7787,
+        "measured": 34260,
+        "observed": 13070,
+        "per1000": 293.48749410099106,
+        "pod": 0.5957918898240245
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.4009416877942774,
+        "false": 6257,
+        "far": 0.4467371126660003,
+        "forecast": 14006,
+        "fss33": 0.7367877504521907,
+        "hits": 7749,
+        "measured": 34260,
+        "observed": 13070,
+        "per1000": 295.2807928268051,
+        "pod": 0.592884468247896
+       }
+      }
+     },
+     "5": {
+      "changes": {
+       "false_added": 7,
+       "false_removed": 19,
+       "hits_added": 1,
+       "hits_removed": 0,
+       "unmeasured_changes": 20
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.8452642365685844,
+        "false": 5285,
+        "far": 0.1547357634314156,
+        "forecast": 34155,
+        "fss33": 0.9297870384506679,
+        "hits": 28870,
+        "measured": 34260,
+        "observed": 28870,
+        "per1000": 980.5194805194806,
+        "pod": 1.0
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.8452102119686146,
+        "false": 5286,
+        "far": 0.15476504172156347,
+        "forecast": 34155,
+        "fss33": 0.9297865672433526,
+        "hits": 28869,
+        "measured": 34260,
+        "observed": 28870,
+        "per1000": 980.7050092764379,
+        "pod": 0.9999653619674402
+       }
+      }
+     }
+    }
+   },
+   "3": {
+    "coverage": {
+     "both": {
+      "agent": {
+       "false": 6113,
+       "far": 0.22294759108647288,
+       "hits": 21306,
+       "measured": 27957,
+       "observed": 21530,
+       "per1000": 951.1436128831492,
+       "pod": 0.9895959126799814
+      },
+      "physics": {
+       "false": 6051,
+       "far": 0.21997237167369493,
+       "hits": 21457,
+       "measured": 27957,
+       "observed": 21530,
+       "per1000": 941.4968103314144,
+       "pod": 0.9966093822573153
+      }
+     },
+     "one_or_both_weak": {
+      "agent": {
+       "false": 3187,
+       "far": 0.7044650751547303,
+       "hits": 1337,
+       "measured": 6303,
+       "observed": 1500,
+       "per1000": 663.543618571726,
+       "pod": 0.8913333333333333
+      },
+      "physics": {
+       "false": 3164,
+       "far": 0.7097353073126963,
+       "hits": 1294,
+       "measured": 6303,
+       "observed": 1500,
+       "per1000": 658.7549448261503,
+       "pod": 0.8626666666666667
+      }
+     }
+    },
+    "paired": {
+     "20": {
+      "changes": {
+       "false_added": 209,
+       "false_removed": 124,
+       "hits_added": 63,
+       "hits_removed": 171,
+       "unmeasured_changes": 90
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.7003711722858027,
+        "false": 9300,
+        "far": 0.2911435995366747,
+        "forecast": 31943,
+        "fss33": 0.8618453948563963,
+        "hits": 22643,
+        "measured": 34260,
+        "observed": 23030,
+        "per1000": 828.1389136242209,
+        "pod": 0.983195831524099
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.7057527615737867,
+        "false": 9198,
+        "far": 0.2879504116707886,
+        "forecast": 31943,
+        "fss33": 0.8641394688507364,
+        "hits": 22745,
+        "measured": 34260,
+        "observed": 23030,
+        "per1000": 819.0560997328585,
+        "pod": 0.9876248371689101
+       }
+      }
+     },
+     "35": {
+      "changes": {
+       "false_added": 773,
+       "false_removed": 1092,
+       "hits_added": 964,
+       "hits_removed": 793,
+       "unmeasured_changes": 0
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.22616223148445014,
+        "false": 5001,
+        "far": 0.586421200750469,
+        "forecast": 8528,
+        "fss33": 0.5047415851757164,
+        "hits": 3527,
+        "measured": 34260,
+        "observed": 10594,
+        "per1000": 211.315811713006,
+        "pod": 0.3329242967717576
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.20734941280464705,
+        "false": 5244,
+        "far": 0.6149155722326454,
+        "forecast": 8528,
+        "fss33": 0.4785802711760736,
+        "hits": 3284,
+        "measured": 34260,
+        "observed": 10594,
+        "per1000": 221.58370658328403,
+        "pod": 0.309986784972626
+       }
+      }
+     },
+     "5": {
+      "changes": {
+       "false_added": 3,
+       "false_removed": 19,
+       "hits_added": 1,
+       "hits_removed": 10,
+       "unmeasured_changes": 39
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.84859692379946,
+        "false": 5113,
+        "far": 0.15028069247273904,
+        "forecast": 34023,
+        "fss33": 0.9357323601176505,
+        "hits": 28910,
+        "measured": 34260,
+        "observed": 28955,
+        "per1000": 963.8077285579642,
+        "pod": 0.9984458642721464
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.8488139971817755,
+        "false": 5109,
+        "far": 0.15016312494489023,
+        "forecast": 34023,
+        "fss33": 0.935679049889845,
+        "hits": 28914,
+        "measured": 34260,
+        "observed": 28955,
+        "per1000": 963.0537229029218,
+        "pod": 0.9985840096701779
+       }
+      }
+     }
+    }
+   },
+   "4": {
+    "coverage": {
+     "both": {
+      "agent": {
+       "false": 6882,
+       "far": 0.2833498023715415,
+       "hits": 17406,
+       "measured": 25359,
+       "observed": 17812,
+       "per1000": 911.885517424142,
+       "pod": 0.9772063777228834
+      },
+      "physics": {
+       "false": 6696,
+       "far": 0.27565765098184514,
+       "hits": 17595,
+       "measured": 25359,
+       "observed": 17812,
+       "per1000": 887.2399628991652,
+       "pod": 0.9878172018863688
+      }
+     },
+     "one_or_both_weak": {
+      "agent": {
+       "false": 3720,
+       "far": 0.6831955922865014,
+       "hits": 1725,
+       "measured": 8901,
+       "observed": 2739,
+       "per1000": 603.7000973709835,
+       "pod": 0.6297918948521358
+      },
+      "physics": {
+       "false": 3529,
+       "far": 0.6724466463414634,
+       "hits": 1719,
+       "measured": 8901,
+       "observed": 2739,
+       "per1000": 572.7036676403765,
+       "pod": 0.6276013143483024
+      }
+     }
+    },
+    "paired": {
+     "20": {
+      "changes": {
+       "false_added": 626,
+       "false_removed": 249,
+       "hits_added": 162,
+       "hits_removed": 345,
+       "unmeasured_changes": 25
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.6135162994459477,
+        "false": 10493,
+        "far": 0.35522529537221975,
+        "forecast": 29539,
+        "fss33": 0.803939347245073,
+        "hits": 19046,
+        "measured": 34260,
+        "observed": 20551,
+        "per1000": 765.4095849441973,
+        "pod": 0.9267675538903216
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.6275669352742397,
+        "false": 10225,
+        "far": 0.3461525440942483,
+        "forecast": 29539,
+        "fss33": 0.8123102575154706,
+        "hits": 19314,
+        "measured": 34260,
+        "observed": 20551,
+        "per1000": 745.860383689547,
+        "pod": 0.9398082818354337
+       }
+      }
+     },
+     "35": {
+      "changes": {
+       "false_added": 634,
+       "false_removed": 1080,
+       "hits_added": 446,
+       "hits_removed": 554,
+       "unmeasured_changes": 0
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.09809311114928707,
+        "false": 3376,
+        "far": 0.7472332890659584,
+        "forecast": 4518,
+        "fss33": 0.2685352523924114,
+        "hits": 1142,
+        "measured": 34260,
+        "observed": 8266,
+        "per1000": 129.87612525967532,
+        "pod": 0.13815630292765546
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.09246282686720218,
+        "false": 3436,
+        "far": 0.7605135015493582,
+        "forecast": 4518,
+        "fss33": 0.25966440077589076,
+        "hits": 1082,
+        "measured": 34260,
+        "observed": 8266,
+        "per1000": 132.18435023466955,
+        "pod": 0.1308976530365352
+       }
+      }
+     },
+     "5": {
+      "changes": {
+       "false_added": 23,
+       "false_removed": 28,
+       "hits_added": 8,
+       "hits_removed": 6,
+       "unmeasured_changes": 105
+      },
+      "equal_area": {
+       "agent": {
+        "centers": 31375,
+        "csi": 0.8395156300639345,
+        "false": 5377,
+        "far": 0.1587493726196451,
+        "forecast": 33871,
+        "fss33": 0.931903445019555,
+        "hits": 28494,
+        "measured": 34260,
+        "observed": 28564,
+        "per1000": 943.995786516854,
+        "pod": 0.9975493628343369
+       },
+       "physics": {
+        "centers": 31375,
+        "csi": 0.8394072415520136,
+        "false": 5379,
+        "far": 0.15880842018245697,
+        "forecast": 33871,
+        "fss33": 0.9314658074845319,
+        "hits": 28492,
+        "measured": 34260,
+        "observed": 28564,
+        "per1000": 944.3469101123595,
+        "pod": 0.9974793446296037
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "maps": {
+  "refl_1km-f01.png": "319ee38bbcea79ed7a80a832aebfd6e200ee1b22df9fb3f51dc067c6aab4b0ba",
+  "refl_1km-f02.png": "65d19eeeef757002818bd52e558de98b14cfea18827dc587a4ab718f6bd7ee56",
+  "refl_1km-f03.png": "fa2bedd883b0aa0660da5abe3c8c1950de22131c0bfbc991449890eb5a80312b",
+  "refl_1km-f04.png": "bd8fe050cbb8038d0a12c38e35acfe55f3c769f793939738e3fe4da1ea6b07c1",
+  "reflectivity-f01.png": "c9090bcd1b3671686d250ea1b2d535cc4baebd76f1c832485dde8e760571ba6a",
+  "reflectivity-f02.png": "7837861d2c9b880648fee06410ea143a397c714e2af13fff5868efb0d8ae1af0",
+  "reflectivity-f03.png": "6d97c2f8edc003f96cbba1e3a8695cb37f6290ac8bb5bdcff67d0b1c474a2247",
+  "reflectivity-f04.png": "30edd529fb0cf118e66ad849a793adc048ead5b87e196e6317e1d439b8ec4951"
+ },
+ "source": "979c495748049382543e7aa383b029e01bffaa1f27dfa6c8557e21ef4e7d18b8",
+ "verification": "454eb9540d2e931ebd6c499126ec99d2d93840fae25f97049da9a3539eb50958"
+}

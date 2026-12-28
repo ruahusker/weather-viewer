@@ -1,8 +1,10 @@
 # An hourly forecast run directed by Astra
 
-**Private design, 28 December 2026.** This is a proposed experiment. It makes no model requests, has no timer and does not feed the viewer. The purpose is to learn whether an LLM can make better decisions about where and when precipitation begins, intensifies, moves or ends. Smooth animation by itself earns no credit.
+**Private design, 28 December 2026.** This describes the proposed hourly experiment. It makes no model requests, has no timer and does not feed the viewer. The purpose is to learn whether an LLM can make better decisions about where and when precipitation begins, intensifies, moves or ends. Smooth animation by itself earns no credit.
 
 [One regional demonstration](fart-llm-northeast-20261228.md) tests part of the proposal with decisions from the current coding session. Its [four-hour decision instructions](fart-llm-storm-instructions.md) describe the exact allowed fields. A [second test](fart-llm-national-20261228.md#national-trial-registered-at-1747-utc) covers the national domain. It does not invoke a separate hourly Astra service.
+
+The [completed regional check](fart-llm-northeast-20261228.md#four-hour-decision-at-2217-utc) found that the weather-specific changes lost skill against the same numerical method at F04. The [two direct national forecasts and 30 historical replays](fart-astra-versus-r29-20261228.md) separately test method design and execution using primary observations. Keep the hourly proposal distinct from both comparisons.
 
 ## What Astra would do
 
