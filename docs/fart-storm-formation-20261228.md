@@ -412,3 +412,20 @@ At late leads, adding forecast history reduced probability error by 0.61%, 0.58%
 Within the 811 separated late windows, a forecast of wet, clear, wet verified wet at the end on 1,044 of 3,924 cells. A forecast of wet throughout verified wet on 588 of 4,742. The 2024 counts favored the opposite ordering. The 24-start rates were 18.1% and 18.6%. These are raw point frequencies without a requirement that the first prediction was correct. They are different from the release test. Keep the distinction between histories and avoid a blanket suppression rule.
 
 Vibe saved the counts, 2024 probabilities and scores to `$J/unified/transition-training/audit/forecast-history.json` with SHA-256 `7a61f34668de372ef37eab3bcb33e2e4ccfa25294a37211d656bdc32722b5d79`. All 701 Vibe checks passed, including [history order, previous-label invariance and shrinkage](../tests/test_plains_storm_history_value.py). The existing NumPy warning remains.
+
+## Turning the frequency control into maps
+
+Use the [original timing and echo protection](../scripts/fart_unified/transition_forecast.py) for a simple control alongside the neural transition models. Freeze the earlier and late empirical probabilities using only 2024. Hold out every fourth month for cross-fitted 2024 guidance and use all 12 months for 2025. Within each launch recover both **forecast** predecessors, including the two hours before the verification triplet. At each current r29a bit interpolate rates over F24 to F48, then mix 25% current-only and 75% conditional. Take the change in log odds. Compare the same gentle map plus the usual 60% relative and 40% absolute correction, purely relative correction and a time-reversed prior control. Missing histories stay unchanged. Check one- and two-hour clearing before considering a broader replay. No correction to the public forecast.
+
+## Early check on the 2024 maps at 07:45 UTC
+
+[Forecast histories](../scripts/fart_unified/history_maps.py) use cross-fitted 2024 frequencies. Each row compares scores against r29a, with a starting 33 km FSS of .13227 in F36–60. Clearing and retention changes are in percentage points after a previously correct wet forecast at the same location. Lower lingering and higher retention are better. Reverse swaps the two earlier forecasts. It leaves the current forecast fixed.
+
+| Correction on the gentle map | 33 km FSS | Equal-count change | Extra false per 1,000 | Lingering 1h / 2h | Retained 1h / 2h |
+|---|---:|---:|---:|---:|---:|
+| None | .15392 | +.00312 | +.459 | −.94 / −.92 | +.16 / +.02 |
+| Frequency, both components | .15630 | +.00338 | +.888 | +2.95 / +.49 | +4.28 / +2.07 |
+| Frequency, relative only | .15469 | +.00340 | +.439 | +1.31 / −.81 | +3.11 / +1.12 |
+| Frequency, reversed | .15634 | +.00356 | +.861 | +2.21 / +.99 | +3.50 / +2.45 |
+
+All three adjustments failed one-hour clearing. Reversing history performed similarly on spatial skill, so this does not establish learned motion. The gentle control passed the aggregate checks here. It had already failed a distinct 2025 timing subset. Repeat the unchanged controls on 2025 and keep the independent reserve closed. The fitted 2024 table has SHA-256 `d31501eabdb5f1eba27f13726cabbf4fa55169eaa36945089da0d83ffb9e91d1`. All 705 Vibe checks passed with the existing NumPy import warning, including [fold exclusion, order, missing history and timing protections](../tests/test_plains_storm_history_maps.py).
