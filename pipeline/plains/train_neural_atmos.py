@@ -430,7 +430,7 @@ def evaluate_split(
                 sums[key][li] += float(np.abs(pred_a[:, li][ok] - obs_a[:, li][ok]).sum())
                 cnts[key][li] += int(ok.sum())
                 if pers_a is not None:
-                    p_ref = pers_a if pers_a.ndim == 2 else pers_a[:, li]
+                    p_ref = pers_a if pers_a.ndim == 2 else (pers_a[:, 0] if pers_a.shape[1] == 1 else pers_a[:, li])
                     okp = ok & np.isfinite(p_ref)
                     if okp.any():
                         pers[key][li] += float(np.abs(p_ref[okp] - obs_a[:, li][okp]).sum())
@@ -768,6 +768,8 @@ def main() -> None:
             if step in (1, 10, 11, 20):
                 LOG.info("SMOKE step %d/20 leads=%d loss=%.4f gnorm=%.3f %s elapsed=%.2fs",
                          step, len(leads), loss.item(), gnorm, parts, time.monotonic() - t0)
+        eval_rep = evaluate_split(model, {**tr, "issues": tr["issues"][:16]}, an, s_cfg, r_cfg, bg_r, pairs, device, batch_size=8)
+        LOG.info("SMOKE EVAL OK: %s", eval_rep["summary"])
         LOG.info("SMOKE OK (avg %.1f ms/step)", (time.monotonic() - t0) * 1000.0 / 20.0)
         return
 
