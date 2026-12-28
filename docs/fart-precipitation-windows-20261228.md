@@ -6,6 +6,8 @@
 
 At Boston Logan on the May 14 06Z replay, the 5–8 AM local forecast gave 57% odds. The first measured precipitation fell in the 2–5 PM window. The gauge recorded 0.08 and 0.11 inch during two successive three-hour windows. June 4 at 18Z shows a different error. FART gave the last three-hour window a 4% chance, and the airport measured 0.05 inch. These examples were selected for inspection after scoring.
 
+[The check on 164 additional starts](fart-station-replay-20261228.md#measurable-precipitation) also found less than half a percent benefit from distinguishing three-hour windows beyond F36, with persistent wet conditions overpredicted.
+
 ## Results from the 30 earlier launches
 
 At hours 13–60, a three-hour probability made from FART's existing hourly probabilities reduced mean squared probability error by **16.68%** compared with local seasonal odds. It won on 29 of 30 launch days. Of 297,874 station windows, 24,040 were wet. The average probability was 8.63% and the observed frequency was 8.07%. The method leaned wet, especially beyond hour 36.

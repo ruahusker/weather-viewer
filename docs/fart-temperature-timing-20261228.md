@@ -1,5 +1,7 @@
 # Can the two forecasts time a temperature drop?
 
+[Additional 164 FART starts](fart-station-replay-20261228.md#the-coldest-reading) tested two ways of estimating the low. The conditional median helped compared with the minimum of the hourly forecasts. The interval was overconfident on independent thermometers. No release.
+
 ## Design at 21:40 UTC on December 28
 
 The owner asked for a different direction from radar. In addition to [precipitation at the ground](fart-precipitation-windows-20261228.md), check a question that an hourly thermometer can answer directly. When will the temperature first fall to freezing and stay there for at least two reports? Separately, can we anticipate a rapid temperature drop in any season? A station air temperature alone does not establish frost, road ice, precipitation type or frontal passage. Research only.

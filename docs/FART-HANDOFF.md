@@ -6,11 +6,11 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 21:38 UTC
+### Current status · 28 December 2026 at 21:57 UTC
 
 **r29a remains public.** National 3 km through F84, composite reflectivity through F60 and 1 km reflectivity through F12. Vibe [finished the 17Z issue](fart-storm-formation-20261228.md#live-run-and-next-matched-hours-at-1810-utc) with 398 seconds to spare. No public, service, training schedule or retention changes. Start with the [review of all four proposals](fart-reflectivity-review-20261228.md) and [full log](fart-storm-formation-20261228.md). See [four radar examples](fart-radar-placement-2025.png) and the [national replay](fart-continental-10z-20261228.png).
 
-**Direction under study.** [When will precipitation reach a gauge?](fart-precipitation-windows-20261228.md) [Try the point forecast](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-precipitation-windows-20261228/preview/review.html). A three-hour chance consistent with the six-hour product reduced Brier error 16.71% versus station climatology during F13–60. Exact timing added little after F36. No public changes.
+**Direction under study.** [When will precipitation reach a gauge?](fart-precipitation-windows-20261228.md) [Try the point forecast](https://github.com/ruahusker/weather-viewer/raw/refs/heads/main/docs/fart-precipitation-windows-20261228/preview/review.html). A three-hour chance consistent with the six-hour product reduced Brier error 16.71% versus station climatology during F13–60. [164 launches on additional dates](fart-station-replay-20261228.md) confirmed the gain. Exact timing added little after F36. [First freeze timing](fart-temperature-timing-20261228.md) favored FART over Astra on the original 30. Hold both temperature adjustments and the range. No public changes.
 
 **Astra comparison.** [Two direct F00–84 runs](fart-astra-versus-r29-20261228.md), [prospective 20Z sheets](fart-astra-2026122820/README.md), [portable forecast on archived observations](fart-astra-archive-20261228/README.md) and [measured liquid and snow](fart-astra-archive-20261228/precipitation.md). The 30-launch archive rejected replacement of r29a. The archive measurements and 18Z direct program are separate experiments. Do not pool either with the earlier four-hour trial.
 
@@ -28,6 +28,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [More weather dates and thermometer checks](fart-station-replay-20261228.md) | 164 starts on 34 days supported broad wet chances. Separate first-day minimum lowered error 0.18–0.19 °F. Only 61.8% of USCRN lows inside the proposed 80% band. | Keep r29a. The hourly correction added false freeze calls. Do not publish the interval or claim exact onset. |
 | [Temperature timing](fart-temperature-timing-20261228.md) | 1,182 of 2,432 first sustained freezes within three hours for FART vs 638 for Astra with decisions and 480 for repeating yesterday. Rapid drops timed similarly to yesterday with many fewer false forecasts. | Average low about 1 °F too warm. Test separately on more weather dates before drawing conclusions. |
 | [Point forecast preview](fart-precipitation-windows-20261228.md#corrected-odds-in-the-point-preview-at-2138-utc) | Consistent F13–60 probabilities retained 16.71% skill against local odds at ASOS and 15.16% at USCRN. Slight short-range loss. Too many consecutive wet periods. | Check independent dates and calibration. No forecast of exact onset or duration. |
 | [Independent USCRN timing](fart-precipitation-windows-20261228.md#independent-gauge-result-at-2119-utc) | The same wet forecast reduced probability error by 15.10% vs nearby historical odds and 1.51% vs flat timing on 59,671 F13–60 windows. | Separate gauges confirm the timing signal on these dates. Validate on different weather, especially the small timing gain after F36. |
@@ -135,6 +136,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**Dec 28, 21:57 UTC.** [Additional station replays](fart-station-replay-20261228.md) completed on M5 with Vibe verification. The most defensible near-term alternative to precise late reflectivity is a probability of measurable precipitation per period. The 164 additional launches support three hours through F36, then six hours. Excess continuation and temperature uncertainty still need work.
 
 **Dec 28, 21:46 UTC.** [Freeze comparison](fart-temperature-timing-20261228.md) and [additional calendar](fart-station-replay-20261228.md). Private exploration after the owner requested a direction beyond radar. New starts selected at least 85 hours from all original dates, 164 issues in 34 groups. Existing 2026 replays are for diagnosis.
 

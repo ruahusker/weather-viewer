@@ -1,0 +1,745 @@
+{
+ "code": "468de1c3c82fc6c320f46e1c325f0081b79f40a89184bb93106ccae5ccbc267b",
+ "data": "e2bedb496295a84f1e263b814465707fbf7fd2b3cf6c8f76c408cd21ceaed8ac",
+ "days": 24,
+ "driver_reader": "c9b2162bcd507d6af19a50746595325875d6f8b3d57343bdb5f7315f27b37186",
+ "drivers": "aa1fd2392edfbd82e02b9ec0fbc6dc57d36b33574ac752a44a31dfbc02df5fc3",
+ "external": [],
+ "fields": [
+  "temp",
+  "dew",
+  "speed",
+  "sky",
+  "spread",
+  "wet",
+  "six_raw"
+ ],
+ "files": {
+  "482186": {
+   "bridge": null,
+   "driver": "ae1ca87d6247b62123d153498765546b955fbd62925aef433b682f27d8fc966d"
+  },
+  "482190": {
+   "bridge": null,
+   "driver": "0fa4f24c7b17bc1d4aae16d14dda7e764560fa8b9903f70d987420ddd3eab791"
+  },
+  "482194": {
+   "bridge": "0abb377e7b5e76f2d195b48194cac7e0d25fad5eead5110d55f8a87c987560f8",
+   "driver": "b792e2c20a93e6b1bdd69baa4d52d483c35aedc41c2210aca51f5efbda2f8d25"
+  },
+  "482198": {
+   "bridge": null,
+   "driver": "dd3e260072ded6014871af3fa054723ab682c8a5267f65c828de4edbcc302330"
+  },
+  "482202": {
+   "bridge": null,
+   "driver": "03524edbad9573c22cc1b340c1ff72e7fcccf81b36136ba2bf73d3ce20aabda6"
+  },
+  "482206": {
+   "bridge": "9d7cb70f82caa58bce9b3a9f8936e99518790130699ff93cd3912fa8ffcd25c7",
+   "driver": "fca052ff44b406d3792e73ce3a86357c1679fe9a8437654afb59537f364ab1b2"
+  },
+  "482522": {
+   "bridge": null,
+   "driver": "d0d6fbbc0fb08153626ce1d008c5e3d0c5cb810d4a995126aa4cdd213ec1ebe0"
+  },
+  "482526": {
+   "bridge": null,
+   "driver": "66082961572228fe9a22548bd112121dabe35b1e2ce3207652f99a6be30f817f"
+  },
+  "482530": {
+   "bridge": "28df1f80d54b9fc84c7d75baf59c69065ac55e7a1529b66cf5e58bfcb73b1fd6",
+   "driver": "02b7ea706910984c46a32088664a6c16f30a4112c8950436580f1f499b7d483e"
+  },
+  "482534": {
+   "bridge": null,
+   "driver": "7d72a3ce7e4e502738e5b564e89ba4458ae6cce3ac8de21c7fbb1ec83e89bcd6"
+  },
+  "482538": {
+   "bridge": null,
+   "driver": "5ee854ab0b1a0a2d75ac573e160113286f118e70a5f7d4a6301605ebb264ad07"
+  },
+  "482542": {
+   "bridge": "a19db4db0697503b06218ae59e3be3f786197871885e4d54942b7db628528f46",
+   "driver": "bd1b15cc2f6f73841cace8e74b1379b45fe140f8e1a95e03146df70cd7700c6a"
+  },
+  "482930": {
+   "bridge": null,
+   "driver": "50bfc611c16d46c38264e92f4078260d4a0d1a98082be8b7c73be05f7e6a0678"
+  },
+  "482934": {
+   "bridge": null,
+   "driver": "caa93539ef6a949b98982b48dc443e4dc998a1990e70efcb1090cf820e90bf80"
+  },
+  "482938": {
+   "bridge": "c136448131a5211d7fc5303037fb686f33544a9f380564c3613b43c7be8ffdc0",
+   "driver": "774ff73d39aefc2de1d4c91900362f5b8d54b41b8dbab82528ac47d5d21a2104"
+  },
+  "482942": {
+   "bridge": null,
+   "driver": "060342e50d12615618ad3bb24f1dbb665444624790255d5a76e40de0cf29db60"
+  },
+  "482946": {
+   "bridge": null,
+   "driver": "c31b517d33dea9ab06b9645cb8b7379274017c79c6bdc01383fbabda68bbe72f"
+  },
+  "482950": {
+   "bridge": "5bd626253e6761ec84a9ba2af3006b04dfaa2921a8280637789921a49bd10633",
+   "driver": "172ecb14cd14a133fc670c7b1be3a333ddf20b99857163757dfa83ed7dcfe9db"
+  },
+  "483266": {
+   "bridge": null,
+   "driver": "b1ee8e3c97d0f908ab45c2f7271f3789cddfd83aad7fa2c132db99aaeb20ec06"
+  },
+  "483270": {
+   "bridge": null,
+   "driver": "3daea36e0eab9417f4c37261eb11fc4f021746b41ed385490d2036fd566c5401"
+  },
+  "483274": {
+   "bridge": "f97fdde4f6b933abac267e494cb38930fbb442da2dbe70fc383abeda2fb1441d",
+   "driver": "7bdbc7a3ee2399466d22816a27dbaee5d7ff9e1e7539abbf0774f3eb115018f3"
+  },
+  "483278": {
+   "bridge": null,
+   "driver": "f00fdec43dba91c24a64bf6e1cfcf95bc6c78f3c901f368d05a55a17d0fbce85"
+  },
+  "483282": {
+   "bridge": null,
+   "driver": "23e2a50afd82a01e27a970bfdcaee0947307718a42bf341bc812b58e5ad550fe"
+  },
+  "483286": {
+   "bridge": "bff201e592c72947d6353e83f9ea10b9dfbf792d42150355a5afb9b13aa6fc3d",
+   "driver": "22c0ad6a0db568e1cd6c367dfdd7f129d681fa18fcd2737debaa4071cb12770d"
+  },
+  "483602": {
+   "bridge": null,
+   "driver": "dd229f12bafbd4ab7b7205620193eda1c967d8ea83fa318726e319c16eb0a1fa"
+  },
+  "483606": {
+   "bridge": null,
+   "driver": "045840a9581e88d929ae0f1fd11c3dea597687c69bad56c915d7e3d6ea274d86"
+  },
+  "483610": {
+   "bridge": "f617f7a482edfcf5cdd0504a451b6b934c7dd9289637ac07f4edf0f664b3f8e5",
+   "driver": "bbf7e293856dba1faa68a3a7953aac82075afe260c297f2566fba21057a5b93e"
+  },
+  "483614": {
+   "bridge": null,
+   "driver": "49af744fac8dcc76bb13051f1bc2f1c1a6e2211583468523a7740333be12a52e"
+  },
+  "483618": {
+   "bridge": null,
+   "driver": "ae1f14db79d0eb58926fb596f16f865825192416b25bfc835719f5567bbb79d7"
+  },
+  "483622": {
+   "bridge": "d5ff9441e63b9a19e170948edc44c5f78ad42ef51ffd013c03cbce86544e2927",
+   "driver": "be2cbc0b3e368bb9f4d70ccf5f0380b2201c63596acc65474a4a7060cb1c3675"
+  },
+  "483938": {
+   "bridge": null,
+   "driver": "4dd30a57d85298ad5f751aadf9c129b948a963ba5a742eb4fd529c905a9bb935"
+  },
+  "483942": {
+   "bridge": null,
+   "driver": "62c3dd71c6820ca6fd39cd56f7c0e4a5b44e516d4a42a6fbf95f71df01cbc1be"
+  },
+  "483946": {
+   "bridge": "631b2457d4621d2a3b7372656a93fcd09708bb9cd78268145d136d2492d61932",
+   "driver": "2d8d68f7d1795c32752d42232dd23c72bd94cea0231e3e65d6727b5a13bb1d1b"
+  },
+  "483950": {
+   "bridge": null,
+   "driver": "db925e2ef4940bc16236ac6965a6480842304ea04540db3df598fb1a44583016"
+  },
+  "483954": {
+   "bridge": null,
+   "driver": "e7d17abe7a0a5398f20fda4deb8f34da29fbbd38321671654bfa7504a9661749"
+  },
+  "483958": {
+   "bridge": "ba9f883af4e15d76f235194e818fd207ebac7234a2ad92ae69a260dcf0afada8",
+   "driver": "a33ac665b10c72532bfc8ae3eda672e8e16ca7cd644417040602109e161a6ea1"
+  },
+  "484346": {
+   "bridge": null,
+   "driver": "a3b8856fc08f898480dd41f315448a2a407c7817e1ec9bb4de954cfbd4036d5f"
+  },
+  "484350": {
+   "bridge": null,
+   "driver": "f6c361750aa80a05843e07bfa4b4cd61e04ed8d0be507df753b578f08896659b"
+  },
+  "484354": {
+   "bridge": "31315e4ea58109a47baafb90f3cd1dd7df9a7aca217f83f9b4d701ec9a511812",
+   "driver": "e3dd271022d4eb52b8bfc4090a77ba940e6f9d8c6785af3a0e0f8103b93f7f88"
+  },
+  "484358": {
+   "bridge": null,
+   "driver": "26a2d4dd1644c65a16f12f7a4c7ef96b1000dac67c7119e29439a6812c270f82"
+  },
+  "484362": {
+   "bridge": null,
+   "driver": "72cb7ed3027b5aae5838430083e35a94eb5210ecc233f68d97df68c6e0d30c6d"
+  },
+  "484366": {
+   "bridge": "9bdea544e3f9c71a21c3cc21e38f07af41cba3729ad5d11aabbd37ede1def53c",
+   "driver": "bf0054418982a33da912964170158076ae267fc08fdb932c84a261ea02110115"
+  },
+  "484682": {
+   "bridge": null,
+   "driver": "fd111269f759dcc65b4294bdcd92ee93167a477d3263d826a10b92c35dec7ff1"
+  },
+  "484686": {
+   "bridge": null,
+   "driver": "edfbcec03e21571c36313e094e88265fda499bf72dabfbbd27cfbc1499f420bd"
+  },
+  "484690": {
+   "bridge": "0fa3674a4db97c3d609604cf80e5858ba7c920723fedbff1973354e86ea16a78",
+   "driver": "6d300cbc60daecfabdff60eb7239093ee7b9aa0eeea4a2a78d0cf5283f68ab04"
+  },
+  "484694": {
+   "bridge": null,
+   "driver": "648cf121fa439a21229931e08ec35bd1a4e0d37cbb4f8fcb104d503a77838892"
+  },
+  "484698": {
+   "bridge": null,
+   "driver": "3a20621526e7b06a89d01f02de36e5e23c52507d7218b551f52318d61931c5b3"
+  },
+  "484702": {
+   "bridge": "ccd677e9caf5daadef580df8a572cf8c6fc40cb44bc9d70a5639bbcad58969cd",
+   "driver": "828688e3563ff3b378f6860f58eff86f6f5262772cb4f18cd112968518af1d86"
+  },
+  "485066": {
+   "bridge": null,
+   "driver": "b890c22bc8bae4fbf486aff7fe3093641c997b6db38bc376a5d017c712c7bcb2"
+  },
+  "485070": {
+   "bridge": null,
+   "driver": "57cb2d5c918674df4f338d92b08d4a87e27390a71e74891936a9c3002ea4e373"
+  },
+  "485074": {
+   "bridge": "8984bc1f476c8bccf5fbab0e7f6be6b33c04a98a3f4b48e68f9dc1e61dabb98d",
+   "driver": "7c9f0ca9232fb1472d01ebec606617366e894158c4f7bde9662037578e1c4c27"
+  },
+  "485078": {
+   "bridge": null,
+   "driver": "0049649c9a66afc7fa7e14ef76afddf3fd1d581ac0a768672e6de976716aa8a7"
+  },
+  "485082": {
+   "bridge": null,
+   "driver": "5bee32c8c3400a6e2b641041a1d864bdb7ff4bdb281f67d668178b727e4fe22e"
+  },
+  "485086": {
+   "bridge": "209a9d0b295ab8e4b04aa6340d17175a44a1f38f127cae298d34a1b86b3ad226",
+   "driver": "3abbe39bfaa021f6e0bb7e772ea0d25a3b525f9e7617a43ef57377bc751133ba"
+  },
+  "485402": {
+   "bridge": null,
+   "driver": "0f97f0ca07997e3115e6bb7486dcf3210399c176308edd7dc09a461be7107e55"
+  },
+  "485406": {
+   "bridge": null,
+   "driver": "23c5403db6874a49ed08252b09d032dc0c285fd6c06b2c3a7fe3c17b5c226b67"
+  },
+  "485410": {
+   "bridge": "ffd6f62f23c2d2766b81d9ad00b8c2da9a6e8a8ff4853a223498646f7dee6552",
+   "driver": "4baae64b41d8f656243ec336ca541125946076ee1ac95220017ae55c232bb0cd"
+  },
+  "485414": {
+   "bridge": null,
+   "driver": "ec8d2d2d487e7e6ae19ac4bdb57f61d63ae33ee0ad474baf4b2c87f5b669acdf"
+  },
+  "485418": {
+   "bridge": null,
+   "driver": "8970b21915c33aca87eebd4c0e28838718112373984a9f12c8f087b802fdfe52"
+  },
+  "485422": {
+   "bridge": "b5ecf2b6c64dd6c4ca76f4f9d79fac7b384dc86a1f3e6f582192c73872a9a30f",
+   "driver": "38d0cdbffa18150424d7a7e055f6641ad1aac8eec606c8d2eb5e7830106f3eb9"
+  },
+  "485810": {
+   "bridge": null,
+   "driver": "751d21882071ee93e427bbdc6a3ea01e2faa89b6e5eb8cfe365a9b23105fd60a"
+  },
+  "485814": {
+   "bridge": null,
+   "driver": "6adfb0d8a3ba6a2a4f063cb80fecc65e1aa566e95ab3cb246838b574daa94cf2"
+  },
+  "485818": {
+   "bridge": "0b269c931179829ad813a992371d3d327380bc2cb221509003fcbe8aab6d9c7e",
+   "driver": "94bdba14e107a6861b48e4ce20d54ba0113d72b8b43ce11cda7f2232498ff361"
+  },
+  "485822": {
+   "bridge": null,
+   "driver": "9463b4fba84cceb265e5e219c3ab91ae59289b1a19f9d14e4ebd146258ee5393"
+  },
+  "485826": {
+   "bridge": null,
+   "driver": "04d8b360bcb4ed284fc56f7cdcab846a673a184096f5fd33f508af422c9fc38a"
+  },
+  "485830": {
+   "bridge": "f0c60196dcd352c5ddb6d7129fe0969c96a2a3668f62f06b4138dd2b50ad6ca5",
+   "driver": "457e1fad63379930a7c9bb6347d5cdd35dcd8d1fc7f76af43e42b63247cf2a90"
+  },
+  "486146": {
+   "bridge": null,
+   "driver": "6b4456c28b55c21b53943ccc26e37907bdae7d9f20cf0cc97b05fbfcd5398f25"
+  },
+  "486150": {
+   "bridge": null,
+   "driver": "23b9b85e427704887f46c499686d91656512e8ba8979660642e1bf6ec24a9d3a"
+  },
+  "486154": {
+   "bridge": "8eb66d1f54dcb7af545b22f02969e8c4c767a2c1361f0b1b2d715726842fd5e0",
+   "driver": "b0fb6db01a67dcdce436617bbbd05a8afc6bde62734d32f1f633d65c497c059e"
+  },
+  "486158": {
+   "bridge": null,
+   "driver": "3224a181deb24e91200b02d9aee4b350ef7a1a9031e6637ac198334838f19beb"
+  },
+  "486162": {
+   "bridge": null,
+   "driver": "0e65e1bc92f0de5b91b5a976786b5739b407eb5bda3174b480f42d6b989fcd89"
+  },
+  "486166": {
+   "bridge": "276a74c3e543be6f83ef8550be286d4fbe4c56b333b7d51830f435d539432de8",
+   "driver": "1ccf3af959114ab9fd26fc0dfc8f51f5babfcc6d4f31edea2492d3e4b1efd368"
+  },
+  "486530": {
+   "bridge": null,
+   "driver": "e32cae2a583ac0270d2ffe2bb311ae0d6fac8ac353e9cd686de6f7394bd95443"
+  },
+  "486534": {
+   "bridge": null,
+   "driver": "a836f5c5912e447f7567223719ab64ac87458976f7bcfcc65538f38be1d83098"
+  },
+  "486538": {
+   "bridge": "6e9bef6878794b999ed16429ec46b53d273edf84e02cf0d135f90064e79af8c6",
+   "driver": "e8b97a7f59d43f5f46911835e8bdbd808e38c2ae3205a81d2d51db25a3214d62"
+  },
+  "486542": {
+   "bridge": null,
+   "driver": "b40903bca7f83ee701ca0bc9d18baa6b341542ed3cdc10fa2bd64dbd9ff26b8f"
+  },
+  "486546": {
+   "bridge": null,
+   "driver": "06723eb3c0b9da09d153400ce463835871ec14db27be495f52f3097db145c661"
+  },
+  "486550": {
+   "bridge": "87aeab0c34a5bce9cb7492b0ae018995cc4afd5cb283985f3c8b6f7f141f3578",
+   "driver": "fffc910760c0e593a1fbb6f5a439b1cbfa9d861ae42cda561b6afef14ab3626f"
+  },
+  "486866": {
+   "bridge": null,
+   "driver": "a2af3e338668c5fcbff7cd3d254afd0fe1f1dd34c14b8687da515b9684dfcce6"
+  },
+  "486870": {
+   "bridge": null,
+   "driver": "b5c1a9b9aab842f167eac6d785b1ebe0d4cd5f9f5db4cc07d06229e1b1d447e9"
+  },
+  "486874": {
+   "bridge": "b1cce93b6dee10f560cd227cff707def42bbf32d98073be81cadcc4018ec8663",
+   "driver": "e6965775ce0793f92b69f082a5bb43bc086703b9a3467f2929aac9d3ebe6260e"
+  },
+  "486878": {
+   "bridge": null,
+   "driver": "0d79be5da05eb760600a89cefe301f0c9fa06b13f53d98f6442905ffeeb76da8"
+  },
+  "486882": {
+   "bridge": null,
+   "driver": "55065cbf4888c2f6a321663d72da4a83d2168c0f9cfc17c9408e9d4d5a616b27"
+  },
+  "486886": {
+   "bridge": "f1f771751c1600a0c128bfef3770a065f5ca8972fc29643f362c63ddab391236",
+   "driver": "23f589d13cc7f25a4962a3314cad0f5d7759aff92e7fe0ba166f39c4fbc8e7eb"
+  },
+  "487274": {
+   "bridge": null,
+   "driver": "5ecf1133a2b4690b73144416bdda65dac844778d28b69eb7196da1da509792cf"
+  },
+  "487278": {
+   "bridge": null,
+   "driver": "f6be5e6673b4cf97996ebea07f0844e9077e594022930f4b7333b7a44692f20f"
+  },
+  "487282": {
+   "bridge": "abbc16ceeb4a08db7207cb7aecd9abed15a2a68c1576a2767f2f416c962b95d8",
+   "driver": "58309e436727cb719ce5e10ec8408f278d4cf77e2841ee0356bbb90830bfdaa0"
+  },
+  "487286": {
+   "bridge": null,
+   "driver": "aa69c2436bb3f8eb8cd2e46aae9fdc3132798993ea04dd71387dc1d8c51b1d9b"
+  },
+  "487290": {
+   "bridge": null,
+   "driver": "5cd6ef7498bd4656aa660c675025f53d0634644a54864fb217cb44fff308f607"
+  },
+  "487294": {
+   "bridge": "3dc10b385588220fb1efeaafc1900217f962d89638489e5bb3bab756307f12cf",
+   "driver": "db448a4554a9e857aad943f7d5cb07079ee77b7f1dfc8682ba56ca1aedec7ea2"
+  },
+  "487610": {
+   "bridge": null,
+   "driver": "13c0b732a70b7fcbfefb60ce90ab314a77f347064050b1fa3ec13a32b4a1f354"
+  },
+  "487614": {
+   "bridge": null,
+   "driver": "fa397cfd3348203f42f589de09c081a212a99cfc76ae9918087125d33b51e378"
+  },
+  "487618": {
+   "bridge": "cff6757264f3b3c56787eaada7a3fd01a0148fa832a6bb4065c2428d480c79ed",
+   "driver": "7f4b772b6c7926679aa667435e1c10a336ffb85d21cade07f5c457f2187b051b"
+  },
+  "487622": {
+   "bridge": null,
+   "driver": "5bd1954dff282583ba6299fc2701fdd657e1c62ade4670eb1029f4ff33c716ed"
+  },
+  "487626": {
+   "bridge": null,
+   "driver": "057c04ae32c23a671386042edb771526cb74534bd348b24d0d3072f8af1cf6ac"
+  },
+  "487630": {
+   "bridge": "d150929aa7269b6b178732e8a97f42cf9b8c2944f2cc478a35d56fe382d001b2",
+   "driver": "32075225fcb01577779b6973123ee37d494a10a22b99658c2bca1fa66d687f26"
+  },
+  "488018": {
+   "bridge": null,
+   "driver": "b7d100c42dcf69cdff2af32cefbbb897995f2ad8f0f9edf5934072cf86d72643"
+  },
+  "488022": {
+   "bridge": null,
+   "driver": "240839677780ecf87e4ef3454412cde76c811279b5efa3c082192709a2e0b1b9"
+  },
+  "488026": {
+   "bridge": "54001b0484b1d0240fb54347eb3a760738862ee93e7d9875959ae026f5769250",
+   "driver": "0812ac3e9112865f3a629040b3b1319313d6fca78cd5f915927ba8cc6bd4b673"
+  },
+  "488030": {
+   "bridge": null,
+   "driver": "542edd724c70410c7984030a7801ae0dcc3b814f2268bb8ad447d9cacf9820de"
+  },
+  "488034": {
+   "bridge": null,
+   "driver": "5e2dbc2c32a8f4fab6453ce9e0d5faaa715a8dbc515abcf630d7ded08d07c740"
+  },
+  "488038": {
+   "bridge": "482564c33d9769563d84a28843a20a12794932bfba165e985eaaa016398a207d",
+   "driver": "8699f6057024814a0c096fe8910844809b9b419217f9f3711d98de999f1af29f"
+  },
+  "488354": {
+   "bridge": null,
+   "driver": "779594be4b67b31a8a6c7a0543def022267ab7143fbd7a4956e4a437d51ee9bc"
+  },
+  "488358": {
+   "bridge": null,
+   "driver": "33c4dfd728927b46027d199bff7a4890ec6a1862d494063c36bf893407b0808e"
+  },
+  "488362": {
+   "bridge": "11f2616593a80bd8561473e8af1a7976e677fa27672689f57cc0847185a995fc",
+   "driver": "89adc303fc2cd67860728756d8d4f1023be8145336f099c05086c51cd8741045"
+  },
+  "488366": {
+   "bridge": null,
+   "driver": "98be424f8a021cd746a3227a22a0ed92d529d6fcf84fccd20faca5bbca6fff0c"
+  },
+  "488370": {
+   "bridge": null,
+   "driver": "ca174e6f8642990cbaccc44f9a7977438649503cb35906d332e8a2580a149d2a"
+  },
+  "488374": {
+   "bridge": "5c1bd7b0a01d43365a80d8b0c06e2b62e812d50419b03503288f62b524bde92f",
+   "driver": "e6ee985e781ef3bf802c44c7781ab2aeb2c31c799b203212ab363d3939b16371"
+  },
+  "488738": {
+   "bridge": null,
+   "driver": "3f45e4a629d0bc9725e609973fbf281eee7f8c16bf6fafeef71ed264c2dcbf02"
+  },
+  "488742": {
+   "bridge": null,
+   "driver": "5c435d5e979399c21832d887ea129dc68f1029e97d378f66043ebcb8edbbca33"
+  },
+  "488746": {
+   "bridge": "d2d36fa551d7d942267723557794c99ac953636025485322bbc4a66c7401a31c",
+   "driver": "986fcb9a8e0d516182471d81b50c79ef57465762cff1e9eefc2114609c45c879"
+  },
+  "488750": {
+   "bridge": null,
+   "driver": "fc919d2908f19da19f1592573d59439f84e314e012b71aa419929eca14ef6d7e"
+  },
+  "488754": {
+   "bridge": null,
+   "driver": "dcbda2e1ffee7875741cd0f2b7e25bf02905fecdb8d0b96b84b46cb7253de4dc"
+  },
+  "488758": {
+   "bridge": "a381a8b6f6a08d907d1850ba5548a13ebd879d8c7ba2add7a76df69392d5c27c",
+   "driver": "7551e433f7bc8acc9a7f7a925f371ef4e13045f1713e80336de0a1c895ebae47"
+  },
+  "489074": {
+   "bridge": null,
+   "driver": "0db0786a06b3901668b827c1eb4a669b9ee8fe87577e63b126bc0246bb304636"
+  },
+  "489078": {
+   "bridge": null,
+   "driver": "a9ba0209e6909a6ff8cf7a2be8d3209739578c9ea724407297d73555c8969c42"
+  },
+  "489082": {
+   "bridge": "eac99d3311dcec4d6d6f75b2d7f10ea6699af247a479c373dac3a3b4d51cb3a9",
+   "driver": "61f2cec5da1e7e09a241f2db894d0fcfb7352eaf0512b4fc935361c238802197"
+  },
+  "489086": {
+   "bridge": null,
+   "driver": "d32708be594708d72b80b8c33d12cb0aeced5d56e9fc3762d59aabd64956be3a"
+  },
+  "489090": {
+   "bridge": null,
+   "driver": "3ee32d8b66a35a7cfe9e03d8c35d6367ab2e07dd0ee7abec15b20e9cd57ffc70"
+  },
+  "489094": {
+   "bridge": "d5c34a4fd2560fb8c24094ab340d4054150c30e47c18a8e302b87d34dc31cd21",
+   "driver": "19e8f1589b20ac687f2024e457ae00fe6a0b27a5247712091b3cc92afa835425"
+  },
+  "489482": {
+   "bridge": null,
+   "driver": "3747dcbd5b29abff25fb71de7c5e1424262098ac6c6593144dfbd28b331a40af"
+  },
+  "489486": {
+   "bridge": null,
+   "driver": "e24d2bd730a7bd98f37ffb9e7cde6d9b3ecb169f7c34f20115c9b0b70022b826"
+  },
+  "489490": {
+   "bridge": "70fa7004bed5e7a8b8d49c655cbe9c5b57f68de24889d5f8942bcafbf2f6e039",
+   "driver": "28edc9c85b98eb4ac1f5be5530624a15df6c467f33d27e6341fe2912c71e8e24"
+  },
+  "489494": {
+   "bridge": null,
+   "driver": "e130d90900cd882ff1bcf2113a195add3964d05e7e323bc58e5f51631fbf7253"
+  },
+  "489498": {
+   "bridge": null,
+   "driver": "166c985904d82b56eb2f29d561e12d54da501ac28f9a36d1a4d4ff6c3dd8898b"
+  },
+  "489502": {
+   "bridge": "caedcf1fe2e8f083d29c92fdf0ed34179395673e227bde73e65825d3f06f5aaa",
+   "driver": "542042435a826ec3ca58bfb9bf02548da9d7357af3b4a2c029f2299d30672aab"
+  },
+  "489818": {
+   "bridge": null,
+   "driver": "1259d3ee1ad54addef33800c5ad1fca814a75f6f2a87f3554d14aadfb2bc5d17"
+  },
+  "489822": {
+   "bridge": null,
+   "driver": "7f8264f2c756e819ce8d2761a1bf84ba2f9b802602c8f8415191836e2b36be29"
+  },
+  "489826": {
+   "bridge": "a4b47ef78385b3870fa69e6649a9344762b2d115ec7c3fb75e1f254256d01d6a",
+   "driver": "54a3e814c55432ee76779996bce27792f8bb5e7b67e18e8bc71a5dcfb440b38d"
+  },
+  "489830": {
+   "bridge": null,
+   "driver": "579acec7e1077f56a246a230fad8d58e89509c45de0e098cdaca146b50866006"
+  },
+  "489834": {
+   "bridge": null,
+   "driver": "f6ae53cd8547840f76874435594803dc35fd565d04755b42ecee0831d1a482a2"
+  },
+  "489838": {
+   "bridge": "512159990ea9c5d5a82a0072b12f44f7f85145f61f2cf68b68489e3a8093aaf0",
+   "driver": "fa0d38ae81a812a10fbe42f5386a75e072b11d2e3cac8d83a02c9b930c98c3d4"
+  },
+  "490202": {
+   "bridge": null,
+   "driver": "1454b99b5fb0c85bad93c59048cca7080de76393fdf6ab468e5e1a181b2d0263"
+  },
+  "490206": {
+   "bridge": null,
+   "driver": "6b9dff786c2403b0d2a267c7b82b60c86242c6ea58f2e63cc29ad9eaa7c69f37"
+  },
+  "490210": {
+   "bridge": "525fdbece7f88d8f64e29d655977bc02238b2e68ba487db68b8319abe86fa94e",
+   "driver": "62f33148a7570724c58cdf66b4d9809d266a62f6b5f950f8ee4971dd917b3760"
+  },
+  "490214": {
+   "bridge": null,
+   "driver": "6d5318efac263788793eb210fde66943c1ae54ebdfbd9f4310c4e1f2675dba92"
+  },
+  "490218": {
+   "bridge": null,
+   "driver": "c82ffd98b6a44b1e9deaa8617ddec3fb97d1af3ffee279b0d1550f5ebe5c62ee"
+  },
+  "490222": {
+   "bridge": "32c76f351d16c976fe1d1451acf17af3d05917746e48c8a7c10caac1def8294e",
+   "driver": "bea28595892f5a470c8aa528a746d0d89300f02e13fe81f6bf66df237fc501ec"
+  },
+  "490394": {
+   "bridge": null,
+   "driver": "c5d16b0efa811613fceac5d08680527bda7b86e5bf85be3678e8c704c578d146"
+  },
+  "490398": {
+   "bridge": null,
+   "driver": "95f86174310d6973a0b6ce4e7dec2af57a24144650070baaa5c0f90a23e77b52"
+  },
+  "490402": {
+   "bridge": "2a656dd2b9f0be261d0bfef0b1608e9ae10031b63161b1bd1aad8004e8dddaed",
+   "driver": "a91d0935f3f17309e5a62a7b54f75bc25c8e3a378cb9782cbce7f90c87cb4131"
+  },
+  "490406": {
+   "bridge": null,
+   "driver": "28db03769f26f414923aeca20674b86079f3cd4ea613a86e089e3d4ea4990eb7"
+  },
+  "490410": {
+   "bridge": null,
+   "driver": "6835e755d7ebf8160fe7ee038f740a821dc1b10a382cfda7920e491c16f88663"
+  },
+  "490414": {
+   "bridge": "b46a5a78e3a8cb6a8213adc4f2bbb115fe1ded19b80b43c976a4754d59362ea0",
+   "driver": "9d3ae1a921d2e2345473ff39719aed85aa445e28337f51ca3a389e755a372deb"
+  }
+ },
+ "grid": "2087ab8f6f341c03072100bdec8bf7f9b9e094addc7f0cb3eaaa26453d0ca32d",
+ "group": "training",
+ "issues": [
+  482186,
+  482190,
+  482194,
+  482198,
+  482202,
+  482206,
+  482522,
+  482526,
+  482530,
+  482534,
+  482538,
+  482542,
+  482930,
+  482934,
+  482938,
+  482942,
+  482946,
+  482950,
+  483266,
+  483270,
+  483274,
+  483278,
+  483282,
+  483286,
+  483602,
+  483606,
+  483610,
+  483614,
+  483618,
+  483622,
+  483938,
+  483942,
+  483946,
+  483950,
+  483954,
+  483958,
+  484346,
+  484350,
+  484354,
+  484358,
+  484362,
+  484366,
+  484682,
+  484686,
+  484690,
+  484694,
+  484698,
+  484702,
+  485066,
+  485070,
+  485074,
+  485078,
+  485082,
+  485086,
+  485402,
+  485406,
+  485410,
+  485414,
+  485418,
+  485422,
+  485810,
+  485814,
+  485818,
+  485822,
+  485826,
+  485830,
+  486146,
+  486150,
+  486154,
+  486158,
+  486162,
+  486166,
+  486530,
+  486534,
+  486538,
+  486542,
+  486546,
+  486550,
+  486866,
+  486870,
+  486874,
+  486878,
+  486882,
+  486886,
+  487274,
+  487278,
+  487282,
+  487286,
+  487290,
+  487294,
+  487610,
+  487614,
+  487618,
+  487622,
+  487626,
+  487630,
+  488018,
+  488022,
+  488026,
+  488030,
+  488034,
+  488038,
+  488354,
+  488358,
+  488362,
+  488366,
+  488370,
+  488374,
+  488738,
+  488742,
+  488746,
+  488750,
+  488754,
+  488758,
+  489074,
+  489078,
+  489082,
+  489086,
+  489090,
+  489094,
+  489482,
+  489486,
+  489490,
+  489494,
+  489498,
+  489502,
+  489818,
+  489822,
+  489826,
+  489830,
+  489834,
+  489838,
+  490202,
+  490206,
+  490210,
+  490214,
+  490218,
+  490222,
+  490394,
+  490398,
+  490402,
+  490406,
+  490410,
+  490414
+ ],
+ "max_six_diff": 0.0,
+ "roster": "f05dd4efadc288459d0a302ca9a01fc50988593a8128a3046039cd06f956a9a7"
+}

@@ -1,0 +1,26 @@
+{
+ "code": "e6fe1cec29baf534730187f0061e90db1c63aa9acfce9d9ddcd6f12790f9ac38",
+ "max_forecast_diff": {
+  "candidate": 0,
+  "fixed1": 0.0,
+  "fixed2": 0.0,
+  "issues": 0.0,
+  "shift": 0,
+  "vary1": 0.0,
+  "vary2": 0.0
+ },
+ "thermal": "01b14996f26f24bd6ed65f4f16c959b8e47eddcdd84c68131464cc7a3f8fef44",
+ "verification": {
+  "asos": {
+   "checked_3": 2032778,
+   "checked_6": 1007688,
+   "checked_low": 197521
+  },
+  "crn": {
+   "checked_3": 407093,
+   "checked_6": 203106,
+   "checked_low": 41212
+  }
+ },
+ "wet": "dd4ba432edbb567b8161d662e54842da959249a8fa8a138e68a18d0905d9637a"
+}

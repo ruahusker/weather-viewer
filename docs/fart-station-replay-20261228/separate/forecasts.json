@@ -1,0 +1,1902 @@
+{
+ "code": "468de1c3c82fc6c320f46e1c325f0081b79f40a89184bb93106ccae5ccbc267b",
+ "data": "78ec28afcac525250f1a4655a8de5dd2a4a178f6cc5435ca1df27e3c9440e62d",
+ "days": 34,
+ "driver_reader": "c9b2162bcd507d6af19a50746595325875d6f8b3d57343bdb5f7315f27b37186",
+ "drivers": "aa1fd2392edfbd82e02b9ec0fbc6dc57d36b33574ac752a44a31dfbc02df5fc3",
+ "external": [
+  {
+   "col": 1223,
+   "lat": 31.14,
+   "lon": -87.05,
+   "name": "CRNH0203-2026-AL_Brewton_3_NNE.txt",
+   "row": 799,
+   "wban": "63899"
+  },
+  {
+   "col": 1230,
+   "lat": 32.85,
+   "lon": -86.61,
+   "name": "CRNH0203-2026-AL_Clanton_2_NE.txt",
+   "row": 735,
+   "wban": "63891"
+  },
+  {
+   "col": 1201,
+   "lat": 34.66,
+   "lon": -87.35,
+   "name": "CRNH0203-2026-AL_Courtland_2_WSW.txt",
+   "row": 670,
+   "wban": "63868"
+  },
+  {
+   "col": 1220,
+   "lat": 34.2,
+   "lon": -86.8,
+   "name": "CRNH0203-2026-AL_Cullman_3_ENE.txt",
+   "row": 685,
+   "wban": "63867"
+  },
+  {
+   "col": 1198,
+   "lat": 30.55,
+   "lon": -87.88,
+   "name": "CRNH0203-2026-AL_Fairhope_3_NE.txt",
+   "row": 824,
+   "wban": "63869"
+  },
+  {
+   "col": 1245,
+   "lat": 34.29,
+   "lon": -85.96,
+   "name": "CRNH0203-2026-AL_Gadsden_19_N.txt",
+   "row": 680,
+   "wban": "63857"
+  },
+  {
+   "col": 1183,
+   "lat": 32.84,
+   "lon": -88.14,
+   "name": "CRNH0203-2026-AL_Gainesville_2_NE.txt",
+   "row": 740,
+   "wban": "63892"
+  },
+  {
+   "col": 1199,
+   "lat": 32.72,
+   "lon": -87.62,
+   "name": "CRNH0203-2026-AL_Greensboro_2_WNW.txt",
+   "row": 743,
+   "wban": "63893"
+  },
+  {
+   "col": 1243,
+   "lat": 31.92,
+   "lon": -86.31,
+   "name": "CRNH0203-2026-AL_Highland_Home_2_S.txt",
+   "row": 768,
+   "wban": "73802"
+  },
+  {
+   "col": 1192,
+   "lat": 34.77,
+   "lon": -87.64,
+   "name": "CRNH0203-2026-AL_Muscle_Shoals_2_N.txt",
+   "row": 667,
+   "wban": "63894"
+  },
+  {
+   "col": 1199,
+   "lat": 33.22,
+   "lon": -87.59,
+   "name": "CRNH0203-2026-AL_Northport_2_S.txt",
+   "row": 724,
+   "wban": "73801"
+  },
+  {
+   "col": 1191,
+   "lat": 34.45,
+   "lon": -87.71,
+   "name": "CRNH0203-2026-AL_Russellville_4_SSE.txt",
+   "row": 679,
+   "wban": "63895"
+  },
+  {
+   "col": 1242,
+   "lat": 34.69,
+   "lon": -86.0,
+   "name": "CRNH0203-2026-AL_Scottsboro_2_NE.txt",
+   "row": 665,
+   "wban": "63896"
+  },
+  {
+   "col": 1212,
+   "lat": 32.46,
+   "lon": -87.24,
+   "name": "CRNH0203-2026-AL_Selma_13_WNW.txt",
+   "row": 751,
+   "wban": "63858"
+  },
+  {
+   "col": 1221,
+   "lat": 32.33,
+   "lon": -86.98,
+   "name": "CRNH0203-2026-AL_Selma_6_SSE.txt",
+   "row": 755,
+   "wban": "63897"
+  },
+  {
+   "col": 1244,
+   "lat": 33.57,
+   "lon": -86.06,
+   "name": "CRNH0203-2026-AL_Talladega_10_NNE.txt",
+   "row": 707,
+   "wban": "73803"
+  },
+  {
+   "col": 1198,
+   "lat": 31.88,
+   "lon": -87.74,
+   "name": "CRNH0203-2026-AL_Thomasville_2_S.txt",
+   "row": 774,
+   "wban": "23802"
+  },
+  {
+   "col": 1253,
+   "lat": 31.79,
+   "lon": -86.0,
+   "name": "CRNH0203-2026-AL_Troy_2_W.txt",
+   "row": 772,
+   "wban": "23801"
+  },
+  {
+   "col": 1254,
+   "lat": 34.57,
+   "lon": -85.62,
+   "name": "CRNH0203-2026-AL_Valley_Head_1_SSW.txt",
+   "row": 668,
+   "wban": "63862"
+  },
+  {
+   "col": 1065,
+   "lat": 35.82,
+   "lon": -91.78,
+   "name": "CRNH0203-2026-AR_Batesville_8_WNW.txt",
+   "row": 636,
+   "wban": "23904"
+  },
+  {
+   "col": 484,
+   "lat": 31.59,
+   "lon": -110.51,
+   "name": "CRNH0203-2026-AZ_Elgin_5_S.txt",
+   "row": 761,
+   "wban": "53132"
+  },
+  {
+   "col": 467,
+   "lat": 32.24,
+   "lon": -111.17,
+   "name": "CRNH0203-2026-AZ_Tucson_11_W.txt",
+   "row": 734,
+   "wban": "53131"
+  },
+  {
+   "col": 454,
+   "lat": 35.76,
+   "lon": -112.34,
+   "name": "CRNH0203-2026-AZ_Williams_35_NNW.txt",
+   "row": 599,
+   "wban": "53155"
+  },
+  {
+   "col": 379,
+   "lat": 32.84,
+   "lon": -114.19,
+   "name": "CRNH0203-2026-AZ_Yuma_27_ENE.txt",
+   "row": 696,
+   "wban": "53154"
+  },
+  {
+   "col": 169,
+   "lat": 38.32,
+   "lon": -123.07,
+   "name": "CRNH0203-2026-CA_Bodega_6_WSW.txt",
+   "row": 435,
+   "wban": "93245"
+  },
+  {
+   "col": 293,
+   "lat": 33.44,
+   "lon": -117.19,
+   "name": "CRNH0203-2026-CA_Fallbrook_5_NE.txt",
+   "row": 655,
+   "wban": "53151"
+  },
+  {
+   "col": 219,
+   "lat": 37.24,
+   "lon": -120.88,
+   "name": "CRNH0203-2026-CA_Merced_23_WSW.txt",
+   "row": 491,
+   "wban": "93243"
+  },
+  {
+   "col": 205,
+   "lat": 40.65,
+   "lon": -122.61,
+   "name": "CRNH0203-2026-CA_Redding_12_WNW.txt",
+   "row": 355,
+   "wban": "04222"
+  },
+  {
+   "col": 221,
+   "lat": 34.41,
+   "lon": -119.88,
+   "name": "CRNH0203-2026-CA_Santa_Barbara_11_W.txt",
+   "row": 600,
+   "wban": "53152"
+  },
+  {
+   "col": 320,
+   "lat": 36.6,
+   "lon": -117.14,
+   "name": "CRNH0203-2026-CA_Stovepipe_Wells_1_SW.txt",
+   "row": 540,
+   "wban": "53139"
+  },
+  {
+   "col": 254,
+   "lat": 37.76,
+   "lon": -119.82,
+   "name": "CRNH0203-2026-CA_Yosemite_Village_12_W.txt",
+   "row": 480,
+   "wban": "53150"
+  },
+  {
+   "col": 671,
+   "lat": 40.04,
+   "lon": -105.54,
+   "name": "CRNH0203-2026-CO_Boulder_14_W.txt",
+   "row": 468,
+   "wban": "94075"
+  },
+  {
+   "col": 574,
+   "lat": 37.26,
+   "lon": -108.5,
+   "name": "CRNH0203-2026-CO_Cortez_8_SE.txt",
+   "row": 561,
+   "wban": "03061"
+  },
+  {
+   "col": 576,
+   "lat": 40.24,
+   "lon": -108.97,
+   "name": "CRNH0203-2026-CO_Dinosaur_2_E.txt",
+   "row": 449,
+   "wban": "94082"
+  },
+  {
+   "col": 713,
+   "lat": 37.86,
+   "lon": -103.82,
+   "name": "CRNH0203-2026-CO_La_Junta_17_WSW.txt",
+   "row": 553,
+   "wban": "03063"
+  },
+  {
+   "col": 604,
+   "lat": 38.54,
+   "lon": -107.69,
+   "name": "CRNH0203-2026-CO_Montrose_11_ENE.txt",
+   "row": 516,
+   "wban": "03060"
+  },
+  {
+   "col": 696,
+   "lat": 40.81,
+   "lon": -104.76,
+   "name": "CRNH0203-2026-CO_Nunn_7_NNE.txt",
+   "row": 441,
+   "wban": "94074"
+  },
+  {
+   "col": 1432,
+   "lat": 25.9,
+   "lon": -81.32,
+   "name": "CRNH0203-2026-FL_Everglades_City_5_NE.txt",
+   "row": 968,
+   "wban": "92826"
+  },
+  {
+   "col": 1424,
+   "lat": 27.15,
+   "lon": -81.37,
+   "name": "CRNH0203-2026-FL_Sebring_23_SSE.txt",
+   "row": 923,
+   "wban": "92827"
+  },
+  {
+   "col": 1437,
+   "lat": 28.62,
+   "lon": -80.69,
+   "name": "CRNH0203-2026-FL_Titusville_7_E.txt",
+   "row": 866,
+   "wban": "92821"
+  },
+  {
+   "col": 1400,
+   "lat": 30.81,
+   "lon": -81.46,
+   "name": "CRNH0203-2026-GA_Brunswick_23_S.txt",
+   "row": 790,
+   "wban": "63856"
+  },
+  {
+   "col": 1304,
+   "lat": 31.19,
+   "lon": -84.45,
+   "name": "CRNH0203-2026-GA_Newton_11_SW.txt",
+   "row": 789,
+   "wban": "63829"
+  },
+  {
+   "col": 1303,
+   "lat": 31.31,
+   "lon": -84.47,
+   "name": "CRNH0203-2026-GA_Newton_8_W.txt",
+   "row": 784,
+   "wban": "63828"
+  },
+  {
+   "col": 1325,
+   "lat": 33.78,
+   "lon": -83.39,
+   "name": "CRNH0203-2026-GA_Watkinsville_5_SSE.txt",
+   "row": 689,
+   "wban": "63850"
+  },
+  {
+   "col": 1014,
+   "lat": 41.56,
+   "lon": -93.29,
+   "name": "CRNH0203-2026-IA_Des_Moines_17_E.txt",
+   "row": 423,
+   "wban": "54902"
+  },
+  {
+   "col": 471,
+   "lat": 43.46,
+   "lon": -113.56,
+   "name": "CRNH0203-2026-ID_Arco_17_SW.txt",
+   "row": 310,
+   "wban": "04126"
+  },
+  {
+   "col": 385,
+   "lat": 43.2,
+   "lon": -116.75,
+   "name": "CRNH0203-2026-ID_Murphy_10_W.txt",
+   "row": 302,
+   "wban": "04127"
+  },
+  {
+   "col": 1154,
+   "lat": 40.05,
+   "lon": -88.37,
+   "name": "CRNH0203-2026-IL_Champaign_9_SW.txt",
+   "row": 472,
+   "wban": "54808"
+  },
+  {
+   "col": 1136,
+   "lat": 41.84,
+   "lon": -88.85,
+   "name": "CRNH0203-2026-IL_Shabbona_5_NNE.txt",
+   "row": 406,
+   "wban": "54811"
+  },
+  {
+   "col": 1209,
+   "lat": 38.89,
+   "lon": -86.57,
+   "name": "CRNH0203-2026-IN_Bedford_5_WNW.txt",
+   "row": 511,
+   "wban": "63898"
+  },
+  {
+   "col": 922,
+   "lat": 39.1,
+   "lon": -96.61,
+   "name": "CRNH0203-2026-KS_Manhattan_6_SSW.txt",
+   "row": 516,
+   "wban": "53974"
+  },
+  {
+   "col": 797,
+   "lat": 38.87,
+   "lon": -100.96,
+   "name": "CRNH0203-2026-KS_Oakley_19_SSW.txt",
+   "row": 521,
+   "wban": "03067"
+  },
+  {
+   "col": 1225,
+   "lat": 37.25,
+   "lon": -86.23,
+   "name": "CRNH0203-2026-KY_Bowling_Green_21_NNE.txt",
+   "row": 571,
+   "wban": "63849"
+  },
+  {
+   "col": 1265,
+   "lat": 38.09,
+   "lon": -84.75,
+   "name": "CRNH0203-2026-KY_Versailles_3_NNW.txt",
+   "row": 535,
+   "wban": "63838"
+  },
+  {
+   "col": 1072,
+   "lat": 30.09,
+   "lon": -91.87,
+   "name": "CRNH0203-2026-LA_Lafayette_13_SE.txt",
+   "row": 849,
+   "wban": "53960"
+  },
+  {
+   "col": 1060,
+   "lat": 32.88,
+   "lon": -92.12,
+   "name": "CRNH0203-2026-LA_Monroe_26_N.txt",
+   "row": 746,
+   "wban": "53961"
+  },
+  {
+   "col": 1612,
+   "lat": 42.21,
+   "lon": -71.11,
+   "name": "CRNH0203-2026-MA_Blue_Hill_0_W.txt",
+   "row": 311,
+   "wban": "94785"
+  },
+  {
+   "col": 1646,
+   "lat": 46.96,
+   "lon": -67.88,
+   "name": "CRNH0203-2026-ME_Limestone_4_NNW.txt",
+   "row": 118,
+   "wban": "94645"
+  },
+  {
+   "col": 1647,
+   "lat": 44.93,
+   "lon": -68.7,
+   "name": "CRNH0203-2026-ME_Old_Town_2_W.txt",
+   "row": 197,
+   "wban": "94644"
+  },
+  {
+   "col": 1173,
+   "lat": 46.33,
+   "lon": -86.92,
+   "name": "CRNH0203-2026-MI_Chatham_1_SE.txt",
+   "row": 236,
+   "wban": "54810"
+  },
+  {
+   "col": 1235,
+   "lat": 44.91,
+   "lon": -84.72,
+   "name": "CRNH0203-2026-MI_Gaylord_9_SSW.txt",
+   "row": 282,
+   "wban": "54854"
+  },
+  {
+   "col": 943,
+   "lat": 48.31,
+   "lon": -95.87,
+   "name": "CRNH0203-2026-MN_Goodridge_12_NNW.txt",
+   "row": 174,
+   "wban": "04994"
+  },
+  {
+   "col": 1017,
+   "lat": 46.11,
+   "lon": -92.99,
+   "name": "CRNH0203-2026-MN_Sandstone_6_W.txt",
+   "row": 254,
+   "wban": "54932"
+  },
+  {
+   "col": 1020,
+   "lat": 39.87,
+   "lon": -93.15,
+   "name": "CRNH0203-2026-MO_Chillicothe_22_ENE.txt",
+   "row": 486,
+   "wban": "13301"
+  },
+  {
+   "col": 981,
+   "lat": 37.43,
+   "lon": -94.58,
+   "name": "CRNH0203-2026-MO_Joplin_24_N.txt",
+   "row": 578,
+   "wban": "23908"
+  },
+  {
+   "col": 1064,
+   "lat": 37.63,
+   "lon": -91.72,
+   "name": "CRNH0203-2026-MO_Salem_10_W.txt",
+   "row": 568,
+   "wban": "23909"
+  },
+  {
+   "col": 1138,
+   "lat": 34.82,
+   "lon": -89.43,
+   "name": "CRNH0203-2026-MS_Holly_Springs_4_N.txt",
+   "row": 669,
+   "wban": "23803"
+  },
+  {
+   "col": 1156,
+   "lat": 32.34,
+   "lon": -89.07,
+   "name": "CRNH0203-2026-MS_Newton_5_ENE.txt",
+   "row": 760,
+   "wban": "63831"
+  },
+  {
+   "col": 496,
+   "lat": 45.16,
+   "lon": -113.01,
+   "name": "CRNH0203-2026-MT_Dillon_18_WSW.txt",
+   "row": 251,
+   "wban": "04137"
+  },
+  {
+   "col": 576,
+   "lat": 46.88,
+   "lon": -110.29,
+   "name": "CRNH0203-2026-MT_Lewistown_42_WSW.txt",
+   "row": 199,
+   "wban": "04140"
+  },
+  {
+   "col": 510,
+   "lat": 48.74,
+   "lon": -113.43,
+   "name": "CRNH0203-2026-MT_St._Mary_1_SSW.txt",
+   "row": 119,
+   "wban": "04130"
+  },
+  {
+   "col": 713,
+   "lat": 48.31,
+   "lon": -105.1,
+   "name": "CRNH0203-2026-MT_Wolf_Point_29_ENE.txt",
+   "row": 163,
+   "wban": "94060"
+  },
+  {
+   "col": 711,
+   "lat": 48.49,
+   "lon": -105.21,
+   "name": "CRNH0203-2026-MT_Wolf_Point_34_NE.txt",
+   "row": 156,
+   "wban": "94059"
+  },
+  {
+   "col": 1341,
+   "lat": 35.42,
+   "lon": -82.56,
+   "name": "CRNH0203-2026-NC_Asheville_13_S.txt",
+   "row": 625,
+   "wban": "53878"
+  },
+  {
+   "col": 1340,
+   "lat": 35.49,
+   "lon": -82.61,
+   "name": "CRNH0203-2026-NC_Asheville_8_SSW.txt",
+   "row": 623,
+   "wban": "53877"
+  },
+  {
+   "col": 1441,
+   "lat": 35.97,
+   "lon": -79.09,
+   "name": "CRNH0203-2026-NC_Durham_11_W.txt",
+   "row": 588,
+   "wban": "03758"
+  },
+  {
+   "col": 851,
+   "lat": 46.77,
+   "lon": -99.48,
+   "name": "CRNH0203-2026-ND_Jamestown_38_WSW.txt",
+   "row": 229,
+   "wban": "54937"
+  },
+  {
+   "col": 751,
+   "lat": 46.89,
+   "lon": -103.38,
+   "name": "CRNH0203-2026-ND_Medora_7_E.txt",
+   "row": 219,
+   "wban": "94080"
+  },
+  {
+   "col": 787,
+   "lat": 48.97,
+   "lon": -102.17,
+   "name": "CRNH0203-2026-ND_Northgate_5_ESE.txt",
+   "row": 145,
+   "wban": "94084"
+  },
+  {
+   "col": 729,
+   "lat": 42.42,
+   "lon": -103.74,
+   "name": "CRNH0203-2026-NE_Harrison_20_SSE.txt",
+   "row": 384,
+   "wban": "94077"
+  },
+  {
+   "col": 916,
+   "lat": 40.7,
+   "lon": -96.85,
+   "name": "CRNH0203-2026-NE_Lincoln_11_SW.txt",
+   "row": 456,
+   "wban": "94996"
+  },
+  {
+   "col": 924,
+   "lat": 40.85,
+   "lon": -96.57,
+   "name": "CRNH0203-2026-NE_Lincoln_8_ENE.txt",
+   "row": 451,
+   "wban": "94995"
+  },
+  {
+   "col": 791,
+   "lat": 42.07,
+   "lon": -101.44,
+   "name": "CRNH0203-2026-NE_Whitman_5_ENE.txt",
+   "row": 401,
+   "wban": "94079"
+  },
+  {
+   "col": 1608,
+   "lat": 43.17,
+   "lon": -70.93,
+   "name": "CRNH0203-2026-NH_Durham_2_N.txt",
+   "row": 276,
+   "wban": "54794"
+  },
+  {
+   "col": 1608,
+   "lat": 43.11,
+   "lon": -70.95,
+   "name": "CRNH0203-2026-NH_Durham_2_SSW.txt",
+   "row": 278,
+   "wban": "54795"
+  },
+  {
+   "col": 606,
+   "lat": 32.61,
+   "lon": -106.74,
+   "name": "CRNH0203-2026-NM_Las_Cruces_20_N.txt",
+   "row": 739,
+   "wban": "03074"
+  },
+  {
+   "col": 626,
+   "lat": 35.86,
+   "lon": -106.52,
+   "name": "CRNH0203-2026-NM_Los_Alamos_13_W.txt",
+   "row": 620,
+   "wban": "03062"
+  },
+  {
+   "col": 609,
+   "lat": 34.36,
+   "lon": -106.89,
+   "name": "CRNH0203-2026-NM_Socorro_20_N.txt",
+   "row": 674,
+   "wban": "03048"
+  },
+  {
+   "col": 422,
+   "lat": 39.01,
+   "lon": -114.21,
+   "name": "CRNH0203-2026-NV_Baker_5_W.txt",
+   "row": 470,
+   "wban": "53138"
+  },
+  {
+   "col": 297,
+   "lat": 41.85,
+   "lon": -119.64,
+   "name": "CRNH0203-2026-NV_Denio_52_WSW.txt",
+   "row": 333,
+   "wban": "04139"
+  },
+  {
+   "col": 353,
+   "lat": 36.62,
+   "lon": -116.02,
+   "name": "CRNH0203-2026-NV_Mercury_3_SSW.txt",
+   "row": 547,
+   "wban": "53136"
+  },
+  {
+   "col": 1474,
+   "lat": 42.44,
+   "lon": -76.25,
+   "name": "CRNH0203-2026-NY_Ithaca_13_E.txt",
+   "row": 336,
+   "wban": "64758"
+  },
+  {
+   "col": 1546,
+   "lat": 41.79,
+   "lon": -73.74,
+   "name": "CRNH0203-2026-NY_Millbrook_3_W.txt",
+   "row": 344,
+   "wban": "64756"
+  },
+  {
+   "col": 1331,
+   "lat": 40.76,
+   "lon": -81.91,
+   "name": "CRNH0203-2026-OH_Wooster_3_SSE.txt",
+   "row": 425,
+   "wban": "54856"
+  },
+  {
+   "col": 774,
+   "lat": 36.6,
+   "lon": -101.59,
+   "name": "CRNH0203-2026-OK_Goodwell_2_E.txt",
+   "row": 605,
+   "wban": "03055"
+  },
+  {
+   "col": 774,
+   "lat": 36.57,
+   "lon": -101.61,
+   "name": "CRNH0203-2026-OK_Goodwell_2_SE.txt",
+   "row": 606,
+   "wban": "53182"
+  },
+  {
+   "col": 907,
+   "lat": 36.12,
+   "lon": -97.09,
+   "name": "CRNH0203-2026-OK_Stillwater_2_W.txt",
+   "row": 627,
+   "wban": "53926"
+  },
+  {
+   "col": 907,
+   "lat": 36.13,
+   "lon": -97.11,
+   "name": "CRNH0203-2026-OK_Stillwater_5_WNW.txt",
+   "row": 627,
+   "wban": "53927"
+  },
+  {
+   "col": 188,
+   "lat": 43.27,
+   "lon": -124.32,
+   "name": "CRNH0203-2026-OR_Coos_Bay_8_SW.txt",
+   "row": 248,
+   "wban": "04141"
+  },
+  {
+   "col": 226,
+   "lat": 44.42,
+   "lon": -123.33,
+   "name": "CRNH0203-2026-OR_Corvallis_10_SSW.txt",
+   "row": 214,
+   "wban": "04236"
+  },
+  {
+   "col": 321,
+   "lat": 44.56,
+   "lon": -119.65,
+   "name": "CRNH0203-2026-OR_John_Day_35_WNW.txt",
+   "row": 235,
+   "wban": "04125"
+  },
+  {
+   "col": 310,
+   "lat": 43.47,
+   "lon": -119.69,
+   "name": "CRNH0203-2026-OR_Riley_10_WSW.txt",
+   "row": 274,
+   "wban": "04128"
+  },
+  {
+   "col": 1506,
+   "lat": 39.86,
+   "lon": -75.79,
+   "name": "CRNH0203-2026-PA_Avondale_2_N.txt",
+   "row": 427,
+   "wban": "03761"
+  },
+  {
+   "col": 1608,
+   "lat": 41.49,
+   "lon": -71.54,
+   "name": "CRNH0203-2026-RI_Kingston_1_NW.txt",
+   "row": 340,
+   "wban": "54796"
+  },
+  {
+   "col": 1608,
+   "lat": 41.48,
+   "lon": -71.54,
+   "name": "CRNH0203-2026-RI_Kingston_1_W.txt",
+   "row": 341,
+   "wban": "54797"
+  },
+  {
+   "col": 1390,
+   "lat": 33.36,
+   "lon": -81.33,
+   "name": "CRNH0203-2026-SC_Blackville_3_W.txt",
+   "row": 696,
+   "wban": "63826"
+  },
+  {
+   "col": 1451,
+   "lat": 33.15,
+   "lon": -79.36,
+   "name": "CRNH0203-2026-SC_McClellanville_7_NE.txt",
+   "row": 693,
+   "wban": "03728"
+  },
+  {
+   "col": 858,
+   "lat": 45.71,
+   "lon": -99.13,
+   "name": "CRNH0203-2026-SD_Aberdeen_35_WNW.txt",
+   "row": 269,
+   "wban": "54933"
+  },
+  {
+   "col": 750,
+   "lat": 45.52,
+   "lon": -103.3,
+   "name": "CRNH0203-2026-SD_Buffalo_13_ESE.txt",
+   "row": 270,
+   "wban": "94081"
+  },
+  {
+   "col": 824,
+   "lat": 44.02,
+   "lon": -100.35,
+   "name": "CRNH0203-2026-SD_Pierre_24_S.txt",
+   "row": 330,
+   "wban": "94085"
+  },
+  {
+   "col": 923,
+   "lat": 43.73,
+   "lon": -96.62,
+   "name": "CRNH0203-2026-SD_Sioux_Falls_14_NNE.txt",
+   "row": 343,
+   "wban": "04990"
+  },
+  {
+   "col": 1262,
+   "lat": 36.01,
+   "lon": -85.13,
+   "name": "CRNH0203-2026-TN_Crossville_7_NW.txt",
+   "row": 613,
+   "wban": "63855"
+  },
+  {
+   "col": 873,
+   "lat": 30.62,
+   "lon": -98.08,
+   "name": "CRNH0203-2026-TX_Austin_33_NW.txt",
+   "row": 831,
+   "wban": "23907"
+  },
+  {
+   "col": 806,
+   "lat": 32.04,
+   "lon": -100.25,
+   "name": "CRNH0203-2026-TX_Bronte_11_NNE.txt",
+   "row": 776,
+   "wban": "03072"
+  },
+  {
+   "col": 871,
+   "lat": 26.53,
+   "lon": -98.06,
+   "name": "CRNH0203-2026-TX_Edinburg_17_NNE.txt",
+   "row": 982,
+   "wban": "12987"
+  },
+  {
+   "col": 725,
+   "lat": 31.62,
+   "lon": -102.81,
+   "name": "CRNH0203-2026-TX_Monahans_6_ENE.txt",
+   "row": 787,
+   "wban": "03047"
+  },
+  {
+   "col": 733,
+   "lat": 33.96,
+   "lon": -102.77,
+   "name": "CRNH0203-2026-TX_Muleshoe_19_S.txt",
+   "row": 701,
+   "wban": "03054"
+  },
+  {
+   "col": 948,
+   "lat": 31.78,
+   "lon": -95.72,
+   "name": "CRNH0203-2026-TX_Palestine_6_WNW.txt",
+   "row": 789,
+   "wban": "53968"
+  },
+  {
+   "col": 706,
+   "lat": 29.35,
+   "lon": -103.21,
+   "name": "CRNH0203-2026-TX_Panther_Junction_2_N.txt",
+   "row": 870,
+   "wban": "22016"
+  },
+  {
+   "col": 913,
+   "lat": 28.3,
+   "lon": -96.82,
+   "name": "CRNH0203-2026-TX_Port_Aransas_32_NNE.txt",
+   "row": 918,
+   "wban": "23906"
+  },
+  {
+   "col": 486,
+   "lat": 41.62,
+   "lon": -112.54,
+   "name": "CRNH0203-2026-UT_Brigham_City_28_WNW.txt",
+   "row": 382,
+   "wban": "04138"
+  },
+  {
+   "col": 500,
+   "lat": 38.3,
+   "lon": -111.29,
+   "name": "CRNH0203-2026-UT_Torrey_7_E.txt",
+   "row": 511,
+   "wban": "53149"
+  },
+  {
+   "col": 1523,
+   "lat": 37.29,
+   "lon": -75.93,
+   "name": "CRNH0203-2026-VA_Cape_Charles_5_ENE.txt",
+   "row": 522,
+   "wban": "03739"
+  },
+  {
+   "col": 1445,
+   "lat": 38.0,
+   "lon": -78.47,
+   "name": "CRNH0203-2026-VA_Charlottesville_2_SSE.txt",
+   "row": 510,
+   "wban": "03759"
+  },
+  {
+   "col": 314,
+   "lat": 48.54,
+   "lon": -121.45,
+   "name": "CRNH0203-2026-WA_Darrington_21_NNE.txt",
+   "row": 81,
+   "wban": "04223"
+  },
+  {
+   "col": 247,
+   "lat": 47.51,
+   "lon": -123.81,
+   "name": "CRNH0203-2026-WA_Quinault_4_NE.txt",
+   "row": 101,
+   "wban": "04237"
+  },
+  {
+   "col": 399,
+   "lat": 47.42,
+   "lon": -117.53,
+   "name": "CRNH0203-2026-WA_Spokane_17_SSW.txt",
+   "row": 145,
+   "wban": "04136"
+  },
+  {
+   "col": 1095,
+   "lat": 44.06,
+   "lon": -90.17,
+   "name": "CRNH0203-2026-WI_Necedah_5_WNW.txt",
+   "row": 326,
+   "wban": "54903"
+  },
+  {
+   "col": 1410,
+   "lat": 39.01,
+   "lon": -79.47,
+   "name": "CRNH0203-2026-WV_Elkins_21_ENE.txt",
+   "row": 478,
+   "wban": "03733"
+  },
+  {
+   "col": 596,
+   "lat": 42.68,
+   "lon": -108.67,
+   "name": "CRNH0203-2026-WY_Lander_11_SSE.txt",
+   "row": 360,
+   "wban": "94078"
+  },
+  {
+   "col": 547,
+   "lat": 43.66,
+   "lon": -110.71,
+   "name": "CRNH0203-2026-WY_Moose_1_NNE.txt",
+   "row": 316,
+   "wban": "04131"
+  },
+  {
+   "col": 717,
+   "lat": 44.52,
+   "lon": -104.44,
+   "name": "CRNH0203-2026-WY_Sundance_8_NNW.txt",
+   "row": 304,
+   "wban": "94088"
+  }
+ ],
+ "fields": [
+  "temp",
+  "dew",
+  "speed",
+  "sky",
+  "spread",
+  "wet",
+  "six_raw"
+ ],
+ "files": {
+  "490898": {
+   "bridge": null,
+   "driver": "181387bb5652eb759b7f5897cc4c85f7ac4b9c9f6c6661722ac08ca024d329cf"
+  },
+  "490902": {
+   "bridge": null,
+   "driver": "9581bb30da307c008360b6ad7034c9a667a694092c0aa619dc06c52f97c35c14"
+  },
+  "490906": {
+   "bridge": "ce07bded7b19a06b65e1ac7c2c39fe97a9a2bd378eabcce5d114d3bcd23fe545",
+   "driver": "78be39d1612bc48286e53001cbe99641703b267002b0cfc5cb64596bb3e33568"
+  },
+  "490910": {
+   "bridge": null,
+   "driver": "73dc8ccbe8a79b6a09dc63fbc8e021768cd435efe808f1f925763481ef543b6d"
+  },
+  "490914": {
+   "bridge": null,
+   "driver": "6ed846c180b4a188bd06f26ed7c7c86847b2ac3e0cee8c89ad3c760a077fca7f"
+  },
+  "490918": {
+   "bridge": "4866424f1a2fe988cd7a3cba890cf8ed83b8b569cb346dd485f711a7ec25352c",
+   "driver": "a424e3446d293a2a204219945dde7ed3e3a6c60d3ff134432096b6f7f3845a0c"
+  },
+  "491114": {
+   "bridge": null,
+   "driver": "f2d08a0193ba832e8448866e1bc8b4b30a5dc1ec717464002ea643a3ccc9c75b"
+  },
+  "491118": {
+   "bridge": null,
+   "driver": "42193d4bdb387b408856c445541e2ea656f141fcbbb2ec85014c3df03c69072c"
+  },
+  "491122": {
+   "bridge": "e4c36de1d3911585c7b87542ff03d1ac1924661126a0fdf88f6c8b442d9967e3",
+   "driver": "b3199ff5719a149c1cbdd75ed3d98b243ea40bc07ec80efd17e40bcdfe876937"
+  },
+  "491546": {
+   "bridge": null,
+   "driver": "e439592872ce1295c9f4ef281803795ed97658671a0a998b8566a20bcb9ec130"
+  },
+  "491550": {
+   "bridge": null,
+   "driver": "7dc0572d090010adf034991c91e883ed830964b83980c252bebfacdb97b827a6"
+  },
+  "491554": {
+   "bridge": "d9aba8451ce0d6a8d67294bda00b87c86b2286fdc3fe506563a76d8ff480f369",
+   "driver": "984b41f4b0e6b42b01fe7188236665f4425cf352cc73e3f65afacd0c5ae267cd"
+  },
+  "491558": {
+   "bridge": null,
+   "driver": "b40fa9cd940fc4b4d89bf4fb9b2447721ad43282ace15e6a6d41b452c6e3b49d"
+  },
+  "491562": {
+   "bridge": null,
+   "driver": "145bc705351d488ff540b1e4b42f0a64ddb83de519cc6edcee96fbe4280fdfd9"
+  },
+  "491566": {
+   "bridge": "5d33c30b5d18b09040940c1edf6356e4d7e2eafcabd392ee06607f54fbaa351d",
+   "driver": "aba2e8aa355b21df7619bbc8aa7f96916a9e1a6445be3f3e75ca5de7e1122034"
+  },
+  "491642": {
+   "bridge": null,
+   "driver": "ff371c4a08f095414df01113ce7ff04991146d39d1188f3c3189d3f228ddfde1"
+  },
+  "491646": {
+   "bridge": null,
+   "driver": "94907e901fb58daeba116110c5e74f0c9e0a5010493aeb98b6873e0d8b6d5ce4"
+  },
+  "491650": {
+   "bridge": "6f4fa981e8b2e7dd05bb3bc6a69074f9f026ac643ff904731fcc3b5b4495bd89",
+   "driver": "06cb1da2849bda227fe243a90abb9189913d59ac22d23cc7d1c87594191cae14"
+  },
+  "491654": {
+   "bridge": null,
+   "driver": "61d5e40b91577f662644e607d16474c7ec2c04d6a9a0a248166022335732f581"
+  },
+  "491658": {
+   "bridge": null,
+   "driver": "fc58680ee6122db39bb8c0e0384326c966d0274519b196b65461dd009a339a9e"
+  },
+  "491662": {
+   "bridge": "ebff61efec3a20d010fd700bd13ef0ab81f32af3c9ba6bc66f6ee6e2ef799bcb",
+   "driver": "1640c190a61061a16515a9b568bb7dd135a640d2050e8e548557684986ecae19"
+  },
+  "491858": {
+   "bridge": null,
+   "driver": "1ca680a8a2bb5ea0128e50520ea57b076e53ddb7303fadb7908a0606ada33e44"
+  },
+  "491862": {
+   "bridge": null,
+   "driver": "aa15c2d6512c03c0b51abaaec3ce0c4533e5c594587051aa053ec8ed05ba5cc8"
+  },
+  "491866": {
+   "bridge": "9b88325e9b5dc8e9b219a99bcc0a0d247a526d336ca77c393292a462aed2461d",
+   "driver": "51f451a73e01f86e8c8a5c681c052046e74d010bd17457cdd7f19fe209bfe5a1"
+  },
+  "491870": {
+   "bridge": null,
+   "driver": "32bd8e1b3581a632da985d3c0a81bbc3d49046055403c25aa0e06de92de604ff"
+  },
+  "491874": {
+   "bridge": null,
+   "driver": "883c847701fb1ddc537b60ac9fda3034b656f24a325593948b98e018cb699284"
+  },
+  "491878": {
+   "bridge": "1e49f3515ca1be83366357a1c90145d1a439c8502bcd0edfeedebfa9e04e8180",
+   "driver": "6294d30c7a3a2f59c608ec56ff779b9e1edd9a89e029d3dbc5e5e7453db91e5b"
+  },
+  "492074": {
+   "bridge": null,
+   "driver": "fc10e52c011c76a8533e6265ccc6446dac81a51019e3bf01ee60b51fad2bc1eb"
+  },
+  "492078": {
+   "bridge": null,
+   "driver": "07763e5dcc1dfe034a5d773ee1c343b8df879afa7637051c8d0a5cd732816e40"
+  },
+  "492082": {
+   "bridge": "693e72518bfc865ec09a9acc85af9f5f6d661e465a92162b4f69b4adfa408b26",
+   "driver": "afc62154a4e8e6d6cf8e97e79785c30ce01ff755c678357353760a2e4fb1cff3"
+  },
+  "492086": {
+   "bridge": null,
+   "driver": "d900c7daa4cf2d72f4bf34c2ccd4d10fc4cdfdf2b7b0bab736347041f5287057"
+  },
+  "492090": {
+   "bridge": null,
+   "driver": "0bc612bac1a705eea3d65b6e9d8805ceeb739d0e0ea8109dd9320f299c61e9b0"
+  },
+  "492094": {
+   "bridge": "6d5d88e6ff2618700888eefbdc215f454bfa72f063e69adb86baa12a37fa1284",
+   "driver": "444977903108674c2902f1da05e24b2c7ed1388d0a312c385f7ea0250f1ae72e"
+  },
+  "492746": {
+   "bridge": null,
+   "driver": "0da9b8b48fa941dfafddfd56108ccdb011074eb547daa89f286383e2b94e8331"
+  },
+  "492750": {
+   "bridge": null,
+   "driver": "df7d5469f71e34be6edd93fa61ede7c81ad8b04a9c02cfc7e10dda217c6f7d6b"
+  },
+  "492754": {
+   "bridge": "8e8f013b11a0a920c2ea3dd72d7f9dba6f728114fe2b33c20962b50f059c882c",
+   "driver": "cf440eecaed4b6de24ee715deca99784bcfa71389b7448297a67c9b09264374a"
+  },
+  "492758": {
+   "bridge": null,
+   "driver": "32cefce00eb68cae3082bc73e4f6b899bad57a2e647b9630bb51b4e755abeaf1"
+  },
+  "492762": {
+   "bridge": null,
+   "driver": "e042635edbac8422c420451acf709074cb67634b774f96a9e23f5b5cca7d8564"
+  },
+  "492766": {
+   "bridge": "eed0953eb330eba9aa0f511f0f98b303e481e59adee94cf846c07c097474c20a",
+   "driver": "975cbe29575acd5f2987866d0ad6f165b4392a221f3618f3b58e6f6acca7fe30"
+  },
+  "492962": {
+   "bridge": null,
+   "driver": "bd37164bcfeb5ec62b13e2ed0ff9a7aad241bec9350dd00a7156dd73295096dc"
+  },
+  "492966": {
+   "bridge": null,
+   "driver": "c27f9574d0ced5bbc9ad308e3afd3f486acd08e2233e515e61251e207ebebd81"
+  },
+  "492970": {
+   "bridge": "0de995959a7a9f17c467228743d04a72ac140dda1a853a89e19d6045291f647c",
+   "driver": "a655fdf161b6cbc40fc053a6402867e56b8181b0c7dd2c1495c2e2ffa07b0ea9"
+  },
+  "492974": {
+   "bridge": null,
+   "driver": "3108a6c11f331f686f875c6a04f040fb3142dca3fee25a132a133c6626bfa2f7"
+  },
+  "492978": {
+   "bridge": null,
+   "driver": "a2ccc3cf77c7d90df16d863c31d2bd157674ff123c579c58ed4f05d6da8e8203"
+  },
+  "492982": {
+   "bridge": "55a1eb6f91cd0042d217664de58c28ade2087750afa27bbf08d5ec5ae543f444",
+   "driver": "7c4981a5bcf844c5b897b8d76f8cf11e364b08a4caabda73d492a9657baf7d1f"
+  },
+  "493058": {
+   "bridge": null,
+   "driver": "818135634265400b0543dbe937e46d34a444b7389a6ba7d0347b5a6b035f37e9"
+  },
+  "493274": {
+   "bridge": null,
+   "driver": "cbb76aab698dc2baa6038118c7b452e705db063574cb7352c91449be1f417f1c"
+  },
+  "493278": {
+   "bridge": null,
+   "driver": "faaf8c368fbf50b96394402fbbab54717b1c210bad3207bfbc0dd03b760564f9"
+  },
+  "493282": {
+   "bridge": "58a513f7c102ff6228973fd061e4e053269dfc6cf112372fff4087b9962fb335",
+   "driver": "aab192d48c73c3da74a036d30e7f6b394778bd8c397bf11731a3004dd7086773"
+  },
+  "493490": {
+   "bridge": null,
+   "driver": "d430fe02ddd3c01c2c3defa2d0de7a049742ca08a2978b9b494bf48f4db2c4a1"
+  },
+  "493494": {
+   "bridge": null,
+   "driver": "91c014b554858b01cce339a69681cab78a793379629186917d05d0dd19e7219e"
+  },
+  "493498": {
+   "bridge": "c2e1e189766eb2decacfefe0d1e210b3d6b2280365d1aefc3b52f48e3629c0ed",
+   "driver": "9ed2469dd9107c8a10d64c35e6eaa5a56bde4d2937df3d58aaca054a108c5c3e"
+  },
+  "493502": {
+   "bridge": null,
+   "driver": "9711cce50bfab614e6e7b72adaa0b533a97869e47b3fac48b1bb1647232db80b"
+  },
+  "493506": {
+   "bridge": null,
+   "driver": "d5b92f9f9945628a23ba7ad1db5a8fcea197544f4efbb8e1075d9531e90567d5"
+  },
+  "493510": {
+   "bridge": "0b6faa01991571581503cf3611c6c5bb00885793de027cbaa910c9e07fb0cb39",
+   "driver": "b1a23a88cb4162f799163f40fe55a3397581664f0dee023eeea3ff780a571f02"
+  },
+  "493778": {
+   "bridge": null,
+   "driver": "0f453257ecb804d84109b8b983ee7fb08059c469b3cae6aeab6238f83fe9e6bb"
+  },
+  "493782": {
+   "bridge": null,
+   "driver": "4e7aa8028499b1a7f71b36e95d8746e2c0c4d676715e47ce1deb977f0e93b06a"
+  },
+  "493786": {
+   "bridge": "5d8501643551f6b34520ac581c7b5455f64f8611a2767578380cb2bcc59a49a7",
+   "driver": "4df7a039580f0209a98ff1ea2024e2eb5f75ee08cab4cef4cd39a032c114c06b"
+  },
+  "493790": {
+   "bridge": null,
+   "driver": "15256c0edfc80d5bb8a14c4fc627309485b4d88683b15b030dc943ff586b2325"
+  },
+  "493794": {
+   "bridge": null,
+   "driver": "f97b02655faa914095e3f931a9a490186d7636492660e3fdf528d278e15d1196"
+  },
+  "493798": {
+   "bridge": "aaf736659c009bbc9ed581ae85ec3d7a1a1cd0917230ec52438ea13fe582e16c",
+   "driver": "bf8e76e05149462fbaa85636a4da24adb2a87ed98f4d9b002044975ccb37bbc0"
+  },
+  "494210": {
+   "bridge": null,
+   "driver": "bd8cc245ede33eb5798f434a34e12e86c67637130eb8fdfbc4ea3e85c3363fe5"
+  },
+  "494214": {
+   "bridge": null,
+   "driver": "267e150450507162701fe83e94c0ffcfbdc322800c1f25f5a05ce647ef75caa9"
+  },
+  "494218": {
+   "bridge": "e8af169cea0d3771d084af5c4394287ecbca539b9ad55a829066d4e5c6d181c8",
+   "driver": "1004c1ce4939cf16f81352ed74e012e85da380b51c75d1e1d5a46286e07c8113"
+  },
+  "494222": {
+   "bridge": null,
+   "driver": "5ae5577cdf123ab65784ad2c22420a40a801d439097e41bc685078ffb904262c"
+  },
+  "494226": {
+   "bridge": null,
+   "driver": "9a7ab322fb23a95219c357b48656c7dac14b820f18f20b29b0e483e2227f118c"
+  },
+  "494230": {
+   "bridge": "d4feeee0342e17806b849407357702306b1a983e3d97691ee803cc8160f3d533",
+   "driver": "89286cc154fb8aee7b1ddee8e023181e3b7a40e6e0e6cc8b0d3c84ae68080f55"
+  },
+  "494442": {
+   "bridge": null,
+   "driver": "f8972df409eeb2d889fe48a0633b21cbacc8fc2ecdd1d834b08ed5492e23434c"
+  },
+  "494446": {
+   "bridge": "b5d8da0bded2e5e69ae77b423b90c62b5aa5c4342b61a0fe88dd0d73b053fc1c",
+   "driver": "5998ec5ef2e0dadc928aa0e32085b1e10ee02abdd5c4f61ba2ec44f5813c8479"
+  },
+  "494522": {
+   "bridge": null,
+   "driver": "48637349ecd78926cdb2d046785dbf1dc58f8c5b4efc65df746f6ba2524d8d6c"
+  },
+  "494738": {
+   "bridge": null,
+   "driver": "cb5f2eb8d036a4e96ecf073ec45ded569909c99ae5424bd1d1dac4e85635b7de"
+  },
+  "494742": {
+   "bridge": null,
+   "driver": "2fa02ab145e9dd939eb3f500d738cb3be2b09ac6e0328f72cab3f2a6a8748acb"
+  },
+  "494746": {
+   "bridge": "54934af86bb21b0f6e177d93a70b27be6e7b2ea93a2aadfa02c4714595d8f6ec",
+   "driver": "99e98c782febd649eddd0d35a8b320a63c17a08e86fa149f9ac5297698b8dcbc"
+  },
+  "494750": {
+   "bridge": null,
+   "driver": "6331dce8b72927cedd290ab4e3d024c808cbdddbaa56ebe5ca473ddd24d6f14f"
+  },
+  "494754": {
+   "bridge": null,
+   "driver": "cd5f9358851aed992f5d1988028720246e13a5364a57ed72a78c8ca77308b779"
+  },
+  "494758": {
+   "bridge": "2dc55d130ec5a7df796e55e58328939991f92d9f3be9f4319d7b7bd65324c8ac",
+   "driver": "651ea358e5c725bbff3adbe2f1ff6c19fe3c23eeab47b1923a3695610af40ba6"
+  },
+  "494962": {
+   "bridge": "9fe1597460c734727a6cee37741d3dc68da744d24668f9d7da8f97e9693bdbd4",
+   "driver": "007244ee289482fe41c3ffb3de16c3879bb9ddd271594fec2ea5d6262e0cdbca"
+  },
+  "494966": {
+   "bridge": null,
+   "driver": "0bfe29b29c70bde947e633ff2d7d45ad7e103f6a47b8705ccec1ee50bd612cd9"
+  },
+  "494970": {
+   "bridge": null,
+   "driver": "012747a9423ae7d5a4104fc86f60e1422c7cdcc20457ac12945295dc0e1efe51"
+  },
+  "494974": {
+   "bridge": "d311d8464f4803467839706b99732805685c4af8db54e631a291b8b0fbb930b7",
+   "driver": "6ad18024d12f490de4bf7b23415e28f4461485e20fb3cb825e40f70165b7f175"
+  },
+  "495170": {
+   "bridge": null,
+   "driver": "cad975937cf39e3a113e425180b3a2914e974fe61862fb4949532a0ec36c9a08"
+  },
+  "495174": {
+   "bridge": null,
+   "driver": "a30506a2b68ce32fce5c124635f7fc935d084d93438fd8d499d8b0317b2a9938"
+  },
+  "495178": {
+   "bridge": "8a18ee299680df6cde45bf8cd5a33a1a2b63c0bae7213cf7bc61d4edaf155cce",
+   "driver": "8bd63cb1eaca29bddb36f06d4ece112e0e954184555ddafe8add33d61cb02315"
+  },
+  "495182": {
+   "bridge": null,
+   "driver": "f1315b28989829284127bcb2108c775e5304cc51fee1e525e1b8037d56e9eb70"
+  },
+  "495186": {
+   "bridge": null,
+   "driver": "b266da66dac0045d3b95445006b67c8e686323f71a5ec328e54070f146640472"
+  },
+  "495190": {
+   "bridge": "1a41944cb1995a8b36eddb6226c5893a0cd0f4cb190343cc75182bf8be7c45ee",
+   "driver": "995b405b04d1a499e14452ce115bb8279c0a45bc0cabdf9d85070fb1cfba6d2d"
+  },
+  "495242": {
+   "bridge": null,
+   "driver": "45e458e74101a5c457ca83c8f74a4eaf072acc616ecebcf172eb8a61dbd7f660"
+  },
+  "495246": {
+   "bridge": null,
+   "driver": "a754ccfcd1cb441f59e368107d927b56b8aea850b8b5f975f8fdec7434e79f7c"
+  },
+  "495250": {
+   "bridge": "f83085b83367fec66de9cde7a543a831b02359169cf323aa87cce3bdddc41044",
+   "driver": "04221922e250f6d10b4eabf21cdf5897fe98bd4308b6ed7097fdde1f009e311f"
+  },
+  "495254": {
+   "bridge": null,
+   "driver": "d50f94a31cba3619a59bc98b5bcc7488ef4abe594848f5b4659c85450cda36be"
+  },
+  "495258": {
+   "bridge": null,
+   "driver": "4a1f2595f2e4ec3c5f40901167a563f4198f01719f9fce8ed9673c9bb22c34fb"
+  },
+  "495262": {
+   "bridge": "80aa2ef7b6bc4a1ada44cdc366dc01d85b77a02a14c53e93a81827a44adbb769",
+   "driver": "4813db666916217c8879e5eab85ea663c438b148883444626f93a6f97e905bb2"
+  },
+  "495890": {
+   "bridge": null,
+   "driver": "9dc3336d6ed3d32c23d8acf054243e0eb3c8ea49e6477337fee2a50ba0df4e15"
+  },
+  "495894": {
+   "bridge": null,
+   "driver": "59431d58c16d5d89ef31568992427fa0b347716eb32a3a91bc3583f5614d4bda"
+  },
+  "495898": {
+   "bridge": "685317704467262cf68e95a05a1f005021b382baf380b60209af4ee4dc92d584",
+   "driver": "b4abdcb37ef2bccb3e1d16bb16a1ed7e9e28d9dc9c5c3d908fc402399e24ba2f"
+  },
+  "495902": {
+   "bridge": null,
+   "driver": "58655a4deff07d644a4359c3151a15e5fc71ba31f4aedc295892b37e77d59243"
+  },
+  "495906": {
+   "bridge": null,
+   "driver": "8d20f07219929fd512e7841b2667af4aa1b3216245c48a88d41e1b91b14de6c8"
+  },
+  "495910": {
+   "bridge": "e5675a8ee0028532752760c2a4fd90a4fd01fcfc55557713baea677ea547418c",
+   "driver": "823ceb831e6920a6c74c4ae2db36944dd3ac34cacbd5c4c3316fc83ef4da705b"
+  },
+  "496202": {
+   "bridge": null,
+   "driver": "aa57c294c1c2d7fe1fb5bae4f26b7a4a30d28467b5e880d895728396b9e514a7"
+  },
+  "496418": {
+   "bridge": null,
+   "driver": "0393cd503dea6ca9e4640e66d279364ee15b36f9f4dba1c9f5edd7609cfea7db"
+  },
+  "496422": {
+   "bridge": null,
+   "driver": "8eab83878cc4dde6a09aed01a5de826884b63a0a723001aff268efc17575e1ff"
+  },
+  "496426": {
+   "bridge": "34ea073ceb27a9263dc7495aa9abe597bc2d87db40c7beece2e2c1056c734170",
+   "driver": "cc0cc69d23860fdf417f557cf744b1830edd8cc0234db09bb50ce5117433794f"
+  },
+  "496430": {
+   "bridge": null,
+   "driver": "7241fb0a4fefc05662165a313c3198a4310f3329fadb8ec99079aab9e86cb2ba"
+  },
+  "496434": {
+   "bridge": null,
+   "driver": "5c627edeefa7863318bb06720793bb08615a4105a57006845d00cca92c37745c"
+  },
+  "496438": {
+   "bridge": "ce97c27939185985f297555c969353c8dcc613b57133823dd392158aa22ca4cf",
+   "driver": "cde0488ee0a35321ddc5e6e9b04bce8bc383e17bc7de6b456ec80dd14c8ccf66"
+  },
+  "496642": {
+   "bridge": "b7c3ae94b6bf648506b560c9caea0467e16f50ce4274fc4b1426c1980ca710ea",
+   "driver": "0cf3d8d5ec51e8ddd04acf07d9e424d82f5bf4fb5eda2150063f8ba7516e7725"
+  },
+  "496646": {
+   "bridge": null,
+   "driver": "3b7545086dc1ce64c9f660309d3106f6d3c6b63a6cc10ceb540ce92905ae142a"
+  },
+  "496650": {
+   "bridge": null,
+   "driver": "afe9fd0b0a70c06583c4cb23c264480c5fd4290dc694a536e48fccea63ba5bc3"
+  },
+  "496654": {
+   "bridge": "1a129feff12b07b24b085d643813f81f8059826596073f7f5be2b79790898187",
+   "driver": "f50c313eb51d291a7882fffdcaecc1b76a496b188f4351ba6cf13d09066bbf15"
+  },
+  "496946": {
+   "bridge": null,
+   "driver": "a1f3362425005d07097ec9fd290f3fa01c3bdc3a767428bc9634b2bec33e9d96"
+  },
+  "496950": {
+   "bridge": null,
+   "driver": "e48e52c1de2f9f75b72ec81b2191cc40b8a59f8e7a64e3adace9072fcc9cf1fa"
+  },
+  "496954": {
+   "bridge": "cd1f5b732ae044d37ad0aa872089c12f08eedb9e4c80be2bbfa73807242a7f06",
+   "driver": "c0088491709d9f90e13e73de2990d3210ca55ada8478f264b268c1fcbc8bf65e"
+  },
+  "496958": {
+   "bridge": null,
+   "driver": "f389b95994c357765835902ada4fdf848ca18d77bb37ad413c3f6fee008ad873"
+  },
+  "496962": {
+   "bridge": null,
+   "driver": "c2bab3356c31b1f7798c2c90beb874cafb05c4c7a1c8ad9c25e1a7c16dd4ceff"
+  },
+  "496966": {
+   "bridge": "c3da43b34b207347b1f9af92537116a329e8df6d744c25f58aeef340cf0f4c57",
+   "driver": "6a67cce06c4c3c9186af9e6ae6d16af4aff7afc859a805111ecd4fc865d0d3f7"
+  },
+  "497378": {
+   "bridge": null,
+   "driver": "173107d1659a3b0ccab2fbbfad04a8000e82e45bdb71bf6211ce9719a02be477"
+  },
+  "497382": {
+   "bridge": null,
+   "driver": "b2bab43bd9edc4c27fe20c21a8560a3722820219a73943776b05cb3da8b71772"
+  },
+  "497386": {
+   "bridge": "86df14295758668860bfa3d18407b4b1e0516ac9ed334b59a1250cce5b180d4a",
+   "driver": "04516209caf71cfd249c6811b0fc3f6e3895d4e630d4c68195cc85fd3869a678"
+  },
+  "497390": {
+   "bridge": null,
+   "driver": "802f6a3e830710f6300c5d6fc5b0297e44cb93163ce8bf3a1bcc599e51742829"
+  },
+  "497394": {
+   "bridge": null,
+   "driver": "e8c9f71ef20f150d8cfe14d11f6b63ec46cc47d88e0e8b91576312ba19301be2"
+  },
+  "497398": {
+   "bridge": "0b7e0c29304a28acfd10ef61322741064186b4c33d630e57876a78217efbc2a1",
+   "driver": "f8207ea2049961c9d77de8938a98bc133b68a647bde77c2baef556611bf9f7a5"
+  },
+  "497450": {
+   "bridge": null,
+   "driver": "40b8fe3235384b0ea2a32890d1f0921b8eddbe64eecf05b34cafc44625f62780"
+  },
+  "497454": {
+   "bridge": null,
+   "driver": "d5e240ad32a1c0d146274f003b2f224f94a6a5ba36a2bfd5c6a0b1736425c352"
+  },
+  "497458": {
+   "bridge": "5a73cf80fda466345a70bd76eb61fcec3e5adf7d4b2e1197ae169100e2ed9cc0",
+   "driver": "b38724b7bd516d305751b807e4996cef9ba899b7c0c83664372b320af4ed8253"
+  },
+  "497462": {
+   "bridge": null,
+   "driver": "e6eb0f3e86584f5fff45d190134f2de0876348408ba415bed9fc6ce891595605"
+  },
+  "497466": {
+   "bridge": null,
+   "driver": "6310ab2e37530d6a53496780c985cae992f4e8a35bfaaf46efec72d428a69108"
+  },
+  "497470": {
+   "bridge": "71b6d8d2072470c362e4df369889e0eb89d864986fe26563fcbbca5ff1acd616",
+   "driver": "550cc7b992f5b743c2fe43ae0d40d816730e57bbd8b25cd62b51d83a6e9fb590"
+  },
+  "497674": {
+   "bridge": "e42e4d36fa0ee8d629b666e85635f094d20e55405e485265948870a43a73ff15",
+   "driver": "4df6f5b94d910844b0bea81a0c9bb233f415f0611cd1ae7a9f39699c342d4d7d"
+  },
+  "497678": {
+   "bridge": null,
+   "driver": "dcfd21f30d13f334d09d98637b4d565b6da59f687bfaed5e1b90b3bef161c1c1"
+  },
+  "497682": {
+   "bridge": null,
+   "driver": "51b8a17f4f633d17e80ed29f87a7ebb7e00ff9f028f5c1e3657b4b16c226441f"
+  },
+  "497686": {
+   "bridge": "53fc2619d6e992c856399e8afd0d77161b71d91672193a373acffb005646f87c",
+   "driver": "2ab75be5ae51fbf45ad62a75f75ced9488fe09e603a274f5b5faed8eafb66d97"
+  },
+  "497882": {
+   "bridge": null,
+   "driver": "35f3276c59694b3470b5feb0c8770019c767bfa6e4b4cbd3290f621bcdf33e22"
+  },
+  "497886": {
+   "bridge": null,
+   "driver": "0893efa27bc812280cce1351cc7456d21c17b6a4fd44ea43f010ef4560832d5d"
+  },
+  "497890": {
+   "bridge": "631abf802ace7bae96e5386cb7df988320df8084196527ee8d1e09c8be65831f",
+   "driver": "035214b984ec9e5dd90afbdc75ece119e21e4f9f0ff9667d6b2f088696fc5c9d"
+  },
+  "497894": {
+   "bridge": null,
+   "driver": "1e149e9a904cb287c1c848fc331eb7dc481648a642c8d1764ecce14b94d1d0c3"
+  },
+  "497898": {
+   "bridge": null,
+   "driver": "0fd429d39dc2db810082fb70bafe4b447a73ae880dc019d2c9fcc1960910313b"
+  },
+  "497902": {
+   "bridge": "8652e5c2c7091a7cc649b54f0d0e909477c8f11b628c5ac7e877604d39cc07ce",
+   "driver": "9723f09f8447580b2ba126630e248cbe8a6be183f575f447f3a4dc36d63e3aed"
+  },
+  "498106": {
+   "bridge": "ecde634895e4635a9c9bb54feb60a3bab18ff4bc1db74f34728c47eb2c4787b7",
+   "driver": "a3e0dea373642b53f4446c698d7183e9b95291e54f26d187f5dccf1e9e07ac3d"
+  },
+  "498110": {
+   "bridge": null,
+   "driver": "bbf41baa8648282119078f6f8b7895b06ff40a81cec192f6bcd4952357640618"
+  },
+  "498114": {
+   "bridge": null,
+   "driver": "7d29015e9cf6e18d92438abfbcfde2becab32462efe87a2c6b1797b6ac8a584f"
+  },
+  "498118": {
+   "bridge": "2f318d3777e131bce4d100436fd69ddeecaed856bdf52f974fd47f64969d9314",
+   "driver": "3e83f014b31f976766742cd2c79c59b6bd0b9c3305f25fdd3bdc2e9471a9a126"
+  },
+  "498410": {
+   "bridge": null,
+   "driver": "2eba13c42ac033cf8c656402f84e16250e62c6527de0372979593696d3771141"
+  },
+  "498414": {
+   "bridge": null,
+   "driver": "ffef0843fa4c6666c8a337b9539cea26a3fb2ec6a044566212157e0300c19a1c"
+  },
+  "498418": {
+   "bridge": "1bc58b4bc2cdec83c198f3d56a21f61d83dfb42ea19f3515cdd13f0a0dc13e06",
+   "driver": "745a91555842e737c104b920499b5cf98b600bd29c63efdc3bb61ec2e5254d57"
+  },
+  "498422": {
+   "bridge": null,
+   "driver": "149d61a38f9fa9d70bb3ca46135cf1f3f4d25e73ea896a644c026770c406783f"
+  },
+  "498626": {
+   "bridge": null,
+   "driver": "4a2725780b7ed659f52ac0d27891404f36e85a9a190d36eb98f4910ee4838846"
+  },
+  "498630": {
+   "bridge": null,
+   "driver": "76ede675d29ddab8fa98dacf38beca2da408ce45fbdc886daaa881a62f4834e5"
+  },
+  "498634": {
+   "bridge": "98a3f65b65c98f5802f0f11e709afe93c1af88d3990451900ebe2832be85b4b3",
+   "driver": "5253c2f62c56a3eb7c9a331a56c0d69ded62ed308c70eca913453e21632f85a5"
+  },
+  "498638": {
+   "bridge": null,
+   "driver": "96cef4656e429177979f19808bf8127816f10857ea549cb61ee40dcb7248e9e3"
+  },
+  "498642": {
+   "bridge": null,
+   "driver": "aa9b61e13cff42baabf397417483707b6154dab67436d1c38dbc0f308b52c16b"
+  },
+  "498646": {
+   "bridge": "b796855a884854ee64f0a718f3df31a47c984d168f5f066639edb85dddcc2a93",
+   "driver": "53f0322ce476635ff65213eb7b3228047d0561bdaa1287eade9988ad4b8d1536"
+  },
+  "498862": {
+   "bridge": "87b187c82096214dca8c95752f0cf71a62e1be1511db8d8cf5a3f2c781f3a88f",
+   "driver": "84ebbc645a21960f0ab48fae9df3e325b9985fc41bdce65d4953dc16e0a326e8"
+  },
+  "498914": {
+   "bridge": null,
+   "driver": "79f4c0e33d6dc5f9e2e2930c1597903222e156e088959f045957ce2cf876115c"
+  },
+  "498918": {
+   "bridge": null,
+   "driver": "e52d5ccf3ca7f4a6868fcb83426c55c49ee9655324f4c76ad6889b4e11d61ca9"
+  },
+  "498922": {
+   "bridge": "74201158006fa477b95ceca09e0676c65fe9e933d3d2ce432376b616d1f4227b",
+   "driver": "31734df3d800ff506e5e7b608b0334be78192e85a1e1ac1e1e718e0fbded5525"
+  },
+  "498926": {
+   "bridge": null,
+   "driver": "b5f7966c74c1633bb1e18955b8f3edea74f951cb30c1bed91d9573bba68bc2f2"
+  },
+  "498930": {
+   "bridge": null,
+   "driver": "0697ac93fb3365fa8ec2926332ce4c858a7f5239aa7adc899be2b7c85ab76f59"
+  },
+  "498934": {
+   "bridge": "23fc61060e427fad0f32fc776eb8fe829dc0a45ac9a60e3dd7169f4ded6e0481",
+   "driver": "9bb5cb40bcd4e672fe6c9837648ab42abfb317ee521538914fe6082159eb262c"
+  },
+  "499034": {
+   "bridge": null,
+   "driver": "f45a74237ac994f934c5616822af5bdfd8a3747a4832afa7335b9468a11913ac"
+  },
+  "499038": {
+   "bridge": null,
+   "driver": "6e5a9a73c4eece7a22c49777a33638ec18c11e437f9ee39b0610851ea3362c79"
+  },
+  "499042": {
+   "bridge": "e9cb1d025c0ee7484721673439a48d633cc88f0b7bc0b872f35fc02ad73113b2",
+   "driver": "0e951d486a1b975ef3e40bcbf6cb18d68511a59660b48fcea3a332f57e2e377c"
+  },
+  "499046": {
+   "bridge": null,
+   "driver": "e8e35aecfe69c50cd6eead6bc72ee7f3e366bff3a5f7a309e4478e3fa15911d5"
+  },
+  "499050": {
+   "bridge": null,
+   "driver": "2dc873b1eb35f418aaa06ad9ab0d623ca74122796c8d3df1110b8a53fdb9d256"
+  },
+  "499054": {
+   "bridge": "f4fe147c753c646bfb7d5ca5414aedae5b69df40923d7cf938a12413fcb3c64c",
+   "driver": "3fcfd4d1af9daa0b141aa5b633aa8acdd0e9c5a2e81ad96cb8af561d7b664210"
+  }
+ },
+ "grid": "2087ab8f6f341c03072100bdec8bf7f9b9e094addc7f0cb3eaaa26453d0ca32d",
+ "group": "separate",
+ "issues": [
+  490898,
+  490902,
+  490906,
+  490910,
+  490914,
+  490918,
+  491114,
+  491118,
+  491122,
+  491546,
+  491550,
+  491554,
+  491558,
+  491562,
+  491566,
+  491642,
+  491646,
+  491650,
+  491654,
+  491658,
+  491662,
+  491858,
+  491862,
+  491866,
+  491870,
+  491874,
+  491878,
+  492074,
+  492078,
+  492082,
+  492086,
+  492090,
+  492094,
+  492746,
+  492750,
+  492754,
+  492758,
+  492762,
+  492766,
+  492962,
+  492966,
+  492970,
+  492974,
+  492978,
+  492982,
+  493058,
+  493274,
+  493278,
+  493282,
+  493490,
+  493494,
+  493498,
+  493502,
+  493506,
+  493510,
+  493778,
+  493782,
+  493786,
+  493790,
+  493794,
+  493798,
+  494210,
+  494214,
+  494218,
+  494222,
+  494226,
+  494230,
+  494442,
+  494446,
+  494522,
+  494738,
+  494742,
+  494746,
+  494750,
+  494754,
+  494758,
+  494962,
+  494966,
+  494970,
+  494974,
+  495170,
+  495174,
+  495178,
+  495182,
+  495186,
+  495190,
+  495242,
+  495246,
+  495250,
+  495254,
+  495258,
+  495262,
+  495890,
+  495894,
+  495898,
+  495902,
+  495906,
+  495910,
+  496202,
+  496418,
+  496422,
+  496426,
+  496430,
+  496434,
+  496438,
+  496642,
+  496646,
+  496650,
+  496654,
+  496946,
+  496950,
+  496954,
+  496958,
+  496962,
+  496966,
+  497378,
+  497382,
+  497386,
+  497390,
+  497394,
+  497398,
+  497450,
+  497454,
+  497458,
+  497462,
+  497466,
+  497470,
+  497674,
+  497678,
+  497682,
+  497686,
+  497882,
+  497886,
+  497890,
+  497894,
+  497898,
+  497902,
+  498106,
+  498110,
+  498114,
+  498118,
+  498410,
+  498414,
+  498418,
+  498422,
+  498626,
+  498630,
+  498634,
+  498638,
+  498642,
+  498646,
+  498862,
+  498914,
+  498918,
+  498922,
+  498926,
+  498930,
+  498934,
+  499034,
+  499038,
+  499042,
+  499046,
+  499050,
+  499054
+ ],
+ "max_six_diff": null,
+ "roster": "f05dd4efadc288459d0a302ca9a01fc50988593a8128a3046039cd06f956a9a7"
+}

@@ -1,0 +1,21 @@
+{
+ "code": "e9c5af6c896082fdafdacf45b54d9ce03ea5f40106c4903c797236b119a4959e",
+ "data": "d8345832a767ca42204bb7d75b61710938a6af95e93abe7f5f0ed1c18fafa59f",
+ "fit": "54209c344ec5f993364dcf436edd093117f0e514db766e851b7c88be8c6995bb",
+ "hours": [
+  [
+   1,
+   24
+  ],
+  [
+   25,
+   48
+  ]
+ ],
+ "inputs": "88dc6d5d4b5c077150c5fb691e12d9af4edf4456c9bc89c4aa55f4bf24a3af05",
+ "shape": [
+  164,
+  787,
+  15
+ ]
+}

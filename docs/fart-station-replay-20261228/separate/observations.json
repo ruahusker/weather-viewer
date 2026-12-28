@@ -1,0 +1,27 @@
+{
+ "asos": {
+  "2025": "4865262251903caf484940d4e4272b832b26513089d5a4fc23e847a34cd78f66",
+  "2026": "a63fed07fbe04fee77f0b2106ee5294bc73cc202aa1e8a752f7861657b92f831"
+ },
+ "code": "05e4c78595bbf3851ea8ff7477ead3b2113d57a64c0dbb537497148e07bf1f8d",
+ "count": 164,
+ "data": "55ac19f687a238a3590dabc3464b77e7d1b459ec3e37609cad6401b931343b25",
+ "dates": 34,
+ "forecast": {
+  "cool": "2b6e239286c9fb5b9ff737043cbcb4e707fab0a6ea949eedf5fc375cea15ea53",
+  "hourly": "88dc6d5d4b5c077150c5fb691e12d9af4edf4456c9bc89c4aa55f4bf24a3af05",
+  "low": "59b68666fc69d2f60ca2806347aa11eb2f95d0057128fbc170c494b858c2e080",
+  "precip": "31e7cb5841926afbacba12d3684a7431a4d6e4ce70cfee6f910c91a4344969b9"
+ },
+ "hours": {
+  "temperature": [
+   -23,
+   60
+  ],
+  "wet": [
+   0,
+   60
+  ]
+ },
+ "source_crn": "718d04beec3b5c5807d446fc8f0d4030ad73f75aa2a7eca47b00562f9553971b"
+}
