@@ -6,13 +6,13 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 04:10 UTC
+### Current status · 28 December 2026 at 04:42 UTC
 
-**Keep r29a live.** The public 3 km FART forecast runs through F84, with reflectivity through F60. The current experiments run privately on the M5. The mounted release passed all 240 file and 15 companion checks. No new experimental weights, maps, retention settings or service changes went live in this round.
+**Keep r29a live.** The public 3 km FART forecast runs through F84, with reflectivity through F60. The current experiments run privately on the M5 with the M1 assisting on historical 6 km launches. The mounted release passed all 240 file and 15 companion checks. No new experimental weights, maps, retention settings or service changes went live in this round.
 
 **The strongest result so far** is the [matched three-part network](fart-storm-decisions-20261228.md#new-evidence-on-daily-forecasts-at-0406-utc). Across 1,693 daily F36–60 forecasts from 2025 it raised 20 dBZ neighborhood skill from .13125 to .15438, with 4,921 more correctly forecast cells and 0.69 extra false cells per 1,000 clear. The owner allows three. At exact grid points detection rose from 4.8% to 5.8%. Most rain is still missed. On the earlier 24-start comparison, placement at equal coverage slipped .00072. Daily snapshots cannot clear the motion checks. No claim of parity with HRRR.
 
-**Resume here** with [current files, receipts, commands and next checks](fart-storm-decisions-20261228.md#evidence-and-work-remaining-at-0410-utc). The M5 is rebuilding 2020–24 training weather and collecting radar history. Next compare one- and two-hour movement and clearing, train the forecast correction and test the complete radar inputs. Use only primary observations, geography and FART's own calculations. HRRR is restricted to separate comparisons. Keep independent 2026 verification closed until a single candidate is frozen and has passed the development checks. Require national testing before any release.
+**Resume here** with [the four approved tests and assignments](fart-storm-formation-20261228.md). The 6 km solver, 2025 three-hour comparison, 2020–24 training scan retrieval and full pre-issue radar ablations are active. The 24,513 training sequences and 2,835 development sequences have separate calendars. The learned forecast correction and reversed-noise adjustments failed equal-area placement. Use primary observations, geography and FART's own calculations. HRRR is restricted to separate comparisons. Keep independent 2026 verification closed until a single candidate is frozen and has passed development checks. Require national testing before a release.
 
 ### Reflectivity decisions
 
@@ -20,6 +20,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Native initiation, coverage, timing and terrain](fart-storm-formation-20261228.md) | **In progress.** Original 15 km point sampling versus native 6 km area and tails. Keep the three-per-1,000 limit. | Check suppressed dry cells separately. Next, test calibrated regional counts and 33/99 km ranking, then advected transitions and upslope forcing. |
+| [Forecast correction](fart-storm-decisions-20261228.md#forecast-correction-decision-at-0440-utc) and [reversed texture](fart-texture-20261228.md) | **Reject.** Five corrections and three texture rules lost equal-count placement. Reversing the drawing field kept .96% of matched wet cells in the same locations on 4,088 late maps. | This is an extreme perturbation. Test independent seeds and explicit placement before the generator. |
 | [Daily 3 km replay and storm protection](fart-storm-decisions-20261228.md) | **Hold.** Original matched fixed F36–60 FSS .13125 → .15438 on 1,693 daily forecasts. Equal area +.00352 and +.693 false per 1,000 clear. Simple storm protection missed equal-area placement on the 24-start comparison. | Test one- and two-hour transitions on more dates. Train a correction on predictions made with the verification year excluded. |
 | [Within-storm placement](fart-spatial-share-20261228.md) | **Reject.** A spatial likelihood network and three intensity transfers failed held-area placement. Forward 18 km improved FSS +.01473 but equal area fell .00097. | Learn the risk of editing an existing forecast. One March 2025 issue had costly mistakes in both directions. |
 | [Storm look-alikes](fart-lookalikes-20261228.md) | **Hold.** Matched training with fixed drawing adds 11,554 true cells at +1.074 false per 1,000. FSS .13764 → .15095, equal area .24770 → .24698. No consistent gain on daily probabilities. | Test where echoes fall within an existing storm area. Leave r29a operational. |
@@ -48,6 +50,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December 04:42 UTC · [Requested trials](fart-storm-formation-20261228.md) · [previous decisions and digests](fart-echo-choices-20261228.json).** The M5 and M1 are computing the outstanding 6 km windows. The two independent 2025 timing and earlier training inventories are being collected. Full pre-issue radar features are ready for 26,732 of 27,003 examples. Six forecast correction fits completed, none qualified. A reversible pack of private daily intermediates saved 6.40 GB. Vibe passed 598 tests with the existing NumPy import warning, then 65 including five new sampling checks. M5 passed all six texture/calendar and five sampler tests. Confirmed the mounted r29a digest, 240 files and 15 companions at 04:40. Nothing promoted. The reserve is untouched.
 
 **28 December 04:23 UTC · [Timing extension and controls](fart-storm-decisions-20261228.md#timing-extension-started-0412-utc).** Registered 2,835 sequences ending at existing 2025 forecast cases. All 3,430 possible earlier radar scans serve verification only. The M5 is collecting them separately. Correctly located, rotated and weather-only controls will test the value of forecast-map information. No decisions from this extension yet. The 03Z run published through F84 in 3296.8 s, retired 21Z and retained six completed cycles. Production r29a unchanged.
 

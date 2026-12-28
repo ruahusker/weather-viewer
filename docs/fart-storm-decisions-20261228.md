@@ -66,3 +66,29 @@ Retain a fraction of the already proposed change in linear power. The primary ve
 - [Timing verification](../scripts/fart_unified/trio_score.py) uses site, coordinates and time to join actual Level II radar, retains all measurable stills, and requires the two observations of a motion pair. Report the 72-hour exclusion from the previously studied 2025 intervals in addition to the full study. Keep all origins revisiting the same triplet together by resampling weeks of the last verification hour. Existing 2025 daily outcomes were used in earlier development. The extra scans test timing. This is a development comparison, and repeating the same valid hour at different leads adds no independent storms.
 - Commands are `python -m scripts.fart_unified.trio_maps "$J" pairs-matched --weather <triplet weather receipt> --weights <matched training receipt>` followed by `python -m scripts.fart_unified.trio_score "$J" pairs-matched --forecast <sealed triplet maps> --inventory <sealed additional radar>`. See [forecast adjustment](../scripts/fart_unified/risk_maps.py) and [probability scoring on changed cells](../scripts/fart_unified/risk_scores.py). The network has an identity option. A test with no examples in one lead band found and fixed a reporting error. Empty groups carry a count of zero.
 - Verification at 04:23 UTC reached 589 passing Vibe tests and all 19 new M5 decision/timing tests. The existing Vibe NumPy import warning remains. Before learning, the three untrained relative adjustments left all 682 checked parent maps unchanged. No live code, weights, reserved measurements or production cadence changed.
+
+## Forecast correction decision at 04:40 UTC
+
+**Reject for promotion.** [Scorecards, grouped intervals and hashes](fart-echo-choices-20261228.json) cover the six M5 fits (three seeds each with and without forecast map features), original probability and geographically displaced controls. Fit 13,257 F13–60 cases from 2020–23. Use 3,608 in 2024 for stopping. The competing maps for each training year were built with that year and a seven-day boundary left out. Use 2025 only for development. The five adjustments all passed the 2024 map checks and all lost equal-area placement on the 24-date 2025 test. Neither true placement nor access to the forecast maps demonstrated added skill. Late probability error with map inputs rose .35% on the 24 dates and .45% on the daily examples. Both intervals include zero.
+
+| 2025 F36–60 relative to r29a | Δ 33 km FSS, 24 dates | Δ equal area | Δ false per 1,000 clear | Δ FSS on daily forecasts |
+|---|---:|---:|---:|---:|
+| Previous matched fixed | +.01331 | −.00072 | +1.074 | +.02312 |
+| Learned correction with maps | +.01169 | −.00072 | +.895 | +.01992 |
+| Weather only | +.01196 | −.00084 | +.912 | +.02014 |
+| Maps rotated | +.01217 | −.00071 | +.937 | +.02039 |
+| Absolute probability | +.01243 | −.00084 | +1.054 | +.02237 |
+| Original probability alone | +.01402 | −.00084 | +1.285 | +.02381 |
+
+Use the [texture diagnostic](fart-texture-20261228.md) for the separate negative result from reversing the sign of the drawing field. The M5 collected 16,599 of 16,867 supplementary launch pairs with 268 unavailable. The complete set of launch features has 26,732 usable examples of 27,003 before the year-boundary filter. A closed terminal connection left the remote process active. The final log and feature inventory were checked before starting the full comparison.
+
+### Storage and replay
+
+Only this study's per-issue daily weather files in `$J/unified/{train,development}/native` were losslessly packed, preserving hashes of every original file. Training shrank from 9,122,184,100 to 3,657,014,221 bytes. Development shrank from 1,549,248,748 to 619,064,860. The independent triplet archive, decisions, observation files and production storage are unchanged. To repeat [daily drawing](../scripts/fart_unified/native_draw.py), first restore the corresponding group with [pack_native](../scripts/fart_unified/pack_native.py). Leave adequate working space for inflation. To pack it again, omit `--restore`. The pin is the corresponding daily *decisions* receipt.
+
+```bash
+"$P" -B -m scripts.fart_unified.pack_native "$J" train --maps c5f52c125248d195b44749c6584729f61deed6a60d344b23fe61d3e46e95194b --restore
+"$P" -B -m scripts.fart_unified.pack_native "$J" development --maps a7c10b8553f5573c55adb3d72c03fe7ac644a22339f7572ad2599b47f7bd714f --restore
+```
+
+Run the [map correction](../scripts/fart_unified/risk_maps.py) with `--model b62233284fde13ebe475ddd435f8442707aad27373616cf1c5f37416b6aef357`. The existing reports and rollbacks require no unpacking. Keep r29a and proceed to [initiation and timing](fart-storm-formation-20261228.md).
