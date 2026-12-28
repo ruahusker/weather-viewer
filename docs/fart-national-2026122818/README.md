@@ -14,3 +14,5 @@
 | Initial radar support | [Agent plus physics](agent-coverage.png) |
 
 The 3 km numerical grids remain in private storage. These images are previews of the four hours. A cell at 0% initial support has no contribution from an initially radar-sampled particle. It can still have precipitation. The experiment uses no other forecasts as inputs. Do not use it for weather decisions.
+
+[Supplementary radar coverage test](edge/comparison.png) · [Explanation and limits](../fart-llm-national-20261228.md#checking-the-coastal-arcs). Both main forecasts above remain unchanged.

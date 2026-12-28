@@ -1,0 +1,230 @@
+{
+ "arms": {
+  "agent": {
+   "file": "b0d6469ed88d4f8e4e1f330cb4451f261604867245f79ad169f2c781a8a92444",
+   "solve": 46.75240558403311,
+   "stats": {
+    "cells": 1867520,
+    "drift": [
+     27.419940948486328,
+     3.7776739597320557
+    ],
+    "matched_gauges": 645,
+    "scale_range": [
+     0.4396844804286957,
+     1.0,
+     1.0558018684387207
+    ],
+    "steps": [
+     {
+      "boundary": -45169.39197446249,
+      "coupling": 8.185452315956354e-12,
+      "holes": 0,
+      "initial": 25329790.883698642,
+      "lead": 1,
+      "left": 25109604.486864977,
+      "max_density": 1.229424295015633,
+      "min_density": 0.9126582322642207,
+      "released": 175017.00485919963,
+      "residual": 6.927191356704073e-16,
+      "time": 10.435249332978856,
+      "unsupported": 1081481
+     },
+     {
+      "boundary": -91071.90470444207,
+      "coupling": 8.185452315956354e-12,
+      "holes": 0,
+      "initial": 25329790.883698642,
+      "lead": 2,
+      "left": 24925785.082478866,
+      "max_density": 1.4525033263489604,
+      "min_density": 0.7680321782827377,
+      "released": 312933.89651533106,
+      "residual": 1.691049654724818e-15,
+      "time": 21.877694875001907,
+      "unsupported": 1081466
+     },
+     {
+      "boundary": -137832.92131120941,
+      "coupling": 9.094947017729282e-12,
+      "holes": 0,
+      "initial": 25329790.883698642,
+      "lead": 3,
+      "left": 24785295.202698357,
+      "max_density": 1.5797697473317385,
+      "min_density": 0.6062224507331848,
+      "released": 406662.7596890682,
+      "residual": 2.0374092225600215e-15,
+      "time": 33.65719058300601,
+      "unsupported": 1081535
+     },
+     {
+      "boundary": -185537.53293200987,
+      "coupling": 1.1141310096718371e-11,
+      "holes": 0,
+      "initial": 25329790.883698642,
+      "lead": 4,
+      "left": 24670634.632504556,
+      "max_density": 1.7314671277999878,
+      "min_density": 0.46188536658883095,
+      "released": 473618.71826206957,
+      "residual": 2.383768790395225e-15,
+      "time": 45.74447908299044,
+      "unsupported": 1081954
+     }
+    ],
+    "vapor_steps": 1
+   }
+  },
+  "physics": {
+   "file": "8006eb7cebe1faf16ed35734ae5da2986a92d01c8bd23037e7eb919590177157",
+   "solve": 46.880803582957014,
+   "stats": {
+    "cells": 1867520,
+    "drift": [
+     27.419940948486328,
+     3.7776739597320557
+    ],
+    "matched_gauges": 645,
+    "scale_range": [
+     0.4396844804286957,
+     1.0,
+     1.0558018684387207
+    ],
+    "steps": [
+     {
+      "boundary": -45169.39197446249,
+      "coupling": 7.73070496506989e-12,
+      "holes": 0,
+      "initial": 25329790.883698642,
+      "lead": 1,
+      "left": 25117320.582890816,
+      "max_density": 1.2263930812478065,
+      "min_density": 0.9186892509460449,
+      "released": 167300.90883336146,
+      "residual": 2.444891067072026e-16,
+      "time": 10.427727917034645,
+      "unsupported": 1081446
+     },
+     {
+      "boundary": -91071.90470444207,
+      "coupling": 8.185452315956354e-12,
+      "holes": 0,
+      "initial": 25329790.883698642,
+      "lead": 2,
+      "left": 24940541.800191194,
+      "max_density": 1.39005596190691,
+      "min_density": 0.7680321782827377,
+      "released": 298177.17880300264,
+      "residual": 1.89479057698082e-15,
+      "time": 21.914102334005293,
+      "unsupported": 1081434
+     },
+     {
+      "boundary": -137832.92131120941,
+      "coupling": 8.640199666842818e-12,
+      "holes": 0,
+      "initial": 25329790.883698642,
+      "lead": 3,
+      "left": 24801416.791103445,
+      "max_density": 1.549237698316574,
+      "min_density": 0.6062224507331848,
+      "released": 390541.1712839847,
+      "residual": 6.112227667680065e-16,
+      "time": 33.78869566699723,
+      "unsupported": 1081559
+     },
+     {
+      "boundary": -185537.53293200987,
+      "coupling": 1.1368683772161603e-11,
+      "holes": 0,
+      "initial": 25329790.883698642,
+      "lead": 4,
+      "left": 24684959.974733844,
+      "max_density": 1.7314671277999878,
+      "min_density": 0.46188536658883095,
+      "released": 459293.3760327816,
+      "residual": 2.3430206059440246e-15,
+      "time": 45.84324416704476,
+      "unsupported": 1082176
+     }
+    ],
+    "vapor_steps": 1
+   }
+  }
+ },
+ "finish": "2026-12-28T18:34:08.630178+00:00",
+ "input": {
+  "iterations": 960,
+  "negative": -1.0235524650070715e-09,
+  "new": {
+   "20": {
+    "detached": 0,
+    "extrapolated": 6311,
+    "observed": 55305
+   },
+   "35": {
+    "detached": 0,
+    "extrapolated": 8,
+    "observed": 19865
+   },
+   "5": {
+    "detached": 0,
+    "extrapolated": 71349,
+    "observed": 104260
+   }
+  },
+  "new_active": {
+   "20": 6311,
+   "35": 8,
+   "5": 70374
+  },
+  "old": {
+   "20": {
+    "detached": 2203,
+    "extrapolated": 19757,
+    "observed": 55305
+   },
+   "35": {
+    "detached": 616,
+    "extrapolated": 641,
+    "observed": 19865
+   },
+   "5": {
+    "detached": 521,
+    "extrapolated": 68198,
+    "observed": 104260
+   }
+  },
+  "old_active": {
+   "20": 19757,
+   "35": 641,
+   "5": 66888
+  },
+  "residual": 4.57763671875e-05
+ },
+ "peak_mib": 3321.328125,
+ "plan": "a195d4745fb4fc2a9d73bc367514792a167b109c17475a12450556668156d0ec",
+ "program": {
+  "additional": "5f91d549579ac524fa53c77dc17c71dd14c31bfc226792860631585e9dec1956",
+  "extension": "cbc4c7a15013cc6a45ba8cdc867f3a68f39b9e203dcf23ad0d5ab7f3d9097f7a",
+  "national_issue": "7e4058e2f880ce1bde06e307f7d339aeb705eb4df7ad02525e5833c3b1fe1e69",
+  "pipeline.plains.thermo": "cc4f818425ea1e06dc2c502d7524280d3d93a92ff1cdb33157e078b42a3f929a",
+  "pipeline.plains.winter": "01646ff281dbb3a03e749decf376ce355c64bd789f3d8d57cb63cd25c1b00ece",
+  "pipeline.weather_indices": "bf6b23dc107a186650d3b60edda00c868e11311b94bec64c0801a353d819743d",
+  "scripts.fart_agent.continental": "1926d4bbfe29693fa7bb74a28ce0b38a2b51c24baadeea81abaa013e4a6da82f",
+  "scripts.fart_agent.environment": "595769a4661b867ef17f93695ab20ae56b02e642e343d9966d2a3bbd72482502",
+  "scripts.fart_agent.files": "4a593c2e37acab2de5ef73d2204d01ccd8d7eb870d47f04883f4282e5ec975c5",
+  "scripts.fart_agent.footprint": "4a0fa82e8d23678e749fd925bd0dfe1932d2fd5ec34d9a39e263cade6b8a6d5a",
+  "scripts.fart_agent.issue": "1db566132510a156589cc92db2a2fe7c2406e918f415a09d7f12f80d612bdcce",
+  "scripts.fart_agent.motion": "60bf93a3bbe10026206d92957b1cfabf3d7d974c9037522edb2c1b7c7e03494f",
+  "scripts.fart_agent.national_packet": "a6bfd5bce09089ba6420470ba5c9ecb44a9b6678d3d362fd22c92451082c5a2c",
+  "scripts.fart_agent.national_water": "d3aac3ea25709757d1c171c133b87e3b671527e6bd7223cf4eb894c8f56a9be2",
+  "scripts.fart_agent.packet": "766cf6389b09b750e3503f9b178d480a30c63a8185f618d14480b3f4a68be76b",
+  "scripts.fart_agent.transport": "c6bad4db7e89e8c8e336488079c0d0d38cbd4bcb78f6c4e6ca4dc19253298ba8",
+  "scripts.fart_agent.water": "dbe7272ec1213a4409f834a2398d84a69695b221b06b1ca56971a2501a8d4832"
+ },
+ "setup": 6.190091750002466,
+ "start": "2026-12-28T18:32:11.335309+00:00",
+ "total": 117.29419250000501
+}

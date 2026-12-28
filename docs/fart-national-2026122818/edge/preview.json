@@ -1,0 +1,386 @@
+{
+ "counts": {
+  "agent": {
+   "refl_1km": {
+    "20": [
+     {
+      "added": 24,
+      "local": 61166,
+      "original": 68751,
+      "removed": 7609,
+      "removed_weak": 7554
+     },
+     {
+      "added": 16,
+      "local": 59456,
+      "original": 66252,
+      "removed": 6812,
+      "removed_weak": 6735
+     },
+     {
+      "added": 19,
+      "local": 55404,
+      "original": 61068,
+      "removed": 5683,
+      "removed_weak": 5620
+     },
+     {
+      "added": 24,
+      "local": 50830,
+      "original": 54808,
+      "removed": 4002,
+      "removed_weak": 3975
+     }
+    ],
+    "35": [
+     {
+      "added": 1,
+      "local": 17065,
+      "original": 17068,
+      "removed": 4,
+      "removed_weak": 0
+     },
+     {
+      "added": 0,
+      "local": 9145,
+      "original": 9147,
+      "removed": 2,
+      "removed_weak": 0
+     },
+     {
+      "added": 6,
+      "local": 3615,
+      "original": 3609,
+      "removed": 0,
+      "removed_weak": 0
+     },
+     {
+      "added": 32,
+      "local": 1093,
+      "original": 1061,
+      "removed": 0,
+      "removed_weak": 0
+     }
+    ],
+    "5": [
+     {
+      "added": 9306,
+      "local": 158740,
+      "original": 163998,
+      "removed": 14564,
+      "removed_weak": 14470
+     },
+     {
+      "added": 7202,
+      "local": 151783,
+      "original": 157988,
+      "removed": 13407,
+      "removed_weak": 13276
+     },
+     {
+      "added": 5654,
+      "local": 143811,
+      "original": 151833,
+      "removed": 13676,
+      "removed_weak": 13506
+     },
+     {
+      "added": 4451,
+      "local": 134511,
+      "original": 143615,
+      "removed": 13555,
+      "removed_weak": 13382
+     }
+    ]
+   },
+   "reflectivity": {
+    "20": [
+     {
+      "added": 415,
+      "local": 86292,
+      "original": 94377,
+      "removed": 8500,
+      "removed_weak": 8357
+     },
+     {
+      "added": 199,
+      "local": 82461,
+      "original": 90631,
+      "removed": 8369,
+      "removed_weak": 8164
+     },
+     {
+      "added": 307,
+      "local": 77544,
+      "original": 85058,
+      "removed": 7821,
+      "removed_weak": 7662
+     },
+     {
+      "added": 315,
+      "local": 72460,
+      "original": 78822,
+      "removed": 6677,
+      "removed_weak": 6582
+     }
+    ],
+    "35": [
+     {
+      "added": 2,
+      "local": 22119,
+      "original": 22905,
+      "removed": 788,
+      "removed_weak": 765
+     },
+     {
+      "added": 4,
+      "local": 14029,
+      "original": 14178,
+      "removed": 153,
+      "removed_weak": 138
+     },
+     {
+      "added": 9,
+      "local": 7989,
+      "original": 7983,
+      "removed": 3,
+      "removed_weak": 0
+     },
+     {
+      "added": 36,
+      "local": 4358,
+      "original": 4323,
+      "removed": 1,
+      "removed_weak": 0
+     }
+    ],
+    "5": [
+     {
+      "added": 16716,
+      "local": 196132,
+      "original": 194561,
+      "removed": 15145,
+      "removed_weak": 14947
+     },
+     {
+      "added": 12879,
+      "local": 186912,
+      "original": 188980,
+      "removed": 14947,
+      "removed_weak": 14702
+     },
+     {
+      "added": 10112,
+      "local": 175837,
+      "original": 180627,
+      "removed": 14902,
+      "removed_weak": 14646
+     },
+     {
+      "added": 8069,
+      "local": 164389,
+      "original": 170733,
+      "removed": 14413,
+      "removed_weak": 14163
+     }
+    ]
+   }
+  },
+  "physics": {
+   "refl_1km": {
+    "20": [
+     {
+      "added": 24,
+      "local": 60033,
+      "original": 67504,
+      "removed": 7495,
+      "removed_weak": 7457
+     },
+     {
+      "added": 16,
+      "local": 58521,
+      "original": 65101,
+      "removed": 6596,
+      "removed_weak": 6539
+     },
+     {
+      "added": 21,
+      "local": 55152,
+      "original": 60643,
+      "removed": 5512,
+      "removed_weak": 5457
+     },
+     {
+      "added": 31,
+      "local": 51475,
+      "original": 55472,
+      "removed": 4028,
+      "removed_weak": 3986
+     }
+    ],
+    "35": [
+     {
+      "added": 2,
+      "local": 15979,
+      "original": 15979,
+      "removed": 2,
+      "removed_weak": 0
+     },
+     {
+      "added": 1,
+      "local": 8635,
+      "original": 8636,
+      "removed": 2,
+      "removed_weak": 0
+     },
+     {
+      "added": 9,
+      "local": 3620,
+      "original": 3612,
+      "removed": 1,
+      "removed_weak": 0
+     },
+     {
+      "added": 20,
+      "local": 1242,
+      "original": 1222,
+      "removed": 0,
+      "removed_weak": 0
+     }
+    ],
+    "5": [
+     {
+      "added": 9311,
+      "local": 158193,
+      "original": 163497,
+      "removed": 14615,
+      "removed_weak": 14511
+     },
+     {
+      "added": 7187,
+      "local": 151191,
+      "original": 157565,
+      "removed": 13561,
+      "removed_weak": 13408
+     },
+     {
+      "added": 5644,
+      "local": 143497,
+      "original": 151668,
+      "removed": 13815,
+      "removed_weak": 13621
+     },
+     {
+      "added": 4423,
+      "local": 134919,
+      "original": 144003,
+      "removed": 13507,
+      "removed_weak": 13353
+     }
+    ]
+   },
+   "reflectivity": {
+    "20": [
+     {
+      "added": 385,
+      "local": 84993,
+      "original": 93121,
+      "removed": 8513,
+      "removed_weak": 8362
+     },
+     {
+      "added": 175,
+      "local": 81344,
+      "original": 89476,
+      "removed": 8307,
+      "removed_weak": 8127
+     },
+     {
+      "added": 310,
+      "local": 77185,
+      "original": 84573,
+      "removed": 7698,
+      "removed_weak": 7581
+     },
+     {
+      "added": 321,
+      "local": 73122,
+      "original": 79482,
+      "removed": 6681,
+      "removed_weak": 6601
+     }
+    ],
+    "35": [
+     {
+      "added": 1,
+      "local": 21034,
+      "original": 21586,
+      "removed": 553,
+      "removed_weak": 536
+     },
+     {
+      "added": 5,
+      "local": 13577,
+      "original": 13593,
+      "removed": 21,
+      "removed_weak": 3
+     },
+     {
+      "added": 5,
+      "local": 8040,
+      "original": 8038,
+      "removed": 3,
+      "removed_weak": 0
+     },
+     {
+      "added": 38,
+      "local": 4831,
+      "original": 4794,
+      "removed": 1,
+      "removed_weak": 0
+     }
+    ],
+    "5": [
+     {
+      "added": 16723,
+      "local": 195407,
+      "original": 193825,
+      "removed": 15141,
+      "removed_weak": 14935
+     },
+     {
+      "added": 12911,
+      "local": 186182,
+      "original": 188222,
+      "removed": 14951,
+      "removed_weak": 14710
+     },
+     {
+      "added": 10124,
+      "local": 175740,
+      "original": 180487,
+      "removed": 14871,
+      "removed_weak": 14613
+     },
+     {
+      "added": 8104,
+      "local": 164733,
+      "original": 170966,
+      "removed": 14337,
+      "removed_weak": 14095
+     }
+    ]
+   }
+  }
+ },
+ "fields_unchanged": [
+  "coverage",
+  "density",
+  "temp_c",
+  "dew_c",
+  "ratio",
+  "wet_c"
+ ],
+ "map": "4c94b4abdbb546c824fb0ae7373e2c37e934cf7c291c8f32038cda76ba921227",
+ "seal": "4e061d4ee488c11aa09c0e90512f06fc14c2b4e8bb6d22cc50e7a50deb50025b"
+}

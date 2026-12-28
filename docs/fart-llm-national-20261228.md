@@ -98,3 +98,16 @@ The [additional estimator](../scripts/fart_agent/edge_field.py) holds every rada
 | Disconnected 35 dBZ cells | 616 | 0 |
 
 These values count estimates at missing input points only. They are neither hits nor false alarms. Over the same grid the observed counts at 20 and 35 dBZ stayed exactly 55,305 and 19,865. Both branches use the previous winds, gauges, measured water state, decision list and solver. Verify the delivered forecasts with the original radar mask, including the possibility that some real echoes will be lost.
+
+### Independent check of the extra forecasts at 18:36 UTC
+
+The M1 finished [both forecasts](fart-national-2026122818/edge/issued.json) at 18:34:08 UTC, 117.29 seconds including saving, with a peak of 3,321 MiB. Vibe verified the forecasts at [18:36:11 UTC](fart-national-2026122818/edge/sealed.json). The same six supporting fields matched exactly for each branch, including temperature, dew point, wet bulb, snow ratio, particle density and initial radar coverage. The [side-by-side maps](fart-national-2026122818/edge/comparison.png) show the hollow offshore West Coast arc is reduced. The smooth, round halo east of New England persists. Local extrapolation alone cannot tell us what is happening offshore.
+
+| Agent composite ≥20 dBZ | Original cells | New cells | Added | Removed | Removed with less than half initial radar support |
+|---|---:|---:|---:|---:|---:|
+| F01 | 94,377 | 86,292 | 415 | 8,500 | 8,357 |
+| F02 | 90,631 | 82,461 | 199 | 8,369 | 8,164 |
+| F03 | 85,058 | 77,544 | 307 | 7,821 | 7,662 |
+| F04 | 78,822 | 72,460 | 315 | 6,677 | 6,582 |
+
+These [changes to forecasts](fart-national-2026122818/edge/preview.json) include areas where actual weather may remain unmeasured. The [scorer](../scripts/fart_agent/edge_evaluate.py) separates changes in measured rain, measured clear air and unknowns, and makes a second comparison at equal wet area. It checks physics against physics and agent against agent and keeps the original operational forecast, radar and gauge files identical in both tests.

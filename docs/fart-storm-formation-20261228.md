@@ -1974,3 +1974,7 @@ The [17Z Northeast trial at F01](fart-llm-northeast-20261228.md#first-northeast-
 ### Second Mac and coastal arc test at 18:33 UTC
 
 [Exact four-hour replay and separate coastal experiment](fart-llm-national-20261228.md#checking-the-coastal-arcs). The original M5 agent/control pair stayed fixed. The second set uses identical initial reports, advection and decision list. Only the initial marker in missing radar regions changes. Plan `a195d4745fb4fc2a9d73bc367514792a167b109c17475a12450556668156d0ec`, stored in `$U/qc/national-18/edge/plan.json` on M1 and Vibe. Of the initial estimates at or above 20 dBZ, 2,203 detached cells are removed by construction. Require future measured verification. This test was proposed after seeing one of the original forecast artifacts. No public or model training changes.
+
+### Second method of filling missing radar at 18:36 UTC
+
+[Unchanged inputs and results before verification](fart-llm-national-20261228.md#independent-check-of-the-extra-forecasts-at-1836-utc). Additional forecasts reached Vibe before 19Z. Receipt `4e061d4ee488c11aa09c0e90512f06fc14c2b4e8bb6d22cc50e7a50deb50025b`, counts and map `b8a22b35ec33e558faffd342b89b10d83ed083e534f502641e34d51f7d40397d`. The West Coast ring shrank while a smooth eastern halo remains. Check actual hits and false alarms separately from missing observations. All 67 agent, radar-extension and handoff checks passed. The SSH wrapper for the M5 collection ended with status 143. The worker survived, so no second reader was started.
