@@ -1,0 +1,40 @@
+{
+ "arms": [
+  "physics",
+  "agent"
+ ],
+ "center": [
+  368,
+  1552
+ ],
+ "forecast": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "issue": "2026122817",
+ "program": {
+  "issue": "1db566132510a156589cc92db2a2fe7c2406e918f415a09d7f12f80d612bdcce",
+  "pipeline.plains.thermo": "cc4f818425ea1e06dc2c502d7524280d3d93a92ff1cdb33157e078b42a3f929a",
+  "pipeline.plains.winter": "01646ff281dbb3a03e749decf376ce355c64bd789f3d8d57cb63cd25c1b00ece",
+  "pipeline.weather_indices": "bf6b23dc107a186650d3b60edda00c868e11311b94bec64c0801a353d819743d",
+  "scripts.fart_agent.choices": "670747f6c5bf2e773c07cd1d5fd216038125adb42e45284a3ffcc05e4f05bc8d",
+  "scripts.fart_agent.environment": "595769a4661b867ef17f93695ab20ae56b02e642e343d9966d2a3bbd72482502",
+  "scripts.fart_agent.files": "4a593c2e37acab2de5ef73d2204d01ccd8d7eb870d47f04883f4282e5ec975c5",
+  "scripts.fart_agent.motion": "60bf93a3bbe10026206d92957b1cfabf3d7d974c9037522edb2c1b7c7e03494f",
+  "scripts.fart_agent.transport": "c6bad4db7e89e8c8e336488079c0d0d38cbd4bcb78f6c4e6ca4dc19253298ba8",
+  "scripts.fart_agent.water": "dbe7272ec1213a4409f834a2398d84a69695b221b06b1ca56971a2501a8d4832"
+ },
+ "rehearsal": false,
+ "size": 192,
+ "tests": {
+  "inputs": "ASOS, radiosondes, radar and static terrain. No model products or analyses. The agent gets observations only. Use one locked decision list in the same numerical program.",
+  "primary": "F04 composite 20 dBZ FSS in 11 x 11 cells, measured center and at least 109/121 measured. Compare agent minus physics, and both versus r29a.",
+  "safeguards": "At 20 dBZ, require at most three extra false cells per 1000 clear cells and no worsening of the false share versus r29a. Record separately versus physics. Show F04 and pooled F01-04.",
+  "sample": "One ongoing storm complex selected by 16Z observed coverage. Report a missing hour as unavailable. No general skill inference and no replacement of service.",
+  "scope": "192 x 192 Albers cells centered on row 368 column 1552, 3 km. Every measured cell. No border exclusion based on an arm.",
+  "secondary": "Both reflectivities at 5/20/35 dBZ. Hits, CSI, detection, false share, FSS33. Gauge MAE and bias for hourly precipitation in mm and four-hour totals, and 2 m temperature and dew point at ASOS. No tuning or release.",
+  "timing": "2026-12-28 17Z issue. Both forecasts locked on Vibe by 17:50 UTC. Valid hours 18, 19, 20, 21 UTC. Radar volumes can end up to 10 minutes after nominal time."
+ }
+}

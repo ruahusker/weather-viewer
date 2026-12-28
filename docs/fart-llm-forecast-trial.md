@@ -2,6 +2,8 @@
 
 **Private design, 28 December 2026.** This is a proposed experiment. It makes no model requests, has no timer and does not feed the viewer. The purpose is to learn whether an LLM can make better decisions about where and when precipitation begins, intensifies, moves or ends. Smooth animation by itself earns no credit.
 
+[One regional demonstration](fart-llm-northeast-20261228.md) tests part of the proposal with decisions from the current coding session. It does not invoke a separate hourly Astra service.
+
 ## What Astra would do
 
 Astra can design and operate an entire forecasting program. Give it access to numerical routines and a map renderer. Let it propose the storm tracks and changing weather for each hour, execute the calculations, inspect results and flag failures. Separate the program it writes during development from its decisions on each weather situation. Freeze the code, prompt, model settings and available actions for the evaluation. This keeps every forecast reproducible from its recorded decisions, even if asking the model twice would give different answers.

@@ -1912,3 +1912,9 @@ The M1 kept the issue weather and tracked source fixed on 715 development cases.
 ### Operational check at 16:36 UTC
 
 The 15Z issue finished all 85 frames. The public 16Z issue started normally. Twenty of the 30 independent replay launches finished by 16:33 UTC. The live 16Z F12 temperature map was ready 1,934 seconds after initialization compared with 1,810 on the 15Z run. Cause is uncertain. Gave the two private replay workers idle scheduling at 16:33 UTC and one shared CPU at 16:34 UTC to protect live processing. No change to their per-issue threads, to forecast logic or to any service. The related Vibe suite passed 1,001 tests, with the existing NumPy size warning on import.
+
+### Private demonstration registered at 16:55 UTC
+
+The [Northeast plan and rehearsal](fart-llm-northeast-20261228.md) use four hours in a 576 km square selected by active radar at 16Z. [The recorded program and criteria](fart-llm-northeast-plan-20261228.json) bind an observation-only water calculation with and without weather-specific decisions by the coding agent. Both use the same program. No other forecasts, paid calls or public changes. The 16Z dress rehearsal exposed empty map cells from converging particle motion. Separating its transport from vapor flux removed all 109 holes. Both branches with the revised solver passed the budget and delivery checks. The 17Z run must be received on Vibe before 17:50 UTC. The primary endpoint is F04 20 dBZ 33 km neighborhood skill against the fixed solver. The comparison to r29a is downstream of issuance.
+
+**Live processing first.** At 16:50 UTC, after 24 of the 30 independent runs had finished, temporarily paused the two Vibe research workers during peak live rendering. This is a pause between CPU instructions, with no change to the forecast data or code. The 17Z demonstration uses the M5.

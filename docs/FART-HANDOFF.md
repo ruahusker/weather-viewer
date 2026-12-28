@@ -117,6 +117,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 ### Chronological updates
 
+**28 December 16:55 UTC.** [Private Northeast trial](fart-llm-northeast-20261228.md) of one agent-directed forecast versus the same physics without agent decisions. Compare to r29a only after issuance. The demonstration has no scheduler, production changes or feedback to the independent F13–60 experiment.
+
 **28 December 16:36 UTC.** [Hour four and thresholds](fart-reflectivity-handoff-20261228.md), [rehearsed evidence checks](fart-storm-formation-20261228.md#rehearsal-of-the-independent-recount-at-1606-utc) and [proposed LLM-directed forecast](fart-llm-forecast-trial.md). Vibe remains on r29a. The one-off 16Z sampling records only the nine intermediate F04–12 fields. The independent comparison remains sealed. Vibe passed 1,001 related tests.
 
 **28 December 2026, 16:01 UTC.** [Matched comparison preparation](fart-storm-formation-20261228.md#matched-comparison-preparation-at-1601-utc) locked the separate 2025 export and 2026 roster. The external comparison waits for the FART-only result. All 991 related tests passed.
