@@ -6,13 +6,13 @@
 
 ## Start here
 
-### Current status · 28 December 2026 at 05:52 UTC
+### Current status · 28 December 2026 at 06:05 UTC
 
 **Keep r29a live.** The public 3 km FART forecast runs through F84, with reflectivity through F60. The current experiments run privately on the M5 with the M1 assisting on historical 6 km launches. The mounted release passed all 240 file and 15 companion checks. No new experimental weights, maps, retention settings or service changes went live in this round.
 
 **The [full radar placement test](fart-storm-formation-20261228.md#overlapping-regions-at-0533-utc) passed both main 2025 development reports.** In the 24 starts it improved late 33 km skill by .02103, with +.00041 equal-area placement and +2.980 false cells per 1,000 clear. In the 2,835 triplets it improved skill by .03611 with +1.853 false per 1,000. Two-hour lingering rose by 3.03 percentage points in the separated subset. A [gentle coverage adjustment](fart-storm-formation-20261228.md#gentle-coverage-control-at-0545-utc) reduced that to 2.68 points. Keep it private and improve timing. No claim of parity with HRRR.
 
-**Resume here** with [the four authorized experiments](fart-storm-formation-20261228.md). The M5 and M1 are finishing native physics. Check the [M5 connection and the backup readers](fart-storm-formation-20261228.md#recovery-if-the-m5-sleeps) before resuming any of the forecast and radar jobs. Hard regional budgets erased too much continuing rain. Moving regions reduced straight edges. Wider layers and terrain added little. Keep 2026 verification closed until a single candidate passes development and is frozen. Primary observations, geography and FART's own calculations only. HRRR is for separate comparisons. Require national replay and delivery checks before promotion.
+**Resume here** with [the four authorized experiments](fart-storm-formation-20261228.md). [Native peaks helped regional ranking](fart-storm-formation-20261228.md#local-versus-regional-signal-at-0605-utc) in a four-start pilot. The M5 sleeps with the lid closed. The M1 continues national physics while Vibe checks results. Check the [M5 connection and the backup readers](fart-storm-formation-20261228.md#recovery-if-the-m5-sleeps) before resuming any of the forecast and radar jobs. Hard regional budgets erased too much continuing rain. Moving regions reduced straight edges. Wider layers and terrain added little. Keep 2026 verification closed until a single candidate passes development and is frozen. Primary observations, geography and FART's own calculations only. HRRR is for separate comparisons. Require national replay and delivery checks before promotion.
 
 ### Reflectivity decisions
 
@@ -20,6 +20,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Native forcing pilot](fart-storm-formation-20261228.md#local-versus-regional-signal-at-0605-utc) | Four starts, F36–60 with no support. Peak moisture convergence ranked wet vs clear better across sites (.5953 vs .5722) and tied within a site (.4649). Continuous humidity was stronger locally (.5840). | Repeat over all starts. The native support head and timing network need actual paired forecast scores. |
 | [One-third amount adjustment](fart-storm-formation-20261228.md#gentle-coverage-control-at-0545-utc) | 24 starts +.02048 FSS, +.00134 equal area, +2.779 false per 1,000. Daily triplets +.03581 FSS with +1.754 false. | Separated dates still +2.68 pp two-hour lingering. Keep as a control for [the transition network](fart-storm-formation-20261228.md#conditional-echo-forecast-protocol-at-0552-utc). |
 | [Overlapping coverage](fart-storm-formation-20261228.md#overlapping-regions-at-0533-utc) | Full radar plus placement cleared both main 2025 reports. On 24 starts, +.02103 FSS with +2.980 false per 1,000. Daily triplets +.03611 FSS. | Private. Separated dates had +3.03 pp two-hour lingering. A 12% amount correction cost too much retention. Test explicit prior forecasts. |
 | [Regional budgets, scale and terrain](fart-storm-formation-20261228.md#decision-on-regional-counts-and-terrain-at-0518-utc) | **Reject hard quotas.** Equal-area skill +.00559 on 24 starts, retention −4.31 points. Terrain tied displaced terrain. Ranking alone missed equal area. | Smooth overlapping regions and train explicitly on clearing versus persistence. |
@@ -55,6 +56,8 @@ Use this list before spending compute. Each row compares paired forecasts within
 | [Explicit heat and water update](fart-moisture-results-20261227.md#3660-hours-20-dbz) | Hold. Against the simpler profile calibration, main and replication FSS differences were −.0029 and −.0053. | Require a better forcing source and a new sample before crediting this physics. |
 
 ### Chronological updates
+
+**28 December 2026, 06:05 UTC.** [Pilot results, lead-band caution and checkpoints](fart-storm-formation-20261228.md#local-versus-regional-signal-at-0605-utc). Both main centered reports passed in aggregate. Separated dates and shorter bands warranted keeping it private. The M5 confirmed clamshell sleep on AC during a brief wake. The M1 and Vibe continue their disjoint historical work. No live change.
 
 **28 December 05:52 UTC.** [Overlapping regional ranking and a gentle coverage control](fart-storm-formation-20261228.md#overlapping-regions-at-0533-utc) passed the two primary 2025 comparisons but left trailing echoes on the separated dates. M1 and Vibe are helping with radar labels during M5 interruptions. The transition training code passed CPU and GPU checks. The operational release remains r29a.
 

@@ -5,12 +5,15 @@ import unittest
 import numpy as np
 import torch
 
-from scripts.fart_unified import region_fit, transition_part, transport
+from scripts.fart_unified import patch_discrimination as disc
+from scripts.fart_unified import patches, region_fit, transition_part, transport
 from scripts.fart_unified import transition_data as data
 from scripts.fart_unified import transition_fit as fit
 from scripts.fart_unified import transition_forecast as prod
 from scripts.fart_unified import transition_inputs as src
+from scripts.fart_unified import transition_maps as maps
 from scripts.fart_unified import transition_model as net
+from scripts.fart_unified import transition_short as short
 
 
 def example(measured: bool = False) -> data.Data:
@@ -169,6 +172,49 @@ class Model(unittest.TestCase):
 
 
 class Product(unittest.TestCase):
+    def test_map_controls(self) -> None:
+        self.assertEqual(
+            maps.arguments(["observed", "observed-off"]), (["observed"], True)
+        )
+        self.assertEqual(
+            maps.arguments(["off", "both-only", "reverse", "weather"]),
+            (["both", "weather"], False),
+        )
+        self.assertEqual(maps.SPEC["reverse"][1], "reverse")
+        for bad in ([], ["both", "observed-place"], ["off", "off"], ["future"]):
+            with self.assertRaises(ValueError):
+                maps.arguments(bad)
+
+    def test_short_comparison_with_partial_projection(self) -> None:
+        y = np.zeros((32, 32), "f")
+        y[1, 1] = np.nan
+        y[5:7, 7:11] = 20
+        y[12, 12] = 35
+        z = np.where(y >= 20, 80, 0).astype("u1")
+        z[12, 12] = z[1, 1] = 255
+        p = np.stack([np.nan_to_num(y >= 20).astype("f"), np.zeros_like(y)])
+        scores = short.measure(y, p, z)
+        self.assertEqual(scores[0, :7].tolist(), [1023, 9, 9, 0, 1022, 8, 8])
+        self.assertEqual(scores[0, 7], scores[0, 8])
+        self.assertGreater(scores[0, 8], 0)
+        self.assertEqual(scores[1, 3], 9)
+        self.assertEqual(scores[1, 9], 8)
+        scores = short.measure(y, p, np.full_like(z, 255))
+        self.assertTrue((scores[:, 4:] == 0).all())
+        self.assertEqual(scores[1, 3], 9)
+
+    def test_stable_equal_count(self) -> None:
+        ok = np.indices((8, 8))[0] % 2 == 0
+        p = np.ones(ok.shape, "f")
+        a = short.ranked(p, ok, 13)
+        self.assertEqual(int(a.sum()), 13)
+        self.assertFalse(a[~ok].any())
+        np.testing.assert_array_equal(a, short.ranked(p, ok, 13))
+        with self.assertRaises(ValueError):
+            short.ranked(p, ok, 33)
+        with self.assertRaises(ValueError):
+            short.ranked(p * np.nan, ok, 1)
+
     def test_prediction_uses_individual_prior_states(self) -> None:
         z = np.zeros((1, net.PREDICT, 32, 32), "f")
         z[:, 1] = -2
@@ -201,3 +247,40 @@ class Product(unittest.TestCase):
         self.assertTrue(np.any(a[~fixed] > base[~fixed]))
         np.testing.assert_array_equal(a >= 35, base >= 35)
         np.testing.assert_array_equal(a >= 5, base >= 5)
+
+
+class Discrimination(unittest.TestCase):
+    def test_tied_auc(self) -> None:
+        z = np.array([[1, 4], [2, 4], [3, 4], [2, 4], [7, 9]])
+        counts = np.array(
+            [[2, 0, 1, 1], [3, 2, 0, 0], [1, 1, 1, 0], [4, 1, 0, 0], [0, 0, 0, 0]]
+        )
+        a = disc.auc_terms(z, counts)
+        # Three wet at 2, one at 3. Two clear at 1 and four at 2.
+        self.assertEqual(a.tolist(), [[[18, 24], [12, 24]], [[0, 1], [0.5, 1]]])
+        self.assertFalse(disc.auc_terms(z, counts * 0).any())
+        counts[1, 1] = 5
+        with self.assertRaises(ValueError):
+            disc.auc_terms(z, counts)
+
+    def test_scope_and_clock(self) -> None:
+        z = np.arange(5).reshape(5, 1, 1)
+        w = np.array([[1, 0], [1, 1], [1, 0], [1, 1], [1, 1]])[:, None, :]
+        h = np.array([35, 35, 36, 37, 36])
+        self.assertFalse(disc.count_groups(z, w, h, True).any())
+        self.assertEqual(
+            disc.count_groups(z, w, h, False)[:, 0, 0].tolist(), [[1, 1], [1, 1]]
+        )
+
+    def test_uncovered_and_correct_reductions(self) -> None:
+        x = np.ones((1, 5, 3, 32, 32, patches.WIDTH), "f2")
+        x[..., 0] = np.arange(3)[:, None, None]
+        x[0, 0, :, 0, 0, :] = 77
+        x[0, 4, 1, 0, 0, -1] = 0
+        x[0, 2, 2, 0, 0, 5::5] = [12, 13, 14, 15]
+        scores, ok = disc.fields(x)
+        self.assertEqual(scores.shape, (3, 32, 32, 25))
+        self.assertEqual(ok[:, 0, 0].tolist(), [True, True, False])
+        self.assertEqual(scores[0, 0, 0, ::5].tolist(), [0, 1, 12, 13, 14])
+        with self.assertRaises(ValueError):
+            disc.fields(x[:, 1:])
