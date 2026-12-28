@@ -27,6 +27,7 @@ from scripts.fart_storm import (
     predict,
     product,
     radar,
+    recount,
     reference,
     render,
     reserve,
@@ -549,3 +550,62 @@ class RadarComparison(unittest.TestCase):
             result = legacy.subset(related, exact, info)
             self.assertEqual(result["direct"], 1)
             self.assertEqual(result["retained"], [["DDC", 0, 22]])
+
+
+class RecountTest(unittest.TestCase):
+    def test_all_windows_including_missing_edges(self) -> None:
+        r = np.random.default_rng(23)
+        mask = r.random((15, 31)) < 0.48
+        counts = recount.windows(mask)
+        for i, j in np.ndindex(mask.shape):
+            self.assertEqual(
+                counts[i, j], mask[max(0, i - 5) : i + 6, max(0, j - 5) : j + 6].sum()
+            )
+        with self.assertRaises(ValueError):
+            recount.windows(mask.astype(float))
+
+    def test_masked_footprint_and_onset_recount_against_paired_scorer(self) -> None:
+        rng = np.random.default_rng(93)
+        maps = rng.choice(np.array([-32, 12, 20, 33], "f"), (3, 2, 128, 128))
+        obs = rng.choice(np.array([-32, 5, 19, 20, 39], "f"), (3, 128, 128))
+        obs[rng.random(obs.shape) < 0.04] = np.nan
+        obs[:, 5:14, 9:80] = np.nan
+        mask = np.ones((128, 128), bool)
+        scans, pairs = evaluation.compare(
+            obs, maps, 41, 123, "XX", np.array([2, 5]), mask, ~mask
+        )
+        earlier, action = evaluation.compare(
+            obs, maps, 18, 400, "XX", np.array([2, 5]), mask, ~mask
+        )
+        data = evaluation.aggregate(earlier + scans, action + pairs)
+        card = evaluation.decision(data, False, 20, False)["late"]
+        counts = sum(recount.frame(y, x) for y, x in zip(obs, maps, strict=True))
+        steps = np.stack(
+            [
+                recount.transition(obs, maps, 0, 1)
+                + recount.transition(obs, maps, 1, 2),
+                recount.transition(obs, maps, 0, 2),
+            ]
+        )
+        result = recount.verification(card, counts, steps)
+        self.assertEqual(result["cells"], int(np.isfinite(obs).sum()))
+        self.assertEqual(result["observed"], int((obs >= 20).sum()))
+        np.testing.assert_equal(
+            recount.frame(obs[0] * np.nan, maps[0]), np.zeros((2, 6))
+        )
+        steps[0, 0, 1] += 1
+        with self.assertRaises(ValueError):
+            recount.verification(card, counts, steps)
+        counts[1, 3] += 1
+        with self.assertRaises(ValueError):
+            recount.verification(card, counts, steps)
+
+    def test_omitted_launch_is_for_influence_only(self) -> None:
+        one = np.array([[9, 3, 8, 2, 2, 4], [9, 3, 6, 2, 3, 4]])
+        two = np.array([[9, 3, 7, 3, 1, 2], [9, 3, 7, 2, 0, 2]])
+        out = recount.changes({"a": one, "b": two})
+        self.assertEqual(out["a"]["delta"], 0.25)
+        self.assertEqual(out["a"]["without"], -0.5)
+        self.assertEqual(out["b"]["extra_hits"], -1)
+        self.assertEqual(out["a"]["extra_false"], -2)
+        self.assertIsNone(recount.changes({"x": one})["x"]["without"])

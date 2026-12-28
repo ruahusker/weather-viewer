@@ -109,3 +109,47 @@ The M5 completed 22,176 control maps and all their weather histories. M1 native 
 At 23:55 UTC I compared site and time keys against the older `radar_archive` library used in the [generator study](../pipeline/plains/train_refl_gen.py). That code uses 2020–24 for training, 2025 for selection, and 2026 for verification. The frozen generator and the parent station release can have seen some 2024 weather during fitting. For this reason 2024 is training only, with network selection on 2025 and the independent comparison on 2026.
 
 Exactly 80 of 10,080 requested comparison site-hours are in the older radar library. This does not establish that those particular scans were selected for the older check. No 2026 radar was used to fit this network. Keep the full 30-launch primary test and also report a [more restrictive subset](fart-storm-rosters-20261228/legacy.json), selected entirely by station coordinates and timestamps. The [metadata reader](../scripts/fart_storm/legacy.py) first stopped at unexpected partial hours. For each HH:40 record it now conservatively includes both bounding hours. Omit the whole three-scan local sequence if any earlier library opportunity lies within six hours and 320 km. This leaves 3,196 triplets and 9,588 requested frames. Apply the identical weights, decision limits and maps. A poor primary result cannot be replaced by the subset. Selection SHA-256 `d0e1bf7e72191af5d8fa977e065f175a37d3f8ac6227c93dc9272d9e464464eb`. Forty targeted tests passed.
+
+### Second arithmetic path and launch sensitivity
+
+[Recount](../scripts/fart_storm/recount.py) runs only when a report already exists. It checks the report SHA-256 and, on the reserve, the forecast lock. It reopens candidate, control and measured arrays directly on the M5. It recomputes the 20 dBZ contingency tables and timing from individual cells. An integer summed-area table and float64 division provide an independent calculation of 33 km FSS. Include a box only if its center is measured and at least 109 of 121 pixels are measured. The permitted absolute difference is 0.0000002 for FSS, 1e−12 for the other rates, and zero for counts. Report the gain after leaving out each launch in turn as an influence diagnostic. Keep all launches for the decision. Added tests for asymmetric edge windows, missed radar, timing, deliberate count corruption and launch influence. At 00:03 UTC 43 targeted tests passed and all 25 study modules on M5 matched Vibe.
+
+### Reproducing or resuming the private run
+
+Keep the pinned [calendar files](fart-storm-rosters-20261228/) in `$J/storm/rosters`. Use the [earlier replay drivers](fart-moist-precursor-20261227.md) and matching private core and air weights. The 2024 and 2025 launches reuse those drivers. The 2026 station launches use `station` on M5 with the same configuration and transmit the driver archives to M1. Keep their checksums intact. On M5 include the isolated radar reader in `PYTHONPATH`. For both Macs, from the experiment project root use the following shell variables.
+
+```bash
+P=.venv/bin/python
+J=results/analysis-20261227
+export WX_PLAINS_DOMAIN=conus WX_PLAINS_EXTENDED=1
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+export PYTHONPATH="$J/modules:results/lifetime/national/modules:."
+```
+
+These are **individual commands for a fresh experiment**. Group `$G` is one of fit, extra, reserve and `$PLAN` is its published digest. Substitute the receipts from each stage. Existing sealed experiments are immutable. The radar collector intentionally refuses to replace a receipt. To resume a partially completed integration run the identical command against its existing experiment directory. M1 uses just the project root for PYTHONPATH.
+
+```bash
+# M5, only once on the new station dates
+"$P" -B -m scripts.fart_storm.station "$J" reserve --plan "$RESERVE_PLAN"
+
+# M1, one national group at a time
+"$P" -B -m scripts.fart_storm.physics "$J" "$G" --plan "$PLAN"
+
+# M5, each group
+"$P" -B -m scripts.fart_storm.weather "$J" "$G" --plan "$PLAN"
+"$P" -B -m scripts.fart_storm.reference "$J" "$G" --plan "$PLAN" --weather "$WEATHER"
+"$P" -B -m scripts.fart_storm.radar "$J" "$G" --plan "$PLAN"
+# M5, 2025 control check
+"$P" -B -m scripts.fart_storm.parity "$J" --plan "$FIT_PLAN" --control "$FIT_CONTROL"
+```
+
+Transfer `storm/$G/physics` from M1 to M5, preserving the method, per-issue JSON and NPZ files and final receipt. The examples are built from the two **training** groups only. The list in `$ISSUES` is a space-separated set of completed launch times in integer hours since the Unix epoch. The order for a limited pilot comes from `cases.launches`. Verify the group once all issues are present.
+
+```bash
+# M5 on fit and extra only
+"$P" -B -m scripts.fart_storm.radar "$J" "$G" --plan "$PLAN" --labels "$TRUTH"
+"$P" -B -m scripts.fart_storm.dataset "$J" "$G" --plan "$PLAN" --labels "$LABELS" --issues $ISSUES
+"$P" -B -m scripts.fart_storm.dataset "$J" "$G" --plan "$PLAN" --labels "$LABELS" --seal --weather "$WEATHER" --physics "$PHYSICS"
+```
+
+Check all digests against the named receipts before continuing. Results belong to this version of the software and these labels. A new weather calendar or newly trained network needs its own experiment and independent decision.
