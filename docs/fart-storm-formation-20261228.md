@@ -429,3 +429,42 @@ Use the [original timing and echo protection](../scripts/fart_unified/transition
 | Frequency, reversed | .15634 | +.00356 | +.861 | +2.21 / +.99 | +3.50 / +2.45 |
 
 All three adjustments failed one-hour clearing. Reversing history performed similarly on spatial skill, so this does not establish learned motion. The gentle control passed the aggregate checks here. It had already failed a distinct 2025 timing subset. Repeat the unchanged controls on 2025 and keep the independent reserve closed. The fitted 2024 table has SHA-256 `d31501eabdb5f1eba27f13726cabbf4fa55169eaa36945089da0d83ffb9e91d1`. All 705 Vibe checks passed with the existing NumPy import warning, including [fold exclusion, order, missing history and timing protections](../tests/test_plains_storm_history_maps.py).
+
+## Learning the difference between survival and lingering
+
+As a smaller control for the neural networks, fit conditional probabilities for what happens **after an initially correct echo**. These probabilities have a specific interpretation. They only apply if the earlier 20 dBZ forecast was correct. Radar decides eligibility for fitting and scoring. A forecast can evaluate all its prior wet predictions, without knowing which verified.
+
+Use the two one-hour pairs and the two-hour pair in each of the same radar triplets. Fit on initial r29a hits with measured endpoints in 2024. Equalize large and small storms partway by giving each scene weight proportional to the square root of its eligible cell count. Use ridge logistic regression, separate fits per elapsed interval and a continuous lead feature. Hold out every fourth month, then train on all 12 starts for development.
+
+Compare the current r29a intensity alone, both current maps plus r29a history, and the same features with changing 33 and 99 km forecast coverage. Include a spatially reversed coverage control. Never use a future forecast hour. For the 36 launches with the national solver add the change in deep humidity, then all native signals. Rotate the physics as a control. These are comparisons of information. At the starting common hits, score AUC per scene, Brier error and hits at a fixed r29a count in each scene, including forecasts that leave and then return. Use paired weekly intervals and confirm that counts reproduce the original official report. No per-scene verification counts can enter a forecast map.
+
+In a separate map experiment compare a uniform compromise and a probability-weighted compromise between the gentle forecast and r29a where either of the preceding two **forecast** hours already had an echo. Protect the gentle 5 dBZ footprint, F13–15 and all 35 dBZ pixels. Agreement outside older rain should remain intact. Check normal forecast gates and separately track lingering on fixed r29a hits so changing the population cannot pass a poor candidate.
+
+## Storm area and survival at 07:54 UTC
+
+[The small survival model](../scripts/fart_unified/continuation_fit.py) used **81,992** one-hour and **41,166** two-hour samples in 2024 with a correct initial r29a forecast. These are cells, often from one storm. Features include the current r29a intensity alone, both current intensities plus r29a history and lead, then the square root of prior r29a and both current wet fractions inside 33 and 99 km windows. The reversal control rotates only the area features by 180°. The ridge penalty is .02. [Forecast features](../scripts/fart_unified/continuation.py) and [scoring](../scripts/fart_unified/continuation_score.py) are separate.
+
+Late scores below condition on both r29a and the gentle version initially getting the echo right. The first column of numbers counts scenes with both observed outcomes. The hit change compares the area model with r29a **at r29a's final wet count in each verification scene**, an evaluation constraint that cannot be supplied at forecast time. AUC weights each informative scene equally. Brier error weights cells equally and compares the two calibrated probabilities. All eligibility counts agree with the corresponding signed reports.
+
+| Set | Gap in hours | Scenes | AUC r29a | AUC area | AUC rotated | Hit change | Brier current only / area |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2024 out of fold | 1 | 74 | .4883 | .5219 | .5141 | −4 | .25552 / .25810 |
+| 2024 out of fold | 2 | 32 | .4640 | .4982 | .5326 | −94 | .27243 / .28371 |
+| 2025, 24 starts | 1 | 168 | .5107 | .4667 | .4855 | −672 | .24563 / .24917 |
+| 2025, 24 starts | 2 | 80 | .5347 | .4958 | .5032 | +58 | .25563 / .26235 |
+| 2025 daily | 1 | 139 | .4833 | .5114 | .5129 | +400 | .24455 / .24318 |
+| 2025 daily | 2 | 68 | .5010 | .5185 | .5351 | +24 | .26219 / .26693 |
+| 2025 separated | 1 | 57 | .4835 | .5302 | .5223 | +105 | .24343 / .24090 |
+| 2025 separated | 2 | 25 | .5127 | .4798 | .5844 | +28 | .26168 / .26533 |
+
+The local area signal changed sign across samples. The paired 95% interval for AUC change included zero in every row. Two-hour Brier error was higher in all four comparisons. Among two-hour separated events that included a one-hour dip in the gentle forecast, area AUC was .4814 vs .5230 for r29a on 22 informative scenes. **Do not use this score alone to decide which echoes survive.** The native column study can use these results as an identical comparison. Any benefit from accepting only part of a change must be checked against a uniform compromise.
+
+```text
+Vibe $J/unified/models/continuation/echo/
+fit.json                 1e3265fa896435aed0819ad6b865e8c93a7da67f0c5cb8d063c03b351274c5bf
+comparison-extra.json    1fc90d09335fd5090c1f23aef0a9968d22ae46770367903c7d35ce1e0f49d139
+comparison-fit.json      734abeb639fd1d370a3164a67345e5ac1186bbc20fe537603ca13d5de4301494
+comparison-triplets.json f8fb49b2198d31eb7725866daa2bcadfed09215c3d8822d2beddf0c010da2a62
+```
+
+All 711 Vibe checks passed with the pre-existing NumPy import warning. The six [new tests](../tests/test_plains_storm_continuation.py) cover ordering, gaps, rotational controls, masking, folds and exposure to training labels.
