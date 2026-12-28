@@ -1714,3 +1714,99 @@ For a [direct paired test](../scripts/fart_unified/component_effect.py), holding
 Diagnostic only for the signed `survival-constant` and r29a maps. Keep the original trial decision and score. On the 2024 and 2025 development starts and the 2025 daily windows, decompose 20 dBZ FSS into the amount explained by scene means and the excess due to agreement about locations within that scene. The first term is the expected score after randomly pairing the observed and forecast wet fractions among the eligible box centers of that exact scene. Compute it algebraically without changing missing coverage, the amount drawn or the distribution of neighborhood fractions. Break it down at both 33 and 99 km and at 33 km after the usual equal-area cut. Reproduce the original scores before interpreting the components.
 
 For the time check, reverse only the two endpoint forecasts on the intersection of measured support and compare correct order to reversed order for one and two hours. Again separate change in the mean from redistribution within the scene. Positive values mean that the actual order was more informative. This is a diagnostic of timing resolution and may include growth, decay and movement, with no implication of exact storm tracks. Use 8,000 paired resamples by week. Report original and .90 radar. No changes to forecast state or criteria and no use of protected outcomes.
+
+### Stricter training under other radar checks at 15:19 UTC
+
+The [alternate radar evaluator](../scripts/fart_unified/polar_rescore.py) reproduced all original scores. With .90 at verification, retraining also on .90 reduced the false-share problem on the 24 launches from +.732 to +.033 percentage points. That is still above zero. Of the newly hit, previously unsupported 15 km radar squares with a nearby ASOS, 5 of 9 on that calendar and 0 of 1 in 2024 reported precipitation. The small numbers preclude estimating reliability. The rejection stands. Scores below are against r29a, 20 dBZ at F36–60.
+
+| Year | Radar check | Δ FSS33 [95% interval] | Δ FSS99 | Δ equal area | False share, pp | Extra false per 1,000 | Paired wet weather / radar station-hours |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 2024 | Original | +.00837 [+.0021, +.0174] | +.01314 | +.00274 | −1.313 | −.503 | 619/1,117 |
+| 2024 | ≥.90 | +.00849 [+.0020, +.0186] | +.01347 | +.00260 | −1.280 | −.497 | 618/981 |
+| 2024 | ≥.95 | +.00850 [+.0020, +.0189] | +.01351 | +.00251 | −1.260 | −.493 | 613/881 |
+| 2024 | Require ≥.95 | +.00853 [+.0020, +.0189] | +.01353 | +.00252 | −1.260 | −.493 | 613/877 |
+| 2024 | Two tilts | +.00936 [+.0027, +.0194] | +.01424 | +.00269 | −1.116 | −.477 | 524/693 |
+| 2025 | Original | +.00960 [+.0021, +.0207] | +.01401 | +.00055 | −.013 | +1.170 | 1,474/2,494 |
+| 2025 | ≥.90 | +.00937 [+.0018, +.0208] | +.01358 | +.00048 | +.033 | +1.177 | 1,467/2,264 |
+| 2025 | ≥.95 | +.00932 [+.0017, +.0209] | +.01341 | +.00045 | +.048 | +1.179 | 1,457/2,045 |
+| 2025 | Require ≥.95 | +.00935 [+.0017, +.0209] | +.01341 | +.00044 | +.042 | +1.179 | 1,457/2,040 |
+| 2025 | Two tilts | +.00940 [+.0013, +.0219] | +.01279 | +.00068 | −.032 | +1.196 | 1,245/1,603 |
+
+Receipts in `$U/qc/rescore-{extra,fit}-label90/report.json`, prefixes `28a382852abb` and `d9db6a43403b`.
+
+### National overlap test registered at 15:20 UTC
+
+In a private 10Z replay, time the public generator operator on the same reconstructed F16–60 inputs alone and while a second CPU evaluates the candidate. The new branch may compute the conservative tile set before r29a finishes because the only use of the original map for skipping work is to exclude protected ≥35 dBZ pixels. Postpone that exclusion and calculate any extra tiles. Both branches use identical conditioning weather, noise and their original batch sizes. Keep the two models in separate memory and join before performing the allocation. Alternate the measurement order between hours, counting both threads' CPU. Recheck the historical final hashes and compare standalone and concurrent generator inputs and outputs. Maintain one-hour history and two-hour history from the same source. Full, unrounded weather is unavailable for this historical run. These are operator timings on two CPUs outside the production service. This exercise does not change the forecasts or establish that live delivery will fit.
+
+### Area, location and time on 36 launches at 15:26 UTC
+
+[Decomposition](../scripts/fart_unified/time_order.py) · The original regional forecast and r29a reproduced the registered raw and equal-area scores, intervals and sample sizes for both radar treatments. Within each measured frame, take the total of twice the products of the forecast and observed neighborhood fractions. Rearranging one set at random inside the same frame would give an expected numerator of twice the number of boxes times the two frame means. Divide this and the remaining numerator by the *same pooled sum of squares* as FSS. Report the changes in these two components. The local part is the normalized covariance, which still depends on spatial contrast. Equalizing counts at 20 dBZ does not equalize box means or denominators near boundaries and under different degrees of clustering.
+
+| Sample | Radar | Δ FSS33 | Mean component | Local component [95%] | Local at equal area [95%] | Local at 99 km |
+|---|---|---:|---:|---:|---:|---:|
+| 2024 | Original | +.01636 | +.00770 | +.00866 [+.00248, +.02088] | +.00098 [+.00004, +.00236] | +.00583 |
+| 2024 | .90 | +.01263 | +.00686 | +.00577 [+.00215, +.01285] | +.00081 [−.00008, +.00203] | +.00389 |
+| 2025 | Original | +.01529 | +.01026 | +.00503 [+.00095, +.01017] | −.00092 [−.00233, +.00063] | +.00331 |
+| 2025 | .90 | +.01027 | +.00818 | +.00209 [−.00035, +.00495] | −.00100 [−.00243, +.00053] | +.00125 |
+
+In 2025, .01026 of the original .01529 gain was explained by the scene means. At .90 the local contribution was +.00209 with a 95% interval crossing zero. Equalizing 20 dBZ area also removes a clear local advantage that year. Avoid describing the result as more precise individual storm placement.
+
+**Temporal discrimination.** Each method predicts both endpoints from the same initialization. The table gives its 33 km FSS in the correct order minus its FSS after exchanging those two forecasts. Both orders use the same centers with at least 90% of each square measured at both times. Positive values favor the correct order. The difference is the candidate's order advantage minus the reference's. A positive difference by itself does not imply a positive score against reversal.
+
+| Sample | Radar | Span | Pairs | r29a | Candidate [95%] | Difference [95%] |
+|---|---|---|---:|---:|---:|---:|
+| 2024 | Original | 1h | 1,350 | −.00336 | −.00235 [−.00694, +.00283] | +.00101 [+.00006, +.00244] |
+| 2024 | Original | 2h | 676 | −.00894 | −.00442 [−.01715, +.00989] | +.00453 [+.00043, +.01111] |
+| 2024 | .90 | 1h | 1,350 | −.00342 | −.00257 [−.00723, +.00278] | +.00085 [−.00004, +.00228] |
+| 2024 | .90 | 2h | 676 | −.00926 | −.00572 [−.01815, +.00869] | +.00354 [−.00013, +.00994] |
+| 2025 | Original | 1h | 2,717 | +.00393 | +.00394 [+.00099, +.00693] | +.00002 [−.00095, +.00119] |
+| 2025 | Original | 2h | 1,352 | +.00828 | +.00912 [+.00159, +.01675] | +.00083 [−.00159, +.00393] |
+| 2025 | .90 | 1h | 2,717 | +.00400 | +.00369 [+.00069, +.00680] | −.00031 [−.00114, +.00055] |
+| 2025 | .90 | 2h | 1,352 | +.00850 | +.00821 [+.00046, +.01611] | −.00028 [−.00220, +.00208] |
+
+The 2024 windows favor a smaller deficit with the candidate. Both models still have intervals crossing zero against reversed timing in those windows. In 2025 the correct order helps, with no clear difference between models. This test excludes no perfectly static forecasts and never feeds radar measurements to a prediction. Receipts in `$U/qc/time-order-{extra,fit}/report.json` (`9c26f4b5069a`, `c04971c7e006`). [Tests](../tests/test_plains_storm_time_order.py) include a literal frame swap, missing coverage, ordering when only the mean changes, no entries in the common budget and an exhaustive permutation check.
+
+The [decision recorder](../scripts/fart_unified/trial_decision.py) accepts only a private trial or rejection, authenticates the earlier launches and the broader daily results, checks that the alternative failed, replays both paired CPU scores and rejects a late choice. It cannot launch a test or release. Daily observations are still being verified on M1.
+
+### Revisit small and large echo patterns at 15:27 UTC
+
+The [initial 9–99 km concern](fart-spatial-share-20261228.md) concerned an older version of the forecast. Reuse the same [clustering diagnostic](../scripts/fart_unified/structure.py) on the one remaining candidate relative to r29a and measured radar. At 20 dBZ, given a wet center, how often are *other* points in a 9, 15, 33, 63 or 99 km square also wet? Adjust for expected agreement at the scene's wet fraction. To compare organization across similar amounts of precipitation, share the same wet-area-bin weights across observations, r29a and the candidate. Compare changes in the absolute gap to radar by paired week resampling. Check both the original and .90 screens. A common bin distribution permits comparison across methods within each screen. The weights can differ between screens. This measures shape statistics, and does not determine where or when a storm occurs. Keep the selection and forecast rules fixed.
+
+### Clustering on the signed development starts at 15:29 UTC
+
+[Repeat analysis](../scripts/fart_unified/structure_audit.py) on the remaining candidate. The signed number of measured cells and echoes was recovered for each screen. Entries below are **percentage points of excess clustering relative to radar**, r29a → regional candidate. Positive numbers indicate too much clustering at that scale. Each square excludes the center and requires at least 90% measured coverage. The values account for chance agreement with the same wet fraction. Use raw forecasts without changing their area.
+
+| Sample | Radar | 9 km | 15 km | 33 km | 63 km | 99 km |
+|---|---|---:|---:|---:|---:|---:|
+| 2024 | Original | +4.69 → +4.50 | +3.20 → +2.85 | +0.53 → −0.15 | −1.27 → −1.96 | −2.37 → −2.74 |
+| 2024 | .90 | +3.31 → +3.11 | +2.04 → +1.69 | −0.24 → −0.92 | −1.71 → −2.40 | −2.22 → −2.60 |
+| 2025 | Original | +3.55 → +3.97 | +2.23 → +2.48 | −0.08 → −0.40 | −1.78 → −2.44 | −2.55 → −2.73 |
+| 2025 | .90 | +2.59 → +3.01 | +1.44 → +1.69 | −0.59 → −0.91 | −2.06 → −2.73 | −2.49 → −2.66 |
+
+The original pattern persists. On 2025 starts under original radar, the change in absolute error was +.42 percentage points at 9 km [−.21, +1.15], +.25 at 15 km [−.37, +1.03] and +.18 at 99 km [−.62, +.76]. In 2024, the 9 and 15 km point estimates improved a little. None of the 20 paired weekly intervals on changes in absolute error excluded zero. The wider, stricter radar filter shrinks the apparent 9 km excess. It does not resolve the 99 km problem. Files `$U/qc/structure-{extra,fit}/report.json` with prefixes `0d460e911094` and `3a222de80bdc`. [Synthetic checks](../tests/test_plains_storm_organization.py) cover an equal number of clumped and dispersed pixels, unmeasured ground and disjoint coverage bins.
+
+### Overlapped rendering cost at 15:32 UTC
+
+[Runner](../scripts/fart_unified/overlap_replay.py) and [tests](../tests/test_plains_storm_overlap.py). The first timing attempt stopped at F16 before an audit was written. The reader looked for a count of unpadded tiles absent in the earlier audit. The rerun compares actual padded tile counts and verifies that increasing the eligible set cannot reduce the number in a batch. Results file `$U/continental/2026122810/overlap-v2/audit.json`, SHA-256 `6f0d2c80890c06171c180821920e7c997290787ceaca337e9f2b084b215e1326`.
+
+| 45 hours, F16–60 | Wall seconds | CPU seconds | Tiles |
+|---|---:|---:|---:|
+| r29a tile operator on reconstructed inputs | 79.63 | 79.16 | 2,968 |
+| Same operator plus overlapping branch and final placement | 242.02 | 321.47 | 2,968 + 2,241 |
+| Added | 162.39 | 242.31 | 2,241 |
+
+The original generator with concurrent calculations reproduced its standalone results both before and after rounding, every hour. Applying the same candidate fields to the archived original maps matched all 45 earlier viewer results after serialization, including the 35 dBZ protection. The reconstructed control itself differs from the actual historical publication on 49,356 20 dBZ decisions across 45 hours due to incomplete input reconstruction. The first two history frames have to come from the archive. Hold conclusions about operational reproducibility until checking actual full-precision inputs.
+
+Median cost added per hour was 3.49 s, range 2.78 to 4.74 s. Even-hour and odd-hour means were 3.49 and 3.74 s, with opposite test order. Waiting for the second branch cost 125.00 s and the final placement and serialization took 27.61 s. Peak RSS **6,260 MiB** includes replay data, two sets of weights and both calculations. This is outside the live service. Neither acquisition nor input reconstruction is in the table. The observation, CPU load and memory estimates are insufficient to approve a deployment. Of the same 24 successful national issues through 14Z, four lacked even the measured 162.39 s of headroom. With both branches still on the critical path, overlap alone is insufficient.
+
+### M5 temporary training cache at 15:34 UTC
+
+Vibe and M5 each rehashed all 19,497 earlier **development-training** radar files, 2020–24 only. The two manifests differed at exactly one site-hour, `FFC-465532`. That file's metadata, measured cells, coordinates and first target column were identical. Two finite values in the second column differed by at most .0078125, with no change in ≥5, ≥20 or ≥35 dBZ decisions. Both versions remain available. Vibe also holds the exact M5 copy and receipt in `$U/qc/archives-m5/{FFC-465532.npz,transition-training-receipt.json}`, hashes `6e9340cd5c15` and `89b58a42edd0`. Keep the two receipts distinct.
+
+The M5 had about 70 MiB above its 24 GiB scratch limit. Released only the 19,496 byte-identical temporary observation copies on the M5 (1,565,885,273 bytes of files) after verifying both complete manifests and every file, then rechecking each local identity. Vibe retains all observations. No active training depended on the copies, and no code, user files, weights or system snapshots were removed. The filesystem still showed about 24.05 GiB free afterward. Local snapshots exist. Never assume the host immediately releases those blocks. See M5 `$U/transition-training/audit/cache-20261228.json` (`c8700c07bdb3`).
+
+To rerun that historical transition fit on M5, copy **only missing** files in `$U/transition-training/radar/observed/` from Vibe to M5 first. Use `rsync --ignore-existing` on that subdirectory. Preserve `FFC/465532.npz` on M5 or restore it from Vibe's `$U/qc/archives-m5/FFC-465532.npz`. Check all files against M5's original `radar/receipt.json`. Do not overwrite that receipt with Vibe's. The GPU models and ordinary ongoing learning have no dependency on this one-off experiment cache.
+
+### Checkpoint at 15:36 UTC
+
+Vibe passed **978 tests** covering the FART analysis, moisture, lifetime, echo and storm modules. The pre-existing NumPy binary-size warning occurred on import. The [timing and location control](../scripts/fart_unified/time_order.py), [shape diagnostic](../scripts/fart_unified/structure_audit.py), [delivery study](../scripts/fart_unified/overlap_replay.py) and [selection checks](../scripts/fart_unified/trial_decision.py) are offline only. The unchanged 15Z issue had reached F18. The next step remains the predeclared daily radar sensitivity on the original candidate.
