@@ -27,6 +27,8 @@ The M5 took 4.16 seconds to prepare, solve, validate and save both four-hour bra
 
 A [read-only replay](../scripts/fart_agent/replay.py) ran each branch three more times per Mac. All 13 fields per branch matched the issued arrays at every grid cell in every repeat. The median time for the agent-directed solve and numerical checks was **1.79 s on M5 and 2.96 s on M1**. Single-threaded numerical libraries, 480 × 480 working array, no GPU. These are paired regional timings. The M5 had a 338.5 MiB process peak and the M1 410.5 MiB. On Vibe the offline file `northeast-2026122817.zip` in the private trial directory includes the maps, both sets of grids, receipts and coordinates. SHA-256 `68bcd66e848025c7459ace552380d5152c718ec7a2fa73dcb9f734b8fb0d2939`.
 
+A [national timing check](fart-llm-national-20261228.md) found a large disagreement at the edges of independent forecast windows. No additional output from that check enters this test.
+
 ## Locked comparison
 
 - Case selected only from the 16Z observed composite. Examine 192 × 192 windows on a 32-cell stride with a 144-cell halo, require at least 82% sampled, choose the most observed cells at 35 dBZ followed by 20 dBZ. This picks row 368, column 1552 near New York, on the 3 km extended Albers grid. The 576 km square had 13,586 cells at 35 dBZ and a large ongoing storm. It favors ongoing-echo tests over initiation.
