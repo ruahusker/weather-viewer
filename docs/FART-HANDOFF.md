@@ -24,6 +24,7 @@ Use this list before spending compute. Each row compares paired forecasts within
 
 | Experiment | Result and decision | Reason to revisit |
 |---|---|---|
+| [Full Astra test](fart-astra-versus-r29-20261228.md) | Dedicated GPT‑6.3 Astra medium run started at 19:14 UTC. Raw observations and geography only. | Check the full 18Z run and test a portable Astra forecast on all 30 archived launches. Private only. |
 | [Independent station corroboration](fart-independent-20261228/README.md#surface-reports-after-the-decision) | 10 of the 33 added cell-level radar hits had a matching ASOS wet report. Only nine had measurable rain. | Preserve measured radar and station diagnostics separately. |
 | [External HRRR comparison after decision](fart-forecast-comparison-20261228.md) | 2026 F36–48 at 35 dBZ, 174/5,771 peaks matched for r29a vs 1,231 for HRRR within 24 km. Moving existing peaks inside each scene could at most match 381. | Keep external scores isolated. Check occurrence and intensity in addition to location. |
 | [Independent 2026 result](fart-independent-20261228/README.md) | **Hold.** 16/17 on both schedules. F36–60 placement +.01801 [+.00327, +.04200]. Equal area +.00221. Extra false +2.213 per thousand. False share rose .473 points and failed. | Recounted. Check the stricter radar screen separately. No tuning on this calendar or on the subsequent external comparison. |

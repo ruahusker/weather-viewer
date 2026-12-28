@@ -2013,3 +2013,9 @@ The release decision was frozen at 18:54:27 UTC. The [ASOS diagnostic](fart-inde
 The [external scoreboard and miss counts](fart-forecast-comparison-20261228.md) cover 4,836 valid 2026 scenes and 2,455 development scenes from 2025. For F36–48 in 2026, 4,440 of 5,771 strong radar peaks had no corresponding forecast peak anywhere in the measured scene. At 24 km the counts matched were 174 for r29a, 174 for the unchanged strong component of the candidate and 1,231 for HRRR. Even perfect in-scene rearrangement of the r29a peaks could only match 381. HRRR was used solely for an external scoreboard after the decision. The trial had no access to these forecasts. Do not use them to tune, learn or select a forecast. Seven station and counting checks passed.
 
 Vibe delivered all 85 frames of the public 18Z forecast by 19:08 UTC. Its private resource samples begin 18:17:08, end 19:07:59, span 7,815.89 CPU seconds, and show zero out-of-memory events. No operational settings changed.
+
+### Full Astra handoff at 19:18 UTC
+
+[Registered comparison](fart-astra-versus-r29-20261228.md) and [forecast instructions](fart-astra-run-instructions.md). The dedicated GPT‑6.3 Astra medium process started in an isolated workspace on Vibe at 19:14 UTC. It has the 18Z observation packet and responsibility for the calculations and map production. The retrospective program test will use the previously opened 30 launches and paired radar archive. Keep the public r29a service unchanged. No comparison data or other forecast can enter the forecast workspace.
+
+The first 18Z program includes tracks specific to this issue. Preserve them for that run. As recorded in the plan before scoring, require Astra to regenerate placements from the observations for the archive and report the distinction. Do not transplant the 18Z tracks to other weather.
