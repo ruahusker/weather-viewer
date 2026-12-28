@@ -780,3 +780,62 @@ The M5 produced all three velocity exports at 08:47. Vibe received 2,064 late 20
 **None of the pressure-based reordering rules passed on 2024.** Against r29a the half-upstream version gained .02064 FSS33, .00101 equal area and added .480 false per 1,000. Two-hour lingering fell 1.97 percentage points, but retention fell 1.46 points, exceeding the one-point tolerance. At fixed counts relative to gentle alone it lost .00212 FSS [−.00478, −.00039] and 261 hits. Even though the one-hour radar correlation improved from .566 to .635 when following wind, this alone cannot justify using the rule. Among 7,201 shared two-hour upstream hits, radar remained wet 61.8% of the time versus r29a 48.9%, gentle 49.2% and the blend 52.2%. Directional coverage differs from the 6 km sample. The full comparison belongs with 2025 and the separated daily cases. Do not use this pressure rule alone as a release.
 
 Vibe files under `$J/unified/` include `models/regional/extra/level-wind/report.json` (`b81676fd9be3`), `component-effects/extra/level.json` (`63c4d6c08765`) and `steering/extra/level-{alignment,matched}.json` (`f85765f54fae`, `2f70f21797fb`).
+
+## Pressure winds on 2025 at 09:22 UTC
+
+The complete 2025 wind archives reached Vibe and passed verification, `f3fc2dee59628d5941b5a3aaf6ac426c9093044bbf9955f6647ef6e04b19059f` for 24 launches and `8e0ae96d80f771f40e19f349163c3f0f255265c5ed1609d6f2d3d6542eaba216` for 357 starts. The [same model-only rank rule](../scripts/fart_unified/wind_rank.py) was applied to every late lead. A pressure trajectory needs a complete 33 km footprint. The common sample requires coverage in both directions. The wider sample needs only the upwind path and original cell. Lower extra false, lower lingering and higher retention are better.
+
+| Pressure wind ranking at F36–60 | FSS change | Equal area change | Extra false / 1,000 | Two-hour lingering / retention change (points) |
+|---|---:|---:|---:|---:|
+| Half current and half upstream, 24 | +.02070 | +.00168 | +2.777 | +.15 / +1.72 |
+| Same, daily | +.03556 | +.00691 | +1.768 | −.23 / +2.43 |
+| Same, separated | +.04481 | +.00674 | +2.006 | +1.22 / +4.11 |
+| Upstream only, 24 | +.02051 | +.00158 | +2.782 | +.38 / +1.89 |
+| Same, daily | +.03548 | +.00677 | +1.777 | −1.56 / +2.81 |
+| Same, separated | +.04454 | +.00622 | +2.017 | +.36 / +4.52 |
+| Half and half, wider sample, 24 | +.02008 | +.00121 | +2.685 | −1.13 / +1.65 |
+| Same, daily | +.03513 | +.00699 | +1.739 | +.11 / +2.72 |
+| Same, separated | +.04410 | +.00608 | +1.991 | +.91 / +5.59 |
+
+**The upstream-only and wider variants cleared all three pooled 2025 summaries.** On calibration 2024 they lost 3.00 and 2.20 points of continuing rain, respectively. Upstream only also left 1.22 points too much stale rain after one hour. Keep them as private challengers and check lead bands, week sensitivity and dependence on the arbitrary cutout edge before considering any move toward a national version. On the main common sample, the extra gain over gentle alone was +.00022 [−.00045, +.00109] FSS on 24 starts, −.00025 [−.00075, +.00026] daily. Both intervals contain zero. Its separated two-hour lingering still missed the one-point limit. Evidence under `$J/unified/component-effects/{fit,triplets}/level.json` (`dd5bda97d711`, `edcfae3ea8f7`).
+
+## 3 km detail on the M1 at 09:22 UTC
+
+All six fits and validation completed. Vibe verified the six weight files against the M1 training receipt `a12f3e605d2ad46d00dba2db1c8ab51ecbdafe9e926480b6e672f51e5c372ced` and validation `9f3a7a88a7793be78e1759903d833d533e7f63009d367b9e7f4b24c00d033053`. On 1,074 late endpoint scenes over 26 later 2024 weeks, 3 km detail reduced current Brier error .042032 → .041966, change −.000066 [−.000147, +.000010]. Within-scene ranking AUC improved .56374 → .56822 [change +.00014, +.00803]. Soft FSS fell .00362 at 33 km and .00536 at 99 km. Reversing the order of the two earlier maps removed just .00106 AUC. The distinction between correct and reversed history needs independent checking.
+
+When the prior forecast and radar were clear, the estimated new-echo ranking improved .01551 at one hour and .01157 at two. After a confirmed hit, one-hour survival AUC fell .53565 → .50724 and two-hour survival Brier error rose .00351. **Do not change the maps.** The earlier and later 2024 windows are development. Apply the six frozen weights once to the endpoints of the 2,688 and 2,835 2025 sequences. Check the separated daily subset as well. Test conditional scores against the same observed subsets, and separately test the current probability in places an actual forecast can identify as previously dry. Compare correct history with reversed time and reversed positions within fully known 12 km blocks. Hold the original r29a forecast history and the clock fixed. Check whether the benefit survives in the 5–35 dBZ range available for a location change. No verification measurements can enter prediction or a proposed placement rule.
+
+## Development replication of 3 km history at 09:28 UTC
+
+**No map change.** [Pack the history](../scripts/fart_unified/detail_bundle.py) on Vibe with `$P -B -m scripts.fart_unified.detail_bundle "$J" "$group"` for `fit` and `triplets`. Vibe and M1 share verified copies of `$J/unified/detail/{fit,triplets}/`. Only two earlier r29a fields and the clock go into prediction. The separate verification file holds the radar observations, calendar split and locations where the gentle forecast had 5 to under 35 dBZ. The [M1 comparison](../scripts/fart_unified/detail_transfer.py) used `$P -B -m scripts.fart_unified.detail_transfer "$J" "$group" "$pin"` for each. It froze 112 and 119 forecast batch digests before opening verification and reproduced every digest on a second pass. This avoided writing about 7 GB to the laptop. The extra control reverses the positions in complete four-by-four blocks and leaves the earlier times in order. All 774 tests passed, including [eight transfer checks](../tests/test_plains_storm_detail_transfer.py). The existing NumPy import warning persists.
+
+| Late 2025 development sample | 24 starts | 357 starts | Separated daily |
+|---|---:|---:|---:|
+| Final F36–60 maps | 1,392 | 1,693 | 811 |
+| AUC of current probability with detail | .53430 | .54477 | .53881 |
+| Change from coarse | +.00032 | +.00397 | +.00504 |
+| Change from reversed time | +.00087 | −.00022 | +.00312 |
+| Change from rotated subpixels | +.00180 | +.00317 | +.00522 |
+| AUC change if both previous forecasts were dry | +.00001 | +.00283 | +.00395 |
+| AUC change if both were dry and the map permits a change | +.00186 | +.00537 | +.01201 |
+| AUC change if either previously forecast rain | −.00029 | +.02982 | +.03134 |
+| Conditional new rain AUC change after one hour | −.00068 | +.00363 | +.00636 |
+| Conditional survival AUC change after one hour | +.01326 | +.03203 | +.03528 |
+| Soft 33 km FSS change | −.00930 | −.00712 | −.00620 |
+| Soft 99 km FSS change | −.01127 | −.00958 | −.00867 |
+
+The late 2024 onset advantage disappeared on the 24 launches. All three intervals on previously dry and movable cells span zero. The improvement among earlier forecast echoes had a positive interval in the daily sample [.00228, .05123] and separated subset [.00390, .04985], with only 120 and 47 informative scenes. The effect was absent on 24 starts [−.01823, +.02403]. Even with its relative one-hour gain the daily conditional survival AUC was .45586, below chance. Soft spatial skill was worse in both sizes in all three cohorts, with paired weekly intervals below zero throughout. The amount and timing tests on actual maps remain separate. Avoid using the finer-detail network alone to allocate wet area.
+
+| Artifact | 24 starts | Daily |
+|---|---|---|
+| Pack receipt | `c9f5e8c83600605ea3840ebd4cdcab2ca3177241dbe4054ef3dc98e3ce8ee8bb` | `e3f459fa32f27b139e01263c4dc964d7cbd9e1c19dddf38be43978fb57a47182` |
+| Prediction hashes | `4e6e25c3a686` | `a62357299a6e` |
+| Report | `f63232a0dad69b06bcfc5db9e858450738ca455fc3b250209ffd953bb0958af9` | `d59348a87282509b8f6ea10b64179166fa29fc60f092a56476befafcbe757561` |
+
+### Pressure wind controls across lead bands
+
+On the 24 launches, both upstream-only and wider variants retained the original +3.606 false cells per 1,000 clear at F24–35. At F48–60 they added 3.461 and 3.380 respectively, even though their pooled late numbers remained inside the owner's limit. Their false alarm ratios also rose .00194 and .00039 at F36–47. Daily F48–60 false changes were smaller at +1.298 and +1.266. Keep the pooled decision and the band concerns visible together. In the separated late two-hour check, upstream only had 9 net additional stale cells among 2,504 cases. Wider had 23 among 2,527. Removing one valid week at a time raised the worst change to +3.24 and +3.32 points. In 2024 upstream-only retention was lower by 136/4,537 and wider by 103/4,685. M1 and Vibe training data remain separate from these tests.
+
+The pressure-wind verification also followed shared upstream hits. Using just cases with coincident measured and predicted earlier 20 dBZ echoes two hours upstream, 65.81% of 11,815 destinations were wet on the 24 starts, versus 33.80% predicted by r29a, 37.49% by gentle, 39.97% by the half blend. On the daily sample, the same rates among 8,895 matches were 53.14%, 38.46%, 39.99% and 42.46%. With equal wet counts the daily two-hour correlation following the wind was .292 for radar, .452 for r29a, .430 for gentle and .479 for the half blend. These measure different things. A model can carry its own echoes too coherently while missing many of the locations where real storms continue. Pressure tracks have limited coverage near the edges of the 384 km examples. Keep missing wind paths unknown. See `$J/unified/steering/{fit,triplets}/level-matched.json` (`b12e93a9af94`, `44f81a170534`) and `$J/unified/timing-stability/level-{only,forward}.json` (`7e2701741b68`, `5a56988f9f6c`).
+
+The [timing paths](../scripts/fart_unified/timing_paths.py) explain the modest net differences. For the upstream-only separated sample, forecasts wet again after an hour's gap contributed +22 stale echoes while uninterrupted echoes contributed −13. The wider variant had +14 and +9. On 2024 the lost continuing echoes split −86 after a forecast gap and −50 uninterrupted for upstream only, −64 and −39 for wider. These are changes versus r29a in each rule's common-hit population. Check fixed initial hits before attributing differences to a particular change. Files are `$J/unified/timing-paths/level-{only,forward}-{extra,fit,triplets}.json`. The daily reports start with `ad89dde7e40f` and `bd5d2cc05ede`.
