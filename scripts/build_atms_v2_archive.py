@@ -157,7 +157,13 @@ def _fetch_day_points(
                 pts = decode(p, q, sensor)
                 if len(pts) == 0:
                     return None
-                return sensor.start, max(sensor.available, ref.available), pts
+                # Use exact S3 arrival when live-streamed; on historical S3 backfills (e.g. early 2023
+                # uploaded May 2023), use strictly causal operational creation time + 10 min latency.
+                def _causal_avail(src: Source) -> datetime:
+                    if (src.modified - src.created) <= timedelta(hours=6):
+                        return src.available
+                    return max(src.end, src.created) + timedelta(minutes=10)
+                return sensor.start, max(_causal_avail(sensor), _causal_avail(ref)), pts
             except Exception as exc:
                 LOG.debug("ATMS extract skip %s: %s", candidates[i].identity, exc)
                 return None
