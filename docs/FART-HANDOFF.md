@@ -28,6 +28,21 @@
   - 8-year raw observation-only GOES-East/West `ABI-L2-CMIPF` archive (`2019–2026`, `1.9 GB`, `C08/C09/C10/C12/C13/C15`, zero GFS-backed Level-2 retrievals, `5,833/5,838` valid cycles = `99.91%`!) synced to both Macs.
   - Parallel ensemble training launched: M5 Pro `v2-member-A` (`48/80/128/160`, `3,000` steps, seed `20101`, `--checkpoint`) and M1 Pro `v2-member-B` (`32/64/96/128`, `2,000` steps, seed `20202`, `--checkpoint`, 100% native MPS).
 
+### Multi-wave `NeuralAtmos` roadmap (approved 29 December 2026 at 03:40 UTC)
+
+All waves stay **100% observation-only** (zero HRRR, GFS, ERA5, NWP, reanalysis, USCRN, or GFS-backed Level-2 satellite retrievals), touch `0/22` `echo_scores.DEPENDENCIES` files, and verify on untouched 2026 before staging/promoting immutable snapshots.
+
+- **Wave 1 (in flight now → tomorrow):**
+  1. Complete dual-Mac `21 km` (`384×240`) multi-sensor `NeuralAtmos-v2` ensemble (M5 Pro `v2-member-A` `2014–2024` + M1 Pro `v2-member-B` `2020–2024` GOES-era specialist), verify on untouched 2026 (`WITH GOES` vs `WITHOUT GOES` ablation vs `v1` vs `NQG-v2`), wire live GOES-18/19 raw `MCMIPC` reader (`C08/C09/C10/C12/C13/C15`, graceful missing mask), promote **`r31`**.
+  2. **Handoff-free `F01–F60` `ReflSharpNet-v2` (`r32`):** standalone `pipeline/plains/refl_gen_v2.py` replacing both hard radar cliffs (`F03→F04` and `F12→F13`) with one continuous generator conditioned on `NeuralAtmos-v2`'s 3D fields (`wet_state`, `wet_logit`, `sat700_logit`, `850/925` MFC, frontogenesis, `250 mb` jet divergence, shear, lapse) + smoothly decaying `e^(-h/4)` advected `F00` NEXRAD mosaic. Verify on untouched 2026 FSS & false-alarm caps before promotion.
+- **Wave 2 (post-reset high-leverage upgrades):**
+  1. **Direct NEXRAD `F00` + NOAA-20/21 ATMS microwave assimilation** (183 GHz Ch 18–22 + age mask) inside `NeuralAtmos-v3`, using the archived `radar_archive` (`2020–2026`) and local live cache with missing-sensor dropout.
+  2. **1-hour short-range stepping (`F00–F18`)** to sharpen diurnal boundary-layer/frontal timing and storm initiation.
+  3. **`NeuralAtmos`-fed specialists:** retrain QPF, Snow/Kuchera, Gust, and Severe/Lightning companions directly on `NeuralAtmos`'s 3D moisture/lift/shear fields instead of station-only proxies.
+- **Wave 3 (higher detail & longer range):**
+  1. **Nested `~9 km` CONUS child grid** fed by the `21 km` outer grid, assimilating dense CWOP/mesonet + 9 km terrain forcing for plains drylines, lake-effect, and mountain rain shadows.
+  2. **`F60–F120` (5-day) ensemble extension** running 3–5 diverse `NeuralAtmos` members + calibrated ensemble spread on Vibe CPU (~15–25s total).
+
 ### Earlier milestone · `NeuralAtmos-v1` verified on untouched 2026 · 29 December 2026 at 01:15 UTC
 
 **Owner resumed work** to attack FART's upstream 3D synoptic/moisture bottleneck with a 100% observation-only gridded atmospheric core (`NeuralAtmos`), integrate verified wins into live FART first (`r30`), then train `21 km` multi-sensor `NeuralAtmos-v2` across both Macs.
