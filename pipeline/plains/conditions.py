@@ -342,8 +342,9 @@ class CoreEnsembleCompanion:
         self.q_ids_np = q_ids
         self.q = torch.from_numpy(q_ids)
         self._torch = torch
-        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6")
-        self.has_v6 = info["kind"] == "core15_v6"
+        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6", "core18_v7")
+        self.has_v6 = info["kind"] in ("core15_v6", "core18_v7")
+        self.has_v7 = info["kind"] == "core18_v7"
         self.as_coords = None
         self.ar_coords = None
         self.nqg = None
@@ -354,6 +355,10 @@ class CoreEnsembleCompanion:
         self.na_analyzer = None
         self.na_s_cfg_q = None
         self.na_r_cfg = None
+        self.na2_core = None
+        self.na2_analyzer = None
+        self.na2_s_cfg_q = None
+        self.na2_r_cfg = None
         mslp_normals = alt_a = alt_b = None
         if self.has_v5:
             from . import arctic, buoys
@@ -396,9 +401,33 @@ class CoreEnsembleCompanion:
                 )
                 self.na_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.na_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
                 self.na_r_cfg = {k: torch.from_numpy(v) for k, v in self.na_analyzer.make_extra_sample(radios[:, :2]).items()}
+            if self.has_v7:
+                from .archive import ROOT
+                from .neural_atmos_v2 import NeuralAtmosV2Analyzer
+                from .plains_v7 import load_neural_atmos_v2_core
+
+                self.na2_core, _ = load_neural_atmos_v2_core(folder / "neural_atmos_v2.pt", device="cpu")
+                topo_p = ROOT / "topography.tif"
+                self.na2_analyzer = NeuralAtmosV2Analyzer(
+                    np.concatenate((coords[q_ids, :2], self.as_coords[:, :2]), axis=0),
+                    np.concatenate((radios[:, :2], self.ar_coords[:, :2]), axis=0),
+                    buoy_lonlat=b_ll,
+                    grid=self.na2_core.grid,
+                    topo_path=topo_p if topo_p.is_file() else None,
+                )
+                self.na2_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.na2_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
+                self.na2_r_cfg = {k: torch.from_numpy(v) for k, v in self.na2_analyzer.make_extra_sample(radios[:, :2]).items()}
 
         def _load_core_member(path: Path):
             ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+            if self.has_v7:
+                from .plains_v7 import V7_VERSION, load_v7_checkpoint
+
+                if ver == V7_VERSION:
+                    return load_v7_checkpoint(
+                        path, normals, coords, radios, mslp_normals, alt_a, alt_b,
+                        self.as_coords, self.ar_coords, "cpu",
+                    )[0], "v7"
             if self.has_v6:
                 from .plains_v6 import V6_VERSION, load_v6_checkpoint
 
@@ -416,7 +445,12 @@ class CoreEnsembleCompanion:
                 return load_v35_checkpoint(path, normals, coords, radios, "cpu")[0], "std"
             return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0], "std"
 
-        n_extra = 12 if info["kind"] == "core15_v6" else (9 if info["kind"] == "core12_v5" else (6 if info["kind"] in ("core9", "core9_v5") else 3))
+        n_extra = (
+            15 if info["kind"] == "core18_v7"
+            else (12 if info["kind"] == "core15_v6"
+            else (9 if info["kind"] == "core12_v5"
+            else (6 if info["kind"] in ("core9", "core9_v5") else 3)))
+        )
         loaded = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
         self.models = [m for m, _ in loaded]
         self.member_kind = [flag for _, flag in loaded]
@@ -512,6 +546,8 @@ class CoreEnsembleCompanion:
                 sk_t = sample_sites(traj, self.s_cfg_q).permute(0, 1, 3, 2).contiguous()
                 rk_t = sample_sites(traj, self.r_cfg).permute(0, 1, 3, 2).contiguous()
             na_sk_t = na_rk_t = None
+            na2_sk_t = na2_rk_t = None
+            goes_info: dict = {}
             if self.has_v6:
                 from .plains_v6 import KNOT_LEADS_V6, build_na_inputs_from_arrays, rollout_na_knots
 
@@ -535,13 +571,60 @@ class CoreEnsembleCompanion:
                         self.na_core, self.na_s_cfg_q, self.na_r_cfg,
                         na_s0, na_ctx, torch.from_numpy(issues), KNOT_LEADS_V6,
                     )
+            if self.has_v7:
+                import time
+
+                from .observations import instant
+                from .plains_v7 import KNOT_LEADS_V7, build_na_v2_inputs_from_arrays, rollout_na_v2_knots
+
+                goes_u8_batch = None
+                if refresh:
+                    try:
+                        from .goes_v2_live import fetch_live_goes_u8
+
+                        t_g = time.monotonic()
+                        g_u8 = fetch_live_goes_u8(instant(now))
+                        dt_g = time.monotonic() - t_g
+                        has_goes = bool((g_u8[4] != 0).any())
+                        cov_pct = round(100.0 * float((g_u8[4] != 0).mean()), 1)
+                        if has_goes:
+                            goes_u8_batch = np.broadcast_to(g_u8[None], (len(issues), *g_u8.shape)).copy()
+                        goes_info = {"live": has_goes, "cov_pct": cov_pct, "elapsed_s": round(dt_g, 2)}
+                    except Exception as exc:
+                        import logging
+
+                        logging.getLogger(__name__).warning("CoreEnsemble live GOES fetch failed (continuing obs-only): %s", exc)
+                        goes_info = {"live": False, "error": str(exc)}
+                else:
+                    goes_info = {"live": False, "skipped": "refresh=False"}
+                na2_s0, na2_ctx = build_na_v2_inputs_from_arrays(
+                    self.na2_analyzer,
+                    s0=s0_h[:, self.q_ids_np],
+                    sm1=sm1[:, self.q_ids_np],
+                    sm2=sm2_nan,
+                    sm3=sm3[:, self.q_ids_np],
+                    sm6=sm6[:, self.q_ids_np],
+                    u0=u0, um1=um1,
+                    a0=a0, a3=a3, a6=a6,
+                    ar0=ar0, ar1=ar1,
+                    b0=b0, bm3=bm3, bm6=bm6,
+                    goes_u8=goes_u8_batch,
+                    device="cpu",
+                )
+                with torch.inference_mode():
+                    na2_sk_t, na2_rk_t = rollout_na_v2_knots(
+                        self.na2_core, self.na2_s_cfg_q, self.na2_r_cfg,
+                        na2_s0, na2_ctx, torch.from_numpy(issues), KNOT_LEADS_V7,
+                    )
 
         bat = batch(window, FORECAST_HOURS)
         b_t = torch.from_numpy(b_win.astype(np.float32))
         with torch.inference_mode():
             f_preds, a_preds = [], []
             for m, mkind in zip(self.models, self.member_kind):
-                if mkind == "v6":
+                if mkind == "v7":
+                    sf, af = m(bat, b_t, self.q, na2_sk_t, na2_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
+                elif mkind == "v6":
                     sf, af = m(bat, b_t, self.q, na_sk_t, na_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
                 elif mkind == "v5":
                     sf, af = m(bat, b_t, self.q, sk_t, rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
@@ -562,6 +645,7 @@ class CoreEnsembleCompanion:
             "members": len(self.models),
             "buoys_live": n_live_buoys,
             "arctic": arctic_info,
+            "goes": goes_info if self.has_v7 else None,
             "weights_by_band": self.weights_by_band,
         }
         return blended_base, blended_anchors, meta
@@ -855,8 +939,9 @@ class CoreEnsembleCompanion:
         self.q_ids_np = q_ids
         self.q = torch.from_numpy(q_ids)
         self._torch = torch
-        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6")
-        self.has_v6 = info["kind"] == "core15_v6"
+        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6", "core18_v7")
+        self.has_v6 = info["kind"] in ("core15_v6", "core18_v7")
+        self.has_v7 = info["kind"] == "core18_v7"
         self.as_coords = None
         self.ar_coords = None
         self.nqg = None
@@ -867,6 +952,10 @@ class CoreEnsembleCompanion:
         self.na_analyzer = None
         self.na_s_cfg_q = None
         self.na_r_cfg = None
+        self.na2_core = None
+        self.na2_analyzer = None
+        self.na2_s_cfg_q = None
+        self.na2_r_cfg = None
         mslp_normals = alt_a = alt_b = None
         if self.has_v5:
             from . import arctic, buoys
@@ -909,9 +998,33 @@ class CoreEnsembleCompanion:
                 )
                 self.na_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.na_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
                 self.na_r_cfg = {k: torch.from_numpy(v) for k, v in self.na_analyzer.make_extra_sample(radios[:, :2]).items()}
+            if self.has_v7:
+                from .archive import ROOT
+                from .neural_atmos_v2 import NeuralAtmosV2Analyzer
+                from .plains_v7 import load_neural_atmos_v2_core
+
+                self.na2_core, _ = load_neural_atmos_v2_core(folder / "neural_atmos_v2.pt", device="cpu")
+                topo_p = ROOT / "topography.tif"
+                self.na2_analyzer = NeuralAtmosV2Analyzer(
+                    np.concatenate((coords[q_ids, :2], self.as_coords[:, :2]), axis=0),
+                    np.concatenate((radios[:, :2], self.ar_coords[:, :2]), axis=0),
+                    buoy_lonlat=b_ll,
+                    grid=self.na2_core.grid,
+                    topo_path=topo_p if topo_p.is_file() else None,
+                )
+                self.na2_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.na2_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
+                self.na2_r_cfg = {k: torch.from_numpy(v) for k, v in self.na2_analyzer.make_extra_sample(radios[:, :2]).items()}
 
         def _load_core_member(path: Path):
             ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+            if self.has_v7:
+                from .plains_v7 import V7_VERSION, load_v7_checkpoint
+
+                if ver == V7_VERSION:
+                    return load_v7_checkpoint(
+                        path, normals, coords, radios, mslp_normals, alt_a, alt_b,
+                        self.as_coords, self.ar_coords, "cpu",
+                    )[0], "v7"
             if self.has_v6:
                 from .plains_v6 import V6_VERSION, load_v6_checkpoint
 
@@ -929,7 +1042,12 @@ class CoreEnsembleCompanion:
                 return load_v35_checkpoint(path, normals, coords, radios, "cpu")[0], "std"
             return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0], "std"
 
-        n_extra = 12 if info["kind"] == "core15_v6" else (9 if info["kind"] == "core12_v5" else (6 if info["kind"] in ("core9", "core9_v5") else 3))
+        n_extra = (
+            15 if info["kind"] == "core18_v7"
+            else (12 if info["kind"] == "core15_v6"
+            else (9 if info["kind"] == "core12_v5"
+            else (6 if info["kind"] in ("core9", "core9_v5") else 3)))
+        )
         loaded = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
         self.models = [m for m, _ in loaded]
         self.member_kind = [flag for _, flag in loaded]
@@ -1025,6 +1143,8 @@ class CoreEnsembleCompanion:
                 sk_t = sample_sites(traj, self.s_cfg_q).permute(0, 1, 3, 2).contiguous()
                 rk_t = sample_sites(traj, self.r_cfg).permute(0, 1, 3, 2).contiguous()
             na_sk_t = na_rk_t = None
+            na2_sk_t = na2_rk_t = None
+            goes_info: dict = {}
             if self.has_v6:
                 from .plains_v6 import KNOT_LEADS_V6, build_na_inputs_from_arrays, rollout_na_knots
 
@@ -1048,13 +1168,60 @@ class CoreEnsembleCompanion:
                         self.na_core, self.na_s_cfg_q, self.na_r_cfg,
                         na_s0, na_ctx, torch.from_numpy(issues), KNOT_LEADS_V6,
                     )
+            if self.has_v7:
+                import time
+
+                from .observations import instant
+                from .plains_v7 import KNOT_LEADS_V7, build_na_v2_inputs_from_arrays, rollout_na_v2_knots
+
+                goes_u8_batch = None
+                if refresh:
+                    try:
+                        from .goes_v2_live import fetch_live_goes_u8
+
+                        t_g = time.monotonic()
+                        g_u8 = fetch_live_goes_u8(instant(now))
+                        dt_g = time.monotonic() - t_g
+                        has_goes = bool((g_u8[4] != 0).any())
+                        cov_pct = round(100.0 * float((g_u8[4] != 0).mean()), 1)
+                        if has_goes:
+                            goes_u8_batch = np.broadcast_to(g_u8[None], (len(issues), *g_u8.shape)).copy()
+                        goes_info = {"live": has_goes, "cov_pct": cov_pct, "elapsed_s": round(dt_g, 2)}
+                    except Exception as exc:
+                        import logging
+
+                        logging.getLogger(__name__).warning("CoreEnsemble live GOES fetch failed (continuing obs-only): %s", exc)
+                        goes_info = {"live": False, "error": str(exc)}
+                else:
+                    goes_info = {"live": False, "skipped": "refresh=False"}
+                na2_s0, na2_ctx = build_na_v2_inputs_from_arrays(
+                    self.na2_analyzer,
+                    s0=s0_h[:, self.q_ids_np],
+                    sm1=sm1[:, self.q_ids_np],
+                    sm2=sm2_nan,
+                    sm3=sm3[:, self.q_ids_np],
+                    sm6=sm6[:, self.q_ids_np],
+                    u0=u0, um1=um1,
+                    a0=a0, a3=a3, a6=a6,
+                    ar0=ar0, ar1=ar1,
+                    b0=b0, bm3=bm3, bm6=bm6,
+                    goes_u8=goes_u8_batch,
+                    device="cpu",
+                )
+                with torch.inference_mode():
+                    na2_sk_t, na2_rk_t = rollout_na_v2_knots(
+                        self.na2_core, self.na2_s_cfg_q, self.na2_r_cfg,
+                        na2_s0, na2_ctx, torch.from_numpy(issues), KNOT_LEADS_V7,
+                    )
 
         bat = batch(window, FORECAST_HOURS)
         b_t = torch.from_numpy(b_win.astype(np.float32))
         with torch.inference_mode():
             f_preds, a_preds = [], []
             for m, mkind in zip(self.models, self.member_kind):
-                if mkind == "v6":
+                if mkind == "v7":
+                    sf, af = m(bat, b_t, self.q, na2_sk_t, na2_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
+                elif mkind == "v6":
                     sf, af = m(bat, b_t, self.q, na_sk_t, na_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
                 elif mkind == "v5":
                     sf, af = m(bat, b_t, self.q, sk_t, rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
@@ -1075,6 +1242,7 @@ class CoreEnsembleCompanion:
             "members": len(self.models),
             "buoys_live": n_live_buoys,
             "arctic": arctic_info,
+            "goes": goes_info if self.has_v7 else None,
             "weights_by_band": self.weights_by_band,
         }
         return blended_base, blended_anchors, meta

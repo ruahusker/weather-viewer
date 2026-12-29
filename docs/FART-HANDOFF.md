@@ -6,6 +6,29 @@
 
 ## Start here
 
+### VERIFIED & STAGED RELEASE: `r31` (`fart-core18-v1`, `core18_v7`) · 29 December 2026 at 18:56 UTC
+
+**`r31` (`fart-core18-v1`) PASSED 10/10 untouched-2026 gates (`approved=True`, ALL 95% CIs strictly `< 0`) and is STAGED & VERIFIED (`294` files, `15` companions, `scripts/check_fart_release.py --staged r31` SHA256 `1b12999e75665e294a25288f6a0b6b2b2479249c339df30c191fc50b1d51ceb0`).** Promoting on `PUBLISH_IDLE` right after `2026122918` finishes (before `19Z` starts at `13:16 CST`). Adds 3 `PlainsNet-v7` members conditioned on frozen **`21 km` `NeuralAtmos-v2` + live raw GOES-East/West `ABI-L2-CMIPF`** (`C08/C09/C10/C12/C13/C15`, zero GFS-backed Level-2 retrievals) alongside `r30a`'s 12 `core15_v6` members (`18` total core members with base `v2a`). Manifest SHA256: `911d60185c247e34c0ad792c48e0aa509be4388d7fcaee20591cefec9053c44f`. `0/22` `echo_scores.DEPENDENCIES` modified (checked vs both `HEAD` and `r30a`). `wet_release.open_history()` passes valid pin and fails closed on tampered manifest. Rollback: install `data/plains/conus/promotion/r30a/preview.conf`, `daemon-reload`, restart between cycles.
+
+**`core18_v7` vs `r30a` (`core15_v6`) — Untouched 2026 (`288` starts, `10/10` gates PASSED, ALL 95% CIs strictly `< 0`):**
+
+| Metric (Untouched 2026) | `core18_v7 − core15_v6` | 95% CI | Live-8 Arctic RAOB | No-GOES Ablation |
+|---|---:|---:|---:|---:|
+| 2m Temp MAE (`°F`) | **`-0.00342`** | `[-0.0047, -0.0022]` | **`-0.00346`** | `-0.00329` |
+| 2m Dewpoint MAE (`°F`) | **`-0.00244`** | `[-0.0039, -0.0009]` | **`-0.00263`** | `-0.00244` |
+| Wind MAE (`mph`) | **`-0.00068`** | `[-0.0012, -0.0002]` | **`-0.00077`** | `-0.00064` |
+| MSLP MAE (`hPa`) | **`-0.00429`** | `[-0.0067, -0.0015]` | **`-0.00434`** | `-0.00428` |
+| Wet Brier | **`-0.00001`** | `[-0.0000, -0.0000]` | **`-0.00001`** | `-0.00001` |
+| Rural USCRN Temp (`°F`) | **`-0.00289`** | `[-0.0040, -0.0018]` | **`-0.00309`** | `-0.00278` |
+| Upper-air `T / Td / Z` | `1.9858°C / 6.3601°C / 27.753m` | vs `1.9904 / 6.3668 / 27.819` | All improved | All improved |
+| 700 hPa `RH≥85% / ≥90%` AUC | `0.7455 / 0.7417` | vs `0.7452 / 0.7414` | Both improved | Both improved |
+
+- **Vibe 1-thread CPU live blend timing (`OMP_NUM_THREADS=1`):** **`43.21s`** warm live (`buoys_live=16`, `arctic=73/7`, live raw GOES `100.0%` cov in `2.15s`; cold first pass under active `18Z` load `69.14s` + `15.63s` init). Leaves ~`5.5–10 min` headroom inside the 60m budget.
+- **Active background runs (29 Dec 2026, `12:57 CST`):**
+  - **M5 Pro — `r32` (`ReflSharpNet-v2`, handoff-free `F01–F60` radar):** `train_refl_gen_v2 --stage all` running (`Cohort A` `1,200/2,318` done in `319.1s`, `15.1 GB` RSS, `152 GiB` free).
+  - **Wave 2 `atms_v2` (NOAA-20/21 183 GHz):** running in parallel across **Vibe** (`2025 2026`, `nice 19`, `ionice -c 3`, `104 MB` RSS, `121 GiB` free, `2025` `836/1460`) and **M1 Pro** (`2024 2023`, `ok=36/36`, `32–36%` cov/cycle, `1.34 GB` swap, `19 GiB` free).
+  - **Live `r30a`:** **14 consecutive clean `F84` publishes** (`04Z–17Z`; `18Z` at `F54`, promoting to `r31` right after `18Z` finishes).
+
 ### LIVE RELEASE: `r30a` (`fart-core15-v1`) · 29 December 2026 at 05:16 UTC
 
 **`r30a` is LIVE and VERIFIED END-TO-END** (`MainPID=429447`, `242` files, `15` companions, `scripts/check_fart_release.py` verified mounted SHA256 `e2c4a1486d9af93626acb9e4102e0effcab14262fd6eee2a17427f0ad52fd856`). Twelve consecutive on-time cycles published cleanly through **`F84`**: `2026122904` (`3036.5s`), `05` (`2909.6s`), `06` (`2917.6s`), `07` (`2975.5s`), `08` (`2892.5s`), `09` (`2902.0s`), `10` (`2867.6s`), `11` (`2874.3s`), `12` (`2904.6s`), `13` (`2934.1s`), `14` (`3169.9s`), and `15` (`3193.8s`; `16Z` active at `10:16 CST`). Initial `r30` had cleanly withdrawn `2026122903` at `wet_release.open_history()` because `wet_release.py` hard-pinned `fart-core12-v1`; `r30a` adds a fail-closed `APPROVED_CORE_SUPERSETS` pin for verified `fart-core15-v1` (leaving `INPUTS` and `validate()` byte-identical). Promotes **`fart-core15-v1`** (`core15_v6`, SHA256 `9a964ce5b0aa29dd16db38da9e2969d3a8e8cd7377a20f39feb9e76660952d1a`), adding 3 `PlainsNet-v6` members conditioned on frozen **`NeuralAtmos-v1`** (`42 km`, `192×120`, 22-ch 3D semi-Lagrangian rollout) alongside `r29a`'s 9 `core12_v5` members (`15` total core members with base `v2a`). `0/22` `echo_scores.DEPENDENCIES` modified. Rollback: install `data/plains/conus/promotion/r29a/preview.conf`, `daemon-reload`, restart between cycles.
