@@ -219,22 +219,25 @@ def continuous_support_v2(cond: Tensor) -> Tensor:
     mfc_925 = cond[:, 22:23]
 
     # Radar support naturally fades with exp(-h/4) — no step discontinuity at F03 or F12
-    rad_raw = torch.maximum((r_adv * DBZ_SCALE - 5.5) / 9.0, (r_mean - 0.022) / 0.042).clamp(0.0, 1.0)
-    rad_sup = rad_raw * torch.clamp(w_adv * 1.55, 0.0, 1.0)
+    rad_raw = torch.maximum((r_adv * DBZ_SCALE - 6.0) / 8.0, (r_mean - 0.030) / 0.040).clamp(0.0, 1.0)
+    rad_sup = rad_raw * torch.clamp(w_adv * 1.45, 0.0, 1.0)
 
-    # Atmospheric moisture + precip support (keeps true dry desert/ridge air strictly 0.0)
-    rate_floor = 0.022 + 0.010 * ((0.12 - pop) / 0.05).clamp(0.0, 1.0)
-    rain_frac = ((rate - rate_floor) / (0.046 - rate_floor)).clamp(0.0, 1.0)
-    pop_frac = ((pop - 0.10) / 0.09).clamp(0.0, 1.0)
-    atmo_wet = ((wet_p - 0.20) / 0.18).clamp(0.0, 1.0) * (0.50 + 0.50 * sat85)
-    lift_bonus = (
-        0.14
-        * torch.clamp(torch.maximum(mfc_850, mfc_925) + 0.5 * fronto_850, 0.0, 1.0)
-        * torch.clamp((sat85 - 0.15) / 0.25, 0.0, 1.0)
+    # Disciplined precip/PoP core support matching V1's false-alarm barrier
+    rate_floor = 0.030 + 0.012 * ((0.15 - pop) / 0.05).clamp(0.0, 1.0)
+    rain_frac = ((rate - rate_floor) / (0.054 - rate_floor)).clamp(0.0, 1.0)
+    pop_frac = ((pop - 0.15) / 0.08).clamp(0.0, 1.0)
+    frac = torch.maximum(rad_sup, torch.maximum(pop_frac, rain_frac)).clamp(0.0, 1.0)
+
+    # 3D physics modulates the transition (4*f*(1-f)) without seeding dry/cloudy air;
+    # only strong coherent synoptic moisture (wet_p & sat85 both > 0.45) can initiate directly.
+    adj = (
+        0.14 * ((wet_p - 0.30) / 0.25).clamp(-1.0, 1.0)
+        + 0.10 * ((sat85 - 0.45) / 0.30).clamp(-1.0, 1.0)
+        + 0.08 * torch.clamp(torch.maximum(mfc_850, mfc_925) + 0.5 * fronto_850, -1.0, 1.0)
     )
-    atmo_frac = (torch.maximum(pop_frac, torch.maximum(rain_frac, atmo_wet)) + lift_bonus).clamp(0.0, 1.0)
-
-    frac = torch.maximum(rad_sup, atmo_frac).clamp(0.0, 1.0)
+    frac = (frac + adj * (4.0 * frac * (1.0 - frac))).clamp(0.0, 1.0)
+    strong_atmo = ((wet_p - 0.45) / 0.25).clamp(0.0, 1.0) * ((sat85 - 0.45) / 0.25).clamp(0.0, 1.0)
+    frac = torch.maximum(frac, strong_atmo).clamp(0.0, 1.0)
     # Smoothstep cubic fade — zero kinks across the entire forecast
     return frac.square() * (3.0 - 2.0 * frac)
 
@@ -296,7 +299,7 @@ class ReflFlowNetV2(nn.Module):
         wet_p = cond[:, 14:15].clamp(0.0, 1.0)
         rate = cond[:, 6:7].clamp(0.0, 1.5)
         w_anc = torch.clamp(w_adv * 1.15, 0.0, 0.95)
-        atmo_prior = (0.40 * pop + 0.38 * wet_p) * torch.clamp(0.20 + rate * 1.6, 0.0, 0.88)
+        atmo_prior = (0.40 * pop + 0.38 * wet_p) * torch.clamp(rate * 1.8 + 0.15 * pop, 0.0, 0.88)
         return w_anc * r_adv + (1.0 - w_anc) * atmo_prior
 
     def forward(self, x_t: Tensor, t: Tensor, cond: Tensor, scalar: Tensor) -> Tensor:
@@ -523,7 +526,7 @@ class ReflSharpNetV2(nn.Module):
         wet_p = cond[:, 14:15].clamp(0.0, 1.0)
         rate = cond[:, 6:7].clamp(0.0, 1.5)
         w_anc = torch.clamp(w_adv * 1.15, 0.0, 0.95)
-        atmo_prior = (0.40 * pop + 0.38 * wet_p) * torch.clamp(0.20 + rate * 1.6, 0.0, 0.88)
+        atmo_prior = (0.40 * pop + 0.38 * wet_p) * torch.clamp(rate * 1.8 + 0.15 * pop, 0.0, 0.88)
         return w_anc * r_adv + (1.0 - w_anc) * atmo_prior
 
     def forward(self, z0: Tensor, cond: Tensor, scalar: Tensor, noise_scale: float = 0.60) -> Tensor:

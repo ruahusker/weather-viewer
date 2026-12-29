@@ -464,8 +464,8 @@ def cmd_train(
     sharp_steps: int,
     batch_size: int,
     *,
-    far_w: float = 0.16,
-    cov_w: float = 0.42,
+    far_w: float = 0.24,
+    cov_w: float = 0.40,
 ) -> None:
     device = training_device()
     data_dir = out_dir / "dataset"
@@ -522,7 +522,7 @@ def cmd_train(
         flow.train()
         opt.zero_grad(set_to_none=True)
         pred_v = flow(x_t, t_u, c_t, s_t)
-        w_pix = v_t * (1.0 + 3.0 * (y_t >= 5.0 / DBZ_SCALE).float() + 8.0 * (y_t >= 35.0 / DBZ_SCALE).float())
+        w_pix = v_t * (1.0 + 2.0 * (y_t >= 5.0 / DBZ_SCALE).float() + 5.0 * (y_t >= 35.0 / DBZ_SCALE).float())
         mse = ((pred_v - target_v) ** 2 * w_pix).sum() / w_pix.sum().clamp_min(1.0)
         x1_hat = x_t + (1.0 - t_b) * pred_v
         w_aux = t_u.mean()
@@ -607,7 +607,7 @@ def cmd_train(
         sharp.train()
         opt_s.zero_grad(set_to_none=True)
         pred = sharp(z0, c_t, s_t, noise_scale=noise_scale)
-        w_dist = v_t * (1.0 + 2.0 * (teacher >= 20.0 / DBZ_SCALE).float() + 5.0 * (teacher >= 35.0 / DBZ_SCALE).float())
+        w_dist = v_t * (1.0 + 1.0 * (teacher >= 20.0 / DBZ_SCALE).float() + 2.0 * (teacher >= 35.0 / DBZ_SCALE).float())
         distill = (torch.abs(pred - teacher) * w_dist).sum() / w_dist.sum().clamp_min(1.0)
         psd = radial_psd_loss(pred, y_t, v_t)
         cons = regional_conservation_loss(pred, y_t, v_t)
@@ -766,8 +766,8 @@ def main() -> None:
     p.add_argument("--flow-steps", type=int, default=12000)
     p.add_argument("--sharp-steps", type=int, default=8000)
     p.add_argument("--batch-size", type=int, default=16)
-    p.add_argument("--far-w", type=float, default=0.16)
-    p.add_argument("--cov-w", type=float, default=0.42)
+    p.add_argument("--far-w", type=float, default=0.24)
+    p.add_argument("--cov-w", type=float, default=0.40)
     args = p.parse_args()
     if args.stage == "smoke":
         cmd_smoke()
