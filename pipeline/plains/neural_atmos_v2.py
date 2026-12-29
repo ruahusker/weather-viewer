@@ -194,11 +194,12 @@ class NeuralAtmosV2Analyzer:
         sc, sr = self.grid.project(all_s[:, 0], all_s[:, 1])
         rc, rr = self.grid.project(raob_lonlat[:, 0], raob_lonlat[:, 1])
 
-        # Physical radii matched to v1 (~175 km fine / ~460 km broad) on 21 km grid
-        self.s_idx, self.s_w = _barnes(sc, sr, self.grid.ny, self.grid.nx, radius=7.5, k=16)
-        self.s_idx_b, self.s_w_b = _barnes(sc, sr, self.grid.ny, self.grid.nx, radius=21.0, k=18)
-        self.r_idx, self.r_w = _barnes(rc, rr, self.grid.ny, self.grid.nx, radius=16.0, k=10)
-        self.r_idx_b, self.r_w_b = _barnes(rc, rr, self.grid.ny, self.grid.nx, radius=36.0, k=12)
+        # Physical radii matched to v1 (~175 km fine / ~460 km broad)
+        rad_scale = 21000.0 / float(self.grid.dx_m)
+        self.s_idx, self.s_w = _barnes(sc, sr, self.grid.ny, self.grid.nx, radius=7.5 * rad_scale, k=16)
+        self.s_idx_b, self.s_w_b = _barnes(sc, sr, self.grid.ny, self.grid.nx, radius=21.0 * rad_scale, k=18)
+        self.r_idx, self.r_w = _barnes(rc, rr, self.grid.ny, self.grid.nx, radius=16.0 * rad_scale, k=10)
+        self.r_idx_b, self.r_w_b = _barnes(rc, rr, self.grid.ny, self.grid.nx, radius=36.0 * rad_scale, k=12)
 
         surf_c, surf_r = self.grid.project(surf_lonlat[:, 0], surf_lonlat[:, 1])
         self.surf_sample = _bilinear(surf_c, surf_r, self.grid.ny, self.grid.nx)

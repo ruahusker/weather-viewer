@@ -79,8 +79,14 @@ IDX_500 = LEVELS.index(500)
 IDX_250 = LEVELS.index(250)
 
 
-def _load_goes_years(start_yr: int, end_yr: int, goes_dir: Path = GOES_DIR) -> dict[int, np.ndarray]:
-    """Load compact uint8 (6, 240, 384) GOES composites keyed by integer epoch hour."""
+def _load_goes_years(
+    start_yr: int,
+    end_yr: int,
+    goes_dir: Path = GOES_DIR,
+    *,
+    half_res: bool = False,
+) -> dict[int, np.ndarray]:
+    """Load compact uint8 (6, H, W) GOES composites keyed by integer epoch hour."""
     table: dict[int, np.ndarray] = {}
     if not goes_dir.is_dir():
         LOG.info("No GOES-v2 directory at %s; running observation-only without GOES", goes_dir)
@@ -96,9 +102,10 @@ def _load_goes_years(start_yr: int, end_yr: int, goes_dir: Path = GOES_DIR) -> d
             # Copy slices into dict only for non-empty cycles to keep RAM tight
             for i in range(len(hrs)):
                 if (data[i] != 0).any():
-                    table[int(hrs[i])] = data[i]
-                    n_bytes += data[i].nbytes
-    LOG.info("Loaded GOES-v2 %d-%d: %d valid cycles (%.2f GB uint8 in RAM)", start_yr, end_yr - 1, len(table), n_bytes / 1e9)
+                    arr = data[i, :, ::2, ::2].copy() if half_res else data[i]
+                    table[int(hrs[i])] = arr
+                    n_bytes += arr.nbytes
+    LOG.info("Loaded GOES-v2 %d-%d (half_res=%s): %d valid cycles (%.2f GB uint8 in RAM)", start_yr, end_yr - 1, half_res, len(table), n_bytes / 1e9)
     return table
 
 
@@ -110,6 +117,7 @@ def _load_split_ram_v2(
     goes_dir: Path = GOES_DIR,
     *,
     low_ram: bool = False,
+    half_res: bool = False,
 ) -> dict:
     s_hr = parse_date(f"{start_yr}-01-01")
     e_hr = parse_date(f"{end_yr}-01-01")
@@ -147,7 +155,7 @@ def _load_split_ram_v2(
     ), axis=-1)
     del a_surf
 
-    goes_tbl = _load_goes_years(start_yr, end_yr, goes_dir)
+    goes_tbl = _load_goes_years(start_yr, end_yr, goes_dir, half_res=half_res)
 
     max_h = min(
         e_hr - 61,
@@ -536,6 +544,7 @@ def main() -> None:
     ap.add_argument("--train-start-year", type=int, default=2014)
     ap.add_argument("--train-stride-h", type=int, default=6)
     ap.add_argument("--low-ram", action="store_true")
+    ap.add_argument("--half-res", action="store_true")
     ap.add_argument("--init-ckpt", type=Path, default=None)
     ap.add_argument("--stage-c-only", action="store_true")
     ap.add_argument("--ckpt", type=Path, default=None)
@@ -556,7 +565,12 @@ def main() -> None:
     r_arctic = np.array([[r["lon"], r["lat"]] for r in a_meta["raob"]], dtype=np.float32)
     b_coords = np.array([[lon, lat] for lat, lon in BUOY_STATIONS.values()], dtype=np.float32)
 
-    grid = NeuralAtmosV2Grid()
+    grid = (
+        NeuralAtmosV2Grid(nx=192, ny=120, dx_m=42000.0, dy_m=42000.0)
+        if args.half_res
+        else NeuralAtmosV2Grid()
+    )
+    res_km = int(round(grid.dx_m / 1000.0))
     topo = ROOT / "topography.tif"
     an = NeuralAtmosV2Analyzer(
         np.concatenate((s_conus, s_arctic), axis=0),
@@ -575,8 +589,8 @@ def main() -> None:
     model = NeuralAtmosV2Core(grid=grid, widths=tuple(args.widths), use_checkpoint=args.checkpoint).to(device)
     n_params = sum(p.numel() for p in model.parameters())
     LOG.info(
-        "NeuralAtmos-v2 stage=%s device=%s grid=%dx%d (21km) widths=%s params=%d ckpt=%s batch=%s accum=%s",
-        args.stage, device, grid.nx, grid.ny, tuple(args.widths), n_params, args.checkpoint,
+        "NeuralAtmos-v2 stage=%s device=%s grid=%dx%d (%dkm) widths=%s params=%d ckpt=%s batch=%s accum=%s",
+        args.stage, device, grid.nx, grid.ny, res_km, tuple(args.widths), n_params, args.checkpoint,
         args.batch_stages, args.accum_stages,
     )
 
@@ -584,17 +598,17 @@ def main() -> None:
         ckpt_path = args.ckpt or (out_dir / "best_ema.pt")
         ck = torch.load(ckpt_path, map_location=device, weights_only=False)
         model.load_state_dict(ck["state"])
-        te = _load_split_ram_v2(2026, 2027, q_ids, stride_h=12, goes_dir=args.goes_dir)
+        te = _load_split_ram_v2(2026, 2027, q_ids, stride_h=12, goes_dir=args.goes_dir, half_res=args.half_res)
         rep_with = evaluate_split_v2(model, te, an, s_cfg, r_cfg, bg_r, pairs, device, batch_size=args.eval_batch, use_goes=True)
         rep_no = evaluate_split_v2(model, te, an, s_cfg, r_cfg, bg_r, pairs, device, batch_size=args.eval_batch, use_goes=False)
-        rep = {"checkpoint": ckpt_path.name, "step": int(ck.get("step", -1)), "params": n_params, "widths": list(args.widths), "with_goes": rep_with, "without_goes": rep_no}
+        rep = {"checkpoint": ckpt_path.name, "step": int(ck.get("step", -1)), "params": n_params, "widths": list(args.widths), "grid": {"nx": grid.nx, "ny": grid.ny, "dx_m": grid.dx_m, "dy_m": grid.dy_m}, "with_goes": rep_with, "without_goes": rep_no}
         (out_dir / "eval_2026.json").write_text(json.dumps(rep, indent=2))
         LOG.info("TEST 2026 WITH GOES: %s", rep_with["summary"])
         LOG.info("TEST 2026 NO GOES:   %s", rep_no["summary"])
         return
 
     if args.stage == "smoke":
-        tr = _load_split_ram_v2(2024, 2025, q_ids, stride_h=12, goes_dir=args.goes_dir)
+        tr = _load_split_ram_v2(2024, 2025, q_ids, stride_h=12, goes_dir=args.goes_dir, half_res=args.half_res)
         opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=2e-4)
         rng = np.random.default_rng(args.seed)
         t0 = time.monotonic()
@@ -623,9 +637,9 @@ def main() -> None:
 
     tr = _load_split_ram_v2(
         args.train_start_year, 2025, q_ids, stride_h=args.train_stride_h,
-        goes_dir=args.goes_dir, low_ram=args.low_ram,
+        goes_dir=args.goes_dir, low_ram=args.low_ram, half_res=args.half_res,
     )
-    dv = _load_split_ram_v2(2025, 2026, q_ids, stride_h=12, goes_dir=args.goes_dir, low_ram=args.low_ram)
+    dv = _load_split_ram_v2(2025, 2026, q_ids, stride_h=12, goes_dir=args.goes_dir, low_ram=args.low_ram, half_res=args.half_res)
     ema = copy.deepcopy(model).eval()
     for p in ema.parameters():
         p.requires_grad_(False)
@@ -716,6 +730,7 @@ def main() -> None:
                         "step": step, "params": n_params, "obj": obj,
                         "arctic_signature": a_meta["signature"],
                         "widths": tuple(args.widths),
+                        "grid": {"nx": grid.nx, "ny": grid.ny, "dx_m": grid.dx_m, "dy_m": grid.dy_m},
                         "dev_2025": rep,
                     }, out_dir / fname)
                     (out_dir / jname).write_text(json.dumps(rep, indent=2))
