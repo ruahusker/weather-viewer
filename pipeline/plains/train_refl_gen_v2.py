@@ -464,8 +464,8 @@ def cmd_train(
     sharp_steps: int,
     batch_size: int,
     *,
-    far_w: float = 0.06,
-    cov_w: float = 0.55,
+    far_w: float = 0.16,
+    cov_w: float = 0.42,
 ) -> None:
     device = training_device()
     data_dir = out_dir / "dataset"
@@ -522,7 +522,7 @@ def cmd_train(
         flow.train()
         opt.zero_grad(set_to_none=True)
         pred_v = flow(x_t, t_u, c_t, s_t)
-        w_pix = v_t * (1.0 + 2.5 * (y_t >= 5.0 / DBZ_SCALE).float() + 5.0 * (y_t >= 35.0 / DBZ_SCALE).float())
+        w_pix = v_t * (1.0 + 3.0 * (y_t >= 5.0 / DBZ_SCALE).float() + 8.0 * (y_t >= 35.0 / DBZ_SCALE).float())
         mse = ((pred_v - target_v) ** 2 * w_pix).sum() / w_pix.sum().clamp_min(1.0)
         x1_hat = x_t + (1.0 - t_b) * pred_v
         w_aux = t_u.mean()
@@ -555,8 +555,8 @@ def cmd_train(
                     zd = correlated_noise_torch(yd.shape, device, yd.dtype)
                     pred = ema_flow.sample_flow(cd, sd, z0=zd, steps=4, noise_scale=noise_scale)
                     el = (
-                        0.20 * radial_psd_loss(pred, yd, vd)
-                        + 0.25 * regional_conservation_loss(pred, yd, vd)
+                        0.25 * radial_psd_loss(pred, yd, vd)
+                        + 1.0 * regional_conservation_loss(pred, yd, vd)
                         + cov_w * coverage_calibration_loss(pred, yd, vd)
                         + far_w * false_alarm_penalty_loss(pred, yd, vd)
                     )
@@ -607,7 +607,8 @@ def cmd_train(
         sharp.train()
         opt_s.zero_grad(set_to_none=True)
         pred = sharp(z0, c_t, s_t, noise_scale=noise_scale)
-        distill = (torch.abs(pred - teacher) * v_t).sum() / v_t.sum().clamp_min(1.0)
+        w_dist = v_t * (1.0 + 2.0 * (teacher >= 20.0 / DBZ_SCALE).float() + 5.0 * (teacher >= 35.0 / DBZ_SCALE).float())
+        distill = (torch.abs(pred - teacher) * w_dist).sum() / w_dist.sum().clamp_min(1.0)
         psd = radial_psd_loss(pred, y_t, v_t)
         cons = regional_conservation_loss(pred, y_t, v_t)
         cov = coverage_calibration_loss(pred, y_t, v_t)
@@ -637,8 +638,8 @@ def cmd_train(
                     zd = correlated_noise_torch(yd.shape, device, yd.dtype)
                     pred_d = ema_sharp.sample(cd, sd, z0=zd, noise_scale=noise_scale)
                     el = (
-                        0.20 * radial_psd_loss(pred_d, yd, vd)
-                        + 0.25 * regional_conservation_loss(pred_d, yd, vd)
+                        0.25 * radial_psd_loss(pred_d, yd, vd)
+                        + 1.0 * regional_conservation_loss(pred_d, yd, vd)
                         + cov_w * coverage_calibration_loss(pred_d, yd, vd)
                         + far_w * false_alarm_penalty_loss(pred_d, yd, vd)
                     )
@@ -765,8 +766,8 @@ def main() -> None:
     p.add_argument("--flow-steps", type=int, default=12000)
     p.add_argument("--sharp-steps", type=int, default=8000)
     p.add_argument("--batch-size", type=int, default=16)
-    p.add_argument("--far-w", type=float, default=0.06)
-    p.add_argument("--cov-w", type=float, default=0.55)
+    p.add_argument("--far-w", type=float, default=0.16)
+    p.add_argument("--cov-w", type=float, default=0.42)
     args = p.parse_args()
     if args.stage == "smoke":
         cmd_smoke()

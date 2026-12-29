@@ -219,18 +219,18 @@ def continuous_support_v2(cond: Tensor) -> Tensor:
     mfc_925 = cond[:, 22:23]
 
     # Radar support naturally fades with exp(-h/4) — no step discontinuity at F03 or F12
-    rad_raw = torch.maximum((r_adv * DBZ_SCALE - 5.0) / 8.0, (r_mean - 0.020) / 0.040).clamp(0.0, 1.0)
-    rad_sup = rad_raw * torch.clamp(w_adv * 1.60, 0.0, 1.0)
+    rad_raw = torch.maximum((r_adv * DBZ_SCALE - 5.5) / 9.0, (r_mean - 0.022) / 0.042).clamp(0.0, 1.0)
+    rad_sup = rad_raw * torch.clamp(w_adv * 1.55, 0.0, 1.0)
 
     # Atmospheric moisture + precip support (keeps true dry desert/ridge air strictly 0.0)
-    rate_floor = 0.016 + 0.010 * ((0.10 - pop) / 0.05).clamp(0.0, 1.0)
-    rain_frac = ((rate - rate_floor) / (0.040 - rate_floor)).clamp(0.0, 1.0)
-    pop_frac = ((pop - 0.07) / 0.09).clamp(0.0, 1.0)
-    atmo_wet = ((wet_p - 0.14) / 0.18).clamp(0.0, 1.0) * (0.55 + 0.45 * sat85)
+    rate_floor = 0.022 + 0.010 * ((0.12 - pop) / 0.05).clamp(0.0, 1.0)
+    rain_frac = ((rate - rate_floor) / (0.046 - rate_floor)).clamp(0.0, 1.0)
+    pop_frac = ((pop - 0.10) / 0.09).clamp(0.0, 1.0)
+    atmo_wet = ((wet_p - 0.20) / 0.18).clamp(0.0, 1.0) * (0.50 + 0.50 * sat85)
     lift_bonus = (
-        0.16
+        0.14
         * torch.clamp(torch.maximum(mfc_850, mfc_925) + 0.5 * fronto_850, 0.0, 1.0)
-        * torch.clamp((sat85 - 0.12) / 0.25, 0.0, 1.0)
+        * torch.clamp((sat85 - 0.15) / 0.25, 0.0, 1.0)
     )
     atmo_frac = (torch.maximum(pop_frac, torch.maximum(rain_frac, atmo_wet)) + lift_bonus).clamp(0.0, 1.0)
 
@@ -295,8 +295,9 @@ class ReflFlowNetV2(nn.Module):
         pop = cond[:, 5:6].clamp(0.0, 1.0)
         wet_p = cond[:, 14:15].clamp(0.0, 1.0)
         rate = cond[:, 6:7].clamp(0.0, 1.5)
-        atmo_prior = (0.45 * pop + 0.40 * wet_p) * torch.clamp(0.25 + rate * 1.8, 0.0, 0.90)
-        return w_adv * r_adv + (1.0 - w_adv) * atmo_prior
+        w_anc = torch.clamp(w_adv * 1.15, 0.0, 0.95)
+        atmo_prior = (0.40 * pop + 0.38 * wet_p) * torch.clamp(0.20 + rate * 1.6, 0.0, 0.88)
+        return w_anc * r_adv + (1.0 - w_anc) * atmo_prior
 
     def forward(self, x_t: Tensor, t: Tensor, cond: Tensor, scalar: Tensor) -> Tensor:
         c = self.cond_mlp(torch.cat((self.t_emb(t), scalar), dim=-1))
@@ -521,8 +522,9 @@ class ReflSharpNetV2(nn.Module):
         pop = cond[:, 5:6].clamp(0.0, 1.0)
         wet_p = cond[:, 14:15].clamp(0.0, 1.0)
         rate = cond[:, 6:7].clamp(0.0, 1.5)
-        atmo_prior = (0.45 * pop + 0.40 * wet_p) * torch.clamp(0.25 + rate * 1.8, 0.0, 0.90)
-        return w_adv * r_adv + (1.0 - w_adv) * atmo_prior
+        w_anc = torch.clamp(w_adv * 1.15, 0.0, 0.95)
+        atmo_prior = (0.40 * pop + 0.38 * wet_p) * torch.clamp(0.20 + rate * 1.6, 0.0, 0.88)
+        return w_anc * r_adv + (1.0 - w_anc) * atmo_prior
 
     def forward(self, z0: Tensor, cond: Tensor, scalar: Tensor, noise_scale: float = 0.60) -> Tensor:
         anchor = self._base_anchor(cond)
