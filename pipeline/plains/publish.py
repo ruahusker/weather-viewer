@@ -355,7 +355,8 @@ def stage(
         base_series, anchors = release.forecaster.predict(window)
         raw_buoys = None
         core_cfg = (
-            configured("core12_v5", release.path, now)
+            configured("core15_v6", release.path, now)
+            or configured("core12_v5", release.path, now)
             or configured("core9_v5", release.path, now)
             or configured("core9", release.path, now)
             or configured("core6", release.path, now)

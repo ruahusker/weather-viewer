@@ -6,7 +6,63 @@
 
 ## Start here
 
-### Research paused · 28 December 2026 at 22:22 UTC
+### LIVE RELEASE: `r30` (`fart-core15-v1`) · 29 December 2026 at 03:07 UTC
+
+**`r30` is LIVE** (`MainPID=419364`, `242` files, `15` companions, `scripts/check_fart_release.py` verified mounted SHA256 `fc4d7d3aa2dcfd84544440848ab62404418140005ab6cccf84cb21fcd1a0667a`). Promotes **`fart-core15-v1`** (`core15_v6`, SHA256 `9a964ce5b0aa29dd16db38da9e2969d3a8e8cd7377a20f39feb9e76660952d1a`), adding 3 `PlainsNet-v6` members conditioned on frozen **`NeuralAtmos-v1`** (`42 km`, `192×120`, 22-ch 3D semi-Lagrangian rollout) alongside `r29a`'s 9 `core12_v5` members (`15` total core members with base `v2a`). `0/22` `echo_scores.DEPENDENCIES` modified. Rollback: install `data/plains/conus/promotion/r29a/preview.conf`, `daemon-reload`, restart between cycles.
+
+**`core15_v6` vs `r29a` (`core12_v5`) — Untouched 2026 (`288` starts, `10/10` gates PASSED, ALL 95% CIs strictly < 0):**
+
+| Metric (Untouched 2026) | `core15_v6 − core12_v5` | 95% CI | Live-8 Arctic RAOB |
+|---|---:|---:|---:|
+| 2m Temp MAE (`°F`) | **`-0.00632`** | `[-0.0086, -0.0042]` | **`-0.00640`** `[-0.0087, -0.0044]` |
+| 2m Dewpoint MAE (`°F`) | **`-0.00544`** | `[-0.0076, -0.0032]` | **`-0.00582`** `[-0.0080, -0.0036]` |
+| Wind MAE (`mph`) | **`-0.00233`** | `[-0.0033, -0.0014]` | **`-0.00246`** `[-0.0035, -0.0016]` |
+| MSLP MAE (`hPa`) | **`-0.00888`** | `[-0.0123, -0.0056]` | **`-0.00922`** `[-0.0126, -0.0058]` |
+| Wet Brier | **`-0.00002`** | `[-0.0000, -0.0000]` | **`-0.00002`** |
+| Rural USCRN Temp (`°F`) | **`-0.00593`** | `[-0.0085, -0.0037]` | **`-0.00576`** `[-0.0082, -0.0036]` |
+| Upper-air `T / Td / Z` | `1.9904°C / 6.3668°C / 27.819m` | vs `1.9992 / 6.3886 / 27.915` | All improved |
+| 700 hPa `RH≥85% / ≥90%` AUC | `0.7452 / 0.7414` | vs `0.7435` | Both improved |
+
+- **Vibe CPU blend timing:** `10.86s` (`OMP_NUM_THREADS=1`) for `NeuralAtmos-v1` + `nqg_v2` + all 12 companion members.
+- **Next campaign launched immediately (`21 km` `384×240` multi-sensor `NeuralAtmos-v2`):**
+  - 8-year raw observation-only GOES-East/West `ABI-L2-CMIPF` archive (`2019–2026`, `1.9 GB`, `C08/C09/C10/C12/C13/C15`, zero GFS-backed Level-2 retrievals, `5,833/5,838` valid cycles = `99.91%`!) synced to both Macs.
+  - Parallel ensemble training launched: M5 Pro `v2-member-A` (`48/80/128/160`, `3,000` steps, seed `20101`, `--checkpoint`) and M1 Pro `v2-member-B` (`32/64/96/128`, `2,000` steps, seed `20202`, `--checkpoint`, 100% native MPS).
+
+### Earlier milestone · `NeuralAtmos-v1` verified on untouched 2026 · 29 December 2026 at 01:15 UTC
+
+**Owner resumed work** to attack FART's upstream 3D synoptic/moisture bottleneck with a 100% observation-only gridded atmospheric core (`NeuralAtmos`), integrate verified wins into live FART first (`r30`), then train `21 km` multi-sensor `NeuralAtmos-v2` across both Macs.
+
+**`NeuralAtmos-v1` (`42 km`, `192×120`, 19-ch 3D semi-Lagrangian rollout, `361,002` params, `1.7 MB`) — VERIFIED BREAKTHROUGH on untouched 2026 (`722` cycles, `F12–F60`, exact same calendar as `NeuralQGCore-v2`, `best_ema.pt` selected strictly on `DEV 2025` `obj=6.7736 < 6.8020`):**
+
+| Metric (`F12–F60`, Untouched 2026) | `NeuralQGCore-v2` (old 100 km) | `NeuralAtmos-v1` (`42 km`) | Delta |
+|---|---:|---:|---:|
+| MSLP MAE (`hPa`) | `2.8078` | **`2.5386`** | **`-0.2692` (-9.6%)** |
+| Z500 MAE (`m`) | `34.86` | **`31.31`** | **`-3.55` (-10.2%)** |
+| Z850 MAE (`m`) | `23.12` | **`21.41`** | **`-1.71` (-7.4%)** |
+| 2m Temp MAE (`°F`) | `4.808` | **`4.117`** | **`-0.691` (-14.4%)** |
+| 2m Dewpoint MAE (`°F`) | `4.754` | **`4.262`** | **`-0.492` (-10.3%)** |
+| 500 hPa Wind MAE (`m/s`) | `8.024` | **`4.897`** | **`-3.127` (-39.0%)** |
+| 700 hPa `RH≥90%` aux AUC | — | **`0.8199`** (`obs=9.48%`, `F60` mean `7.41%` vs `9.52%` obs) | New |
+| 3h precip event AUC / Brier skill | — | **`0.8372` / `+0.1505`** (`F03=+0.3438`, `F60=+0.0602`) | New |
+| Sharpness (`gradRatio`) | — | `MSLP=0.723`, `T=0.649` | Preserved fronts |
+
+- **Vibe 1-thread CPU 60h rollout:** `1.444s` (`OMP_NUM_THREADS=1`). Zero HRRR, GFS, ERA5, NWP, reanalysis, or USCRN inputs.
+- **Per-lead untouched 2026 (`F12 / F24 / F36 / F48 / F60`):**
+  - `MSLP (hPa)`: `1.32 / 2.04 / 2.81 / 3.45 / 3.94`
+  - `Z500 (m)`: `14.42 / 22.71 / 32.09 / 40.43 / 47.05`
+  - `T2m (°F)`: `3.56 / 3.73 / 4.16 / 4.60 / 5.12`
+  - `Td2m (°F)`: `3.45 / 3.84 / 4.38 / 4.88 / 5.48`
+  - `Td700 (°C)`: `5.29 / 5.70 / 6.26 / 6.78 / 7.21`
+  - `W500 (m/s)`: `3.82 / 4.34 / 4.94 / 5.48 / 5.91`
+  - `wet3h BS`: `+0.255 / +0.190 / +0.135 / +0.092 / +0.060`
+  - `gR_P`: `0.784 / 0.779 / 0.729 / 0.662 / 0.594`
+- **Artifacts mirrored on Vibe:** `data/plains/conus/training/mac-approved/neural-atmos-v1-20261228/` (`best.pt`, `best_ema.pt`, `eval_2025*.json`, `eval_2026.json`, `train.log`).
+- **In progress right now:**
+  1. `PlainsNet-v6` (`pipeline/plains/plains_v6.py`, `train_plains_v6.py`, `3` members, `20,000` steps) running on M5 Pro MPS conditioned on frozen `NeuralAtmos-v1` 22-ch rollout knots → untouched 2026 verify vs live `r29a`'s `core12_v5` → promote `r30` if verified.
+  2. Compact raw observation-only GOES-East/West `ABI-L2-CMIPF` archive (`scripts/build_goes_v2_archive.py`, `C08/C09/C10/C12/C13/C15` pure measured brightness temperatures, zero GFS-backed Level-2 retrievals) running on Vibe (`2022–2026` done, `1.2 GB`, ~`99.9%` coverage; `2021..2019` remaining) → parallel `21 km` `NeuralAtmos-v2` ensemble training on both Macs (`tests/test_neural_atmos_v2.py` 3/3 OK, M1 Pro native-MPS smoke OK with 0 swaps).
+- `r29a` remains live and untouched until `r30` passes all gates (`0/22` `echo_scores.DEPENDENCIES` modified).
+
+### Earlier paused note · 28 December 2026 at 22:22 UTC
 
 **The owner asked to stop.** Leave research paused until the owner asks to resume. The public forecast, existing learning jobs and retention settings were left alone. No experimental forecast, product or new timer was deployed. The recommendations below are a backlog.
 
