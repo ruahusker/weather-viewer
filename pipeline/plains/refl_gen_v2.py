@@ -200,6 +200,33 @@ def build_cond_channels_v2(
     return np.nan_to_num(out, nan=0.0, posinf=0.0, neginf=0.0)
 
 
+def marshall_palmer_anchor_v2(cond: Tensor) -> Tensor:
+    """Exact Marshall-Palmer smooth reflectivity anchor in [0, 58/65] from cond channels."""
+    pop = cond[:, 5:6].clamp(0.0, 1.0)
+    pr_log = cond[:, 6:7].clamp(0.0, 1.5)
+    th = cond[:, 7:8].clamp(0.0, 1.0)
+    wet_p = cond[:, 14:15].clamp(0.0, 1.0)
+
+    rate_inh = (torch.expm1(pr_log * 3.0) / 10.0).clamp(0.0, 8.0)
+    r_mmh = (rate_inh * 25.4) / pop.clamp_min(0.12)
+    z_mp = 200.0 * r_mmh.clamp_min(1.0e-3).pow(1.6)
+    dbz_mp = (10.0 * torch.log10(z_mp.clamp_min(1.0))).clamp(0.0, 52.0)
+
+    wet_gate = ((pop - 0.08) / 0.42).clamp(0.0, 1.0)
+    atmo_gate = torch.maximum(wet_gate, ((wet_p - 0.30) / 0.45).clamp(0.0, 1.0) * (rate_inh > 2.0e-3).float())
+    dbz_env = (atmo_gate * dbz_mp + th * 10.0 * (pop + 0.15).clamp(0.0, 1.0)).clamp(0.0, 58.0)
+    return torch.where(dbz_env >= MIN_DBZ, dbz_env / DBZ_SCALE, torch.zeros_like(dbz_env))
+
+
+def continuous_anchor_v2(cond: Tensor) -> Tensor:
+    """Smoothly blend advected F00 NEXRAD into Marshall-Palmer anchor across F01..F60 (zero cliffs)."""
+    r_adv = cond[:, 0:1].clamp(0.0, MAX_DBZ / DBZ_SCALE)
+    w_adv = cond[:, 4:5].clamp(0.0, 1.0)
+    w_anc = torch.clamp(w_adv * 1.15, 0.0, 0.95)
+    mp_norm = marshall_palmer_anchor_v2(cond)
+    return w_anc * r_adv + (1.0 - w_anc) * mp_norm
+
+
 def continuous_support_v2(cond: Tensor) -> Tensor:
     """Purely continuous echo support in [0, 1] across ALL F01..F60 (zero binary cliffs).
 
@@ -223,10 +250,11 @@ def continuous_support_v2(cond: Tensor) -> Tensor:
     rad_sup = rad_raw * torch.clamp(w_adv * 1.45, 0.0, 1.0)
 
     # Disciplined precip/PoP core support matching V1's false-alarm barrier
-    rate_floor = 0.030 + 0.012 * ((0.15 - pop) / 0.05).clamp(0.0, 1.0)
-    rain_frac = ((rate - rate_floor) / (0.054 - rate_floor)).clamp(0.0, 1.0)
-    pop_frac = ((pop - 0.15) / 0.08).clamp(0.0, 1.0)
-    frac = torch.maximum(rad_sup, torch.maximum(pop_frac, rain_frac)).clamp(0.0, 1.0)
+    rate_floor = 0.028 + 0.012 * ((0.14 - pop) / 0.05).clamp(0.0, 1.0)
+    rain_frac = ((rate - rate_floor) / (0.052 - rate_floor)).clamp(0.0, 1.0)
+    pop_frac = ((pop - 0.14) / 0.08).clamp(0.0, 1.0)
+    env_prior_frac = ((marshall_palmer_anchor_v2(cond) * DBZ_SCALE - 6.0) / 8.0).clamp(0.0, 1.0)
+    frac = torch.maximum(rad_sup, torch.maximum(pop_frac, torch.maximum(rain_frac, env_prior_frac))).clamp(0.0, 1.0)
 
     # 3D physics modulates the transition (4*f*(1-f)) without seeding dry/cloudy air;
     # only strong coherent synoptic moisture (wet_p & sat85 both > 0.45) can initiate directly.
@@ -257,7 +285,7 @@ class ReflFlowNetV2(nn.Module):
 
     def __init__(
         self,
-        in_ch: int = 1 + COND_V2_CH,
+        in_ch: int = 2 + COND_V2_CH,
         scalar_dim: int = SCALAR_V2_DIM,
         widths: tuple[int, int, int, int] = (28, 56, 84, 112),
     ) -> None:
@@ -293,18 +321,12 @@ class ReflFlowNetV2(nn.Module):
 
     @staticmethod
     def base_anchor(cond: Tensor) -> Tensor:
-        r_adv = cond[:, 0:1]
-        w_adv = cond[:, 4:5].clamp(0.0, 1.0)
-        pop = cond[:, 5:6].clamp(0.0, 1.0)
-        wet_p = cond[:, 14:15].clamp(0.0, 1.0)
-        rate = cond[:, 6:7].clamp(0.0, 1.5)
-        w_anc = torch.clamp(w_adv * 1.15, 0.0, 0.95)
-        atmo_prior = (0.40 * pop + 0.38 * wet_p) * torch.clamp(rate * 1.8 + 0.15 * pop, 0.0, 0.88)
-        return w_anc * r_adv + (1.0 - w_anc) * atmo_prior
+        return continuous_anchor_v2(cond)
 
     def forward(self, x_t: Tensor, t: Tensor, cond: Tensor, scalar: Tensor) -> Tensor:
+        anchor = self.base_anchor(cond)
         c = self.cond_mlp(torch.cat((self.t_emb(t), scalar), dim=-1))
-        h1 = self.e1(self.stem(torch.cat((x_t, cond), dim=1)), c)
+        h1 = self.e1(self.stem(torch.cat((x_t, anchor, cond), dim=1)), c)
         h2 = self.e2(self.d1(h1), c)
         h3 = self.e3(self.d2(h2), c)
         hm = self.mid(self.d3(h3), c)
@@ -485,7 +507,7 @@ class ReflSharpNetV2(nn.Module):
 
     def __init__(
         self,
-        in_ch: int = 1 + COND_V2_CH,
+        in_ch: int = 2 + COND_V2_CH,
         scalar_dim: int = SCALAR_V2_DIM,
         widths: tuple[int, int, int, int] = (28, 56, 84, 112),
     ) -> None:
@@ -519,21 +541,14 @@ class ReflSharpNetV2(nn.Module):
         nn.init.zeros_(self.head.bias)
 
     def _base_anchor(self, cond: Tensor) -> Tensor:
-        """Continuous anchor smoothly fading from advected F00 radar to atmospheric rate."""
-        r_adv = cond[:, 0:1]
-        w_adv = cond[:, 4:5].clamp(0.0, 1.0)
-        pop = cond[:, 5:6].clamp(0.0, 1.0)
-        wet_p = cond[:, 14:15].clamp(0.0, 1.0)
-        rate = cond[:, 6:7].clamp(0.0, 1.5)
-        w_anc = torch.clamp(w_adv * 1.15, 0.0, 0.95)
-        atmo_prior = (0.40 * pop + 0.38 * wet_p) * torch.clamp(rate * 1.8 + 0.15 * pop, 0.0, 0.88)
-        return w_anc * r_adv + (1.0 - w_anc) * atmo_prior
+        """Continuous anchor smoothly fading from advected F00 radar to Marshall-Palmer prior."""
+        return continuous_anchor_v2(cond)
 
     def forward(self, z0: Tensor, cond: Tensor, scalar: Tensor, noise_scale: float = 0.60) -> Tensor:
         anchor = self._base_anchor(cond)
         x0 = anchor + noise_scale * z0
         c = self.cond_mlp(scalar)
-        h1 = self.e1(self.stem(torch.cat((x0, cond), dim=1)), c)
+        h1 = self.e1(self.stem(torch.cat((x0, anchor, cond), dim=1)), c)
         h2 = self.e2(self.d1(h1), c)
         h3 = self.e3(self.d2(h2), c)
         hm = self.mid(self.d3(h3), c)
@@ -757,11 +772,13 @@ __all__ = [
     "advect_f00_radar",
     "apply_dry_guardrail_v2",
     "build_cond_channels_v2",
+    "continuous_anchor_v2",
     "continuous_support_v2",
     "eval_v2_gate_metrics",
     "extract_atmos_v2_physics",
     "false_alarm_penalty_loss",
     "make_scalar_cond_v2",
+    "marshall_palmer_anchor_v2",
     "radar_decay_weight",
     "run_conus_tiles_v2",
     "sample_atmos_v2_physics_tile",

@@ -464,7 +464,7 @@ def cmd_train(
     sharp_steps: int,
     batch_size: int,
     *,
-    far_w: float = 0.24,
+    far_w: float = 0.18,
     cov_w: float = 0.40,
 ) -> None:
     device = training_device()
@@ -766,7 +766,7 @@ def main() -> None:
     p.add_argument("--flow-steps", type=int, default=12000)
     p.add_argument("--sharp-steps", type=int, default=8000)
     p.add_argument("--batch-size", type=int, default=16)
-    p.add_argument("--far-w", type=float, default=0.24)
+    p.add_argument("--far-w", type=float, default=0.18)
     p.add_argument("--cov-w", type=float, default=0.40)
     args = p.parse_args()
     if args.stage == "smoke":
