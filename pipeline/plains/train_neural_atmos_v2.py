@@ -108,6 +108,8 @@ def _load_split_ram_v2(
     q_ids: np.ndarray,
     stride_h: int,
     goes_dir: Path = GOES_DIR,
+    *,
+    low_ram: bool = False,
 ) -> dict:
     s_hr = parse_date(f"{start_yr}-01-01")
     e_hr = parse_date(f"{end_yr}-01-01")
@@ -116,17 +118,18 @@ def _load_split_ram_v2(
     buoy_obs, buoy_first = _load_buoy_range(start_yr, min(end_yr - 1, 2026))
     a_surf, a_raob, _ = arctic.history(s_hr, e_hr)
 
+    s_dtype = np.float16 if low_ram else np.float32
     mslp_abs = surf_full[..., 6] + 1000.0
     alt_abs = surf_full[..., 7] + 1000.0
     p_merged = _merge_mslp_alt(mslp_abs, alt_abs)
     s_compact = np.stack((
-        mslp_abs.astype(np.float32),
-        p_merged,
-        surf_full[..., 0].astype(np.float32),
-        surf_full[..., 1].astype(np.float32),
-        (surf_full[..., 2] * MPH_TO_MS).astype(np.float32),
-        (surf_full[..., 3] * MPH_TO_MS).astype(np.float32),
-        surf_full[..., 8].astype(np.float32),
+        mslp_abs.astype(s_dtype),
+        p_merged.astype(s_dtype),
+        surf_full[..., 0].astype(s_dtype),
+        surf_full[..., 1].astype(s_dtype),
+        (surf_full[..., 2] * MPH_TO_MS).astype(s_dtype),
+        (surf_full[..., 3] * MPH_TO_MS).astype(s_dtype),
+        surf_full[..., 8].astype(s_dtype),
     ), axis=-1)
     del surf_full
 
@@ -530,6 +533,9 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=20101)
     ap.add_argument("--eval-every", type=int, default=400)
     ap.add_argument("--eval-batch", type=int, default=8)
+    ap.add_argument("--train-start-year", type=int, default=2014)
+    ap.add_argument("--train-stride-h", type=int, default=6)
+    ap.add_argument("--low-ram", action="store_true")
     ap.add_argument("--ckpt", type=Path, default=None)
     args = ap.parse_args()
 
@@ -608,8 +614,11 @@ def main() -> None:
         LOG.info("SMOKE v2 EVAL OK: %s", ev["summary"])
         return
 
-    tr = _load_split_ram_v2(2014, 2025, q_ids, stride_h=6, goes_dir=args.goes_dir)
-    dv = _load_split_ram_v2(2025, 2026, q_ids, stride_h=12, goes_dir=args.goes_dir)
+    tr = _load_split_ram_v2(
+        args.train_start_year, 2025, q_ids, stride_h=args.train_stride_h,
+        goes_dir=args.goes_dir, low_ram=args.low_ram,
+    )
+    dv = _load_split_ram_v2(2025, 2026, q_ids, stride_h=12, goes_dir=args.goes_dir, low_ram=args.low_ram)
     ema = copy.deepcopy(model).eval()
     for p in ema.parameters():
         p.requires_grad_(False)
@@ -622,14 +631,18 @@ def main() -> None:
     s_a = int(args.steps * (3000.0 / 11000.0))
     s_b = int(args.steps * (7000.0 / 11000.0))
 
+    prev_stage = 0
     for step in range(1, args.steps + 1):
         model.train()
         if step <= s_a:
-            leads_cur, bsz, accum = (3, 6, 9, 12, 18, 24), args.batch_stages[0], args.accum_stages[0]
+            stage_id, leads_cur, bsz, accum = 1, (3, 6, 9, 12, 18, 24), args.batch_stages[0], args.accum_stages[0]
         elif step <= s_b:
-            leads_cur, bsz, accum = (3, 6, 12, 18, 24, 30, 36, 42, 48), args.batch_stages[1], args.accum_stages[1]
+            stage_id, leads_cur, bsz, accum = 2, (3, 6, 12, 18, 24, 30, 36, 42, 48), args.batch_stages[1], args.accum_stages[1]
         else:
-            leads_cur, bsz, accum = (3, 6, 12, 18, 24, 36, 48, 60), args.batch_stages[2], args.accum_stages[2]
+            stage_id, leads_cur, bsz, accum = 3, (3, 6, 12, 18, 24, 36, 48, 60), args.batch_stages[2], args.accum_stages[2]
+        if args.low_ram and stage_id != prev_stage and device.type == "mps":
+            torch.mps.empty_cache()
+        prev_stage = stage_id
 
         opt.zero_grad(set_to_none=True)
         tot_loss = 0.0
@@ -665,6 +678,8 @@ def main() -> None:
         if step % args.eval_every == 0 or step == args.steps:
             for tag, net, is_ema in (("raw", model, False), ("ema", ema, True)):
                 rep = evaluate_split_v2(net, dv, an, s_cfg, r_cfg, bg_r, pairs, device, batch_size=args.eval_batch, use_goes=True)
+                if args.low_ram and device.type == "mps":
+                    torch.mps.empty_cache()
                 sm = rep["summary"]
                 obj = (
                     sm["mslp_hpa_f12_60"]
