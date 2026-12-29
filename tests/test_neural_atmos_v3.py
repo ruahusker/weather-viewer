@@ -35,6 +35,7 @@ from pipeline.plains.refl_gen_v2 import ATMOS_PHYS_KEYS, extract_atmos_v2_physic
 class NeuralAtmosV3Tests(unittest.TestCase):
     def test_not_in_echo_scores_dependencies(self) -> None:
         self.assertNotIn("neural_atmos_v3", echo_scores.DEPENDENCIES)
+        self.assertNotIn("train_neural_atmos_v3", echo_scores.DEPENDENCIES)
 
     def test_decode_f00_refl_ctx_parity(self) -> None:
         u8 = np.zeros((2, 2, 8, 8), dtype=np.uint8)
