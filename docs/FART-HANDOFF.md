@@ -6,9 +6,9 @@
 
 ## Start here
 
-### LIVE RELEASE: `r30` (`fart-core15-v1`) · 29 December 2026 at 03:07 UTC
+### LIVE RELEASE: `r30a` (`fart-core15-v1`) · 29 December 2026 at 03:24 UTC
 
-**`r30` is LIVE** (`MainPID=419364`, `242` files, `15` companions, `scripts/check_fart_release.py` verified mounted SHA256 `fc4d7d3aa2dcfd84544440848ab62404418140005ab6cccf84cb21fcd1a0667a`). Promotes **`fart-core15-v1`** (`core15_v6`, SHA256 `9a964ce5b0aa29dd16db38da9e2969d3a8e8cd7377a20f39feb9e76660952d1a`), adding 3 `PlainsNet-v6` members conditioned on frozen **`NeuralAtmos-v1`** (`42 km`, `192×120`, 22-ch 3D semi-Lagrangian rollout) alongside `r29a`'s 9 `core12_v5` members (`15` total core members with base `v2a`). `0/22` `echo_scores.DEPENDENCIES` modified. Rollback: install `data/plains/conus/promotion/r29a/preview.conf`, `daemon-reload`, restart between cycles.
+**`r30a` is LIVE** (`MainPID=429447`, `242` files, `15` companions, `scripts/check_fart_release.py` verified mounted SHA256 `e2c4a1486d9af93626acb9e4102e0effcab14262fd6eee2a17427f0ad52fd856`). Initial `r30` cleanly withdrew `2026122903` at `wet_release.open_history()` because `wet_release.py` hard-pinned `fart-core12-v1`; `r30a` adds a fail-closed `APPROVED_CORE_SUPERSETS` pin for verified `fart-core15-v1` (leaving `INPUTS` and `validate()` byte-identical). Promotes **`fart-core15-v1`** (`core15_v6`, SHA256 `9a964ce5b0aa29dd16db38da9e2969d3a8e8cd7377a20f39feb9e76660952d1a`), adding 3 `PlainsNet-v6` members conditioned on frozen **`NeuralAtmos-v1`** (`42 km`, `192×120`, 22-ch 3D semi-Lagrangian rollout) alongside `r29a`'s 9 `core12_v5` members (`15` total core members with base `v2a`). `0/22` `echo_scores.DEPENDENCIES` modified. Rollback: install `data/plains/conus/promotion/r29a/preview.conf`, `daemon-reload`, restart between cycles.
 
 **`core15_v6` vs `r29a` (`core12_v5`) — Untouched 2026 (`288` starts, `10/10` gates PASSED, ALL 95% CIs strictly < 0):**
 

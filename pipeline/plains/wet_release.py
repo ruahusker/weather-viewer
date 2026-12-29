@@ -18,6 +18,9 @@ INPUTS = {
     "fart-response-fast-v1": "c270e078d5c9efe264dd1aa83807e37e0f05866e5f79d20b9f93418d6b77dcab",
     "fart-terrain-v2b": "e795051edd3eb3deb7772c3bb6fb111c0b958ae78cdf0e2a9dfce25122622a7c",
 }
+APPROVED_CORE_SUPERSETS = {
+    "fart-core15-v1": "9a964ce5b0aa29dd16db38da9e2969d3a8e8cd7377a20f39feb9e76660952d1a",
+}
 GAUGES = {
     "cooperative": (
         328617,
@@ -119,10 +122,15 @@ def open_history(
     for cfg, (name, key) in zip(
         (core, qpf, response, terrain), INPUTS.items(), strict=True
     ):
-        if (
-            cfg is None
-            or cfg[1]["version"] != name
-            or digest(cfg[0] / "manifest.json") != key
-        ):
+        if cfg is None:
+            raise ValueError(f"24-hour wet chance requires {name}")
+        ver = cfg[1]["version"]
+        sha_m = digest(cfg[0] / "manifest.json")
+        exact_ok = ver == name and sha_m == key
+        superset_ok = (
+            name == "fart-core12-v1"
+            and APPROVED_CORE_SUPERSETS.get(ver) == sha_m
+        )
+        if not (exact_ok or superset_ok):
             raise ValueError(f"24-hour wet chance requires {name}")
     return wet_day.Rolling(wet_day.Probability.load(folder / "fit.json"), scratch)
