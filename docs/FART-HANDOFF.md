@@ -46,6 +46,9 @@ All waves stay **100% observation-only** (zero HRRR, GFS, ERA5, NWP, reanalysis,
 - **Wave 3 (higher detail & longer range):**
   1. **Nested `~9 km` CONUS child grid** fed by the `21 km` outer grid, assimilating dense CWOP/mesonet + 9 km terrain forcing for plains drylines, lake-effect, and mountain rain shadows.
   2. **`F60–F120` (5-day) ensemble extension** running 3–5 diverse `NeuralAtmos` members + calibrated ensemble spread on Vibe CPU (~15–25s total).
+- **Wave 4 (cycling assimilation & next-gen observation networks):**
+  1. **Cycling Data Assimilation (FART-only background):** replace cold Barnes-only `F00` initialization with a learned cycling assimilation step that uses FART's own previous 1h/3h forecast as the dynamically balanced background nudged by brand-new stations, balloons, buoys, radar, GOES, and ATMS observations (100% observation-only, zero HRRR/GFS/ERA5/NWP).
+  2. **Next-Gen Free Observation Networks:** assimilate commercial aircraft vertical profiles (`ACARS`/`AMDAR`), GOES `GLM` lightning + daytime visible (`C02`/`C07`), ground `GPS-Met` precipitable water, NEXRAD Dual-Pol (`CC`/`ZDR`) & 3D radial velocity, and `SNOTEL` mountain snowpack + high-density state mesonets.
 
 ### Earlier milestone · `NeuralAtmos-v1` verified on untouched 2026 · 29 December 2026 at 01:15 UTC
 
