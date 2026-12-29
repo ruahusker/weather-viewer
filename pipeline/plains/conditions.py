@@ -356,9 +356,11 @@ class CoreEnsembleCompanion:
         self.na_s_cfg_q = None
         self.na_r_cfg = None
         self.na2_core = None
+        self.na2_grid = None
         self.na2_analyzer = None
         self.na2_s_cfg_q = None
         self.na2_r_cfg = None
+        self.last_na2_phys = None
         mslp_normals = alt_a = alt_b = None
         if self.has_v5:
             from . import arctic, buoys
@@ -407,6 +409,7 @@ class CoreEnsembleCompanion:
                 from .plains_v7 import load_neural_atmos_v2_core
 
                 self.na2_core, _ = load_neural_atmos_v2_core(folder / "neural_atmos_v2.pt", device="cpu")
+                self.na2_grid = self.na2_core.grid
                 topo_p = ROOT / "topography.tif"
                 self.na2_analyzer = NeuralAtmosV2Analyzer(
                     np.concatenate((coords[q_ids, :2], self.as_coords[:, :2]), axis=0),
@@ -612,10 +615,12 @@ class CoreEnsembleCompanion:
                     device="cpu",
                 )
                 with torch.inference_mode():
-                    na2_sk_t, na2_rk_t = rollout_na_v2_knots(
+                    na2_sk_t, na2_rk_t, na2_phys = rollout_na_v2_knots(
                         self.na2_core, self.na2_s_cfg_q, self.na2_r_cfg,
                         na2_s0, na2_ctx, torch.from_numpy(issues), KNOT_LEADS_V7,
+                        return_phys=True,
                     )
+                self.last_na2_phys = na2_phys
 
         bat = batch(window, FORECAST_HOURS)
         b_t = torch.from_numpy(b_win.astype(np.float32))
@@ -953,9 +958,11 @@ class CoreEnsembleCompanion:
         self.na_s_cfg_q = None
         self.na_r_cfg = None
         self.na2_core = None
+        self.na2_grid = None
         self.na2_analyzer = None
         self.na2_s_cfg_q = None
         self.na2_r_cfg = None
+        self.last_na2_phys = None
         mslp_normals = alt_a = alt_b = None
         if self.has_v5:
             from . import arctic, buoys
@@ -1004,6 +1011,7 @@ class CoreEnsembleCompanion:
                 from .plains_v7 import load_neural_atmos_v2_core
 
                 self.na2_core, _ = load_neural_atmos_v2_core(folder / "neural_atmos_v2.pt", device="cpu")
+                self.na2_grid = self.na2_core.grid
                 topo_p = ROOT / "topography.tif"
                 self.na2_analyzer = NeuralAtmosV2Analyzer(
                     np.concatenate((coords[q_ids, :2], self.as_coords[:, :2]), axis=0),
@@ -1209,10 +1217,12 @@ class CoreEnsembleCompanion:
                     device="cpu",
                 )
                 with torch.inference_mode():
-                    na2_sk_t, na2_rk_t = rollout_na_v2_knots(
+                    na2_sk_t, na2_rk_t, na2_phys = rollout_na_v2_knots(
                         self.na2_core, self.na2_s_cfg_q, self.na2_r_cfg,
                         na2_s0, na2_ctx, torch.from_numpy(issues), KNOT_LEADS_V7,
+                        return_phys=True,
                     )
+                self.last_na2_phys = na2_phys
 
         bat = batch(window, FORECAST_HOURS)
         b_t = torch.from_numpy(b_win.astype(np.float32))

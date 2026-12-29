@@ -178,15 +178,31 @@ def rollout_na_v2_knots(
     ctx: Tensor,
     issue_hour: Tensor,
     knot_leads: Sequence[int] = KNOT_LEADS_V7,
-) -> tuple[Tensor, Tensor]:
+    *,
+    return_phys: bool = False,
+) -> tuple[Tensor, Tensor] | tuple[Tensor, Tensor, np.ndarray]:
     """Run NeuralAtmos-v2 rollout and sample 30 channels at surface and RAOB stations.
 
-    Returns (sk [B, K, N_q, 30], rk [B, K, N_r, 30]).
+    Returns (sk [B, K, N_q, 30], rk [B, K, N_r, 30]), plus `(K, 14, NY, NX)` float16
+    3D physics fields when `return_phys=True`.
     """
     traj, aux = na_core(s0, ctx, issue_hour, knot_leads, return_aux=True)
     full = torch.cat((traj, aux["wet_logit"], aux["sat700_logit"]), dim=2)  # (B, K, 30, NY, NX)
     sk = sample_sites(full, s_cfg_q).permute(0, 1, 3, 2).contiguous()
     rk = sample_sites(full, r_cfg).permute(0, 1, 3, 2).contiguous()
+    if return_phys:
+        from .refl_gen_v2 import extract_atmos_v2_physics
+
+        phys = np.stack(
+            [
+                extract_atmos_v2_physics(
+                    na_core, traj[:, ki], ctx, aux["wet_logit"][:, ki], aux["sat700_logit"][:, ki]
+                )[0].cpu().numpy().astype(np.float16)
+                for ki in range(len(knot_leads))
+            ],
+            axis=0,
+        )
+        return sk, rk, phys
     return sk, rk
 
 

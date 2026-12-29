@@ -669,7 +669,20 @@ class ReflGenV2Companion:
         self.noise = AdvectedNoise(seed=int(seed), height=self.height, width=self.width)
         self.i700 = LEVELS.index(700)
         self._f00_adv_dbz: np.ndarray | None = None
+        self._na2_phys_traj: np.ndarray | None = None
+        self._na2_mx: np.ndarray | None = None
+        self._na2_my: np.ndarray | None = None
         self.stats: dict[str, dict] = {}
+
+    def set_na2_physics(self, phys_traj: np.ndarray, na2_grid) -> None:
+        """Register precomputed 3-hourly `(K, 14, NY, NX)` NeuralAtmos-v2 physics fields."""
+        from .domain import grid as domain_grid
+
+        lon_2d, lat_2d = domain_grid()
+        col, row = na2_grid.project(lon_2d, lat_2d)
+        self._na2_mx = np.clip(col, 0.0, float(na2_grid.nx - 1)).astype(np.float32)
+        self._na2_my = np.clip(row, 0.0, float(na2_grid.ny - 1)).astype(np.float32)
+        self._na2_phys_traj = np.asarray(phys_traj, dtype=np.float16)
 
     def seed_f00_radar(self, f00_dbz_vec: np.ndarray) -> None:
         """Initialize the continuously advected F00 live NEXRAD composite mosaic."""
@@ -683,7 +696,7 @@ class ReflGenV2Companion:
         now: int,
         weather: np.ndarray,
         upper: np.ndarray,
-        atmos_phys_vec: dict[str, np.ndarray],
+        atmos_phys_vec: dict[str, np.ndarray] | None = None,
         *,
         precip_rate: np.ndarray | None = None,
     ) -> np.ndarray:
@@ -721,7 +734,24 @@ class ReflGenV2Companion:
             self._f00_adv_dbz = advect_f00_radar(self._f00_adv_dbz, u_cells, v_cells)
 
         z_field = self.noise.step(u_cells, v_cells, rho=self.rho)
-        atmos_2d = {k: _scatter(v, 0.0) for k, v in atmos_phys_vec.items() if k in ATMOS_PHYS_KEYS}
+        if atmos_phys_vec is not None:
+            atmos_2d = {k: _scatter(v, 0.0) for k, v in atmos_phys_vec.items() if k in ATMOS_PHYS_KEYS}
+        elif self._na2_phys_traj is not None and self._na2_mx is not None and self._na2_my is not None:
+            pos = max(0.0, min(float(h) / 3.0, float(len(self._na2_phys_traj) - 1) - 1.0e-4))
+            i0 = int(math.floor(pos))
+            i1 = min(i0 + 1, len(self._na2_phys_traj) - 1)
+            w_i = pos - float(i0)
+            p_interp = (1.0 - w_i) * self._na2_phys_traj[i0].astype(np.float32) + w_i * self._na2_phys_traj[i1].astype(np.float32)
+            atmos_2d = {
+                key: cv2.remap(
+                    np.ascontiguousarray(p_interp[ci], dtype=np.float32),
+                    self._na2_mx, self._na2_my,
+                    interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE,
+                )
+                for ci, key in enumerate(ATMOS_PHYS_KEYS)
+            }
+        else:
+            atmos_2d = {}
 
         dt = instant(int(now) + int(h))
         sc = make_scalar_cond_v2(h, float(dt.hour), float(dt.timetuple().tm_yday))
@@ -754,6 +784,7 @@ class ReflGenV2Companion:
         return {
             "version": VERSION_V2,
             "hours": len(self.stats),
+            "has_na2_phys": self._na2_phys_traj is not None,
             "avg_active_tiles": round(float(np.mean([v["active_tiles"] for v in self.stats.values()])), 1),
             "max_ge35": int(max(v["ge35"] for v in self.stats.values())),
             "max_ge45": int(max(v["ge45"] for v in self.stats.values())),

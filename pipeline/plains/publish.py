@@ -354,6 +354,8 @@ def stage(
         progress(stamp, "forecast")
         base_series, anchors = release.forecaster.predict(window)
         raw_buoys = None
+        na2_phys_traj = None
+        na2_phys_grid = None
         core_cfg = (
             configured("core18_v7", release.path, now)
             or configured("core15_v6", release.path, now)
@@ -370,6 +372,8 @@ def stage(
                 window, base_series, anchors, now, refresh=refresh
             )
             raw_buoys = getattr(core_companion, "last_raw_buoys", None)
+            na2_phys_traj = getattr(core_companion, "last_na2_phys", None)
+            na2_phys_grid = getattr(core_companion, "na2_grid", None)
             core_info["total_members"] = len(release.forecaster.models) + core_info["members"]
             geometry["core_ensemble"] = core_info
             stats["core_ensemble"] = core_info
@@ -635,9 +639,30 @@ def stage(
             terrain_cfg[1]["version"], terrain_companion.d0_km, terrain_companion.s_km,
             len(terrain_companion.keep),
         )
-    refl_gen_cfg = configured("refl_gen", release.path, now)
+    refl_gen_v2_cfg = configured("refl_gen_v2", release.path, now)
+    refl_gen_cfg = None if refl_gen_v2_cfg is not None else configured("refl_gen", release.path, now)
+    refl_gen_v2_companion = None
     refl_gen_companion = None
-    if refl_gen_cfg is not None:
+    if refl_gen_v2_cfg is not None:
+        from .refl_gen_v2 import ReflGenV2Companion
+
+        refl_gen_v2_companion = ReflGenV2Companion(*refl_gen_v2_cfg, seed=now)
+        if na2_phys_traj is not None and na2_phys_grid is not None:
+            refl_gen_v2_companion.set_na2_physics(na2_phys_traj, na2_phys_grid)
+        geometry["refl_gen"] = {
+            "version": refl_gen_v2_cfg[1]["version"],
+            "first": refl_gen_v2_companion.FIRST,
+            "last": refl_gen_v2_companion.LAST,
+            "fields": ["reflectivity", "precip_type"],
+            "edge_taper": "continuous-v2",
+            "has_na2_phys": na2_phys_traj is not None,
+        }
+        LOG.info(
+            "Loaded ReflGenV2 companion %s (F%02d-F%02d, na2_phys=%s)",
+            refl_gen_v2_cfg[1]["version"], refl_gen_v2_companion.FIRST, refl_gen_v2_companion.LAST,
+            na2_phys_traj is not None,
+        )
+    elif refl_gen_cfg is not None:
         from .refl_gen import ReflGenCompanion
 
         refl_gen_companion = ReflGenCompanion(*refl_gen_cfg, seed=now)
@@ -1140,7 +1165,25 @@ def stage(
                 frame.fields[LIGHTNING] = flash * 100
                 if release.activity is not None and h in FLASH_LEADS:
                     frame.fields[FLASH_ACTIVITY] = release.activity.forecast(now, h, core, flash)
-            if refl_gen_companion is not None and refl_gen_companion.FIRST <= h <= refl_gen_companion.LAST:
+            if refl_gen_v2_companion is not None and refl_gen_v2_companion.FIRST <= h <= refl_gen_v2_companion.LAST:
+                sharp_refl = refl_gen_v2_companion.apply(
+                    h, now, weather, upper, precip_rate=conditions.qpf_rate,
+                )
+                if growth is not None and h <= 12:
+                    sample_tracked_echo(stamp, h, growth, sharp_refl)
+                    growth["reflectivity"] = sharp_refl
+                    if "refl_1km" in growth:
+                        r1 = growth["refl_1km"]
+                        m1 = np.isfinite(r1)
+                        clamped = np.minimum(r1, sharp_refl)
+                        growth["refl_1km"] = np.where(m1, np.where(clamped >= 5.0, clamped, -32.0), r1).astype(np.float32)
+                else:
+                    frame.fields["reflectivity"] = sharp_refl
+                if h == 60:
+                    stats["refl_gen"] = refl_gen_v2_companion.summary()
+                    refl_gen_v2_companion = None
+                    na2_phys_traj = None
+            elif refl_gen_companion is not None and refl_gen_companion.FIRST <= h <= refl_gen_companion.LAST:
                 smooth_in = growth.get("reflectivity") if (growth is not None and h <= 12) else None
                 # Compute the same continuity estimate used on the 700 mb map
                 # before echo generation. The render worker reuses this array.
@@ -1171,6 +1214,15 @@ def stage(
                 movement.update(radar_columns.fields(h, motion))
                 if h == 3:
                     radar_columns.data.clear()
+            if refl_gen_v2_companion is not None:
+                if h == 0:
+                    f00_r = movement.get("reflectivity")
+                    if f00_r is None:
+                        f00_r = movement.get("base_echo")
+                    if f00_r is not None:
+                        refl_gen_v2_companion.seed_f00_radar(f00_r)
+                elif growth is None and "reflectivity" in frame.fields:
+                    movement.pop("reflectivity", None)
             if echo_state and "base_echo" in movement and h in release.tracking.info["selected"]:
                 refined = release.tracking.predict(echo_state, h)[CORE][mask()]
                 if domestic_coverage(refined) >= 0.60:

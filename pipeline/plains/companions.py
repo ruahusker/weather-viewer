@@ -83,6 +83,7 @@ EXTRA_FILES = {
     "terrain_v2b": ("terrain_physics_v2b.npz",),
     "marine_v1": ("member-303.pt", "member-498.pt", "selection.json"),
     "refl_gen": ("sharp_best.pt", "config.json"),
+    "refl_gen_v2": ("sharp_v2_best.pt", "config.json"),
     "mslp_v1": (
         "member-1.pt", "member-2.pt", "member-3.pt",
         "nqg.pt", "normals.npy", "mslp_normals.npy", "alt_cal.npz", "blend.json",
@@ -412,6 +413,19 @@ def check(
             or not (0.5 <= float(cfg.get("rho", 0.0)) <= 0.98)
         ):
             raise ValueError("Mismatched refl_gen reflectivity realization companion and validation")
+    elif kind == "refl_gen_v2":
+        cfg = json.loads((folder / "config.json").read_bytes())
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+            or cfg.get("version") != "refl-gen-v2"
+            or not (0.1 <= float(cfg.get("noise_scale", 0.0)) <= 1.5)
+            or not (0.5 <= float(cfg.get("rho", 0.0)) <= 0.98)
+        ):
+            raise ValueError("Mismatched refl_gen_v2 reflectivity realization companion and validation")
     elif kind in ("mslp_v1", "mslp_v2"):
         import math
 

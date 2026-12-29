@@ -6,7 +6,25 @@
 
 ## Start here
 
-### LIVE RELEASE: `r31a` (`fart-core18-v1`, `core18_v7`) · 29 December 2026 at 19:18 UTC
+### STAGED CANDIDATE (awaiting `2026122922` `PUBLISH_IDLE`): `r32` (`fart-refl-gen-v2`, handoff-free `F01–F60` radar) · 29 December 2026 at 22:32 UTC
+
+**`r32` (`fart-refl-gen-v2`, Try #5 `refl_gen_v2_mp_20261229`) is PACKAGED, WIRED, TESTED, and STAGED (`300` files, `15` companions, `scripts/check_fart_release.py --staged r32` verified SHA256 `898c25034a3d8245f705274c86e5f4ae1a0dffbc1d2b3b4a2a527231c643ae99`).** Manifest SHA256: `e92251525a7beb15cd2a5eb44780793280f5f9f255b1d9490f0897e36d16d970`. Replaces both hard radar cliffs (`F03→F04`, `F12→F13`) in live `fart-refl-gen-v1` with ONE continuous 1-step generator (`ReflSharpNetV2`, `sharp_v2_best.pt` SHA256 `6ec30e4962f55bd4ef4789deb461e56de1c2beb8f0c4999c814eb278e7e39a7f`) conditioned on `exp(-h/4)`-decaying advected `F00` live NEXRAD, exact Marshall-Palmer (`Z = 200·R^1.6`) smooth anchor fed as an explicit clean channel, and 14 live 3D atmospheric physics fields reused directly from `CoreEnsembleCompanion`'s `NeuralAtmos-v2` rollout (zero extra rollout cost). **CPU speed (1-thread Vibe under active `22Z` load, `50` active tiles):** **`2.892s/hr` median** (`[3.401, 2.651, 2.892]`). **Checks:** `tests.test_refl_gen_v2` `7/7 OK`, `test_performance` + `test_regressions` `88/88 OK`, `companions.check()` pass & fail-closed, `0/22` `echo_scores.DEPENDENCIES` touched vs `HEAD`. **Rollback:** `data/plains/conus/promotion/r31a/preview.conf`.
+
+**Exact apples-to-apples vs live `fart-refl-gen-v1` — Identical `659` untouched-2026 tiles (`7/7` gates PASSED):**
+
+| Lead Band | `V1 ge20` | `r32 ge20` | `Δ20` | `V1 ge35` | `r32 ge35` | `Δ35` | `V1 FAR` | `r32 FAR` | `V1 fp1k` | `r32 fp1k` | `dry_fpr20` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `F01–03` | `0.4524` | **`0.5971`** | **`+0.1447`** | `0.2279` | **`0.3465`** | **`+0.1186`** | `0.4461` | **`0.3690`** | `15.71` | **`15.61`** | `0.00000` |
+| `F04–12` | `0.1994` | **`0.2440`** | **`+0.0446`** | `0.0142` | **`0.0818`** | **`+0.0676`** | `0.8337` | **`0.7523`** | `22.87` | **`18.94`** | `0.00000` |
+| `F13–36` | `0.1387` | **`0.1762`** | **`+0.0375`** | `0.0841` | **`0.1194`** | **`+0.0353`** | `0.8839` | **`0.8640`** | `11.55` | `13.64` | `0.00000` |
+| `F36–60` | `0.0348` | **`0.0565`** | **`+0.0217`** | `0.0008` | **`0.0077`** | **`+0.0069`** | `0.9459` | **`0.9239`** | `5.87` | `6.69` | `0.00000` |
+| **ALL `F01–60`** | `0.2035` | **`0.2601`** | **`+0.0566` (+28%)** | `0.1260` | **`0.1813`** | **`+0.0553` (+44%)** | `0.8024` | **`0.7484`** | `13.01` | `13.20` (`+0.19`) | **`0.00000`** |
+
+- **Smoothness (`r32`):** `F03→F04` `+0.0088`, `F12→F13` `+0.0067` (zero binary `has_radar` toggle).
+- **Try #1–#5 iteration trail (all preserved on M5 Pro):** Try #1 (`far_w=0.40`, over-suppressed `ge20`), Try #2 (`far_w=0.06`, overshot `fp1k`), Try #3 (`far_w=0.16`, `ge35` 3×–6× V1 breakthrough but physics mask opened cloudy air), Try #4 (V1-disciplined support, `4/5` gates, found missing Marshall-Palmer anchor), Try #5 (**winner**, restored exact Marshall-Palmer + clean anchor channel).
+- **Pending activation:** `r31a`'s `2026122922` is actively rendering past `F12` (`16:30:58 CST`); flip `r32` live at `PUBLISH_IDLE` (`~17:07 CST`) before `23Z` (`17:18 CST`).
+
+### LIVE RELEASE (soon rollback target): `r31a` (`fart-core18-v1`, `core18_v7`) · 29 December 2026 at 19:18 UTC
 
 **`r31a` (`fart-core18-v1`) is LIVE and VERIFIED END-TO-END (`MainPID=961217`, `300` files, `15` companions, `scripts/check_fart_release.py` verified mounted SHA256 `703301e571c5da6046a1ab683b84a7f99cce79172f781ed88bbe3ed74918792d`) — PASSED 10/10 untouched-2026 gates (`approved=True`, ALL 95% CIs strictly `< 0`).** First live cycle **`2026122919` published cleanly through `F84` in `3032.1s`** (`50m 32s`, ~9.5 min inside the 60m budget!) with **`goes={'live': True, 'cov_pct': 100.0, 'elapsed_s': 2.0}`**, `buoys=16`, `arctic=80/8`. (Initial `r31` omitted the 6 `pipeline/plains/*.json` site registries on `19Z`; immutable `r31a` restored all 6 JSON files within 2 minutes, zero missed cycles.) Adds 3 `PlainsNet-v7` members conditioned on frozen **`21 km` `NeuralAtmos-v2` + live raw GOES-East/West `ABI-L2-CMIPF`** (`C08/C09/C10/C12/C13/C15`, zero GFS-backed Level-2 retrievals) alongside `r30a`'s 12 `core15_v6` members (`18` total core members with base `v2a`). Manifest SHA256: `911d60185c247e34c0ad792c48e0aa509be4388d7fcaee20591cefec9053c44f`. `0/22` `echo_scores.DEPENDENCIES` modified (checked vs both `HEAD` and `r30a`). `wet_release.open_history()` passes valid pin and fails closed on tampered manifest. Rollback: install `data/plains/conus/promotion/r30a/preview.conf`, `daemon-reload`, restart between cycles.
 
@@ -24,10 +42,10 @@
 | 700 hPa `RH≥85% / ≥90%` AUC | `0.7455 / 0.7417` | vs `0.7452 / 0.7414` | Both improved | Both improved |
 
 - **Vibe 1-thread CPU live blend timing (`OMP_NUM_THREADS=1`):** **`43.21s`** warm live (`buoys_live=16`, `arctic=73/7`, live raw GOES `100.0%` cov in `2.15s`; cold first pass under active `18Z` load `69.14s` + `15.63s` init). Leaves ~`5.5–10 min` headroom inside the 60m budget.
-- **Active background runs (29 Dec 2026, `14:14 CST`):**
-  - **M5 Pro — `r32` (`ReflSharpNet-v2`, handoff-free `F01–F60` radar):** Try #1 passed `5/5` baseline gates (`approved=True`, zero cliffs `+0.00010`/`+0.00062`, `dry_fpr20=0.0`, `4×` beat live `V1` on `f13_36 ge35 FSS33`), but was over-suppressed on `ge20` (`far_w=0.40`). Tuned Try #2 (`f782c1d`, `far_w=0.06`, `cov_w=0.55`, widened `continuous_support_v2` lifting `f36_60` recall `20.6%→45.3%`) running now (`FlowV2` done `best=0.5843`, `SharpV2` `3,000/8,000 best=0.5580`, ETA `~14:27 CST`).
-  - **Wave 2 `atms_v2` (NOAA-20/21 183 GHz):** **Vibe** (`2025 2026`, `nice 19`, `ionice -c 3`, `112 MB` RSS, `141 GiB` free, `2025` `1,076/1,460`, `ok=1,075`, zero impact on `r31a`) and **M1 Pro** (`2024 2023`, actively processing `2024-02-24`, `ok=116/116` at last checkpoint, `33%` cov, `1.31 GB` swap, `20 GiB` free).
-  - **Live `r31a`:** **`2026122919` verified through `F84` in `3032.1s`** (live GOES `100.0%` cov in `2.0s`); `2026122920` starts at `14:16 CST`. (`r30a` retired cleanly after **15 consecutive clean `F84` publishes**, `04Z–18Z`.)
+- **Active background runs (29 Dec 2026, `16:32 CST`):**
+  - **M5 Pro:** idle after completing `r32` Try #5 (`refl_gen_v2_mp_20261229`); ready to launch **Wave 2 `NeuralAtmos-v3`** once `atms_v2` finishes (`2025` done, `2026`/`2024`/`2023` running).
+  - **Wave 2 `atms_v2` (NOAA-20/21 183 GHz):** **`2025` 100% DONE** (`198.4 MB`, `1,459/1,460` valid cycles in `37,048s`). **Vibe** actively building `2026` (`4/1,452`, `ok=4`, `39.8%` cov, `140G` free) and **M1 Pro** actively building `2024` (`356/1,464`, `ok=356`, `37.8%` cov, `1.28 GB` swap, `20 GiB` free, then `2023`).
+  - **Live `r31a`:** **`2026122919`** (`3032.1s`), **`2026122920`** (`2984.2s`), and **`2026122921`** all published cleanly through `F84`; **`2026122922`** active past `F12` (`16:30:58 CST`). (`r30a` retired cleanly after **15 consecutive clean `F84` publishes**, `04Z–18Z`.)
 
 ### PREVIOUS RELEASE (rollback target): `r30a` (`fart-core15-v1`) · 29 December 2026 at 05:16 UTC
 
