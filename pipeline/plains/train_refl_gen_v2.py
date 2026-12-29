@@ -458,7 +458,15 @@ def _augment_v2(
     return cond, tgt, valid
 
 
-def cmd_train(out_dir: Path, flow_steps: int, sharp_steps: int, batch_size: int) -> None:
+def cmd_train(
+    out_dir: Path,
+    flow_steps: int,
+    sharp_steps: int,
+    batch_size: int,
+    *,
+    far_w: float = 0.06,
+    cov_w: float = 0.55,
+) -> None:
     device = training_device()
     data_dir = out_dir / "dataset"
     with np.load(data_dir / "train.npz", allow_pickle=False) as z:
@@ -470,7 +478,6 @@ def cmd_train(out_dir: Path, flow_steps: int, sharp_steps: int, batch_size: int)
     rng = np.random.default_rng(20261229)
     torch.manual_seed(20261229)
     noise_scale = 0.60
-    far_w = 0.40
 
     wet_score = np.array([(tr["target"][i] >= 20.0).sum() for i in range(n_tr)], dtype=np.float64)
     probs = np.where(wet_score >= 50, 2.0, np.where(wet_score >= 10, 1.3, 0.75))
@@ -523,7 +530,7 @@ def cmd_train(out_dir: Path, flow_steps: int, sharp_steps: int, batch_size: int)
         cons = regional_conservation_loss(x1_hat, y_t, v_t)
         cov = coverage_calibration_loss(x1_hat, y_t, v_t)
         far_pen = false_alarm_penalty_loss(x1_hat, y_t, v_t)
-        loss = mse + (0.08 * psd + 0.25 * cons + 0.35 * cov + far_w * far_pen) * w_aux
+        loss = mse + (0.08 * psd + 0.25 * cons + cov_w * cov + far_w * far_pen) * w_aux
         loss.backward()
         torch.nn.utils.clip_grad_norm_(flow.parameters(), 1.0)
         opt.step()
@@ -548,9 +555,9 @@ def cmd_train(out_dir: Path, flow_steps: int, sharp_steps: int, batch_size: int)
                     zd = correlated_noise_torch(yd.shape, device, yd.dtype)
                     pred = ema_flow.sample_flow(cd, sd, z0=zd, steps=4, noise_scale=noise_scale)
                     el = (
-                        0.25 * radial_psd_loss(pred, yd, vd)
-                        + regional_conservation_loss(pred, yd, vd)
-                        + 0.35 * coverage_calibration_loss(pred, yd, vd)
+                        0.20 * radial_psd_loss(pred, yd, vd)
+                        + 0.25 * regional_conservation_loss(pred, yd, vd)
+                        + cov_w * coverage_calibration_loss(pred, yd, vd)
                         + far_w * false_alarm_penalty_loss(pred, yd, vd)
                     )
                     ev_losses.append(float(el.item()))
@@ -605,7 +612,7 @@ def cmd_train(out_dir: Path, flow_steps: int, sharp_steps: int, batch_size: int)
         cons = regional_conservation_loss(pred, y_t, v_t)
         cov = coverage_calibration_loss(pred, y_t, v_t)
         far_pen = false_alarm_penalty_loss(pred, y_t, v_t)
-        loss = distill + 0.10 * psd + 0.25 * cons + 0.35 * cov + far_w * far_pen
+        loss = distill + 0.10 * psd + 0.25 * cons + cov_w * cov + far_w * far_pen
         loss.backward()
         torch.nn.utils.clip_grad_norm_(sharp.parameters(), 1.0)
         opt_s.step()
@@ -630,9 +637,9 @@ def cmd_train(out_dir: Path, flow_steps: int, sharp_steps: int, batch_size: int)
                     zd = correlated_noise_torch(yd.shape, device, yd.dtype)
                     pred_d = ema_sharp.sample(cd, sd, z0=zd, noise_scale=noise_scale)
                     el = (
-                        0.25 * radial_psd_loss(pred_d, yd, vd)
-                        + regional_conservation_loss(pred_d, yd, vd)
-                        + 0.35 * coverage_calibration_loss(pred_d, yd, vd)
+                        0.20 * radial_psd_loss(pred_d, yd, vd)
+                        + 0.25 * regional_conservation_loss(pred_d, yd, vd)
+                        + cov_w * coverage_calibration_loss(pred_d, yd, vd)
                         + far_w * false_alarm_penalty_loss(pred_d, yd, vd)
                     )
                     ev_losses.append(float(el.item()))
@@ -758,6 +765,8 @@ def main() -> None:
     p.add_argument("--flow-steps", type=int, default=12000)
     p.add_argument("--sharp-steps", type=int, default=8000)
     p.add_argument("--batch-size", type=int, default=16)
+    p.add_argument("--far-w", type=float, default=0.06)
+    p.add_argument("--cov-w", type=float, default=0.55)
     args = p.parse_args()
     if args.stage == "smoke":
         cmd_smoke()
@@ -765,7 +774,7 @@ def main() -> None:
     if args.stage in ("build", "all"):
         cmd_build(args.na2_ckpt, args.goes_dir, args.f00_dir, args.out)
     if args.stage in ("train", "all"):
-        cmd_train(args.out, args.flow_steps, args.sharp_steps, args.batch_size)
+        cmd_train(args.out, args.flow_steps, args.sharp_steps, args.batch_size, far_w=args.far_w, cov_w=args.cov_w)
     if args.stage in ("verify", "all"):
         cmd_verify(args.out)
 

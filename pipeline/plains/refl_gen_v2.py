@@ -219,17 +219,20 @@ def continuous_support_v2(cond: Tensor) -> Tensor:
     mfc_925 = cond[:, 22:23]
 
     # Radar support naturally fades with exp(-h/4) — no step discontinuity at F03 or F12
-    rad_raw = torch.maximum((r_adv * DBZ_SCALE - 6.0) / 10.0, (r_mean - 0.025) / 0.045).clamp(0.0, 1.0)
-    rad_sup = rad_raw * torch.clamp(w_adv * 1.45, 0.0, 1.0)
+    rad_raw = torch.maximum((r_adv * DBZ_SCALE - 5.0) / 8.0, (r_mean - 0.020) / 0.040).clamp(0.0, 1.0)
+    rad_sup = rad_raw * torch.clamp(w_adv * 1.60, 0.0, 1.0)
 
-    # Atmospheric moisture + precip support
-    rate_floor = 0.028 + 0.012 * ((0.14 - pop) / 0.05).clamp(0.0, 1.0)
-    rain_frac = ((rate - rate_floor) / (0.052 - rate_floor)).clamp(0.0, 1.0)
-    pop_frac = ((pop - 0.13) / 0.09).clamp(0.0, 1.0)
-    atmo_wet = (wet_p - 0.28) / 0.22
-    lift_bonus = 0.12 * torch.clamp(torch.maximum(mfc_850, mfc_925) + 0.5 * fronto_850, 0.0, 1.0)
-    # Require non-trivial moisture (wet_p/sat85) so pure dry lift never triggers echoes
-    atmo_frac = (torch.maximum(pop_frac, torch.maximum(rain_frac, atmo_wet * (0.4 + 0.6 * sat85))) + lift_bonus * sat85).clamp(0.0, 1.0)
+    # Atmospheric moisture + precip support (keeps true dry desert/ridge air strictly 0.0)
+    rate_floor = 0.016 + 0.010 * ((0.10 - pop) / 0.05).clamp(0.0, 1.0)
+    rain_frac = ((rate - rate_floor) / (0.040 - rate_floor)).clamp(0.0, 1.0)
+    pop_frac = ((pop - 0.07) / 0.09).clamp(0.0, 1.0)
+    atmo_wet = ((wet_p - 0.14) / 0.18).clamp(0.0, 1.0) * (0.55 + 0.45 * sat85)
+    lift_bonus = (
+        0.16
+        * torch.clamp(torch.maximum(mfc_850, mfc_925) + 0.5 * fronto_850, 0.0, 1.0)
+        * torch.clamp((sat85 - 0.12) / 0.25, 0.0, 1.0)
+    )
+    atmo_frac = (torch.maximum(pop_frac, torch.maximum(rain_frac, atmo_wet)) + lift_bonus).clamp(0.0, 1.0)
 
     frac = torch.maximum(rad_sup, atmo_frac).clamp(0.0, 1.0)
     # Smoothstep cubic fade — zero kinks across the entire forecast
@@ -292,7 +295,7 @@ class ReflFlowNetV2(nn.Module):
         pop = cond[:, 5:6].clamp(0.0, 1.0)
         wet_p = cond[:, 14:15].clamp(0.0, 1.0)
         rate = cond[:, 6:7].clamp(0.0, 1.5)
-        atmo_prior = (0.35 * pop + 0.35 * wet_p) * torch.clamp(rate * 1.4, 0.0, 0.85)
+        atmo_prior = (0.45 * pop + 0.40 * wet_p) * torch.clamp(0.25 + rate * 1.8, 0.0, 0.90)
         return w_adv * r_adv + (1.0 - w_adv) * atmo_prior
 
     def forward(self, x_t: Tensor, t: Tensor, cond: Tensor, scalar: Tensor) -> Tensor:
@@ -424,8 +427,10 @@ def eval_v2_gate_metrics(
     bands = {
         "f01_03": (1, 3),
         "f04_12": (4, 12),
+        "f01_12": (1, 12),
         "f13_36": (13, 36),
         "f36_60": (36, 60),
+        "f13_60": (13, 60),
         "all": (1, 60),
     }
     n = len(leads)
@@ -516,7 +521,7 @@ class ReflSharpNetV2(nn.Module):
         pop = cond[:, 5:6].clamp(0.0, 1.0)
         wet_p = cond[:, 14:15].clamp(0.0, 1.0)
         rate = cond[:, 6:7].clamp(0.0, 1.5)
-        atmo_prior = (0.35 * pop + 0.35 * wet_p) * torch.clamp(rate * 1.4, 0.0, 0.85)
+        atmo_prior = (0.45 * pop + 0.40 * wet_p) * torch.clamp(0.25 + rate * 1.8, 0.0, 0.90)
         return w_adv * r_adv + (1.0 - w_adv) * atmo_prior
 
     def forward(self, z0: Tensor, cond: Tensor, scalar: Tensor, noise_scale: float = 0.60) -> Tensor:
