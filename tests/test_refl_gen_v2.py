@@ -10,25 +10,32 @@ import torch
 
 from pipeline.plains import echo_scores
 from pipeline.plains.goes_v2_live import encode_bt_u8
-from pipeline.plains.neural_atmos_v2 import decode_goes_ctx
-from pipeline.plains.refl_gen import CLEAR_DBZ, MIN_DBZ
+from pipeline.plains.neural_atmos_v2 import NeuralAtmosV2Core, NeuralAtmosV2Grid, decode_goes_ctx
+from pipeline.plains.refl_gen import CLEAR_DBZ, DBZ_SCALE, MIN_DBZ
 from pipeline.plains.refl_gen_v2 import (
     ATMOS_PHYS_KEYS,
     COND_V2_CH,
     SCALAR_V2_DIM,
+    ReflFlowNetV2,
     ReflSharpNetV2,
     advect_f00_radar,
     build_cond_channels_v2,
     continuous_support_v2,
+    eval_v2_gate_metrics,
+    extract_atmos_v2_physics,
+    false_alarm_penalty_loss,
     make_scalar_cond_v2,
     radar_decay_weight,
     run_conus_tiles_v2,
+    sample_atmos_v2_physics_tile,
 )
+from pipeline.plains.train_refl_gen_v2 import cmd_smoke as refl_v2_smoke
 
 
 class ReflGenV2Tests(unittest.TestCase):
     def test_not_in_echo_scores_dependencies(self) -> None:
         self.assertNotIn("refl_gen_v2", echo_scores.DEPENDENCIES)
+        self.assertNotIn("train_refl_gen_v2", echo_scores.DEPENDENCIES)
         self.assertNotIn("goes_v2_live", echo_scores.DEPENDENCIES)
 
     def test_continuous_decay_no_cliffs(self) -> None:
@@ -109,6 +116,71 @@ class ReflGenV2Tests(unittest.TestCase):
         self.assertEqual(float(ctx[6, 0, 0]), 0.0)
         self.assertEqual(float(ctx[6, 0, 3]), 1.0)
         self.assertTrue(np.isfinite(ctx).all())
+
+    def test_extract_and_sample_atmos_v2_physics(self) -> None:
+        grid = NeuralAtmosV2Grid(nx=32, ny=24, dx_m=84000.0, dy_m=84000.0)
+        core = NeuralAtmosV2Core(grid=grid, widths=(16, 24, 32, 48)).eval()
+        s0 = torch.randn(2, 27, 24, 32)
+        s0[:, 5] = s0[:, 5].abs().clamp(0.0, 2.0)
+        ctx = torch.randn(2, 30, 24, 32)
+        wl = torch.randn(2, 1, 24, 32)
+        sl = torch.randn(2, 2, 24, 32)
+        phys = extract_atmos_v2_physics(core, s0, ctx, wl, sl)
+        self.assertEqual(tuple(phys.shape), (2, len(ATMOS_PHYS_KEYS), 24, 32))
+        self.assertTrue(torch.isfinite(phys).all())
+        # Probability channels [1, 2, 3] strictly in (0, 1); tanh diagnostics in [-1, 1]
+        for ci in (1, 2, 3):
+            self.assertGreaterEqual(float(phys[:, ci].min()), 0.0)
+            self.assertLessEqual(float(phys[:, ci].max()), 1.0)
+        for ci in (4, 6, 7, 8, 9, 12, 13):
+            self.assertGreaterEqual(float(phys[:, ci].min()), -1.0001)
+            self.assertLessEqual(float(phys[:, ci].max()), 1.0001)
+
+        tlon = np.full((32, 32), -97.0, dtype=np.float32)
+        tlat = np.full((32, 32), 38.0, dtype=np.float32)
+        sampled = sample_atmos_v2_physics_tile(phys[0].numpy(), grid, tlon, tlat)
+        self.assertEqual(set(sampled.keys()), set(ATMOS_PHYS_KEYS))
+        for k, v in sampled.items():
+            self.assertEqual(v.shape, (32, 32), msg=k)
+            self.assertTrue(np.isfinite(v).all(), msg=k)
+
+    def test_false_alarm_penalty_and_gate_metrics(self) -> None:
+        tgt = torch.full((1, 1, 32, 32), -0.5)
+        tgt[:, :, 12:20, 12:20] = 35.0 / DBZ_SCALE
+        valid = torch.ones_like(tgt)
+        pred_clean = tgt.clone()
+        pred_noisy = tgt.clone()
+        pred_noisy[:, :, 0:10, 0:10] = 28.0 / DBZ_SCALE
+        pen_clean = float(false_alarm_penalty_loss(pred_clean, tgt, valid))
+        pen_noisy = float(false_alarm_penalty_loss(pred_noisy, tgt, valid))
+        self.assertGreater(pen_noisy, pen_clean + 0.05)
+
+        # Gate metrics verify exact FAR, extra false/1k clear, and F03->F04/F12->F13 continuity
+        leads = np.array([3, 4, 12, 13], dtype=np.int16)
+        n = len(leads)
+        t_np = np.full((n, 32, 32), CLEAR_DBZ, dtype=np.float32)
+        t_np[:, 10:20, 10:20] = 30.0
+        p_good = t_np.copy()
+        p_bad = t_np.copy()
+        p_bad[:, 0:6, 0:6] = 25.0
+        conds = np.zeros((n, COND_V2_CH, 32, 32), dtype=np.float32)
+        valids = np.ones((n, 32, 32), dtype=bool)
+        gm = eval_v2_gate_metrics(p_bad, t_np, valids, conds, leads, ref_preds=p_good)
+        self.assertGreater(gm["bands"]["all"]["far_20"], 0.2)
+        self.assertGreater(gm["bands"]["all"]["extra_false_per_1k_clear"], 30.0)
+        self.assertIn("f03_to_f04_ge20_delta", gm["continuity"])
+        self.assertIn("f12_to_f13_ge20_delta", gm["continuity"])
+
+    def test_flow_v2_and_smoke(self) -> None:
+        flow = ReflFlowNetV2(widths=(16, 24, 32, 48))
+        cond = torch.zeros(1, COND_V2_CH, 32, 32)
+        cond[:, 0, 8:24, 8:24] = 0.5
+        cond[:, 4] = 0.6
+        sc = torch.from_numpy(make_scalar_cond_v2(2.0, 12.0, 150.0))[None]
+        out = flow.sample_flow(cond, sc, steps=2)
+        self.assertEqual(tuple(out.shape), (1, 1, 32, 32))
+        self.assertTrue(torch.isfinite(out).all())
+        refl_v2_smoke()
 
 
 if __name__ == "__main__":

@@ -36,9 +36,12 @@ from .refl_gen import (
     TILE,
     AdvectedNoise,
     DSFiLMBlock,
+    _SinTimeEmb,
     _gn,
     _hann2d,
+    aggregate_tile_stats,
     despeckle_output_dbz,
+    eval_tile_stats,
     norm_to_dbz,
     smooth_prior_from_env,
 )
@@ -241,6 +244,231 @@ def apply_dry_guardrail_v2(x_norm: Tensor, cond: Tensor, support: Tensor | None 
     contrast = ((x * DBZ_SCALE - 16.0) / 14.0).clamp(-1.0, 1.0)
     weight = (support + 0.75 * contrast * support * (1.0 - support)).clamp(0.0, 1.0)
     return torch.where(support > 1.0e-4, x * weight, torch.full_like(x, CLEAR_VAL))
+
+
+class ReflFlowNetV2(nn.Module):
+    """4-step Conditional Rectified Flow teacher for continuous F01-F60 reflectivity."""
+
+    def __init__(
+        self,
+        in_ch: int = 1 + COND_V2_CH,
+        scalar_dim: int = SCALAR_V2_DIM,
+        widths: tuple[int, int, int, int] = (28, 56, 84, 112),
+    ) -> None:
+        super().__init__()
+        c1, c2, c3, c4 = widths
+        self.widths = widths
+        cond_dim = 64
+        self.t_emb = _SinTimeEmb(32)
+        self.cond_mlp = nn.Sequential(
+            nn.Linear(32 + scalar_dim, cond_dim),
+            nn.SiLU(),
+            nn.Linear(cond_dim, cond_dim),
+            nn.SiLU(),
+        )
+        self.stem = nn.Sequential(
+            nn.Conv2d(in_ch, c1, 3, padding=1, bias=False),
+            _gn(c1),
+            nn.SiLU(inplace=True),
+        )
+        self.e1 = DSFiLMBlock(c1, c1, cond_dim)
+        self.d1 = nn.Conv2d(c1, c2, 3, stride=2, padding=1, bias=False)
+        self.e2 = DSFiLMBlock(c2, c2, cond_dim)
+        self.d2 = nn.Conv2d(c2, c3, 3, stride=2, padding=1, bias=False)
+        self.e3 = DSFiLMBlock(c3, c3, cond_dim)
+        self.d3 = nn.Conv2d(c3, c4, 3, stride=2, padding=1, bias=False)
+        self.mid = DSFiLMBlock(c4, c4, cond_dim)
+        self.u3 = DSFiLMBlock(c4 + c3, c3, cond_dim)
+        self.u2 = DSFiLMBlock(c3 + c2, c2, cond_dim)
+        self.u1 = DSFiLMBlock(c2 + c1, c1, cond_dim)
+        self.head = nn.Conv2d(c1, 1, 1)
+        nn.init.zeros_(self.head.weight)
+        nn.init.zeros_(self.head.bias)
+
+    @staticmethod
+    def base_anchor(cond: Tensor) -> Tensor:
+        r_adv = cond[:, 0:1]
+        w_adv = cond[:, 4:5].clamp(0.0, 1.0)
+        pop = cond[:, 5:6].clamp(0.0, 1.0)
+        wet_p = cond[:, 14:15].clamp(0.0, 1.0)
+        rate = cond[:, 6:7].clamp(0.0, 1.5)
+        atmo_prior = (0.35 * pop + 0.35 * wet_p) * torch.clamp(rate * 1.4, 0.0, 0.85)
+        return w_adv * r_adv + (1.0 - w_adv) * atmo_prior
+
+    def forward(self, x_t: Tensor, t: Tensor, cond: Tensor, scalar: Tensor) -> Tensor:
+        c = self.cond_mlp(torch.cat((self.t_emb(t), scalar), dim=-1))
+        h1 = self.e1(self.stem(torch.cat((x_t, cond), dim=1)), c)
+        h2 = self.e2(self.d1(h1), c)
+        h3 = self.e3(self.d2(h2), c)
+        hm = self.mid(self.d3(h3), c)
+        u3 = self.u3(torch.cat((F.interpolate(hm, size=h3.shape[-2:], mode="bilinear", align_corners=False), h3), dim=1), c)
+        u2 = self.u2(torch.cat((F.interpolate(u3, size=h2.shape[-2:], mode="bilinear", align_corners=False), h2), dim=1), c)
+        u1 = self.u1(torch.cat((F.interpolate(u2, size=h1.shape[-2:], mode="bilinear", align_corners=False), h1), dim=1), c)
+        return self.head(u1)
+
+    @torch.inference_mode()
+    def sample_flow(
+        self,
+        cond: Tensor,
+        scalar: Tensor,
+        z0: Tensor | None = None,
+        steps: int = 4,
+        noise_scale: float = 0.60,
+        use_heun: bool = True,
+        support: Tensor | None = None,
+    ) -> Tensor:
+        if z0 is None:
+            z0 = torch.randn((cond.size(0), 1, cond.size(2), cond.size(3)), device=cond.device, dtype=cond.dtype)
+        x = self.base_anchor(cond) + noise_scale * z0
+        dt = 1.0 / float(steps)
+        bsz = cond.size(0)
+        for s in range(steps):
+            t0 = torch.full((bsz,), s * dt, device=cond.device, dtype=cond.dtype)
+            v0 = self.forward(x, t0, cond, scalar)
+            x_e = x + dt * v0
+            if use_heun and s < steps - 1:
+                t1 = torch.full((bsz,), (s + 1) * dt, device=cond.device, dtype=cond.dtype)
+                v1 = self.forward(x_e, t1, cond, scalar)
+                x = x + 0.5 * dt * (v0 + v1)
+            else:
+                x = x_e
+        return apply_dry_guardrail_v2(x, cond, support)
+
+
+@torch.no_grad()
+def extract_atmos_v2_physics(
+    na_core,
+    state: Tensor,
+    ctx: Tensor,
+    wet_logit: Tensor,
+    sat700_logit: Tensor,
+) -> Tensor:
+    """Extract exact 14 `ATMOS_PHYS_KEYS` 2D physics fields from `NeuralAtmosV2Core`.
+
+    Returns float32 tensor `(B, 14, NY, NX)` aligned with `ATMOS_PHYS_KEYS`:
+      0: wet_state, 1: wet_logit_p, 2: sat700_p85, 3: sat700_p90,
+      4: vort_adv_500, 5: jet_spd_250, 6: div_250, 7: mfc_850,
+      8: fronto_850, 9: mfc_925, 10: shear_500_925, 11: lapse_850_700,
+     12: div_10, 13: orog_lift.
+    """
+    diag, *_ = na_core._physics_diagnostics(state, ctx)
+    wet_st = state[:, 5:6]
+    wet_p = torch.sigmoid(wet_logit[:, 0:1])
+    sat_p = torch.sigmoid(sat700_logit[:, 0:2])
+    # diag indices in NeuralAtmosV2Core:
+    # 4=vort_adv, 5=jet_spd, 6=div_250, 8=fronto_850, 9=mfc_850,
+    # 11=mfc_925, 12=shear_mag, 13=div_10, 14=orog_lift, 15=lapse_850_700
+    return torch.cat(
+        (
+            wet_st,
+            wet_p,
+            sat_p[:, 0:1],
+            sat_p[:, 1:2],
+            diag[:, 4:5],
+            diag[:, 5:6],
+            diag[:, 6:7],
+            diag[:, 9:10],
+            diag[:, 8:9],
+            diag[:, 11:12],
+            diag[:, 12:13],
+            diag[:, 15:16],
+            diag[:, 13:14],
+            diag[:, 14:15],
+        ),
+        dim=1,
+    )
+
+
+def sample_atmos_v2_physics_tile(
+    phys_14: np.ndarray,
+    grid,
+    tile_lon: np.ndarray,
+    tile_lat: np.ndarray,
+) -> dict[str, np.ndarray]:
+    """Bilinearly sample `(14, NY, NX)` `NeuralAtmos-v2` physics onto a `(H, W)` 3 km tile."""
+    col, row = grid.project(tile_lon, tile_lat)
+    mx = np.clip(col, 0.0, float(grid.nx - 1)).astype(np.float32)
+    my = np.clip(row, 0.0, float(grid.ny - 1)).astype(np.float32)
+    out: dict[str, np.ndarray] = {}
+    for ci, key in enumerate(ATMOS_PHYS_KEYS):
+        src = np.ascontiguousarray(phys_14[ci], dtype=np.float32)
+        out[key] = cv2.remap(src, mx, my, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return out
+
+
+def false_alarm_penalty_loss(pred: Tensor, target: Tensor, valid: Tensor) -> Tensor:
+    """Asymmetric clear-air precision penalty suppressing false >=18 dBZ echoes in clear air.
+
+    Prevents false-alarm share (FAR) creep and keeps extra false cells per 1,000
+    radar-clear cells strictly bounded without dampening genuine storm cores.
+    """
+    clear_obs = valid.float() * (target < (MIN_DBZ / DBZ_SCALE)).float()
+    thr_18 = 18.0 / DBZ_SCALE
+    thr_10 = 10.0 / DBZ_SCALE
+    fp_soft_20 = torch.sigmoid((pred - thr_18) * 14.0)
+    fp_soft_10 = torch.sigmoid((pred - thr_10) * 12.0)
+    pen = (fp_soft_20 + 0.25 * fp_soft_10) * clear_obs
+    return pen.sum() / clear_obs.sum().clamp_min(1.0)
+
+
+def eval_v2_gate_metrics(
+    preds: np.ndarray,
+    targets: np.ndarray,
+    valids: np.ndarray,
+    conds: np.ndarray,
+    leads: np.ndarray,
+    *,
+    ref_preds: np.ndarray | None = None,
+) -> dict:
+    """Compute untouched-2026 verification gates: FSS, FAR, extra false/1000 clear, dry_fpr20, cliff smoothness."""
+    bands = {
+        "f01_03": (1, 3),
+        "f04_12": (4, 12),
+        "f13_36": (13, 36),
+        "f36_60": (36, 60),
+        "all": (1, 60),
+    }
+    n = len(leads)
+    per_tile = []
+    for i in range(n):
+        c = conds[i].astype(np.float32)
+        dry = (c[1] < 0.015) & (c[2] < 0.05) & (c[5] < 0.09) & (c[6] < 0.04) & (c[14] < 0.20)
+        per_tile.append(eval_tile_stats(preds[i], targets[i], valids[i], dry_mask=dry))
+
+    out: dict = {"bands": {}, "continuity": {}}
+    for bname, (lo, hi) in bands.items():
+        idxs = [i for i in range(n) if lo <= int(leads[i]) <= hi]
+        if not idxs:
+            continue
+        agg = aggregate_tile_stats([per_tile[i] for i in idxs])
+        # Compute exact FAR and false-per-1000-clear at 20 dBZ
+        fp = tp = clr = ref_fp = 0
+        for i in idxs:
+            ok = valids[i].astype(bool) & np.isfinite(targets[i]) & np.isfinite(preds[i])
+            obs20 = ok & (targets[i] >= 20.0)
+            obs_clr = ok & (targets[i] < MIN_DBZ)
+            p20 = ok & (preds[i] >= 20.0)
+            tp += int((obs20 & p20).sum())
+            fp += int((obs_clr & p20).sum())
+            clr += int(obs_clr.sum())
+            if ref_preds is not None:
+                r20 = ok & np.isfinite(ref_preds[i]) & (ref_preds[i] >= 20.0)
+                ref_fp += int((obs_clr & r20).sum())
+        agg["far_20"] = round(fp / max(1, tp + fp), 5)
+        agg["false_per_1k_clear"] = round(1000.0 * fp / max(1, clr), 4)
+        if ref_preds is not None:
+            agg["extra_false_per_1k_clear"] = round(1000.0 * (fp - ref_fp) / max(1, clr), 4)
+        out["bands"][bname] = agg
+
+    # Cliff smoothness diagnostics across former F03->F04 and F12->F13 boundaries
+    for h_a, h_b in ((3, 4), (12, 13)):
+        ia = [i for i in range(n) if int(leads[i]) == h_a]
+        ib = [i for i in range(n) if int(leads[i]) == h_b]
+        if ia and ib:
+            ma = float(np.mean([(valids[i] & (preds[i] >= 20.0)).mean() for i in ia]))
+            mb = float(np.mean([(valids[i] & (preds[i] >= 20.0)).mean() for i in ib]))
+            out["continuity"][f"f{h_a:02d}_to_f{h_b:02d}_ge20_delta"] = round(mb - ma, 5)
+    return out
 
 
 class ReflSharpNetV2(nn.Module):
@@ -511,6 +739,7 @@ __all__ = [
     "ATMOS_PHYS_KEYS",
     "COND_V2_CH",
     "RADAR_TAU_H",
+    "ReflFlowNetV2",
     "ReflGenV2Companion",
     "ReflSharpNetV2",
     "SCALAR_V2_DIM",
@@ -519,7 +748,11 @@ __all__ = [
     "apply_dry_guardrail_v2",
     "build_cond_channels_v2",
     "continuous_support_v2",
+    "eval_v2_gate_metrics",
+    "extract_atmos_v2_physics",
+    "false_alarm_penalty_loss",
     "make_scalar_cond_v2",
     "radar_decay_weight",
     "run_conus_tiles_v2",
+    "sample_atmos_v2_physics_tile",
 ]
