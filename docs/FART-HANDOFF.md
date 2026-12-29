@@ -6,9 +6,9 @@
 
 ## Start here
 
-### LIVE RELEASE: `r30a` (`fart-core15-v1`) · 29 December 2026 at 03:24 UTC
+### LIVE RELEASE: `r30a` (`fart-core15-v1`) · 29 December 2026 at 05:16 UTC
 
-**`r30a` is LIVE** (`MainPID=429447`, `242` files, `15` companions, `scripts/check_fart_release.py` verified mounted SHA256 `e2c4a1486d9af93626acb9e4102e0effcab14262fd6eee2a17427f0ad52fd856`). Initial `r30` cleanly withdrew `2026122903` at `wet_release.open_history()` because `wet_release.py` hard-pinned `fart-core12-v1`; `r30a` adds a fail-closed `APPROVED_CORE_SUPERSETS` pin for verified `fart-core15-v1` (leaving `INPUTS` and `validate()` byte-identical). Promotes **`fart-core15-v1`** (`core15_v6`, SHA256 `9a964ce5b0aa29dd16db38da9e2969d3a8e8cd7377a20f39feb9e76660952d1a`), adding 3 `PlainsNet-v6` members conditioned on frozen **`NeuralAtmos-v1`** (`42 km`, `192×120`, 22-ch 3D semi-Lagrangian rollout) alongside `r29a`'s 9 `core12_v5` members (`15` total core members with base `v2a`). `0/22` `echo_scores.DEPENDENCIES` modified. Rollback: install `data/plains/conus/promotion/r29a/preview.conf`, `daemon-reload`, restart between cycles.
+**`r30a` is LIVE and VERIFIED END-TO-END** (`MainPID=429447`, `242` files, `15` companions, `scripts/check_fart_release.py` verified mounted SHA256 `e2c4a1486d9af93626acb9e4102e0effcab14262fd6eee2a17427f0ad52fd856`). First on-time cycle **`2026122904`** (`22:16:00 CST`) **`Published 2026122904 through F84 in 3036.5s`** (`50m 36s`, `~9.4 min` margin inside 60m budget; `2026122905` started on time at `23:16:02 CST`). Initial `r30` had cleanly withdrawn `2026122903` at `wet_release.open_history()` because `wet_release.py` hard-pinned `fart-core12-v1`; `r30a` adds a fail-closed `APPROVED_CORE_SUPERSETS` pin for verified `fart-core15-v1` (leaving `INPUTS` and `validate()` byte-identical). Promotes **`fart-core15-v1`** (`core15_v6`, SHA256 `9a964ce5b0aa29dd16db38da9e2969d3a8e8cd7377a20f39feb9e76660952d1a`), adding 3 `PlainsNet-v6` members conditioned on frozen **`NeuralAtmos-v1`** (`42 km`, `192×120`, 22-ch 3D semi-Lagrangian rollout) alongside `r29a`'s 9 `core12_v5` members (`15` total core members with base `v2a`). `0/22` `echo_scores.DEPENDENCIES` modified. Rollback: install `data/plains/conus/promotion/r29a/preview.conf`, `daemon-reload`, restart between cycles.
 
 **`core15_v6` vs `r29a` (`core12_v5`) — Untouched 2026 (`288` starts, `10/10` gates PASSED, ALL 95% CIs strictly < 0):**
 
@@ -24,9 +24,13 @@
 | 700 hPa `RH≥85% / ≥90%` AUC | `0.7452 / 0.7414` | vs `0.7435` | Both improved |
 
 - **Vibe CPU blend timing:** `10.86s` (`OMP_NUM_THREADS=1`) for `NeuralAtmos-v1` + `nqg_v2` + all 12 companion members.
-- **Next campaign launched immediately (`21 km` `384×240` multi-sensor `NeuralAtmos-v2`):**
+- **Next campaign (`21 km` `384×240` multi-sensor `NeuralAtmos-v2`):**
   - 8-year raw observation-only GOES-East/West `ABI-L2-CMIPF` archive (`2019–2026`, `1.9 GB`, `C08/C09/C10/C12/C13/C15`, zero GFS-backed Level-2 retrievals, `5,833/5,838` valid cycles = `99.91%`!) synced to both Macs.
-  - Parallel ensemble training launched: M5 Pro `v2-member-A` (`48/80/128/160`, `3,000` steps, seed `20101`, `--checkpoint`) and M1 Pro `v2-member-B` (`32/64/96/128`, `2,000` steps, seed `20202`, `--checkpoint`, 100% native MPS).
+  - **M5 Pro `v2-member-A` (`PID 21631`, `48/80/128/160`, `3,000` steps, seed `20101`, `--checkpoint`, `9.09 GB` RSS, `163 GiB` free):** active in Stage B (`maxF=48`, `step 1000/3000`). `DEV 2025 [ema]`: `step 300 obj=9.4655 → step 600 obj=8.8695 → step 900 obj=8.2631` (`MSLP=3.2791, Z500=39.54, Z850=26.74, T=4.932, Td=5.222, Td7=6.86, RH90_auc=0.778, wet_auc=0.804 BS=0.127, gR_P=0.661`).
+  - **M1 Pro `v2-member-B` (`PID 92758`, stopped cleanly at `05:16 UTC`):** exceeded the `5.0 GB` swap cap (`5.92 GB`, disk `16 GiB`, ~63m per 250 steps). Killed cleanly -> recovered to `2.45 GB` swap / `19 GiB` free (`step 500` checkpoint preserved). Plan: run a stronger full 11-year (`2014–2024`, 6h) `v2-member-B` (seed `20202`) sequentially on M5 Pro right after `v2-member-A` finishes.
+  - **Pre-built & verified standalone modules (`d35fa3d`, `0/22` `echo_scores.DEPENDENCIES` touched):**
+    - `pipeline/plains/goes_v2_live.py`: live causal raw `ABI-L2-CMIPF` reader (caught that `data/satellite_cache/goes18|goes19/comp_mcmip/` currently holds `TPWF` instead of `MCMIPC`!). Smoke test (`2026122904Z`): **`2.22s`**, **`100.0%` coverage on all 6 bands (`C08/C09/C10/C12/C13/C15`)**.
+    - `pipeline/plains/refl_gen_v2.py` + `tests/test_refl_gen_v2.py` (`4/4 OK`): handoff-free `F01–F60` continuous `ReflSharpNetV2` (`27` spatial channels = `exp(-h/4)` advected `F00` radar + 14 `NeuralAtmos-v2` 3D physics channels, continuous dry-air guardrail).
 
 ### Multi-wave `NeuralAtmos` roadmap (approved 29 December 2026 at 03:40 UTC)
 
