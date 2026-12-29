@@ -536,6 +536,8 @@ def main() -> None:
     ap.add_argument("--train-start-year", type=int, default=2014)
     ap.add_argument("--train-stride-h", type=int, default=6)
     ap.add_argument("--low-ram", action="store_true")
+    ap.add_argument("--init-ckpt", type=Path, default=None)
+    ap.add_argument("--stage-c-only", action="store_true")
     ap.add_argument("--ckpt", type=Path, default=None)
     args = ap.parse_args()
 
@@ -614,6 +616,11 @@ def main() -> None:
         LOG.info("SMOKE v2 EVAL OK: %s", ev["summary"])
         return
 
+    if args.init_ckpt is not None:
+        ck_init = torch.load(args.init_ckpt, map_location=device, weights_only=False)
+        model.load_state_dict(ck_init["state"], strict=True)
+        LOG.info("Warm-started NeuralAtmos-v2 from %s (step=%s)", args.init_ckpt, ck_init.get("step"))
+
     tr = _load_split_ram_v2(
         args.train_start_year, 2025, q_ids, stride_h=args.train_stride_h,
         goes_dir=args.goes_dir, low_ram=args.low_ram,
@@ -628,8 +635,8 @@ def main() -> None:
     rng = np.random.default_rng(args.seed)
     t0 = last_t = time.monotonic()
     best_obj = best_ema_obj = float("inf")
-    s_a = int(args.steps * (3000.0 / 11000.0))
-    s_b = int(args.steps * (7000.0 / 11000.0))
+    s_a = 0 if args.stage_c_only else int(args.steps * (3000.0 / 11000.0))
+    s_b = 0 if args.stage_c_only else int(args.steps * (7000.0 / 11000.0))
 
     prev_stage = 0
     for step in range(1, args.steps + 1):
