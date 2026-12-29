@@ -44,7 +44,7 @@ All waves stay **100% observation-only** (zero HRRR, GFS, ERA5, NWP, reanalysis,
   2. **1-hour short-range stepping (`F00–F18`)** to sharpen diurnal boundary-layer/frontal timing and storm initiation.
   3. **`NeuralAtmos`-fed specialists:** retrain QPF, Snow/Kuchera, Gust, and Severe/Lightning companions directly on `NeuralAtmos`'s 3D moisture/lift/shear fields instead of station-only proxies.
 - **Wave 3 (higher detail & longer range):**
-  1. **Nested `~9 km` CONUS child grid** fed by the `21 km` outer grid, assimilating dense CWOP/mesonet + 9 km terrain forcing for plains drylines, lake-effect, and mountain rain shadows.
+  1. **Nested `~10–12 km` CONUS child grid (Option B, approved):** `~448×256` over CONUS + nearshore (RAP-or-better U.S. detail while keeping `21 km` on the outer Pacific/Arctic box for ~2.5× faster multi-member ensembles), assimilating dense CWOP/mesonet + high-res terrain forcing for plains drylines, lake-effect, and mountain rain shadows.
   2. **`F60–F120` (5-day) ensemble extension** running 3–5 diverse `NeuralAtmos` members + calibrated ensemble spread on Vibe CPU (~15–25s total).
 - **Wave 4 (cycling assimilation & next-gen observation networks):**
   1. **Cycling Data Assimilation (FART-only background):** replace cold Barnes-only `F00` initialization with a learned cycling assimilation step that uses FART's own previous 1h/3h forecast as the dynamically balanced background nudged by brand-new stations, balloons, buoys, radar, GOES, and ATMS observations (100% observation-only, zero HRRR/GFS/ERA5/NWP).
