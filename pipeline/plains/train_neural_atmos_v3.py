@@ -221,7 +221,7 @@ def _assemble_batch_v3(
     def _bslice(off: int) -> np.ndarray:
         bi = b0_i - off
         ok = (bi >= 0) & (bi < len(buoy))
-        out = np.full((bsz, len(BUOY_STATIONS), 5), np.nan, dtype=np.float32)
+        out = np.full((bsz, buoy.shape[1], 5), np.nan, dtype=np.float32)
         if ok.any():
             out[ok] = buoy[bi[ok]]
         return out

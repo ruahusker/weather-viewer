@@ -42,9 +42,10 @@
 | 700 hPa `RH≥85% / ≥90%` AUC | `0.7455 / 0.7417` | vs `0.7452 / 0.7414` | Both improved | Both improved |
 
 - **Vibe 1-thread CPU live blend timing (`OMP_NUM_THREADS=1`):** **`43.21s`** warm live (`buoys_live=16`, `arctic=73/7`, live raw GOES `100.0%` cov in `2.15s`; cold first pass under active `18Z` load `69.14s` + `15.63s` init). Leaves ~`5.5–10 min` headroom inside the 60m budget.
-- **Active background runs (29 Dec 2026, `18:10 CST`):**
-  - **Wave 2 `atms_v2` (NOAA-20/21 183 GHz) — 3-host parallel build:** **`2025` 100% DONE** (`198.4 MB`, `1,459/1,460` valid cycles, mirrored to M5 Pro). **M5 Pro** building `2023` (`116/1,460`, `ok=116`, `12.8s/cyc`, `171 GiB` free, ETA `~22:55 CST`); **Vibe** building `2026` (`236/1,452`, `ok=236`, `20.4s/cyc`, `141G` free, ETA `~01:00 CST`); **M1 Pro** building `2024` (`476/1,464`, `ok=476`, `1.22 GB` swap, `18 GiB` free, ETA `~05:10 CST`).
-  - **Live `r32`:** `MainPID=1091063`, **`2026122923` verified through `F84` in `2941.3s`** (`0` errors/warnings, `has_na2_phys=True`, `goes=100.0%` cov). (`r31a` retired cleanly after **4 consecutive clean `F84` publishes**, `19Z–22Z`.)
+- **Active background runs (29 Dec 2026, `21:39 CST`):**
+  - **Wave 2 `NeuralAtmos-v3` (`neural_atmos_v3_mA_20261229`) — RUNNING on M5 Pro MPS (`PID 34057`):** 5-level `21 km` (`384×240`) DS-FiLM U-Net (`1,355,171` params, `widths=64/96/128/160/192`), dual-rate `1h` `F00–F18` + `3h` `F18–F60`, warm-started from `NeuralAtmos-v2` (`exact=55, sliced=56, new_or_buf=28`), **`38` ocean buoys** (`20` Pacific/Gulf + `18` Western Atlantic), `GOES-19/18` (`2019–2026`), `NEXRAD F00` (`2020–2026`), and `NOAA-20/21 ATMS` microwave (`2023–2026`). `2,400` steps chained directly into 5-ablation untouched-2026 verify (`all`, `no_goes`, `no_refl`, `no_atms`, `obs_only`).
+  - **Wave 2 `atms_v2` (NOAA-20/21 183 GHz) — 4/4 YEARS 100% DONE & SYNCED:** `2023` (`189 MB`, `1,460/1,460`), `2024` (`190 MB`, `1,464/1,464`), `2025` (`190 MB`, `1,459/1,460`), `2026` (`189 MB`, `1,452/1,453`) = **`5,835/5,837` (`99.97%` valid cycles, `757 MB`)** on both Vibe and M5 Pro. All background ATMS builders cleanly stopped.
+  - **Live `r32`:** `MainPID=1091063`, **`4/4` consecutive clean `F84` publishes** (`23Z` `2941.3s`, `00Z`, `01Z`, `02Z` `3071.1s`, `0` errors/warnings, `has_na2_phys=True`, `goes=100.0%` cov); `2026123003` active past `F18`. (`r31a` retired cleanly after `4/4` clean `F84` publishes, `19Z–22Z`.)
 
 ### PREVIOUS RELEASE (rollback target): `r30a` (`fart-core15-v1`) · 29 December 2026 at 05:16 UTC
 

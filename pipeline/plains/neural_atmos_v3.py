@@ -567,18 +567,20 @@ def warm_start_from_v2(v3_model: NeuralAtmosV3Core, v2_ckpt_path: Path) -> dict[
       `u*_proj` `(up, skip)` split when widening channels (`c1=64, c2=96`),
       keeping small non-zero init on new branches so all added channels train cleanly.
     """
+    dev = next(v3_model.parameters()).device
     ck = torch.load(v2_ckpt_path, map_location="cpu", weights_only=False)
-    src = ck["state"] if "state" in ck else ck
+    raw_src = ck["state"] if "state" in ck else ck
+    src = {k: (v.to(dev) if isinstance(v, Tensor) else v) for k, v in raw_src.items()}
     src_c1 = int(src["stem.weight"].shape[0])
     src_c2 = int(src["d1.weight"].shape[0])
     src_c3 = int(src["d2.weight"].shape[0])
     src_c4 = int(src["d3.weight"].shape[0])
     c1, c2, c3, c4, _ = v3_model.widths
 
-    m1 = _group_channel_map(src_c1, c1, groups=8)
-    m2 = _group_channel_map(src_c2, c2, groups=8)
-    m3 = _group_channel_map(src_c3, c3, groups=8)
-    m4 = _group_channel_map(src_c4, c4, groups=8)
+    m1 = _group_channel_map(src_c1, c1, groups=8).to(dev)
+    m2 = _group_channel_map(src_c2, c2, groups=8).to(dev)
+    m3 = _group_channel_map(src_c3, c3, groups=8).to(dev)
+    m4 = _group_channel_map(src_c4, c4, groups=8).to(dev)
 
     exact = sliced = 0
     with torch.no_grad():
