@@ -100,7 +100,7 @@ All waves stay **100% observation-only** (zero HRRR, GFS, ERA5, NWP, reanalysis,
   2. **`F60–F120` (5-day) ensemble extension** running 3–5 diverse `NeuralAtmos` members + calibrated ensemble spread on Vibe CPU (~15–25s total).
 - **Wave 4 (cycling assimilation & next-gen observation networks):**
   1. **Cycling Data Assimilation (FART-only background):** replace cold Barnes-only `F00` initialization with a learned cycling assimilation step that uses FART's own previous 1h/3h forecast as the dynamically balanced background nudged by brand-new stations, balloons, buoys, radar, GOES, and ATMS observations (100% observation-only, zero HRRR/GFS/ERA5/NWP).
-  2. **Next-Gen Free Observation Networks:** assimilate commercial aircraft vertical profiles (`ACARS`/`AMDAR`), GOES `GLM` lightning + daytime visible (`C02`/`C07`), ground `GPS-Met` precipitable water, NEXRAD Dual-Pol (`CC`/`ZDR`) & 3D radial velocity, and `SNOTEL` mountain snowpack + high-density state mesonets.
+  2. **Next-Gen Free Observation Networks:** assimilate commercial aircraft vertical profiles (`ACARS`/`AMDAR`), GOES `GLM` lightning + daytime visible (`C02`/`C07`), ground `GPS-Met` precipitable water, **pure radar-only 3D NOAA MRMS vertical slices (`s3://noaa-mrms-pds`, `2020–2026` archive + live: `1/3/5/7 km` reflectivity, `EchoTop18/30/50`, `VIL`, `AzShear`, Dual-Pol `CC`/`ZDR`/`KDP` — strictly skipping any HRRR/RAP-blended MRMS fields) + NEXRAD Level-III `VAD` wind profiles (`NVW` across ~140 sites every 5–10 min, `2020–2026` archive + live)**, and `SNOTEL` mountain snowpack + high-density state mesonets.
 
 ### Earlier milestone · `NeuralAtmos-v1` verified on untouched 2026 · 29 December 2026 at 01:15 UTC
 
