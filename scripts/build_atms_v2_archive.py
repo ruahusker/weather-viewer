@@ -21,6 +21,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -33,9 +34,10 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from pipeline.atms import BANDS, FOLDER, MONIKER, Source, decode, fetch, file_string, in_region, inventory
+from pipeline.atms import BANDS, FOLDER, MONIKER, Source, decode, download, file_string, in_region, inventory
 
 LOG = logging.getLogger("build_atms_v2_archive")
+_H5_LOCK = threading.Lock()
 
 NX_V2 = 384
 NY_V2 = 240
@@ -92,6 +94,36 @@ def _free_gib(path: Path) -> float:
     return usage.free / (1024.0 ** 3)
 
 
+def _fetch_safe(root: Path, item: Source) -> Path:
+    """Download ATMS granule outside HDF5 lock; serialize h5py.is_hdf5 checks."""
+    import h5py
+
+    dst = root / Path(item.path).name
+    if dst.is_file():
+        if dst.stat().st_size != item.size:
+            dst.unlink(missing_ok=True)
+        else:
+            with _H5_LOCK:
+                ok = h5py.is_hdf5(dst)
+            if not ok:
+                dst.unlink(missing_ok=True)
+    if not dst.exists():
+        blob = download(item.satellite, item.path)
+        if len(blob) != item.size:
+            raise ValueError("Incomplete ATMS granule")
+        tmp = dst.with_suffix(".partial")
+        tmp.write_bytes(blob)
+        with _H5_LOCK:
+            ok = h5py.is_hdf5(tmp)
+        if not ok:
+            tmp.unlink(missing_ok=True)
+            raise ValueError("Invalid ATMS container")
+        tmp.replace(dst)
+    if dst.stat().st_size != item.size:
+        raise ValueError("Truncated granule")
+    return dst
+
+
 def _fetch_day_points(
     work_dir: Path,
     sat: str,
@@ -138,23 +170,26 @@ def _fetch_day_points(
         def nearby(pair: tuple[int, float]) -> tuple[int, bool]:
             i, margin = pair
             try:
-                p = fetch(day_dir, candidates[i])
-                with h5py.File(p, "r") as f:
-                    g = f["All_Data/ATMS-SDR-GEO_All"]
-                    return i, bool(in_region(g["Latitude"][...], g["Longitude"][...], margin).any())
+                p = _fetch_safe(day_dir, candidates[i])
+                with _H5_LOCK:
+                    with h5py.File(p, "r") as f:
+                        g = f["All_Data/ATMS-SDR-GEO_All"]
+                        return i, bool(in_region(g["Latitude"][...], g["Longitude"][...], margin).any())
             except Exception:
                 return i, False
 
         def extract(i: int) -> tuple[datetime, datetime, np.ndarray] | None:
             try:
                 sensor = readings[candidates[i].identity]
-                p = fetch(day_dir, sensor)
-                with h5py.File(p, "r") as f:
-                    ref = geos.get(file_string(f, "N_GEO_Ref"))
+                p = _fetch_safe(day_dir, sensor)
+                with _H5_LOCK:
+                    with h5py.File(p, "r") as f:
+                        ref = geos.get(file_string(f, "N_GEO_Ref"))
                 if ref is None or ref.identity != sensor.identity:
                     return None
-                q = fetch(day_dir, ref)
-                pts = decode(p, q, sensor)
+                q = _fetch_safe(day_dir, ref)
+                with _H5_LOCK:
+                    pts = decode(p, q, sensor)
                 if len(pts) == 0:
                     return None
                 # Use exact S3 arrival when live-streamed; on historical S3 backfills (e.g. early 2023
@@ -237,7 +272,15 @@ def _grid_cycle(
     return out
 
 
-def build_year(year: int, out_dir: Path, stride_h: int, workers: int, work_dir: Path, min_free_gib: float) -> None:
+def build_year(
+    year: int,
+    out_dir: Path,
+    stride_h: int,
+    workers: int,
+    work_dir: Path,
+    min_free_gib: float,
+    day_workers: int = 1,
+) -> None:
     out_path = out_dir / f"atms_v2_{year}_{stride_h}h.npz"
     if out_path.is_file():
         LOG.info("Skipping existing %s (%.1f MB)", out_path.name, out_path.stat().st_size / 1e6)
@@ -262,46 +305,64 @@ def build_year(year: int, out_dir: Path, stride_h: int, workers: int, work_dir: 
     hours = np.array([int(c.timestamp() // 3600) for c in cycles], dtype=np.int64)
     ok_cycles = 0
     t0 = time.monotonic()
-    LOG.info("Building %s: %d cycles (stride=%dh, workers=%d)", out_path.name, n, stride_h, workers)
+    chunk_sz = max(1, int(day_workers))
+    LOG.info("Building %s: %d cycles (stride=%dh, day_workers=%d, workers=%d)", out_path.name, n, stride_h, chunk_sz, workers)
 
-    # Walk day-by-day, retaining a rolling 12h buffer of decoded granules for causal 8h lookback
-    day_cur = start - timedelta(days=1)
+    # Walk ordered day chunks, fetching (day, sat) concurrently and gridding chronologically
     last_day = (end - timedelta(seconds=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    all_days: list[datetime] = []
+    d_tmp = start - timedelta(days=1)
+    while d_tmp <= last_day:
+        all_days.append(d_tmp)
+        d_tmp += timedelta(days=1)
+
     buf: list[tuple[datetime, datetime, np.ndarray]] = []
     ci = 0
     day_count = 0
 
-    while day_cur <= last_day:
+    for offset in range(0, len(all_days), chunk_sz):
         free = _free_gib(work_dir)
         if free < min_free_gib:
             LOG.error("Aborting ATMS %d: free disk %.2f GiB < %.2f GiB floor", year, free, min_free_gib)
             raise SystemExit(2)
 
-        for sat in MONIKER:
-            buf.extend(_fetch_day_points(work_dir, sat, day_cur, workers))
+        chunk = all_days[offset : offset + chunk_sz]
+        tasks = [(d, sat) for d in chunk for sat in MONIKER]
+        fetched: dict[datetime, list[tuple[datetime, datetime, np.ndarray]]] = {d: [] for d in chunk}
+        if len(tasks) > 1:
+            with ThreadPoolExecutor(max_workers=len(tasks)) as day_pool:
+                futs = {day_pool.submit(_fetch_day_points, work_dir, sat, d, workers): d for d, sat in tasks}
+                for fut, d in futs.items():
+                    fetched[d].extend(fut.result())
+        else:
+            d, sat = tasks[0]
+            fetched[d].extend(_fetch_day_points(work_dir, sat, d, workers))
 
-        # Grid all cycles falling on this UTC day (skip day_cur == start - 1 day, which only seeds lookback)
-        next_day = day_cur + timedelta(days=1)
-        while ci < n and cycles[ci] < next_day:
-            c_dt = cycles[ci]
-            arr = _grid_cycle(c_dt, buf)
-            data[ci] = arr
-            if (arr[5] != 0).any():
-                ok_cycles += 1
-            ci += 1
+        for day_cur in chunk:
+            buf.extend(fetched.pop(day_cur))
+            # Grid all cycles falling on this UTC day (skip day_cur == start - 1 day, which only seeds lookback)
+            next_day = day_cur + timedelta(days=1)
+            while ci < n and cycles[ci] < next_day:
+                c_dt = cycles[ci]
+                arr = _grid_cycle(c_dt, buf)
+                data[ci] = arr
+                if (arr[5] != 0).any():
+                    ok_cycles += 1
+                ci += 1
 
-        # Trim decoded granules older than 12h before next day's start
-        cutoff = next_day - timedelta(hours=12)
-        buf = [g for g in buf if g[0] >= cutoff]
-        day_count += 1
-        if day_count in (2, 10) or day_count % 30 == 0 or day_cur == last_day:
-            el = time.monotonic() - t0
-            cov = float((data[max(0, ci - 1), 5] != 0).mean() * 100.0) if ci > 0 else 0.0
-            LOG.info(
-                "  %d day=%s cyc=%d/%d (ok=%d, last cov=%.1f%%, free=%.1fGiB, elapsed=%.0fs)",
-                year, day_cur.strftime("%Y-%m-%d"), ci, n, ok_cycles, cov, _free_gib(work_dir), el,
-            )
-        day_cur = next_day
+            # Trim decoded granules older than 12h before next day's start
+            cutoff = next_day - timedelta(hours=12)
+            buf = [g for g in buf if g[0] >= cutoff]
+            day_count += 1
+            if day_count in (2, 10) or day_count % 30 == 0 or day_cur == last_day:
+                el = time.monotonic() - t0
+                cov = float((data[max(0, ci - 1), 5] != 0).mean() * 100.0) if ci > 0 else 0.0
+                rate_s = el / max(1, ci)
+                eta_min = rate_s * max(0, n - ci) / 60.0 if ci > 0 else 0.0
+                LOG.info(
+                    "  %d day=%s cyc=%d/%d (ok=%d, last cov=%.1f%%, free=%.1fGiB, %.2fs/cyc, elapsed=%.0fs, eta=%.0fm)",
+                    year, day_cur.strftime("%Y-%m-%d"), ci, n, ok_cycles, cov, _free_gib(work_dir), rate_s, el, eta_min,
+                )
 
     tmp = out_path.with_suffix(".tmp.npz")
     np.savez_compressed(
@@ -329,6 +390,7 @@ def main() -> None:
     ap.add_argument("--years", type=int, nargs="+", default=[2025, 2026, 2024, 2023])
     ap.add_argument("--stride-h", type=int, default=6)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--day-workers", type=int, default=1)
     ap.add_argument("--work-dir", type=Path, default=Path("/tmp/atms_v2_work"))
     ap.add_argument("--min-free-gib", type=float, default=15.5)
     ap.add_argument("--test-one", action="store_true")
@@ -360,7 +422,7 @@ def main() -> None:
         return
 
     for y in args.years:
-        build_year(y, args.out, args.stride_h, args.workers, args.work_dir, args.min_free_gib)
+        build_year(y, args.out, args.stride_h, args.workers, args.work_dir, args.min_free_gib, day_workers=args.day_workers)
 
 
 if __name__ == "__main__":
