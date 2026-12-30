@@ -41,6 +41,11 @@ from torch import Tensor
 from . import arctic
 from .accelerator import thermal_backoff, training_device
 from .archive import ROOT, catalog
+from .atlantic_buoys import (
+    STATIONS as ATLANTIC_BUOY_STATIONS,
+    available_years as atlantic_buoy_years,
+    history as atlantic_buoy_history,
+)
 from .buoys import STATIONS as BUOY_STATIONS
 from .neural_atmos import (
     KT_TO_MS,
@@ -156,10 +161,18 @@ def _load_split_ram_v3(
     *,
     low_ram: bool = False,
     half_res: bool = False,
+    use_atlantic_buoys: bool = True,
 ) -> dict:
     split = _load_split_ram_v2(
         start_yr, end_yr, q_ids, stride_h=stride_h, goes_dir=goes_dir, low_ram=low_ram, half_res=half_res,
     )
+    if use_atlantic_buoys:
+        b_first = int(split["buoy_first"])
+        atl = atlantic_buoy_history(b_first, b_first + len(split["buoy"]))
+        valid_pct = 100.0 * float(np.isfinite(atl[..., 0]).mean())
+        split["buoy"] = np.concatenate((split["buoy"], atl), axis=1)
+        LOG.info("Split %d-%d appended %d Atlantic buoys (total=%d, pres valid=%.1f%%)",
+                 start_yr, end_yr, atl.shape[1], split["buoy"].shape[1], valid_pct)
     split["refl"] = _load_f00_refl_years(start_yr, end_yr, refl_dir, half_res=half_res)
     split["atms"] = _load_atms_years(start_yr, end_yr, atms_dir, half_res=half_res)
     n_r = int(sum(1 for h in split["issues"] if int(h) in split["refl"]))
@@ -490,6 +503,7 @@ def main() -> None:
     ap.add_argument("--train-start-year", type=int, default=2019)
     ap.add_argument("--train-stride-h", type=int, default=6)
     ap.add_argument("--half-res", action="store_true")
+    ap.add_argument("--no-atlantic-buoys", action="store_true")
     ap.add_argument("--ckpt", type=Path, default=None)
     args = ap.parse_args()
 
@@ -507,6 +521,14 @@ def main() -> None:
     s_arctic = np.array([[s["lon"], s["lat"]] for s in a_meta["surface"]], dtype=np.float32)
     r_arctic = np.array([[r["lon"], r["lat"]] for r in a_meta["raob"]], dtype=np.float32)
     b_coords = np.array([[lon, lat] for lat, lon in BUOY_STATIONS.values()], dtype=np.float32)
+    use_atl = (not args.no_atlantic_buoys) and bool(atlantic_buoy_years())
+    if use_atl:
+        b_atl = np.array([[lon, lat] for lat, lon in ATLANTIC_BUOY_STATIONS.values()], dtype=np.float32)
+        b_coords = np.concatenate((b_coords, b_atl), axis=0)
+        LOG.info("Atlantic buoys ENABLED: %d total ocean buoys (%d Pacific/Gulf + %d Western Atlantic)",
+                 len(b_coords), len(BUOY_STATIONS), len(b_atl))
+    else:
+        LOG.info("Atlantic buoys disabled or not yet archived; using %d Pacific/Gulf buoys", len(b_coords))
 
     grid = (
         NeuralAtmosV2Grid(nx=192, ny=120, dx_m=42000.0, dy_m=42000.0)
@@ -541,7 +563,8 @@ def main() -> None:
         model.load_state_dict(ck["state"])
         te = _load_split_ram_v3(
             2026, 2027, q_ids, stride_h=12,
-            goes_dir=args.goes_dir, refl_dir=args.refl_dir, atms_dir=args.atms_dir, half_res=args.half_res,
+            goes_dir=args.goes_dir, refl_dir=args.refl_dir, atms_dir=args.atms_dir,
+            half_res=args.half_res, use_atlantic_buoys=use_atl,
         )
         rep_all = evaluate_split_v3(model, te, an, s_cfg, r_cfg, bg_r, pairs, device, batch_size=args.eval_batch, short_1h_until=args.short_1h_until, use_goes=True, use_refl=True, use_atms=True)
         rep_nogoes = evaluate_split_v3(model, te, an, s_cfg, r_cfg, bg_r, pairs, device, batch_size=args.eval_batch, short_1h_until=args.short_1h_until, use_goes=False, use_refl=True, use_atms=True)
@@ -575,7 +598,8 @@ def main() -> None:
     if args.stage == "smoke":
         tr = _load_split_ram_v3(
             2024, 2025, q_ids, stride_h=12,
-            goes_dir=args.goes_dir, refl_dir=args.refl_dir, atms_dir=args.atms_dir, half_res=args.half_res,
+            goes_dir=args.goes_dir, refl_dir=args.refl_dir, atms_dir=args.atms_dir,
+            half_res=args.half_res, use_atlantic_buoys=use_atl,
         )
         opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=2e-4)
         rng = np.random.default_rng(args.seed)
@@ -596,11 +620,13 @@ def main() -> None:
 
     tr = _load_split_ram_v3(
         args.train_start_year, 2025, q_ids, stride_h=args.train_stride_h,
-        goes_dir=args.goes_dir, refl_dir=args.refl_dir, atms_dir=args.atms_dir, half_res=args.half_res,
+        goes_dir=args.goes_dir, refl_dir=args.refl_dir, atms_dir=args.atms_dir,
+        half_res=args.half_res, use_atlantic_buoys=use_atl,
     )
     dv = _load_split_ram_v3(
         2025, 2026, q_ids, stride_h=12,
-        goes_dir=args.goes_dir, refl_dir=args.refl_dir, atms_dir=args.atms_dir, half_res=args.half_res,
+        goes_dir=args.goes_dir, refl_dir=args.refl_dir, atms_dir=args.atms_dir,
+        half_res=args.half_res, use_atlantic_buoys=use_atl,
     )
     ema = copy.deepcopy(model).eval()
     for p in ema.parameters():
