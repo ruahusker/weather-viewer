@@ -1,0 +1,21 @@
+[Unit]
+Description=FART public run and training statistics
+After=network-online.target
+
+[Service]
+User=main
+WorkingDirectory=/home/main/weather-viewer
+EnvironmentFile=-/etc/default/fart-telemetry
+ExecStart=/home/main/weather-viewer/.venv/bin/python -B scripts/fart_telemetry.py
+Nice=12
+CPUWeight=10
+MemoryMax=128M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/main/weather-viewer/data/verification
+PrivateTmp=true
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091019">
+  <title>FART · Model performance | WX Viewer</title>
+  <link rel="stylesheet" href="/static/fart/dashboard.css?v=3">
+  <script defer src="/static/fart/dashboard.js?v=3"></script>
+</head>
+<body id="overview">
+<header>
+  <div class="wrap row">
+    <a href="#overview" class="brand" aria-label="FART overview">
+      <svg width="38" height="38" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round">
+        <path d="M8 13h13a5 5 0 1 0-5-5M3 20h28a5 5 0 1 0-4-8M10 27h12a5 5 0 1 1-5 5"/>
+      </svg> FART
+    </a>
+    <nav><a href="#overview">Overview</a><a href="#products">Products</a><a href="#training">Training</a><a href="#runs">Run history</a></nav>
+    <a href="/wx/" class="out">WX Viewer <span>↗</span></a>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading"><div><h1>Model performance</h1>
+    <p>Forecasts from Atmospheric Reports and Trends <span class="sep">·</span> Experimental</p></div>
+    <div id="asof" class="mono">Connecting…</div>
+  </div>
+  <section class="panel live" id="live" aria-label="Current forecast cycle">Reading publisher status…</section>
+  <section id="accuracy">
+    <div class="heading"><h2>Forecast accuracy</h2>
+      <div class="switch" id="windows" aria-label="Verification period">
+        <button value="24h">24h</button><button value="7d" aria-pressed="true">7d</button>
+        <button value="14d">14d</button><button value="30d">30d</button>
+      </div>
+    </div>
+    <p id="message" role="status">Loading verification records…</p>
+    <div id="stats" hidden>
+      <div class="controls">
+        <label>Product<select id="product"></select></label>
+        <label>Compare with<select id="peer"></select></label>
+        <label>Measure<select id="measure">
+          <option value="mae">Mean absolute error</option><option value="rmse">Root mean square error</option>
+          <option value="bias">Mean bias</option>
+        </select></label>
+        <label>Forecast hour<select id="lead"></select></label>
+      </div>
+      <div class="charts">
+        <article class="panel">
+          <div class="row"><h3 id="chartTitle">Error by forecast hour</h3>
+            <div class="switch" id="axis"><button value="lead" aria-pressed="true">By lead</button><button value="date" aria-pressed="false">Over time</button></div></div>
+          <div id="summary" class="row"></div>
+          <div id="chart"></div>
+          <div class="row note"><span id="chartInfo"></span><span id="direction"></span></div>
+        </article>
+        <article class="panel spatial">
+          <div class="row"><h3>FART station bias</h3><small id="mapCount"></small></div>
+          <div id="map"></div>
+          <div id="scale" class="row"></div>
+          <div class="note" id="station"></div>
+        </article>
+      </div>
+      <article class="panel tablePanel">
+        <div class="row"><h3>Head-to-head comparisons</h3><span class="context"></span></div>
+        <div class="scroll"><table><thead id="compareHead"></thead><tbody id="compareRows"></tbody></table></div>
+        <div class="foot">Each row compares FART with one model on common station reports. Samples can differ between rows. Select a model to chart it.</div>
+      </article>
+      <article class="panel tablePanel" id="events" hidden>
+        <div class="row"><h3 id="eventTitle"></h3><span class="context"></span></div>
+        <div class="scroll"><table><thead><tr><th>Model</th><th>Hits</th><th>Misses</th><th>False alarms</th><th>Detection</th><th>False alarm ratio</th><th>CSI</th></tr></thead>
+          <tbody id="eventRows"></tbody></table></div>
+        <div class="foot">Critical success index (CSI) is the share of hits among hits, misses and false alarms combined. Higher is better. Dashes indicate no applicable events.</div>
+      </article>
+      <section id="products">
+        <div class="heading"><h2>Product scorecard</h2><button id="export">Download CSV ↓</button></div>
+        <article class="panel tablePanel">
+          <div class="row"><h3 id="productTitle"></h3><small>All available FART reports</small></div>
+          <div class="scroll"><table><thead><tr><th>Product</th><th>MAE by hour</th><th>MAE</th><th>RMSE</th><th>Bias</th><th>Stations</th><th>Pairs</th></tr></thead>
+            <tbody id="productRows"></tbody></table></div>
+          <div class="foot" id="verified"></div>
+        </article>
+      </section>
+      <details class="panel">
+        <summary>How are these scores calculated?</summary>
+        <p>Each pair is one forecast and one observation at the same site and valid hour. Peer scores use the same forecast lead and only reports available to both models. The station plot and product table include every verified FART report, even when a peer is missing.</p>
+        <p>MAE averages absolute errors. RMSE gives greater weight to large errors. Bias averages forecast minus observation, so positive means high. Humidity errors are in percentage points. Each dot shows a station’s average bias, with equal color intervals around zero.</p>
+        <p>US ASOS stations supply surface observations. Six-hour precipitation requires six consecutive hourly reports. Snow depth uses nearby COOP readings within 0.25° and measures snow on the ground. Relative humidity and dewpoint spread are calculated separately from each source’s temperature and dewpoint. Six-hour changes compare two leads from the same run.</p>
+        <p>Windows end at the latest verification update and can contain partial history, older FART versions and gaps. Different products and leads have different sample sizes. The time plot groups reports by UTC day, or by hour for 24h. Charts connect recorded scores only. A missing comparison means no matched reports. No radar skill is inferred from precipitation totals.</p>
+      </details>
+    </div>
+  </section>
+  <section id="training">
+    <div class="heading"><h2>Training activity</h2><small>Host checks every 75 seconds</small></div>
+    <div id="hosts">Waiting for training hosts…</div>
+    <p class="foot">Steps refer to the logged member or stage. Idle hosts show their last log. Loss measures training progress within one job and does not measure published forecast accuracy. CPU and memory refer to the sampled process.</p>
+    <article id="learning" class="panel tablePanel" hidden>
+      <div class="row"><h3>Vibe · Forecast adjustments</h3><small id="learningInfo"></small></div>
+      <div class="scroll"><table><thead id="learningHead"></thead><tbody id="learningRows"></tbody></table></div>
+      <div class="foot">Each cell shows validation MAE before → after a proposed correction. Green checks mark adjustments accepted for this cycle. Vibe tests them on later observations held out from fitting. Published forecast errors appear in the accuracy charts above.</div>
+    </article>
+  </section>
+  <section id="runs">
+    <div class="heading"><h2>Run history</h2><small>UTC cycles</small></div>
+    <article class="panel tablePanel">
+      <div class="scroll"><table><thead><tr><th>Cycle</th><th>Status</th><th>Hours ready</th><th>Products</th><th>Latest publication</th><th>Elapsed</th></tr></thead>
+        <tbody id="history"></tbody></table></div>
+    </article>
+    <article class="panel" id="inputs"></article>
+  </section>
+  <footer class="row"><span>FART uses observations for forecasting. Other models appear only as benchmarks.</span><a href="#overview">Back to top ↑</a></footer>
+</main>
+</body>
+</html>

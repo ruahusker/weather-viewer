@@ -729,6 +729,9 @@ def build_summary(
     tmp_path.write_text(json.dumps(summary, separators=(",", ":")))
     os.chmod(tmp_path, 0o644)
     os.replace(tmp_path, summary_path)
+    if summary_path == SUMMARY_PATH:
+        from pipeline.fart_scorecard import publish
+        publish(summary_path.parent, now, WINDOWS, stations, data, obs, summary)
     LOG.info(
         "Wrote %s (%d snapshots, %d verified valid hours, %d US ASOS sites)",
         summary_path,

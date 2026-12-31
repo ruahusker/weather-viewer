@@ -6,6 +6,45 @@
 
 ## Start here
 
+### Public model performance dashboard · 31 December 2026
+
+[vibeprojects.us/fart](https://www.vibeprojects.us/fart) is the public statistics page.
+The Vibe homepage and the FART guide link to it. The old WX Viewer comparison
+popup is retired. The viewer, Monitor, legacy verification API, forecast process
+and training schedules continue independently.
+
+- The responsive UI lives in `web/static/fart/`. Bump the CSS and JS query
+  versions in its index after changes. The station backdrop uses a simplified
+  Natural Earth 50m US outline and the viewer's state lines in Albers projection.
+  The station plot and scorecard use all eligible FART observations. Head-to-head
+  and trend plots use a separate common station, lead and valid-time mask for
+  each peer. The period selector can include partial windows. Six-hour changes
+  require both leads from the same initialization. The time view pools samples
+  by UTC day or by UTC hour in the 24h window. These scores can span releases.
+- `weather-verification.timer` runs `pipeline.model_verification` hourly.
+  `pipeline/fart_scorecard.py` writes four atomic static files in
+  `data/verification/fart-{24h,7d,14d,30d}.json`. Rebuild from existing records
+  with `.venv/bin/python -m pipeline.model_verification --summarize-only`.
+  Peer data stays inside verification. The website adds no model inputs.
+- Vibe runs `systemd/weather-fart-telemetry.service` as main. Every five
+  seconds `scripts/fart_telemetry.py` reads publisher and staging state and
+  writes `data/verification/fart-live.json`. Only run_meta completed_fxx counts
+  as ready. Staged files and receipts show the latest work observed. The page
+  polls every ten seconds while visible. Calibration results come from the
+  latest published run's learning record and use its own validation period.
+- Every 75 seconds the collector runs `scripts/fart_host.py` locally and via
+  noninteractive SSH on the Macs. Keep FART_M1 and FART_M5 SSH destinations in
+  root-only `/etc/default/fart-telemetry` on Vibe. No remote daemon is needed.
+  The sampler recognizes Python trainers and archive builders, reads a bounded
+  log tail and reports a representative process. Add new log formats there.
+  An idle host's last checkpoint does not imply a successful training run.
+- `nginx/wx-site-routes.conf` exposes only the page and five named JSON files
+  under this route. The portal is maintained separately in
+  `/home/main/www/html/index.html`. Its prior copy is in
+  `data/performance/fart-dashboard-20261231/portal-before.html`.
+  Check with `systemctl status weather-fart-telemetry`, `sudo nginx -t`
+  and `.venv/bin/python -m unittest tests.test_fart_dashboard tests.test_model_verification -q`.
+
 ### LIVE RELEASE: `r34a` (`fart-qpf-na3-v2` + `fart-gust-na3-v3` + 35-knot `NeuralAtmos-v3` physics) · 31 December 2026 at 06:26 UTC
 
 **`r34a` (`fart-qpf-na3-v2` + `fart-gust-na3-v3` + 35-knot `NeuralAtmos-v3` physics) is LIVE (`MainPID=2143004`, `311` files, `15` companions, `scripts/check_fart_release.py` verified mounted SHA256 `0384d8fe838c330d04e0e891ff56adcbbf8cd7db18c014ffc236358402a6e455`) — PASSED `10/10` combined untouched-2026 gates (`6/6` QPF + `4/4` Gust, `approved=True`).** Initial `r34` cleanly withdrew `2026123106` at `conditions.py:2201` because `cv2.remap` hit OpenCV's `SHRT_MAX` (`32,767`) row limit on the `1.87M`-cell national grid; immutable **`r34a`** replaces `cv2.remap` with chunked pure-NumPy bilinear interpolation (`tests.test_wave2_specialists` `N=50,000` + `cv2.remap` parity `< 1e-4`; `19/19 OK`, `0/22` `echo_scores.DEPENDENCIES`). Activated cleanly during `PUBLISH_IDLE` (`r33` retired after `5/5` consecutive clean `F84` publishes, final `2026123105` `3177.4s`). Wires zero-extra-step 35-knot `NeuralAtmos-v3` 3D physics (`KNOT_LEADS_PHYS_V3`: `1h` `0..18` + `3h` `21..66`) directly into pure-NumPy **`fart-qpf-na3-v2`** (manifest SHA256 `a021f3da676313cd89f968021cf148b5b8bf7004a5fb70eaf03eacbb7bebd4d5`, `3.099s/hr` 1-thread Vibe CPU) and **`fart-gust-na3-v3`** (manifest SHA256 `b01c874cd25c3183ba86eaa412aa203cb74daf847d81890178ec6578fc4c70c7`, `7.304s/hr` 1-thread Vibe CPU). **Rollback:** install `data/plains/conus/promotion/r33/preview.conf`, `daemon-reload`, restart between cycles.
