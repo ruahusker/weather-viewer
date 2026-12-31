@@ -342,9 +342,10 @@ class CoreEnsembleCompanion:
         self.q_ids_np = q_ids
         self.q = torch.from_numpy(q_ids)
         self._torch = torch
-        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6", "core18_v7")
-        self.has_v6 = info["kind"] in ("core15_v6", "core18_v7")
-        self.has_v7 = info["kind"] == "core18_v7"
+        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6", "core18_v7", "core21_v8")
+        self.has_v6 = info["kind"] in ("core15_v6", "core18_v7", "core21_v8")
+        self.has_v7 = info["kind"] in ("core18_v7", "core21_v8")
+        self.has_v8 = info["kind"] == "core21_v8"
         self.as_coords = None
         self.ar_coords = None
         self.nqg = None
@@ -360,6 +361,11 @@ class CoreEnsembleCompanion:
         self.na2_analyzer = None
         self.na2_s_cfg_q = None
         self.na2_r_cfg = None
+        self.na3_core = None
+        self.na3_meta = None
+        self.na3_analyzer = None
+        self.na3_s_cfg_q = None
+        self.na3_r_cfg = None
         self.last_na2_phys = None
         mslp_normals = alt_a = alt_b = None
         if self.has_v5:
@@ -420,9 +426,36 @@ class CoreEnsembleCompanion:
                 )
                 self.na2_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.na2_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
                 self.na2_r_cfg = {k: torch.from_numpy(v) for k, v in self.na2_analyzer.make_extra_sample(radios[:, :2]).items()}
+            if self.has_v8:
+                from . import atlantic_buoys
+                from .archive import ROOT
+                from .neural_atmos_v2 import NeuralAtmosV2Analyzer
+                from .plains_v8 import load_neural_atmos_v3_core
+
+                self.na3_core, self.na3_meta = load_neural_atmos_v3_core(folder / "neural_atmos_v3.pt", device="cpu")
+                b_ll_atl = np.array([[lon, lat] for lat, lon in atlantic_buoys.STATIONS.values()], dtype=np.float32)
+                b_ll_38 = np.concatenate((b_ll, b_ll_atl), axis=0)
+                topo_p = ROOT / "topography.tif"
+                self.na3_analyzer = NeuralAtmosV2Analyzer(
+                    np.concatenate((coords[q_ids, :2], self.as_coords[:, :2]), axis=0),
+                    np.concatenate((radios[:, :2], self.ar_coords[:, :2]), axis=0),
+                    buoy_lonlat=b_ll_38,
+                    grid=self.na3_core.grid,
+                    topo_path=topo_p if topo_p.is_file() else None,
+                )
+                self.na3_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.na3_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
+                self.na3_r_cfg = {k: torch.from_numpy(v) for k, v in self.na3_analyzer.make_extra_sample(radios[:, :2]).items()}
 
         def _load_core_member(path: Path):
             ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+            if self.has_v8:
+                from .plains_v8 import V8_VERSION, load_v8_checkpoint
+
+                if ver == V8_VERSION:
+                    return load_v8_checkpoint(
+                        path, normals, coords, radios, mslp_normals, alt_a, alt_b,
+                        self.as_coords, self.ar_coords, "cpu",
+                    )[0], "v8"
             if self.has_v7:
                 from .plains_v7 import V7_VERSION, load_v7_checkpoint
 
@@ -449,10 +482,11 @@ class CoreEnsembleCompanion:
             return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0], "std"
 
         n_extra = (
-            15 if info["kind"] == "core18_v7"
+            18 if info["kind"] == "core21_v8"
+            else (15 if info["kind"] == "core18_v7"
             else (12 if info["kind"] == "core15_v6"
             else (9 if info["kind"] == "core12_v5"
-            else (6 if info["kind"] in ("core9", "core9_v5") else 3)))
+            else (6 if info["kind"] in ("core9", "core9_v5") else 3))))
         )
         loaded = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
         self.models = [m for m, _ in loaded]
@@ -550,7 +584,11 @@ class CoreEnsembleCompanion:
                 rk_t = sample_sites(traj, self.r_cfg).permute(0, 1, 3, 2).contiguous()
             na_sk_t = na_rk_t = None
             na2_sk_t = na2_rk_t = None
+            na3_sk_t = na3_rk_t = None
             goes_info: dict = {}
+            atl_info: dict = {}
+            refl_info: dict = {}
+            atms_info: dict = {}
             if self.has_v6:
                 from .plains_v6 import KNOT_LEADS_V6, build_na_inputs_from_arrays, rollout_na_knots
 
@@ -621,13 +659,91 @@ class CoreEnsembleCompanion:
                         return_phys=True,
                     )
                 self.last_na2_phys = na2_phys
+            if self.has_v8:
+                from . import atlantic_buoys
+                from .plains_v8 import KNOT_LEADS_V8, build_na_v3_inputs_from_arrays, rollout_na_v3_knots
+
+                raw_atl = None
+                refl_u8_batch = None
+                atms_u8_batch = None
+                if refresh:
+                    try:
+                        raw_atl, atl_meta = atlantic_buoys.recent(now)
+                        atl_info = {"live": True, "buoys_live": len(atl_meta), "stations": atlantic_buoys.SITES}
+                    except Exception as exc:
+                        import logging
+
+                        logging.getLogger(__name__).warning("CoreEnsemble Atlantic buoy fetch failed: %s", exc)
+                        atl_info = {"live": False, "error": str(exc)}
+                    try:
+                        from .f00_refl_v2_live import fetch_live_f00_refl_u8
+
+                        r_u8, r_meta = fetch_live_f00_refl_u8(instant(now), timeout_s=10.0)
+                        if r_u8 is not None:
+                            refl_u8_batch = np.broadcast_to(r_u8[None], (len(issues), *r_u8.shape)).copy()
+                        refl_info = r_meta
+                    except Exception as exc:
+                        import logging
+
+                        logging.getLogger(__name__).warning("CoreEnsemble live F00 NEXRAD fetch failed: %s", exc)
+                        refl_info = {"live": False, "error": str(exc)}
+                    try:
+                        from .atms_v2_live import fetch_live_atms_u8
+
+                        a_u8, a_meta = fetch_live_atms_u8(instant(now), timeout_s=18.0)
+                        if a_u8 is not None:
+                            atms_u8_batch = np.broadcast_to(a_u8[None], (len(issues), *a_u8.shape)).copy()
+                        atms_info = a_meta
+                    except Exception as exc:
+                        import logging
+
+                        logging.getLogger(__name__).warning("CoreEnsemble live ATMS fetch failed: %s", exc)
+                        atms_info = {"live": False, "error": str(exc)}
+                else:
+                    atl_info = {"live": False, "skipped": "refresh=False"}
+                    refl_info = {"live": False, "skipped": "refresh=False"}
+                    atms_info = {"live": False, "skipped": "refresh=False"}
+
+                def _raw_atl_lag(lag_h: int) -> np.ndarray:
+                    if raw_atl is not None and len(raw_atl) > lag_h:
+                        row = raw_atl[-1 - lag_h].astype(np.float32)
+                        return np.broadcast_to(row[None], (len(issues), *row.shape)).copy()
+                    return np.full((len(issues), atlantic_buoys.SITES, buoys.CHANNELS), np.nan, dtype=np.float32)
+
+                b0_38 = np.concatenate((b0, _raw_atl_lag(0)), axis=1)
+                bm3_38 = np.concatenate((bm3, _raw_atl_lag(3)), axis=1)
+                bm6_38 = np.concatenate((bm6, _raw_atl_lag(6)), axis=1)
+                na3_s0, na3_ctx = build_na_v3_inputs_from_arrays(
+                    self.na3_analyzer,
+                    s0=s0_h[:, self.q_ids_np],
+                    sm1=sm1[:, self.q_ids_np],
+                    sm2=sm2_nan,
+                    sm3=sm3[:, self.q_ids_np],
+                    sm6=sm6[:, self.q_ids_np],
+                    u0=u0, um1=um1,
+                    a0=a0, a3=a3, a6=a6,
+                    ar0=ar0, ar1=ar1,
+                    b0=b0_38, bm3=bm3_38, bm6=bm6_38,
+                    goes_u8=goes_u8_batch,
+                    refl_u8=refl_u8_batch,
+                    atms_u8=atms_u8_batch,
+                    device="cpu",
+                )
+                with torch.inference_mode():
+                    na3_sk_t, na3_rk_t = rollout_na_v3_knots(
+                        self.na3_core, self.na3_s_cfg_q, self.na3_r_cfg,
+                        na3_s0, na3_ctx, torch.from_numpy(issues), KNOT_LEADS_V8,
+                        short_1h_until=int(self.na3_meta.get("short_1h_until", 18)),
+                    )
 
         bat = batch(window, FORECAST_HOURS)
         b_t = torch.from_numpy(b_win.astype(np.float32))
         with torch.inference_mode():
             f_preds, a_preds = [], []
             for m, mkind in zip(self.models, self.member_kind):
-                if mkind == "v7":
+                if mkind == "v8":
+                    sf, af = m(bat, b_t, self.q, na3_sk_t, na3_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
+                elif mkind == "v7":
                     sf, af = m(bat, b_t, self.q, na2_sk_t, na2_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
                 elif mkind == "v6":
                     sf, af = m(bat, b_t, self.q, na_sk_t, na_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
@@ -651,6 +767,9 @@ class CoreEnsembleCompanion:
             "buoys_live": n_live_buoys,
             "arctic": arctic_info,
             "goes": goes_info if self.has_v7 else None,
+            "atlantic_buoys": atl_info if self.has_v8 else None,
+            "f00_refl": refl_info if self.has_v8 else None,
+            "atms": atms_info if self.has_v8 else None,
             "weights_by_band": self.weights_by_band,
         }
         return blended_base, blended_anchors, meta
@@ -944,9 +1063,10 @@ class CoreEnsembleCompanion:
         self.q_ids_np = q_ids
         self.q = torch.from_numpy(q_ids)
         self._torch = torch
-        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6", "core18_v7")
-        self.has_v6 = info["kind"] in ("core15_v6", "core18_v7")
-        self.has_v7 = info["kind"] == "core18_v7"
+        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6", "core18_v7", "core21_v8")
+        self.has_v6 = info["kind"] in ("core15_v6", "core18_v7", "core21_v8")
+        self.has_v7 = info["kind"] in ("core18_v7", "core21_v8")
+        self.has_v8 = info["kind"] == "core21_v8"
         self.as_coords = None
         self.ar_coords = None
         self.nqg = None
@@ -962,6 +1082,11 @@ class CoreEnsembleCompanion:
         self.na2_analyzer = None
         self.na2_s_cfg_q = None
         self.na2_r_cfg = None
+        self.na3_core = None
+        self.na3_meta = None
+        self.na3_analyzer = None
+        self.na3_s_cfg_q = None
+        self.na3_r_cfg = None
         self.last_na2_phys = None
         mslp_normals = alt_a = alt_b = None
         if self.has_v5:
@@ -1022,9 +1147,36 @@ class CoreEnsembleCompanion:
                 )
                 self.na2_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.na2_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
                 self.na2_r_cfg = {k: torch.from_numpy(v) for k, v in self.na2_analyzer.make_extra_sample(radios[:, :2]).items()}
+            if self.has_v8:
+                from . import atlantic_buoys
+                from .archive import ROOT
+                from .neural_atmos_v2 import NeuralAtmosV2Analyzer
+                from .plains_v8 import load_neural_atmos_v3_core
+
+                self.na3_core, self.na3_meta = load_neural_atmos_v3_core(folder / "neural_atmos_v3.pt", device="cpu")
+                b_ll_atl = np.array([[lon, lat] for lat, lon in atlantic_buoys.STATIONS.values()], dtype=np.float32)
+                b_ll_38 = np.concatenate((b_ll, b_ll_atl), axis=0)
+                topo_p = ROOT / "topography.tif"
+                self.na3_analyzer = NeuralAtmosV2Analyzer(
+                    np.concatenate((coords[q_ids, :2], self.as_coords[:, :2]), axis=0),
+                    np.concatenate((radios[:, :2], self.ar_coords[:, :2]), axis=0),
+                    buoy_lonlat=b_ll_38,
+                    grid=self.na3_core.grid,
+                    topo_path=topo_p if topo_p.is_file() else None,
+                )
+                self.na3_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.na3_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
+                self.na3_r_cfg = {k: torch.from_numpy(v) for k, v in self.na3_analyzer.make_extra_sample(radios[:, :2]).items()}
 
         def _load_core_member(path: Path):
             ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+            if self.has_v8:
+                from .plains_v8 import V8_VERSION, load_v8_checkpoint
+
+                if ver == V8_VERSION:
+                    return load_v8_checkpoint(
+                        path, normals, coords, radios, mslp_normals, alt_a, alt_b,
+                        self.as_coords, self.ar_coords, "cpu",
+                    )[0], "v8"
             if self.has_v7:
                 from .plains_v7 import V7_VERSION, load_v7_checkpoint
 
@@ -1051,10 +1203,11 @@ class CoreEnsembleCompanion:
             return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0], "std"
 
         n_extra = (
-            15 if info["kind"] == "core18_v7"
+            18 if info["kind"] == "core21_v8"
+            else (15 if info["kind"] == "core18_v7"
             else (12 if info["kind"] == "core15_v6"
             else (9 if info["kind"] == "core12_v5"
-            else (6 if info["kind"] in ("core9", "core9_v5") else 3)))
+            else (6 if info["kind"] in ("core9", "core9_v5") else 3))))
         )
         loaded = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
         self.models = [m for m, _ in loaded]
@@ -1152,7 +1305,11 @@ class CoreEnsembleCompanion:
                 rk_t = sample_sites(traj, self.r_cfg).permute(0, 1, 3, 2).contiguous()
             na_sk_t = na_rk_t = None
             na2_sk_t = na2_rk_t = None
+            na3_sk_t = na3_rk_t = None
             goes_info: dict = {}
+            atl_info: dict = {}
+            refl_info: dict = {}
+            atms_info: dict = {}
             if self.has_v6:
                 from .plains_v6 import KNOT_LEADS_V6, build_na_inputs_from_arrays, rollout_na_knots
 
@@ -1223,13 +1380,91 @@ class CoreEnsembleCompanion:
                         return_phys=True,
                     )
                 self.last_na2_phys = na2_phys
+            if self.has_v8:
+                from . import atlantic_buoys
+                from .plains_v8 import KNOT_LEADS_V8, build_na_v3_inputs_from_arrays, rollout_na_v3_knots
+
+                raw_atl = None
+                refl_u8_batch = None
+                atms_u8_batch = None
+                if refresh:
+                    try:
+                        raw_atl, atl_meta = atlantic_buoys.recent(now)
+                        atl_info = {"live": True, "buoys_live": len(atl_meta), "stations": atlantic_buoys.SITES}
+                    except Exception as exc:
+                        import logging
+
+                        logging.getLogger(__name__).warning("CoreEnsemble Atlantic buoy fetch failed: %s", exc)
+                        atl_info = {"live": False, "error": str(exc)}
+                    try:
+                        from .f00_refl_v2_live import fetch_live_f00_refl_u8
+
+                        r_u8, r_meta = fetch_live_f00_refl_u8(instant(now), timeout_s=10.0)
+                        if r_u8 is not None:
+                            refl_u8_batch = np.broadcast_to(r_u8[None], (len(issues), *r_u8.shape)).copy()
+                        refl_info = r_meta
+                    except Exception as exc:
+                        import logging
+
+                        logging.getLogger(__name__).warning("CoreEnsemble live F00 NEXRAD fetch failed: %s", exc)
+                        refl_info = {"live": False, "error": str(exc)}
+                    try:
+                        from .atms_v2_live import fetch_live_atms_u8
+
+                        a_u8, a_meta = fetch_live_atms_u8(instant(now), timeout_s=18.0)
+                        if a_u8 is not None:
+                            atms_u8_batch = np.broadcast_to(a_u8[None], (len(issues), *a_u8.shape)).copy()
+                        atms_info = a_meta
+                    except Exception as exc:
+                        import logging
+
+                        logging.getLogger(__name__).warning("CoreEnsemble live ATMS fetch failed: %s", exc)
+                        atms_info = {"live": False, "error": str(exc)}
+                else:
+                    atl_info = {"live": False, "skipped": "refresh=False"}
+                    refl_info = {"live": False, "skipped": "refresh=False"}
+                    atms_info = {"live": False, "skipped": "refresh=False"}
+
+                def _raw_atl_lag(lag_h: int) -> np.ndarray:
+                    if raw_atl is not None and len(raw_atl) > lag_h:
+                        row = raw_atl[-1 - lag_h].astype(np.float32)
+                        return np.broadcast_to(row[None], (len(issues), *row.shape)).copy()
+                    return np.full((len(issues), atlantic_buoys.SITES, buoys.CHANNELS), np.nan, dtype=np.float32)
+
+                b0_38 = np.concatenate((b0, _raw_atl_lag(0)), axis=1)
+                bm3_38 = np.concatenate((bm3, _raw_atl_lag(3)), axis=1)
+                bm6_38 = np.concatenate((bm6, _raw_atl_lag(6)), axis=1)
+                na3_s0, na3_ctx = build_na_v3_inputs_from_arrays(
+                    self.na3_analyzer,
+                    s0=s0_h[:, self.q_ids_np],
+                    sm1=sm1[:, self.q_ids_np],
+                    sm2=sm2_nan,
+                    sm3=sm3[:, self.q_ids_np],
+                    sm6=sm6[:, self.q_ids_np],
+                    u0=u0, um1=um1,
+                    a0=a0, a3=a3, a6=a6,
+                    ar0=ar0, ar1=ar1,
+                    b0=b0_38, bm3=bm3_38, bm6=bm6_38,
+                    goes_u8=goes_u8_batch,
+                    refl_u8=refl_u8_batch,
+                    atms_u8=atms_u8_batch,
+                    device="cpu",
+                )
+                with torch.inference_mode():
+                    na3_sk_t, na3_rk_t = rollout_na_v3_knots(
+                        self.na3_core, self.na3_s_cfg_q, self.na3_r_cfg,
+                        na3_s0, na3_ctx, torch.from_numpy(issues), KNOT_LEADS_V8,
+                        short_1h_until=int(self.na3_meta.get("short_1h_until", 18)),
+                    )
 
         bat = batch(window, FORECAST_HOURS)
         b_t = torch.from_numpy(b_win.astype(np.float32))
         with torch.inference_mode():
             f_preds, a_preds = [], []
             for m, mkind in zip(self.models, self.member_kind):
-                if mkind == "v7":
+                if mkind == "v8":
+                    sf, af = m(bat, b_t, self.q, na3_sk_t, na3_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
+                elif mkind == "v7":
                     sf, af = m(bat, b_t, self.q, na2_sk_t, na2_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
                 elif mkind == "v6":
                     sf, af = m(bat, b_t, self.q, na_sk_t, na_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
@@ -1253,6 +1488,9 @@ class CoreEnsembleCompanion:
             "buoys_live": n_live_buoys,
             "arctic": arctic_info,
             "goes": goes_info if self.has_v7 else None,
+            "atlantic_buoys": atl_info if self.has_v8 else None,
+            "f00_refl": refl_info if self.has_v8 else None,
+            "atms": atms_info if self.has_v8 else None,
             "weights_by_band": self.weights_by_band,
         }
         return blended_base, blended_anchors, meta

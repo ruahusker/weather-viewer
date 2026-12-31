@@ -357,7 +357,8 @@ def stage(
         na2_phys_traj = None
         na2_phys_grid = None
         core_cfg = (
-            configured("core18_v7", release.path, now)
+            configured("core21_v8", release.path, now)
+            or configured("core18_v7", release.path, now)
             or configured("core15_v6", release.path, now)
             or configured("core12_v5", release.path, now)
             or configured("core9_v5", release.path, now)
@@ -378,9 +379,10 @@ def stage(
             geometry["core_ensemble"] = core_info
             stats["core_ensemble"] = core_info
             LOG.info(
-                "Loaded CoreEnsemble companion %s (members=%d, buoys=%d, arctic=%s, goes=%s)",
+                "Loaded CoreEnsemble companion %s (members=%d, buoys=%d, arctic=%s, goes=%s, atl=%s, f00_refl=%s, atms=%s)",
                 core_info["version"], core_info["members"], core_info["buoys_live"],
                 core_info.get("arctic"), core_info.get("goes"),
+                core_info.get("atlantic_buoys"), core_info.get("f00_refl"), core_info.get("atms"),
             )
             del core_companion
         mslp_cfg = configured("mslp_v2", release.path, now) or configured("mslp_v1", release.path, now)

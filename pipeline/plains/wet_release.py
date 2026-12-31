@@ -21,6 +21,7 @@ INPUTS = {
 APPROVED_CORE_SUPERSETS = {
     "fart-core15-v1": "9a964ce5b0aa29dd16db38da9e2969d3a8e8cd7377a20f39feb9e76660952d1a",
     "fart-core18-v1": "911d60185c247e34c0ad792c48e0aa509be4388d7fcaee20591cefec9053c44f",
+    "fart-core21-v1": "aae1f250e6a89f1b79827e4cb74fb7d17cc60a89e5d7df3b51c675f8f5169177",
 }
 GAUGES = {
     "cooperative": (

@@ -72,6 +72,16 @@ EXTRA_FILES = {
         "normals.npy", "mslp_normals.npy", "alt_cal.npz",
         "nqg_v2.pt", "neural_atmos_v1.pt", "neural_atmos_v2.pt", "blend.json",
     ),
+    "core21_v8": (
+        "member-1.pt", "member-2.pt", "member-3.pt",
+        "member-4.pt", "member-5.pt", "member-6.pt",
+        "member-7.pt", "member-8.pt", "member-9.pt",
+        "member-10.pt", "member-11.pt", "member-12.pt",
+        "member-13.pt", "member-14.pt", "member-15.pt",
+        "member-16.pt", "member-17.pt", "member-18.pt",
+        "normals.npy", "mslp_normals.npy", "alt_cal.npz",
+        "nqg_v2.pt", "neural_atmos_v1.pt", "neural_atmos_v2.pt", "neural_atmos_v3.pt", "blend.json",
+    ),
     "air_v2": (
         "member-1.pt", "member-2.pt", "member-3.pt", "member-4.pt", "blend.json",
     ),
@@ -316,7 +326,7 @@ def check(
             )
         ):
             raise ValueError("Mismatched fast snow network and validation")
-    elif kind in ("core6", "core9", "core9_v5", "core12_v5", "core15_v6", "core18_v7"):
+    elif kind in ("core6", "core9", "core9_v5", "core12_v5", "core15_v6", "core18_v7", "core21_v8"):
         import math
 
         blend = json.loads((folder / "blend.json").read_bytes())
@@ -328,6 +338,7 @@ def check(
             or (kind in ("core9_v5", "core12_v5") and report.get("beats_core9_v3") is not True)
             or (kind == "core15_v6" and report.get("beats_core12_v5") is not True)
             or (kind == "core18_v7" and report.get("beats_core15_v6") is not True)
+            or (kind == "core21_v8" and report.get("beats_core18_v7") is not True)
             or not checks
             or not 0.0 <= blend.get("anchor_weight", 0.5) <= 1.0
             or not all(v is True for v in checks.values())
