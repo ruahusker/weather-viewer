@@ -15,7 +15,8 @@ import numpy as np
 import torch
 
 from pipeline.plains import companions, echo_scores, wet_release
-from pipeline.plains.conditions import GustNA3FastCompanion, QPFNA3FastCompanion
+from pipeline.plains.conditions import Conditions, GustNA3FastCompanion, QPFNA3FastCompanion
+from pipeline.plains.neural_atmos_v2 import NeuralAtmosV2Grid
 from pipeline.plains.plains_v8 import KNOT_LEADS_V8
 from pipeline.plains.qpf_na3 import NA3_PHYS_DIM, QPF_NA3_FEATURES
 from pipeline.plains.refl_gen_v3 import KNOT_LEADS_PHYS_V3, interp_phys_knots
@@ -133,6 +134,41 @@ class Wave2SpecialistsTest(unittest.TestCase):
                     WET_RELEASE, Path(td), manifest, core_cfg,
                     (QPF_NA3_RELEASE, {"version": "fart-qpf-rogue"}, {}), resp_cfg, ter_cfg,
                 )
+
+    def test_sample_na3_phys_exceeds_shrt_max_and_matches_cv2(self) -> None:
+        import cv2
+
+        grid = NeuralAtmosV2Grid()
+        rng = np.random.default_rng(42)
+        phys_traj = rng.normal(size=(len(KNOT_LEADS_PHYS_V3), NA3_PHYS_DIM, grid.ny, grid.nx)).astype(np.float16)
+
+        # 1) N = 50,000 > SHRT_MAX (32,767) — must never hit cv2.remap assertion
+        pts_big = np.column_stack((
+            rng.uniform(-125.0, -67.0, size=50000),
+            rng.uniform(24.0, 50.0, size=50000),
+        )).astype(np.float32)
+        cond_big = Conditions(mock.MagicMock(), pts_big, np.zeros(50000, np.float32), mock.MagicMock())
+        cond_big.set_na3_physics(phys_traj, grid, KNOT_LEADS_PHYS_V3)
+        sampled_big = cond_big._sample_na3_phys_hour(12)
+        self.assertIsNotNone(sampled_big)
+        self.assertEqual(sampled_big.shape, (50000, NA3_PHYS_DIM))
+        self.assertEqual(sampled_big.dtype, np.float32)
+        self.assertTrue(np.isfinite(sampled_big).all())
+
+        # 2) N = 1,024 — verify exact bilinear parity vs cv2.remap(INTER_LINEAR, BORDER_REPLICATE)
+        pts_sm = pts_big[:1024]
+        cond_sm = Conditions(mock.MagicMock(), pts_sm, np.zeros(1024, np.float32), mock.MagicMock())
+        cond_sm.set_na3_physics(phys_traj, grid, KNOT_LEADS_PHYS_V3)
+        got = cond_sm._sample_na3_phys_hour(19)  # fractional knot between 18 and 21
+        p_interp = interp_phys_knots(phys_traj, KNOT_LEADS_PHYS_V3, 19.0)
+        col, row = grid.project(pts_sm[:, 0], pts_sm[:, 1])
+        mx = np.clip(col, 0.0, float(grid.nx - 1)).astype(np.float32).reshape(-1, 1)
+        my = np.clip(row, 0.0, float(grid.ny - 1)).astype(np.float32).reshape(-1, 1)
+        ref = np.empty_like(got)
+        for ci in range(NA3_PHYS_DIM):
+            src = np.ascontiguousarray(p_interp[ci], dtype=np.float32)
+            ref[:, ci] = cv2.remap(src, mx, my, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[:, 0]
+        self.assertLess(float(np.abs(got - ref).max()), 1e-4)
 
 
 if __name__ == "__main__":

@@ -2166,42 +2166,62 @@ class Conditions:
         self.snow_fast = snow_fast
         self._na3_phys_traj: np.ndarray | None = None
         self._na3_knot_leads: tuple[int, ...] | None = None
-        self._na3_mx: np.ndarray | None = None
-        self._na3_my: np.ndarray | None = None
+        self._na3_idx: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None = None
+        self._na3_wts: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None = None
 
     def set_na3_physics(self, phys_traj: np.ndarray | None, na3_grid, knot_leads=None) -> None:
         """Register precomputed `NeuralAtmos-v3` `(K, 14, NY, NX)` physics for QPF/gust specialists."""
         if phys_traj is None or na3_grid is None or knot_leads is None:
             self.clear_na3_physics()
             return
+        nx, ny = int(na3_grid.nx), int(na3_grid.ny)
         col, row = na3_grid.project(self.points[:, 0], self.points[:, 1])
-        self._na3_mx = np.clip(col, 0.0, float(na3_grid.nx - 1)).astype(np.float32).reshape(-1, 1)
-        self._na3_my = np.clip(row, 0.0, float(na3_grid.ny - 1)).astype(np.float32).reshape(-1, 1)
+        cx = np.clip(col, 0.0, float(nx - 1)).astype(np.float32)
+        cy = np.clip(row, 0.0, float(ny - 1)).astype(np.float32)
+        x0 = np.floor(cx).astype(np.int32)
+        y0 = np.floor(cy).astype(np.int32)
+        x1 = np.minimum(x0 + 1, nx - 1)
+        y1 = np.minimum(y0 + 1, ny - 1)
+        wx = (cx - x0).astype(np.float32)
+        wy = (cy - y0).astype(np.float32)
+        self._na3_idx = (y0 * nx + x0, y0 * nx + x1, y1 * nx + x0, y1 * nx + x1)
+        self._na3_wts = (
+            (1.0 - wx) * (1.0 - wy),
+            wx * (1.0 - wy),
+            (1.0 - wx) * wy,
+            wx * wy,
+        )
         self._na3_phys_traj = np.asarray(phys_traj, dtype=np.float16)
         self._na3_knot_leads = tuple(int(k) for k in knot_leads)
 
     def clear_na3_physics(self) -> None:
         self._na3_phys_traj = None
         self._na3_knot_leads = None
-        self._na3_mx = None
-        self._na3_my = None
+        self._na3_idx = None
+        self._na3_wts = None
 
     def _sample_na3_phys_hour(self, h: int) -> np.ndarray | None:
-        if self._na3_phys_traj is None or self._na3_knot_leads is None or self._na3_mx is None or self._na3_my is None:
+        if self._na3_phys_traj is None or self._na3_knot_leads is None or self._na3_idx is None or self._na3_wts is None:
             return None
-        import cv2
-
         from .refl_gen_v3 import interp_phys_knots
 
         p_interp = interp_phys_knots(self._na3_phys_traj, self._na3_knot_leads, float(h))
         n_ch = p_interp.shape[0]
-        out = np.empty((len(self._na3_mx), n_ch), dtype=np.float32)
-        for ci in range(n_ch):
-            src = np.ascontiguousarray(p_interp[ci], dtype=np.float32)
-            out[:, ci] = cv2.remap(
-                src, self._na3_mx, self._na3_my,
-                interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE,
-            )[:, 0]
+        flat = np.ascontiguousarray(p_interp, dtype=np.float32).reshape(n_ch, -1)
+        i00, i10, i01, i11 = self._na3_idx
+        w00, w10, w01, w11 = self._na3_wts
+        n_pts = len(i00)
+        out = np.empty((n_pts, n_ch), dtype=np.float32)
+        step = max(int(self.block_size), 65536)
+        for start in range(0, n_pts, step):
+            end = min(start + step, n_pts)
+            sl = slice(start, end)
+            out[sl] = (
+                flat[:, i00[sl]].T * w00[sl, None]
+                + flat[:, i10[sl]].T * w10[sl, None]
+                + flat[:, i01[sl]].T * w01[sl, None]
+                + flat[:, i11[sl]].T * w11[sl, None]
+            )
         return out
 
     def start(self, now: int, surface: np.ndarray, raw: np.ndarray | None) -> None:
