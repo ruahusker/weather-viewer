@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import gc
 import json
 import logging
 import re
@@ -189,6 +190,8 @@ def evaluate_long120(
                         if ok_p.any():
                             pers_sum[key][li] += float(np.abs(pers_v[ok_p] - obs[:, li][ok][ok_p]).sum())
                     cnt[key][li] += int(ok.sum())
+        if device.type == "mps" and (i // batch_size) % 20 == 0:
+            torch.mps.empty_cache()
 
     def _band(idxs: list[int]) -> dict:
         out = {}
@@ -301,8 +304,15 @@ def _train_member(
             opt.step()
             sched.step()
             _update_ema(ema, model, decay=0.995 if g_step > 200 else 0.96)
+            loss_val = float(loss.item())
+            del out, aux, loss, s0, ctx, ih, tg
+            if device.type == "mps" and g_step % 10 == 0:
+                torch.mps.empty_cache()
 
             if g_step % 50 == 0:
+                gc.collect()
+                if device.type == "mps":
+                    torch.mps.empty_cache()
                 sw = _macos_swap_used_mb()
                 if sw is not None and sw > args.swap_limit_mb:
                     LOG.warning("SWAP GUARD triggered (used=%.0f MB > %.0f MB)! Saving safety ckpt & exiting.", sw, args.swap_limit_mb)
@@ -318,7 +328,7 @@ def _train_member(
                 sw = _macos_swap_used_mb()
                 sw_s = f" swap={sw:.0f}MB" if sw is not None else ""
                 LOG.info("m%d[%s] step %d/%d maxF=%d loss=%.4f mslp=%.2f t2=%.2f z5=%.1f%s elapsed=%.1fs",
-                         mid, sname, g_step, total_steps, leads_cur[-1], float(loss.item()),
+                         mid, sname, g_step, total_steps, leads_cur[-1], loss_val,
                          parts["mslp"], parts["t2_f"], parts["z500"], sw_s, time.monotonic() - t0)
                 now_t = time.monotonic()
                 thermal_backoff(now_t - last_t)
@@ -362,6 +372,10 @@ def _train_member(
                             "state": {k: v.cpu() for k, v in net.state_dict().items()},
                             "dev_2025": rep,
                         }, m_dir / fname)
+    del tr, model, ema
+    gc.collect()
+    if device.type == "mps":
+        torch.mps.empty_cache()
     return best_ema_p
 
 
