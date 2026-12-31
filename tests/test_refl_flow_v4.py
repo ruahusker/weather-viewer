@@ -1,0 +1,127 @@
+"""Unit tests for two-stage 100% obs-only `ReflFlow-v4` reflectivity model."""
+
+from __future__ import annotations
+
+import subprocess
+import time
+import unittest
+
+import numpy as np
+import torch
+
+from pipeline.plains import echo_scores
+from pipeline.plains.goes_flow_v1 import DX_M_V2, DY_M_V2, encode_uv_u8
+from pipeline.plains.neural_atmos_v2 import NX_V2, NY_V2
+from pipeline.plains.refl_flow_v4 import (
+    ADVECT_LEADS_V4,
+    COND_V4_CH,
+    GOES_FLOW_CTX_CH,
+    SYN_EXTRA_CH,
+    ReflDetailNetV4,
+    SynopticReflRolloutV4,
+    decode_goes_flow_ctx,
+    semi_lagrangian_advect,
+)
+from pipeline.plains.refl_gen import TILE
+from pipeline.plains.refl_gen_v2 import COND_V2_CH, ReflSharpNetV2
+
+
+class TestReflFlowV4(unittest.TestCase):
+    def test_semi_lagrangian_advection_translation_and_rotation(self) -> None:
+        ny, nx = 96, 128
+        yy, xx = torch.meshgrid(torch.arange(ny, dtype=torch.float32), torch.arange(nx, dtype=torch.float32), indexing="ij")
+        x0, y0 = 40.0, 40.0
+        blob = torch.exp(-((xx - x0) ** 2 + (yy - y0) ** 2) / (2.0 * 4.0 ** 2)).unsqueeze(0).unsqueeze(0)
+        u_ms = torch.full((1, 1, ny, nx), 20.0)
+        v_ms = torch.full((1, 1, ny, nx), 10.0)
+        dt_s = 10800.0
+        out = semi_lagrangian_advect(blob, u_ms, v_ms, dt_s=dt_s, dx_m=DX_M_V2, dy_m=DY_M_V2)[0, 0]
+        flat_idx = int(torch.argmax(out).item())
+        py, px = divmod(flat_idx, nx)
+        exp_x = x0 + 20.0 * dt_s / DX_M_V2
+        exp_y = y0 + 10.0 * dt_s / DY_M_V2
+        self.assertLess(abs(px - exp_x), 0.51, msg=f"px={px} vs exp={exp_x:.2f}")
+        self.assertLess(abs(py - exp_y), 0.51, msg=f"py={py} vs exp={exp_y:.2f}")
+
+        # Counterclockwise Rankine vortex rotates a horizontal bar counterclockwise (angle > 0)
+        cy, cx = ny / 2.0, nx / 2.0
+        rx, ry = xx - cx, yy - cy
+        r = torch.hypot(rx, ry).clamp_min(1.0)
+        bar = (torch.exp(-(ry ** 2) / 6.0) * torch.exp(-(rx ** 2) / 220.0)).unsqueeze(0).unsqueeze(0)
+        vt = 12.0 * torch.where(r <= 12.0, r / 12.0, 12.0 / r)
+        u_rot = (-vt * ry / r).unsqueeze(0).unsqueeze(0)
+        v_rot = (vt * rx / r).unsqueeze(0).unsqueeze(0)
+        bar_rot = semi_lagrangian_advect(bar, u_rot, v_rot, dt_s=7200.0)[0, 0]
+        # Moment <rx * ry> becomes positive for CCW rotation of a horizontal bar
+        mom = float((bar_rot * rx * ry).sum().item())
+        self.assertGreater(mom, 0.0)
+
+    def test_decode_goes_flow_ctx_vorticity_sign(self) -> None:
+        ny, nx = NY_V2, NX_V2
+        yy, xx = np.meshgrid(np.arange(ny, dtype=np.float32), np.arange(nx, dtype=np.float32), indexing="ij")
+        rx, ry = xx - nx / 2.0, yy - ny / 2.0
+        r = np.hypot(rx, ry)
+        r_safe = np.maximum(r, 1.0)
+        vt = 20.0 * np.where(r <= 15.0, r / 15.0, 15.0 / r_safe)
+        u = -vt * ry / r_safe
+        v = vt * rx / r_safe
+
+        pkt = np.zeros((1, 9, ny, nx), dtype=np.uint8)
+        for bi in range(4):
+            pkt[0, 2 * bi] = encode_uv_u8(u)
+            pkt[0, 2 * bi + 1] = encode_uv_u8(v)
+        pkt[0, 8] = 200
+        ctx = decode_goes_flow_ctx(pkt)
+        self.assertEqual(ctx.shape, (1, GOES_FLOW_CTX_CH, ny, nx))
+        self.assertTrue(torch.isfinite(ctx).all().item())
+        core = r < 8.0
+        self.assertGreater(float(ctx[0, 2][core].mean().item()), 0.5)
+
+        zero_ctx = decode_goes_flow_ctx(np.zeros((1, 9, ny, nx), dtype=np.uint8))
+        self.assertEqual(float(zero_ctx.abs().max().item()), 0.0)
+
+    def test_synoptic_rollout_shapes_finiteness_and_cpu_speed(self) -> None:
+        torch.set_num_threads(1)
+        model = SynopticReflRolloutV4(widths=(32, 48, 64, 96), latent_ch=16).eval()
+        r0 = torch.rand(1, 1, NY_V2, NX_V2) * 0.4
+        m0 = torch.ones(1, 1, NY_V2, NX_V2)
+        drv = torch.randn(1, len(ADVECT_LEADS_V4), 18, NY_V2, NX_V2) * 0.2
+        gf = torch.randn(1, GOES_FLOW_CTX_CH, NY_V2, NX_V2) * 0.2
+        ih = torch.tensor([12], dtype=torch.long)
+
+        t0 = time.monotonic()
+        with torch.inference_mode():
+            out = model(r0, m0, drv, gf, ih)
+        dt = time.monotonic() - t0
+        self.assertEqual(out["r_syn"].shape, (1, len(ADVECT_LEADS_V4) - 1, 1, NY_V2, NX_V2))
+        self.assertTrue(torch.isfinite(out["r_syn"]).all().item())
+        self.assertTrue(torch.isfinite(out["p20_logit"]).all().item())
+        self.assertTrue(torch.isfinite(out["p35_logit"]).all().item())
+        self.assertGreaterEqual(float(out["r_syn"].min().item()), 0.0)
+        self.assertLessEqual(float(out["r_syn"].max().item()), 1.0)
+        print(f"SynopticReflRolloutV4 1-thread CPU F00->F60 rollout: {dt:.3f}s")
+        self.assertLess(dt, 15.0)
+
+    def test_detail_v4_warm_start_exact_v2_parity(self) -> None:
+        v2 = ReflSharpNetV2().eval()
+        v4 = ReflDetailNetV4().eval()
+        v4.warm_start_from_v2(v2.state_dict())
+        cond2 = torch.rand(2, COND_V2_CH, TILE, TILE) * 0.5
+        cond4 = torch.cat((cond2, torch.rand(2, SYN_EXTRA_CH, TILE, TILE)), dim=1)
+        self.assertEqual(cond4.shape[1], COND_V4_CH)
+        sc = torch.rand(2, 8)
+        z0 = torch.randn(2, 1, TILE, TILE)
+        with torch.inference_mode():
+            diff = float((v4.sample(cond4, sc, z0=z0) - v2.sample(cond2, sc, z0=z0)).abs().max().item())
+        self.assertLess(diff, 1.0e-5)
+
+    def test_zero_echo_dependencies_touched(self) -> None:
+        proc = subprocess.run(["git", "diff", "--name-only"], capture_output=True, text=True, check=True)
+        changed = {line.strip() for line in proc.stdout.splitlines() if line.strip()}
+        dep_files = {f"pipeline/plains/{name}.py" for name in echo_scores.DEPENDENCIES}
+        self.assertEqual(sorted(changed & dep_files), [])
+        self.assertNotIn("pipeline/plains/refl_gen_v2.py", changed)
+
+
+if __name__ == "__main__":
+    unittest.main()
