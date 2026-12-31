@@ -44,11 +44,15 @@ from .neural_atmos import (
     _gaussian_kernel_1d,
 )
 from .neural_atmos_v2 import (
+    LAT0_V2,
     NeuralAtmosV2Grid,
     STATE_V2_SCALE,
     STEP_V2_LIMIT,
     T925_OFF,
     TD925_OFF,
+    Z_REF_700,
+    Z_REF_850,
+    Z_REF_925,
 )
 
 NEST_VERSION = "neural-atmos-v4-nest-10.5km-conus"
@@ -105,10 +109,11 @@ class NeuralAtmosNestGrid:
         return col.astype(np.float32), row.astype(np.float32)
 
     def background_heights(self, lat: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        dlat = np.asarray(lat, dtype=np.float32) - np.float32(LAT0_NEST)
-        z925 = (762.0 - 4.0 * dlat).astype(np.float32)
-        z850 = (1457.0 - 6.0 * dlat).astype(np.float32)
-        z700 = (3012.0 - 11.0 * dlat).astype(np.float32)
+        """Exact match to `NeuralAtmosV2Grid.background_heights` (using `LAT0_V2=44.0`)."""
+        dlat = np.asarray(lat, dtype=np.float32) - np.float32(LAT0_V2)
+        z925 = (Z_REF_925 - 4.0 * dlat).astype(np.float32)
+        z850 = (Z_REF_850 - 6.0 * dlat).astype(np.float32)
+        z700 = (Z_REF_700 - 11.0 * dlat).astype(np.float32)
         return z925, z850, z700
 
     def outer_sample_grid(self, outer_grid: NeuralAtmosV2Grid) -> np.ndarray:

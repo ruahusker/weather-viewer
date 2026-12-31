@@ -47,6 +47,12 @@ class TestWave3Cores(unittest.TestCase):
         self.assertGreaterEqual(float(og.min()), -1.0)
         self.assertLessEqual(float(og.max()), 1.0)
 
+        # Background heights must match NeuralAtmosV2Grid identically (zero anomaly offset)
+        bg_nest = g.background_heights(pts_lat)
+        bg_outer = NeuralAtmosV2Grid().background_heights(pts_lat)[:3]
+        for a, b in zip(bg_nest, bg_outer):
+            self.assertTrue(np.allclose(a, b, atol=0.0))
+
     def test_load_nest_topography(self) -> None:
         g = NeuralAtmosNestGrid()
         topo = Path("data/plains/conus/topography.tif")

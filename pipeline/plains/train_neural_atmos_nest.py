@@ -271,7 +271,10 @@ def evaluate_nest_h2h(
     outer_model.eval()
     z9_bg, z8_bg, _ = bg_r
     pi, pj = pairs_in
-    issues = split["issues"][:max_cycles] if max_cycles else split["issues"]
+    issues = split["issues"]
+    if max_cycles and len(issues) > max_cycles:
+        sel = np.linspace(0, len(issues) - 1, int(max_cycles), dtype=np.int64)
+        issues = issues[sel]
     n_l = len(EVAL_LEADS_NEST)
     fields = ("mslp_hpa", "temp_f", "dew_f", "wind10_ms", "z925_m", "t925_c", "td925_c", "z850_m", "t850_c", "td850_c")
 
@@ -398,6 +401,7 @@ def main() -> None:
     ap.add_argument("--steps-b", type=int, default=1000)
     ap.add_argument("--steps-c", type=int, default=800)
     ap.add_argument("--eval-every", type=int, default=400)
+    ap.add_argument("--dev-eval-max", type=int, default=240)
     ap.add_argument("--train-start-year", type=int, default=2019)
     ap.add_argument("--train-stride-h", type=int, default=6)
     ap.add_argument("--seed", type=int, default=40101)
@@ -609,11 +613,14 @@ def main() -> None:
                 last_t = now_t
 
             if g_step % args.eval_every == 0 or g_step == total_steps:
-                for tag, net, is_ema in (("raw", nest_model, False), ("ema", ema, True)):
+                stage_end = (g_step in (args.steps_a, args.steps_a + args.steps_b, total_steps))
+                eval_targets = (("raw", nest_model, False), ("ema", ema, True)) if stage_end else (("ema", ema, True),)
+                eval_max = None if g_step == total_steps else args.dev_eval_max
+                for tag, net, is_ema in eval_targets:
                     rep = evaluate_nest_h2h(
                         net, outer_model, dv, outer_an, nest_an,
                         s_cfg_n, r_cfg_n, s_cfg_o, r_cfg_o, s_mask, r_mask, bg_r, pairs_in, device,
-                        batch_size=args.batch,
+                        batch_size=args.batch, max_cycles=eval_max,
                     )
                     sn, dl = rep["nest_10km"], rep["delta_nest_minus_outer"]
                     obj = (
