@@ -356,6 +356,9 @@ def stage(
         raw_buoys = None
         na2_phys_traj = None
         na2_phys_grid = None
+        na3_phys_traj = None
+        na3_phys_grid = None
+        na3_knot_leads = None
         core_cfg = (
             configured("core21_v8", release.path, now)
             or configured("core18_v7", release.path, now)
@@ -375,6 +378,9 @@ def stage(
             raw_buoys = getattr(core_companion, "last_raw_buoys", None)
             na2_phys_traj = getattr(core_companion, "last_na2_phys", None)
             na2_phys_grid = getattr(core_companion, "na2_grid", None)
+            na3_phys_traj = getattr(core_companion, "last_na3_phys", None)
+            na3_phys_grid = getattr(core_companion, "na3_grid", None)
+            na3_knot_leads = getattr(core_companion, "last_na3_knot_leads", None)
             core_info["total_members"] = len(release.forecaster.models) + core_info["members"]
             geometry["core_ensemble"] = core_info
             stats["core_ensemble"] = core_info
@@ -470,10 +476,29 @@ def stage(
             depths, info = coop.result()
             stats["coop"] = dict(info, used=depths is not None)
             LOG.info("COOP coverage %s", stats["coop"])
-    qpf_fast_cfg = configured("qpf_fast", release.path, now)
-    qpf_cfg = None if qpf_fast_cfg is not None else configured("qpf", release.path, now)
+    qpf_na3_fast_cfg = configured("qpf_na3_fast", release.path, now)
+    qpf_fast_cfg = None if qpf_na3_fast_cfg is not None else configured("qpf_fast", release.path, now)
+    qpf_cfg = None if (qpf_na3_fast_cfg is not None or qpf_fast_cfg is not None) else configured("qpf", release.path, now)
     qpf_companion = None
-    if qpf_fast_cfg is not None:
+    if qpf_na3_fast_cfg is not None:
+        from .conditions import QPFNA3FastCompanion
+
+        qpf_companion = QPFNA3FastCompanion(*qpf_na3_fast_cfg)
+        geometry["qpf_distribution"] = {
+            "version": qpf_na3_fast_cfg[1]["version"],
+            "engine": "numpy",
+            "first": qpf_companion.FIRST,
+            "last": qpf_companion.LAST,
+            "soft_lo": qpf_companion.soft_lo,
+            "soft_hi": qpf_companion.soft_hi,
+            "scale_factor": qpf_companion.scale_factor,
+            "has_na3_phys": na3_phys_traj is not None,
+            "p_wet_brier_delta": 0.0,
+        }
+        LOG.info("Loaded QPF companion %s [numpy, na3_phys=%s] (lo=%.2f hi=%.2f scale=%.2f)",
+                 qpf_na3_fast_cfg[1]["version"], na3_phys_traj is not None,
+                 qpf_companion.soft_lo, qpf_companion.soft_hi, qpf_companion.scale_factor)
+    elif qpf_fast_cfg is not None:
         from .conditions import QPFFastCompanion
 
         qpf_companion = QPFFastCompanion(*qpf_fast_cfg)
@@ -505,10 +530,24 @@ def stage(
         }
         LOG.info("Loaded QPF companion %s (lo=%.2f hi=%.2f scale=%.2f)",
                  qpf_cfg[1]["version"], qpf_companion.soft_lo, qpf_companion.soft_hi, qpf_companion.scale_factor)
-    gusts_fast_cfg = configured("gusts_fast", release.path, now)
-    gusts_cfg = None if gusts_fast_cfg is not None else configured("gusts", release.path, now)
+    gusts_na3_fast_cfg = configured("gusts_na3_fast", release.path, now)
+    gusts_fast_cfg = None if gusts_na3_fast_cfg is not None else configured("gusts_fast", release.path, now)
+    gusts_cfg = None if (gusts_na3_fast_cfg is not None or gusts_fast_cfg is not None) else configured("gusts", release.path, now)
     gust_companion = None
-    if gusts_fast_cfg is not None:
+    if gusts_na3_fast_cfg is not None:
+        from .conditions import GustNA3FastCompanion
+
+        gust_companion = GustNA3FastCompanion(*gusts_na3_fast_cfg)
+        geometry["gust_distribution"] = {
+            "version": gusts_na3_fast_cfg[1]["version"],
+            "engine": "numpy",
+            "first": gust_companion.FIRST,
+            "last": gust_companion.LAST,
+            "has_na3_phys": na3_phys_traj is not None,
+        }
+        LOG.info("Loaded Gust companion %s [numpy, na3_phys=%s]",
+                 gusts_na3_fast_cfg[1]["version"], na3_phys_traj is not None)
+    elif gusts_fast_cfg is not None:
         from .conditions import GustFastCompanion
 
         gust_companion = GustFastCompanion(*gusts_fast_cfg)
@@ -718,13 +757,15 @@ def stage(
         snow_fast=snow_companion,
     )
     conditions.start(now, window.surface[0], depths)
+    if na3_phys_traj is not None and na3_phys_grid is not None and na3_knot_leads is not None:
+        conditions.set_na3_physics(na3_phys_traj, na3_phys_grid, na3_knot_leads)
     wet_cfg = configured("wet_day", release.path, now)
     wet_history = None
     if wet_cfg is not None:
         from .wet_release import open_history
 
         wet_history = open_history(
-            wet_cfg[0], workspace, manifest, core_cfg, qpf_fast_cfg, residual_fast_cfg, terrain_cfg
+            wet_cfg[0], workspace, manifest, core_cfg, qpf_na3_fast_cfg or qpf_fast_cfg, residual_fast_cfg, terrain_cfg
         )
         conditions.wet_day_enabled = True
         geometry["wet_day"] = {
@@ -1259,6 +1300,8 @@ def stage(
             from .render_hours import release_specialist_memory
 
             conditions.blocks.clear()
+            conditions.clear_na3_physics()
+            na3_phys_traj = None
             conditions.initial = conditions.predicted = conditions.qpf_rate = conditions.phase = None
             del corrections, community, range_init, daily, windows, fusion, adjustments, velocity
             del terrain_companion, marine_companion

@@ -358,6 +358,7 @@ class CoreEnsembleCompanion:
         self.na_r_cfg = None
         self.na2_core = None
         self.na2_grid = None
+        self.na3_grid = None
         self.na2_analyzer = None
         self.na2_s_cfg_q = None
         self.na2_r_cfg = None
@@ -367,6 +368,8 @@ class CoreEnsembleCompanion:
         self.na3_s_cfg_q = None
         self.na3_r_cfg = None
         self.last_na2_phys = None
+        self.last_na3_phys = None
+        self.last_na3_knot_leads = None
         mslp_normals = alt_a = alt_b = None
         if self.has_v5:
             from . import arctic, buoys
@@ -433,6 +436,7 @@ class CoreEnsembleCompanion:
                 from .plains_v8 import load_neural_atmos_v3_core
 
                 self.na3_core, self.na3_meta = load_neural_atmos_v3_core(folder / "neural_atmos_v3.pt", device="cpu")
+                self.na3_grid = self.na3_core.grid
                 b_ll_atl = np.array([[lon, lat] for lat, lon in atlantic_buoys.STATIONS.values()], dtype=np.float32)
                 b_ll_38 = np.concatenate((b_ll, b_ll_atl), axis=0)
                 topo_p = ROOT / "topography.tif"
@@ -729,12 +733,20 @@ class CoreEnsembleCompanion:
                     atms_u8=atms_u8_batch,
                     device="cpu",
                 )
+                from .refl_gen_v3 import KNOT_LEADS_PHYS_V3
+
                 with torch.inference_mode():
-                    na3_sk_t, na3_rk_t = rollout_na_v3_knots(
+                    na3_sk_35, na3_rk_35, na3_phys = rollout_na_v3_knots(
                         self.na3_core, self.na3_s_cfg_q, self.na3_r_cfg,
-                        na3_s0, na3_ctx, torch.from_numpy(issues), KNOT_LEADS_V8,
+                        na3_s0, na3_ctx, torch.from_numpy(issues), KNOT_LEADS_PHYS_V3,
                         short_1h_until=int(self.na3_meta.get("short_1h_until", 18)),
+                        return_phys=True,
                     )
+                k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
+                na3_sk_t = na3_sk_35[:, k23].contiguous()
+                na3_rk_t = na3_rk_35[:, k23].contiguous()
+                self.last_na3_phys = na3_phys
+                self.last_na3_knot_leads = KNOT_LEADS_PHYS_V3
 
         bat = batch(window, FORECAST_HOURS)
         b_t = torch.from_numpy(b_win.astype(np.float32))
@@ -809,6 +821,117 @@ class QPFFastCompanion:
         rate = np.where(np.isfinite(original), np.clip(original, 0.0, 8.0), 0.0).astype(np.float32)
         lower = reconstruct_amount_v2(dist, depth, 0.0, 0.0, 1.0)
         return rate, np.column_stack((dist[:, 3], dist[:, 6], lower))
+
+
+class QPFNA3FastCompanion:
+    """Zero-PyTorch pure-NumPy distilled QPFDistNet-v2 fed by `NeuralAtmos-v3` 3D physics."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import json
+
+        from .qpf_na3 import NA3_PHYS_DIM, QPFNA3StudentNumPy
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        self.phys_dim = NA3_PHYS_DIM
+        cal = json.loads((folder / "calibration_na3_v2.json").read_text())
+        self.soft_lo = float(cal["soft_lo"])
+        self.soft_hi = float(cal["soft_hi"])
+        self.scale_factor = float(cal["scale_factor"])
+        self.student = QPFNA3StudentNumPy.load(folder / "qpf_na3_student.npz")
+
+    def _concat_phys(self, x: np.ndarray, phys: np.ndarray | None) -> np.ndarray:
+        xf = np.nan_to_num(x.astype(np.float32, copy=False), nan=0.0, posinf=0.0, neginf=0.0)
+        if phys is None:
+            xp = np.zeros((len(xf), self.phys_dim), dtype=np.float32)
+        else:
+            xp = np.nan_to_num(phys.astype(np.float32, copy=False), nan=0.0, posinf=0.0, neginf=0.0)
+        return np.concatenate((xf, xp), axis=1)
+
+    def predict(self, x: np.ndarray, prior: np.ndarray, phys: np.ndarray | None = None) -> np.ndarray:
+        xp = np.zeros((len(x), self.phys_dim), dtype=np.float32) if phys is None else phys
+        return self.student.predict(
+            x, prior, soft_lo=self.soft_lo, soft_hi=self.soft_hi, scale_factor=self.scale_factor, phys=xp,
+        )
+
+    def distribution(
+        self, x: np.ndarray, prior: np.ndarray, phys: np.ndarray | None = None
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Compute public QPF and three inputs for the wet-day fit in one NumPy pass."""
+        from .qpf_dist import reconstruct_amount_v2
+
+        xp = np.zeros((len(x), self.phys_dim), dtype=np.float32) if phys is None else phys
+        dist, depth = self.student.predict_dist(x, prior, phys=xp)
+        original = reconstruct_amount_v2(dist, depth, self.soft_lo, self.soft_hi, self.scale_factor)
+        rate = np.where(np.isfinite(original), np.clip(original, 0.0, 8.0), 0.0).astype(np.float32)
+        lower = reconstruct_amount_v2(dist, depth, 0.0, 0.0, 1.0)
+        return rate, np.column_stack((dist[:, 3], dist[:, 6], lower))
+
+
+class GustNA3FastCompanion:
+    """Zero-PyTorch pure-NumPy distilled GustResNet-v3 fed by `NeuralAtmos-v3` 3D physics."""
+
+    FIRST = 1
+    LAST = 60
+
+    def __init__(self, folder: Path, info: dict, report: dict) -> None:
+        import json
+
+        from .distill_specialists_fast import FastMLPNumPy
+        from .train_gusts_na3 import NA3_PHYS_DIM
+
+        self.folder = folder
+        self.info = info
+        self.report = report
+        self.phys_dim = NA3_PHYS_DIM
+        cal = json.loads((folder / "calibration_na3_v3.json").read_text())
+        self.tails_by_band: dict[str, list] = cal["tails_by_band"]
+        self.student = FastMLPNumPy.load(folder / "gust_na3_student.npz")
+
+    def predict(self, x: np.ndarray, base_gusts=None, phys: np.ndarray | None = None) -> np.ndarray:
+        from .calibrate_gusts_v21 import LEAD_BANDS
+        from .distill_specialists_fast import _gust_prior_np, _softmax_np
+        from .gusts import IDENTITY, PRODUCTS, fields, redistribute
+        from .train_gusts_na3 import augment_with_phys
+
+        leads = np.rint(x[:, 25]).astype(np.int64)
+        out = np.empty((len(x), len(PRODUCTS)), dtype=np.float32)
+        covered = np.zeros(len(x), dtype=bool)
+        for name, lo, hi in LEAD_BANDS:
+            m = (leads >= lo) & (leads <= hi)
+            if not m.any():
+                continue
+            covered |= m
+            rx = np.ascontiguousarray(x[m], dtype=np.float32)
+            pm = (
+                np.zeros((len(rx), self.phys_dim), dtype=np.float32)
+                if phys is None
+                else phys[m]
+            )
+            pdf = _softmax_np(self.student.forward_raw(augment_with_phys(rx, pm)) + _gust_prior_np(rx))
+            co = np.asarray(self.tails_by_band[name], dtype=np.float32)
+            if not np.array_equal(co, IDENTITY):
+                pdf = redistribute(pdf, co)
+            out[m] = fields(pdf)
+        if not covered.all():
+            if base_gusts is None:
+                raise ValueError("Uncovered leads in GustNA3FastCompanion without base_gusts")
+            out[~covered] = base_gusts.predict(x[~covered])
+        if not np.isfinite(out).all():
+            raise ValueError("Invalid forecast from GustNA3FastCompanion")
+        return out
+
+    def maps(self, x: np.ndarray, base_gusts=None, phys: np.ndarray | None = None) -> dict[str, np.ndarray]:
+        from .gusts import PRODUCTS
+
+        values = self.predict(x, base_gusts, phys=phys)
+        values[:, 2:] *= 100
+        wanted = base_gusts.info["products"] if base_gusts is not None else PRODUCTS
+        return {key: values[:, i] for i, key in enumerate(PRODUCTS) if key in wanted}
 
 
 class GustFastCompanion:
@@ -1079,6 +1202,7 @@ class CoreEnsembleCompanion:
         self.na_r_cfg = None
         self.na2_core = None
         self.na2_grid = None
+        self.na3_grid = None
         self.na2_analyzer = None
         self.na2_s_cfg_q = None
         self.na2_r_cfg = None
@@ -1088,6 +1212,8 @@ class CoreEnsembleCompanion:
         self.na3_s_cfg_q = None
         self.na3_r_cfg = None
         self.last_na2_phys = None
+        self.last_na3_phys = None
+        self.last_na3_knot_leads = None
         mslp_normals = alt_a = alt_b = None
         if self.has_v5:
             from . import arctic, buoys
@@ -1154,6 +1280,7 @@ class CoreEnsembleCompanion:
                 from .plains_v8 import load_neural_atmos_v3_core
 
                 self.na3_core, self.na3_meta = load_neural_atmos_v3_core(folder / "neural_atmos_v3.pt", device="cpu")
+                self.na3_grid = self.na3_core.grid
                 b_ll_atl = np.array([[lon, lat] for lat, lon in atlantic_buoys.STATIONS.values()], dtype=np.float32)
                 b_ll_38 = np.concatenate((b_ll, b_ll_atl), axis=0)
                 topo_p = ROOT / "topography.tif"
@@ -1450,12 +1577,20 @@ class CoreEnsembleCompanion:
                     atms_u8=atms_u8_batch,
                     device="cpu",
                 )
+                from .refl_gen_v3 import KNOT_LEADS_PHYS_V3
+
                 with torch.inference_mode():
-                    na3_sk_t, na3_rk_t = rollout_na_v3_knots(
+                    na3_sk_35, na3_rk_35, na3_phys = rollout_na_v3_knots(
                         self.na3_core, self.na3_s_cfg_q, self.na3_r_cfg,
-                        na3_s0, na3_ctx, torch.from_numpy(issues), KNOT_LEADS_V8,
+                        na3_s0, na3_ctx, torch.from_numpy(issues), KNOT_LEADS_PHYS_V3,
                         short_1h_until=int(self.na3_meta.get("short_1h_until", 18)),
+                        return_phys=True,
                     )
+                k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
+                na3_sk_t = na3_sk_35[:, k23].contiguous()
+                na3_rk_t = na3_rk_35[:, k23].contiguous()
+                self.last_na3_phys = na3_phys
+                self.last_na3_knot_leads = KNOT_LEADS_PHYS_V3
 
         bat = batch(window, FORECAST_HOURS)
         b_t = torch.from_numpy(b_win.astype(np.float32))
@@ -2029,6 +2164,45 @@ class Conditions:
         self.gusts = gusts
         self.residual = residual
         self.snow_fast = snow_fast
+        self._na3_phys_traj: np.ndarray | None = None
+        self._na3_knot_leads: tuple[int, ...] | None = None
+        self._na3_mx: np.ndarray | None = None
+        self._na3_my: np.ndarray | None = None
+
+    def set_na3_physics(self, phys_traj: np.ndarray | None, na3_grid, knot_leads=None) -> None:
+        """Register precomputed `NeuralAtmos-v3` `(K, 14, NY, NX)` physics for QPF/gust specialists."""
+        if phys_traj is None or na3_grid is None or knot_leads is None:
+            self.clear_na3_physics()
+            return
+        col, row = na3_grid.project(self.points[:, 0], self.points[:, 1])
+        self._na3_mx = np.clip(col, 0.0, float(na3_grid.nx - 1)).astype(np.float32).reshape(-1, 1)
+        self._na3_my = np.clip(row, 0.0, float(na3_grid.ny - 1)).astype(np.float32).reshape(-1, 1)
+        self._na3_phys_traj = np.asarray(phys_traj, dtype=np.float16)
+        self._na3_knot_leads = tuple(int(k) for k in knot_leads)
+
+    def clear_na3_physics(self) -> None:
+        self._na3_phys_traj = None
+        self._na3_knot_leads = None
+        self._na3_mx = None
+        self._na3_my = None
+
+    def _sample_na3_phys_hour(self, h: int) -> np.ndarray | None:
+        if self._na3_phys_traj is None or self._na3_knot_leads is None or self._na3_mx is None or self._na3_my is None:
+            return None
+        import cv2
+
+        from .refl_gen_v3 import interp_phys_knots
+
+        p_interp = interp_phys_knots(self._na3_phys_traj, self._na3_knot_leads, float(h))
+        n_ch = p_interp.shape[0]
+        out = np.empty((len(self._na3_mx), n_ch), dtype=np.float32)
+        for ci in range(n_ch):
+            src = np.ascontiguousarray(p_interp[ci], dtype=np.float32)
+            out[:, ci] = cv2.remap(
+                src, self._na3_mx, self._na3_my,
+                interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE,
+            )[:, 0]
+        return out
 
     def start(self, now: int, surface: np.ndarray, raw: np.ndarray | None) -> None:
         self.now = now
@@ -2085,12 +2259,19 @@ class Conditions:
         layers = {}
         n = len(core)
         use_qpf = bool(h and self.qpf is not None and r.precip and self.qpf.FIRST <= h <= self.qpf.LAST)
+        need_na3_phys = bool(
+            h and (
+                (use_qpf and isinstance(self.qpf, QPFNA3FastCompanion))
+                or (r.gusts and isinstance(self.gusts, GustNA3FastCompanion))
+            )
+        )
+        phys_h = self._sample_na3_phys_hour(h) if need_na3_phys else None
         if h and r.precip:
             self.predicted = np.empty((n, 8), np.float32)
         if use_qpf:
             self.qpf_rate = np.empty(n, np.float32)
             if self.wet_day_enabled:
-                if not isinstance(self.qpf, QPFFastCompanion):
+                if not isinstance(self.qpf, (QPFFastCompanion, QPFNA3FastCompanion)):
                     raise ValueError("24-hour probabilities need the fast FART precipitation distribution")
                 self.wet_distribution = np.empty((n, 3), np.float32)
                 self.wet_lead = h
@@ -2118,8 +2299,14 @@ class Conditions:
                 # block, with its own input. Join before advancing the block.
                 gust_job = None
                 if r.gusts:
+                    phys_a = phys_h[a] if phys_h is not None else None
                     if self.gusts is None or not self.gusts.FIRST <= h <= self.gusts.LAST:
                         gust_maps = r.gusts.maps(x)
+                    elif isinstance(self.gusts, GustNA3FastCompanion):
+                        if history is not None and history[1].done():
+                            gust_job = history[0].submit(self.gusts.maps, x.copy(), r.gusts, phys_a.copy() if phys_a is not None else None)
+                        else:
+                            gust_maps = self.gusts.maps(x, r.gusts, phys=phys_a)
                     elif history is not None and history[1].done() and isinstance(self.gusts, GustFastCompanion):
                         gust_job = history[0].submit(self.gusts.maps, x.copy(), r.gusts)
                     else:
@@ -2136,7 +2323,12 @@ class Conditions:
                     prior_a = core[a, precip.PRIOR]
                     self.predicted[a] = r.precip.predict(x, prior_a)
                     if use_qpf and self.qpf_rate is not None and self.qpf is not None:
-                        if self.wet_distribution is not None and isinstance(self.qpf, QPFFastCompanion):
+                        phys_a = phys_h[a] if phys_h is not None else None
+                        if self.wet_distribution is not None and isinstance(self.qpf, QPFNA3FastCompanion):
+                            self.qpf_rate[a], self.wet_distribution[a] = self.qpf.distribution(x, prior_a, phys=phys_a)
+                        elif isinstance(self.qpf, QPFNA3FastCompanion):
+                            self.qpf_rate[a] = self.qpf.predict(x, prior_a, phys=phys_a)
+                        elif self.wet_distribution is not None and isinstance(self.qpf, QPFFastCompanion):
                             self.qpf_rate[a], self.wet_distribution[a] = self.qpf.distribution(x, prior_a)
                         else:
                             self.qpf_rate[a] = self.qpf.predict(x, prior_a)

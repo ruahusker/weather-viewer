@@ -23,6 +23,9 @@ APPROVED_CORE_SUPERSETS = {
     "fart-core18-v1": "911d60185c247e34c0ad792c48e0aa509be4388d7fcaee20591cefec9053c44f",
     "fart-core21-v1": "aae1f250e6a89f1b79827e4cb74fb7d17cc60a89e5d7df3b51c675f8f5169177",
 }
+APPROVED_QPF_SUPERSETS = {
+    "fart-qpf-na3-v2": "a021f3da676313cd89f968021cf148b5b8bf7004a5fb70eaf03eacbb7bebd4d5",
+}
 GAUGES = {
     "cooperative": (
         328617,
@@ -130,8 +133,8 @@ def open_history(
         sha_m = digest(cfg[0] / "manifest.json")
         exact_ok = ver == name and sha_m == key
         superset_ok = (
-            name == "fart-core12-v1"
-            and APPROVED_CORE_SUPERSETS.get(ver) == sha_m
+            (name == "fart-core12-v1" and APPROVED_CORE_SUPERSETS.get(ver) == sha_m)
+            or (name == "fart-qpf-fast-v1" and APPROVED_QPF_SUPERSETS.get(ver) == sha_m)
         )
         if not (exact_ok or superset_ok):
             raise ValueError(f"24-hour wet chance requires {name}")

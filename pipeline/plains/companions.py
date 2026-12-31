@@ -33,7 +33,9 @@ EXTRA_FILES = {
     "ceiling": ("ceil-1.pt", "ceil-2.pt", "ceil-3.pt"),
     "ranges": ("ranges-1.pt", "ranges-2.pt", "ranges-3.pt", "gain.npy"),
     "qpf_fast": ("qpf_student.npz", "calibration_fast_v1.json"),
+    "qpf_na3_fast": ("qpf_na3_student.npz", "calibration_na3_v2.json"),
     "gusts_fast": ("gust_student.npz", "calibration_fast_v1.json"),
+    "gusts_na3_fast": ("gust_na3_student.npz", "calibration_na3_v3.json"),
     "residual_fast": ("resp_student.npz", "gain.npy"),
     "ceiling_fast": ("ceil_student.npz",),
     "ranges_fast": ("ranges_student.npz", "gain.npy"),
@@ -251,6 +253,20 @@ def check(
             or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
         ):
             raise ValueError("Mismatched fast QPF student and validation")
+    elif kind == "qpf_na3_fast":
+        cal = json.loads((folder / "calibration_na3_v2.json").read_bytes())
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("p_wet_brier_delta") != 0.0
+            or report.get("calibration", {}).get("scale_factor") != cal.get("scale_factor")
+            or report.get("calibration", {}).get("soft_lo") != cal.get("soft_lo")
+            or report.get("calibration", {}).get("soft_hi") != cal.get("soft_hi")
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+        ):
+            raise ValueError("Mismatched NA3 QPF student and validation")
     elif kind == "gusts_fast":
         cal = json.loads((folder / "calibration_fast_v1.json").read_bytes())
         checks = report.get("gate_checks") or {}
@@ -262,6 +278,17 @@ def check(
             or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
         ):
             raise ValueError("Mismatched fast gust student and validation")
+    elif kind == "gusts_na3_fast":
+        cal = json.loads((folder / "calibration_na3_v3.json").read_bytes())
+        checks = report.get("gate_checks") or {}
+        if (
+            not checks
+            or not all(v is True for v in checks.values())
+            or report.get("calibration", {}).get("tails_by_band") != cal.get("tails_by_band")
+            or report.get("parent") != info["parent"]
+            or report.get("files") != {k: hashes[k] for k in EXTRA_FILES[kind]}
+        ):
+            raise ValueError("Mismatched NA3 gust student and validation")
     elif kind == "residual_fast":
         import numpy as np
 
