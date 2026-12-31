@@ -114,7 +114,7 @@ def _load_f00_refl_years(
             data = z["data"]
             for i in range(len(hrs)):
                 if (data[i, 1] != 0).any():
-                    arr = data[i, :, ::2, ::2].copy() if half_res else data[i].copy()
+                    arr = data[i, :, ::2, ::2].copy() if (half_res and data.shape[-2] > 120) else data[i].copy()
                     table[int(hrs[i])] = arr
                     n_bytes += arr.nbytes
     LOG.info("Loaded f00_refl_v2 %d-%d: %d valid cycles (%.1f MB)", start_yr, end_yr - 1, len(table), n_bytes / 1e6)
@@ -143,7 +143,7 @@ def _load_atms_years(
             data = z["data"]
             for i in range(len(hrs)):
                 if (data[i, 5] != 0).any():
-                    arr = data[i, :, ::2, ::2].copy() if half_res else data[i].copy()
+                    arr = data[i, :, ::2, ::2].copy() if (half_res and data.shape[-2] > 120) else data[i].copy()
                     table[int(hrs[i])] = arr
                     n_bytes += arr.nbytes
     LOG.info("Loaded atms_v2 %d-%d: %d valid cycles (%.1f MB)", start_yr, end_yr - 1, len(table), n_bytes / 1e6)
