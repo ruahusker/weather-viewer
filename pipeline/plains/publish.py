@@ -335,7 +335,17 @@ def stage(
     progress(stamp, "observations")
     # Fetch each state's COOP reports in series, in parallel with the other
     # feeds. The thread must be joined before forking any radar or map workers.
-    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="coop") as reports:
+    pacific = None
+    enable_pacific = EXTENDED and refresh and os.getenv("WX_PLAINS_PACIFIC_R37") == "1"
+    with ThreadPoolExecutor(max_workers=7 if enable_pacific else 1, thread_name_prefix="coop") as reports:
+        if enable_pacific:
+            try:
+                from .pacific_live import PacificCycle
+                pacific = PacificCycle(reports, PRIVATE / "pacific-r37", now)
+                geometry["pacific_r37"] = pacific.meta
+            except Exception:  # noqa: BLE001 - optional experimental path
+                LOG.exception("Pacific r37 setup failed, using the national forecast")
+                geometry["pacific_r37"] = {"version": "r37", "state": "fallback"}
         coop = (
             reports.submit(ground.current, now, refresh=refresh)
             if release.ground or release.snow else None
@@ -375,6 +385,7 @@ def stage(
             from .conditions import CoreEnsembleCompanion
 
             core_companion = CoreEnsembleCompanion(*core_cfg)
+            core_companion.pacific = pacific
             base_series, anchors, core_info = core_companion.blend(
                 window, base_series, anchors, now, refresh=refresh
             )
@@ -408,6 +419,7 @@ def stage(
             from .conditions import MSLPCompanion
 
             mslp_companion = MSLPCompanion(*mslp_cfg)
+            mslp_companion.pacific = pacific
             base_series, mslp_info = mslp_companion.apply(window, base_series, raw_buoys, now, refresh=refresh)
             geometry["mslp_specialist"] = mslp_info
             stats["mslp_specialist"] = mslp_info
@@ -716,6 +728,13 @@ def stage(
             syn_info = v4_companion.run_synoptic_from_driver(
                 na3_refl_driver, na3_f00_refl_u8, goes_flow_u8, now, na3_phys_grid
             )
+            if pacific is not None:
+                try:
+                    pacific.initialize(v4_companion, na3_f00_refl_u8, goes_flow_u8)
+                except Exception:  # noqa: BLE001 - keep r36c active on missing inputs
+                    LOG.exception("Pacific r37 rollout failed, using national forecast")
+                    pacific.meta["state"] = "fallback"
+                    pacific = None
             del goes_flow_u8
             na3_refl_driver = None
             na3_f00_refl_u8 = None
@@ -769,6 +788,9 @@ def stage(
             "Loaded ReflGen companion %s (F%02d-F%02d)",
             refl_gen_cfg[1]["version"], refl_gen_companion.FIRST, refl_gen_companion.LAST,
         )
+    if pacific is not None and pacific.meta["state"] != "active":
+        pacific.meta["state"] = "fallback"
+        pacific = None
     marine_cfg = configured("marine_v1", release.path, now)
     marine_companion = None
     if marine_cfg is not None and refresh:
@@ -784,6 +806,12 @@ def stage(
 
             marine_companion = MarineV1Companion(*marine_cfg, analysis.index)
             n_pac = marine_companion.prepare(raw_buoys, now)
+            if pacific is not None:
+                try:
+                    pacific.extend_marine(marine_cfg, raw_buoys)
+                except Exception:  # noqa: BLE001 - preserve the original marine blend
+                    LOG.exception("Pacific r37 coastal extension unavailable")
+                    pacific.marine = None
             geometry["marine_v1"] = {
                 "version": marine_cfg[1]["version"],
                 "pressure_radius_km": marine_companion.pressure_radius_km,
@@ -1144,6 +1172,13 @@ def stage(
             if marine_companion is not None and 0 <= h <= 18:
                 fields = marine_companion.apply(fields, h)
             weather = adapt.apply(fields, h, adjustments, station_rows=local)
+            if pacific is not None and h <= 18:
+                try:
+                    pacific.surface(h, weather)
+                except Exception:  # noqa: BLE001 - no partial surface updates
+                    LOG.exception("Pacific r37 surface failed at F%02d", h)
+                    pacific.meta["state"] = "fallback"
+                    pacific = None
             if not np.isfinite(weather).all():
                 raise ValueError(f"Non-finite forecast F{h:02d}")
             if h in feedback.LEADS:
@@ -1260,9 +1295,19 @@ def stage(
                 if release.activity is not None and h in FLASH_LEADS:
                     frame.fields[FLASH_ACTIVITY] = release.activity.forecast(now, h, core, flash)
             if refl_gen_v2_companion is not None and refl_gen_v2_companion.FIRST <= h <= refl_gen_v2_companion.LAST:
+                options = {"control_surface": pacific.previous} if pacific is not None and h <= 18 else {}
                 sharp_refl = refl_gen_v2_companion.apply(
-                    h, now, weather, upper, precip_rate=conditions.qpf_rate,
+                    h, now, weather, upper, precip_rate=conditions.qpf_rate, **options,
                 )
+                if pacific is not None and h <= 18:
+                    try:
+                        sharp_refl = pacific.echo(h, weather, upper, conditions.qpf_rate, sharp_refl)
+                    except Exception:  # noqa: BLE001 - the national engine continues advancing
+                        LOG.exception("Pacific r37 echoes failed at F%02d", h)
+                        pacific.meta["state"] = "fallback"
+                        pacific = None
+                    if h == 18:
+                        pacific = None
                 if growth is not None and h <= 12:
                     sample_tracked_echo(stamp, h, growth, sharp_refl)
                     growth["reflectivity"] = sharp_refl
@@ -1315,6 +1360,8 @@ def stage(
                         f00_r = movement.get("base_echo")
                     if f00_r is not None:
                         refl_gen_v2_companion.seed_f00_radar(f00_r)
+                        if pacific is not None:
+                            pacific.engine.seed_f00_radar(f00_r)
                 elif growth is None and "reflectivity" in frame.fields:
                     movement.pop("reflectivity", None)
             if echo_state and "base_echo" in movement and h in release.tracking.info["selected"]:

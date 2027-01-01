@@ -10,6 +10,7 @@ from __future__ import annotations
 import gzip
 import io
 import logging
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -138,15 +139,21 @@ def decode_maritime(raw: bytes, cutoff: datetime) -> np.ndarray:
     return np.array(rows, dtype=DTYPE)
 
 
-def maritime(cache: Path, cutoff: datetime, hours: int = 4) -> np.ndarray:
+def maritime(
+    cache: Path, cutoff: datetime, hours: int = 4, *, budget_s: float | None = None
+) -> np.ndarray:
     """Load recent hours into a private cache. Refresh provisional files each cycle."""
     if cutoff.tzinfo is None or not 1 <= hours <= 30:
         raise ValueError("Require an aware cutoff and 1 to 30 hourly files")
     cutoff = cutoff.astimezone(UTC)
     cache.mkdir(parents=True, exist_ok=True)
     rows = []
+    deadline = time.monotonic() + budget_s if budget_s is not None else None
     with requests.Session() as session:
         for h in range(hours):
+            if deadline is not None and time.monotonic() >= deadline:
+                LOG.warning("MADIS read budget reached after %d hours", h)
+                break
             dt = cutoff - timedelta(hours=h)
             path = cache / dt.strftime("%Y%m%d_%H00.gz")
             try:
@@ -176,7 +183,6 @@ def maritime(cache: Path, cutoff: datetime, hours: int = 4) -> np.ndarray:
 
 def mooring_year(folder: Path, year: int) -> Path:
     """Hourly mean pressure and wind archive. Source hours use right-closed intervals."""
-    import time
 
     import pandas as pd
 
@@ -218,7 +224,6 @@ def mooring_year(folder: Path, year: int) -> Path:
 
 def winter_2026(folder: Path) -> Path:
     """Separate fixed January–March evaluation from monthly NDBC station files."""
-    import time
 
     import pandas as pd
 

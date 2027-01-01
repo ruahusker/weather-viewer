@@ -198,3 +198,86 @@ class ReflectivityTest(unittest.TestCase):
         incoming = np.array([12.0, 36.0, -32.0, 17.0, np.nan])
         result = pac.combine(orig, incoming, np.array([0.0, 0.5, 1.0, 1.0, 1.0]))
         np.testing.assert_array_equal(result, [-32.0, 27.0, -32.0, np.nan, 11.0])
+
+
+class PacificLiveTest(unittest.TestCase):
+    def test_release_does_not_load_an_unpinned_network(self):
+        from pipeline.plains.pacific_live import checked_checkpoint
+
+        with tempfile.TemporaryDirectory() as folder:
+            weights = Path(folder) / "wrong.pt"
+            weights.write_bytes(b"unreviewed")
+            with self.assertRaisesRegex(ValueError, "Unexpected r37"):
+                checked_checkpoint(weights)
+
+    def test_obs_budget_expires_without_blocking_other_inputs(self):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch("requests.Session.get") as fetch,
+        ):
+            result = marine.maritime(
+                Path(folder), datetime.now(UTC), hours=30, budget_s=0.0
+            )
+            self.assertFalse(len(result))
+            fetch.assert_not_called()
+
+    def test_surface_modifies_only_the_selected_water_and_saves_control(self):
+        from pipeline.plains.pacific_live import PacificCycle
+
+        c = PacificCycle.__new__(PacificCycle)
+        c.cells = np.array([0, 2])
+        c.iy = np.array([0, 1])
+        c.ix = np.array([0, 1])
+        c.xy = np.array([c.iy, c.ix])
+        c.w = np.array([1.0, 0.5])
+        c.delta = np.ones((2, 5, 2, 2), np.float32)
+        c.marine = None
+        f = np.zeros((4, 14), np.float32)
+        c.surface(1, f)
+        np.testing.assert_allclose(f[:, 6], [1.0, 0.0, 0.5, 0.0])
+        np.testing.assert_allclose(f[:, 2], [2.23693629, 0.0, 1.118468145, 0.0])
+        np.testing.assert_array_equal(f[:, [0, 1, 5, 9, 10, 11, 12, 13]], 0.0)
+        np.testing.assert_array_equal(c.previous[2], np.zeros((2, 3)))
+        unchanged = f.copy()
+        c.delta[1, 0] = np.nan
+        with self.assertRaises(ValueError):
+            c.surface(1, f)
+        np.testing.assert_array_equal(unchanged, f)
+
+    def test_western_tiles_keep_original_noise_wrap_and_overlap(self):
+        import torch
+
+        from pipeline.plains import refl_flow_v4 as flow
+
+        class Sample:
+            def eval(self):
+                return self
+
+            def sample(self, cond, scalar, z0, noise_scale, support):
+                # Per-tile dependence on the complete halo, including the opposite edge.
+                return 0.4 + z0 * 0.03 + z0.sum((2, 3), keepdim=True) * 0.003
+
+        rng = np.random.default_rng(37)
+        data = np.zeros((31, 80, 192), np.float32)
+        data[5:7] = 0.8
+        z = rng.normal(size=(80, 192)).astype(np.float32)
+        sc = np.zeros(6, np.float32)
+        region = np.zeros((80, 112), bool)
+        region[5:73, :43] = True
+        kwargs = {"tile": 48, "stride": 24, "halo": 8}
+        with torch.inference_mode():
+            complete, _ = flow.run_conus_tiles_v4(Sample(), data, sc, z, **kwargs)
+            local, _ = flow.run_conus_tiles_v4(
+                Sample(), data[:, :, :112], sc, z, region=region, **kwargs
+            )
+            np.testing.assert_array_equal(complete[:, :112][region], local[region])
+            with self.assertRaises(ValueError):
+                flow.run_conus_tiles_v4(Sample(), data, sc, z, region=region, **kwargs)
+
+    def test_invalid_previous_packet_falls_back_before_production_work(self):
+        from pipeline.plains.pacific_live import PacificCycle
+
+        c = PacificCycle.__new__(PacificCycle)
+        c.inputs = None
+        with self.assertRaisesRegex(ValueError, "No r37 analysis"):
+            c.initialize(None, None, None)

@@ -1516,7 +1516,8 @@ class CoreEnsembleCompanion:
         self.last_raw_buoys: np.ndarray | None = None
         if refresh:
             try:
-                raw_b, live_meta = buoys.recent(now)
+                pacific = getattr(self, "pacific", None)
+                raw_b, live_meta = pacific.buoys.result() if pacific is not None else buoys.recent(now)
                 self.last_raw_buoys = raw_b
                 b_win = extract_buoy_windows(raw_b, now - buoys.SPAN, np.array([now]))
                 n_live_buoys = len(live_meta)
@@ -1536,7 +1537,8 @@ class CoreEnsembleCompanion:
 
             if refresh:
                 try:
-                    a_surf, a_raob, arctic_info = arctic.recent(now)
+                    pacific = getattr(self, "pacific", None)
+                    a_surf, a_raob, arctic_info = pacific.arctic.result() if pacific is not None else arctic.recent(now)
                 except Exception as exc:
                     import logging
 
@@ -1672,7 +1674,7 @@ class CoreEnsembleCompanion:
                 atms_u8_batch = None
                 if refresh:
                     try:
-                        raw_atl, atl_meta = atlantic_buoys.recent(now)
+                        raw_atl, atl_meta = pacific.atlantic.result() if pacific is not None else atlantic_buoys.recent(now)
                         atl_info = {"live": True, "buoys_live": len(atl_meta), "stations": atlantic_buoys.SITES}
                     except Exception as exc:
                         import logging
@@ -1682,7 +1684,7 @@ class CoreEnsembleCompanion:
                     try:
                         from .f00_refl_v2_live import fetch_live_f00_refl_u8
 
-                        r_u8, r_meta = fetch_live_f00_refl_u8(instant(now), timeout_s=10.0)
+                        r_u8, r_meta = pacific.radar.result() if pacific is not None else fetch_live_f00_refl_u8(instant(now), timeout_s=10.0)
                         if r_u8 is not None:
                             refl_u8_batch = np.broadcast_to(r_u8[None], (len(issues), *r_u8.shape)).copy()
                         refl_info = r_meta
@@ -1717,8 +1719,7 @@ class CoreEnsembleCompanion:
                 b0_38 = np.concatenate((b0, _raw_atl_lag(0)), axis=1)
                 bm3_38 = np.concatenate((bm3, _raw_atl_lag(3)), axis=1)
                 bm6_38 = np.concatenate((bm6, _raw_atl_lag(6)), axis=1)
-                na3_s0, na3_ctx = build_na_v3_inputs_from_arrays(
-                    self.na3_analyzer,
+                na3_inputs = dict(
                     s0=s0_h[:, self.q_ids_np],
                     sm1=sm1[:, self.q_ids_np],
                     sm2=sm2_nan,
@@ -1733,6 +1734,7 @@ class CoreEnsembleCompanion:
                     atms_u8=atms_u8_batch,
                     device="cpu",
                 )
+                na3_s0, na3_ctx = build_na_v3_inputs_from_arrays(self.na3_analyzer, **na3_inputs)
                 from .refl_gen_v3 import KNOT_LEADS_PHYS_V3
 
                 na4_sk_t = None
@@ -1762,6 +1764,12 @@ class CoreEnsembleCompanion:
                             na3_s0, na3_ctx, ih_t, KNOT_LEADS_PHYS_V3,
                             short_1h_until=short_1h, return_aux=True,
                         )
+                        if refresh and pacific is not None:
+                            try:
+                                pacific.capture(self, na3_inputs, outer_traj)
+                            except Exception:  # noqa: BLE001 - keep the control forecast
+                                import logging
+                                logging.getLogger(__name__).exception("Pacific r37 analysis skipped")
                         k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
                         k_v4 = [KNOT_LEADS_PHYS_V3.index(h) for h in ADVECT_LEADS_V4]
                         self.last_na3_refl_driver = extract_synoptic_refl_driver(
@@ -2282,7 +2290,11 @@ class MSLPCompanion:
             from . import arctic
 
             if refresh:
-                a_surf, a_raob, arctic_info = arctic.recent(now)
+                pacific = getattr(self, "pacific", None)
+                if pacific is not None and pacific.arctic.exception() is None:
+                    a_surf, a_raob, arctic_info = pacific.arctic.result()
+                else:
+                    a_surf, a_raob, arctic_info = arctic.recent(now)
             else:
                 a_surf = np.full((arctic.SPAN, len(self.as_coords), len(arctic.SURF_CHANNELS)), np.nan, np.float32)
                 a_raob = np.full((3, len(self.ar_coords), len(arctic.RAOB_LEVELS), len(arctic.RAOB_CHANNELS)), np.nan, np.float32)

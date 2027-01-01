@@ -498,6 +498,7 @@ def run_conus_tiles_v4(
     batch_size: int = 12,
     noise_scale: float = 0.60,
     device: str | torch.device = "cpu",
+    region: np.ndarray | None = None,
 ) -> tuple[np.ndarray, TileRunV4Stats]:
     """Run overlapping `3 km` detail tiles seamlessly over full CONUS grid.
 
@@ -509,6 +510,8 @@ def run_conus_tiles_v4(
         raise ValueError(f"Invalid tile={tile}, halo={halo}")
     core = tile - 2 * halo
     _, h, w = cond_full.shape
+    if region is not None and region.shape != (h, w):
+        raise ValueError("Mismatched V4 tile region")
     pad_h = max(0, (math.ceil(max(0, h - core) / stride) * stride + core) - h)
     pad_w = max(0, (math.ceil(max(0, w - core) / stride) * stride + core) - w)
     hc, wc = h + pad_h, w + pad_w
@@ -531,6 +534,8 @@ def run_conus_tiles_v4(
     for y in range(0, hc - core + 1, stride):
         for x in range(0, wc - core + 1, stride):
             stats.total_tiles += 1
+            if region is not None and not region[y:y + core, x:x + core].any():
+                continue
             if not (support_p[y : y + tile, x : x + tile] > 1.0e-4).any():
                 continue
             coords.append((y, x))
@@ -778,6 +783,7 @@ class ReflFlowV4Companion:
         atmos_phys_vec: dict[str, np.ndarray] | None = None,
         *,
         precip_rate: np.ndarray | None = None,
+        control_surface: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
     ) -> np.ndarray:
         from .observations import instant
 
@@ -797,6 +803,11 @@ class ReflFlowV4Companion:
         # The surface vector stores hPa minus 1000. Match the absolute hPa
         # used by the training tiles before channel 12 normalizes pressure.
         mslp = _scatter(weather[:, 6] + 1000.0, 1013.25)
+        # Keep the original national calculation independent of Pacific increments.
+        if control_surface is not None:
+            iy, ix, original = control_surface
+            u10[iy, ix], v10[iy, ix] = original[:, 0], original[:, 1]
+            mslp[iy, ix] = original[:, 2] + 1000.
         pop = _scatter(np.clip(weather[:, 10], 0.0, 1.0), 0.0)
         rate_vec = weather[:, 10] * weather[:, 11] if precip_rate is None else precip_rate
         rate = _scatter(np.clip(rate_vec, 0.0, 8.0), 0.0)
