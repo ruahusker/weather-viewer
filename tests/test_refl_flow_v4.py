@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 import time
 import unittest
+from unittest.mock import Mock, patch
 
 import numpy as np
 import torch
@@ -18,6 +19,7 @@ from pipeline.plains.refl_flow_v4 import (
     GOES_FLOW_CTX_CH,
     SYN_EXTRA_CH,
     ReflDetailNetV4,
+    ReflFlowV4Companion,
     SynopticReflRolloutV4,
     decode_goes_flow_ctx,
     semi_lagrangian_advect,
@@ -27,6 +29,32 @@ from pipeline.plains.refl_gen_v2 import COND_V2_CH, ReflSharpNetV2
 
 
 class TestReflFlowV4(unittest.TestCase):
+    def test_operational_pressure_matches_training_channel(self) -> None:
+        """Exercise the public inference path up to the actual tile-network input."""
+        from pipeline.plains import refl_flow_v4 as flow
+
+        comp = ReflFlowV4Companion.__new__(ReflFlowV4Companion)
+        comp.height = comp.width = 16
+        comp.my = np.zeros(4, dtype=int)
+        comp.mx = np.arange(4)
+        comp.i700 = 0
+        comp._f00_adv_dbz = np.zeros((16, 16), np.float32)
+        comp._syn_r_traj = None
+        comp.noise = Mock()
+        comp.model = None
+        comp.rho = comp.noise_scale = 0.0
+        comp.tile, comp.halo, comp.stride, comp.batch_size = 16, 0, 16, 1
+        comp.stats = {}
+        weather = np.zeros((4, 14), np.float32)
+        weather[:, 6] = [-6, 13.25, 27, np.nan]
+        upper = np.zeros((4, 1, 4), np.float32)
+        blank = np.full((16, 16), flow.CLEAR_DBZ, np.float32)
+        with patch.object(flow, "run_conus_tiles_v4", return_value=(blank, flow.TileRunV4Stats())) as tiles:
+            comp.apply(5, 499663, weather, upper, atmos_phys_vec={})
+        pressure = tiles.call_args.args[1][12]
+        np.testing.assert_allclose(pressure[0, :5], [-1.925, 0, 1.375, 0, 0], atol=1e-6)
+        self.assertEqual(weather[0, 6], -6)
+
     def test_semi_lagrangian_advection_translation_and_rotation(self) -> None:
         ny, nx = 96, 128
         yy, xx = torch.meshgrid(torch.arange(ny, dtype=torch.float32), torch.arange(nx, dtype=torch.float32), indexing="ij")

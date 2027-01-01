@@ -1,10 +1,99 @@
 # FART handoff for the next engineer or coding agent
 
-**Private operating notes · 28 December 2026 · Current status uses UTC. Earlier logs include US Central times.** FART stands for **Forecasts from Atmospheric Reports and Trends**. The public label includes **Experimental**. Use `plains` in code, URLs and directories. Vibe is the production host. The Mac is a separate training workspace.
+**Private operating notes · 1 January 2027 · Current status uses UTC. Earlier logs include US Central times.** FART stands for **Forecasts from Atmospheric Reports and Trends**. The public label includes **Experimental**. Use `plains` in code, URLs and directories. Vibe is the production host. The Mac is a separate training workspace.
 
 [Files on both hosts](#where-the-files-are) · [Live versions](#production-identity-at-handoff) · [Read-only checks](#read-only-checks-on-vibe) · [Forecast process](#how-a-forecast-is-made) · [Learning](#learning-and-verification) · [Tests](#tests-and-release-procedure) · [Release and rollback](#staging-activation-and-rollback) · [Troubleshooting](#resources-and-troubleshooting) · [Evidence](#evidence-and-comparison-workflow) · [Next research](#next-research-priorities)
 
 ## Start here
+
+### Live release `r36c` · Reflectivity pressure correction · 1 January 2027 at 08:14 UTC
+
+**Vibe is running `r36c`.** This change restores the pressure signal in the
+3 km reflectivity network for F01–60. It reduces the simulated rain shield
+in the California case. The position and depth of the offshore low remain
+unresolved. Further research and training launches remain paused.
+
+- `pipeline/plains/refl_flow_v4.py` now restores 1000 hPa to surface
+  column 6 before normalizing channel 12. The surface vector holds pressure
+  relative to 1000 hPa. Both training paths in `train_refl_gen_v3.py` use
+  absolute hPa. The old inference code clipped the entire valid offshore
+  pressure channel to −4.5. The corrected channel had 211 distinct values
+  at F05 and 570 at F11 in the comparison area. Missing values map to
+  1013.25 hPa, or zero after normalization.
+- The only change to the mounted forecast code since `r36b` is the pressure
+  conversion. The model weights, GOES flow, synoptic forecast, rain rates,
+  pressure maps, wind, support thresholds, noise and publisher schedules
+  are unchanged. The companion still reports `fart-refl-flow-v4b`.
+- Vibe verified the staged and mounted snapshot with
+  `data/plains/env/bin/python -B scripts/check_fart_release.py --pin 048418e5329b86d277063cf5761eff827df9169a5e7ce556f40bcb6482431c71`
+  (321 files, 15 companions). The late `r36b` 07Z restart exhausted its
+  2,084 s allowance at 08:13:41 UTC, with 40 frames reported. Its partial
+  run was withdrawn automatically. The service switched between cycles at
+  08:14:54 UTC. The first `r36c` cycle started at 08:16:14 UTC for
+  `2027010108` with a 3,446 s budget. ReflFlow loaded with NA3 and 100%
+  GOES flow coverage at 08:20:26 UTC. At 08:25:11 UTC the public runs API
+  listed F00 and F01. Its 3328 × 1976 F01 reflectivity WebP matched the
+  local output byte for byte. All 1,867,520 F01 reflectivity cells were
+  finite. The pressure grid contained 2,385 distinct values within the
+  channel limits. F84 completion was still pending at handoff.
+- All 14 ReflFlow/GOES flow tests and 88 performance/regression tests
+  passed. `test_operational_pressure_matches_training_channel` checks
+  the actual network input for a low, standard pressure, a high, missing
+  data and exterior fill. To roll back between cycles, install
+  `data/plains/conus/promotion/r36b/preview.conf` in the service drop-in
+  directory, reload systemd, restart `weather-plains.service` and verify
+  `c26a58953a1870b774913cf47cd605ce05e41d9f176f15defd20d0b92fa7202a`.
+  That rollback reintroduces the pressure defect.
+
+#### Paired California replay · 07Z on 1 January
+
+Ran both release snapshots privately using the same saved grid fields,
+reconstructed NA3 and synoptic buffers, and seed 499663. The hashes for
+noise, scalars and the other 30 input channels agreed. The Vibe archive
+uses rounded fields. The old replay agreed with the original ≥20 dBZ
+classification on 99.88% of cells at F05 and 99.87% at F11. The comparison
+covers 41,320 ocean cells in 31–38°N, 126–120°W on the common grid.
+RRFS 06Z F06/F12 is an independent forecast for context only. Its fields
+were excluded from both runs, training and scoring against observations.
+
+| Valid UTC | Threshold | Original 07Z | r36b replay | r36c replay | RRFS |
+|---|---|---:|---:|---:|---:|
+| 12Z · F05 | ≥20 dBZ | 77.3% | 77.3% | 54.4% | 31.7% |
+| 12Z · F05 | ≥35 dBZ | 4.1% | 4.1% | 6.1% | 6.6% |
+| 18Z · F11 | ≥20 dBZ | 89.7% | 89.7% | 68.1% | 20.1% |
+| 18Z · F11 | ≥35 dBZ | 35.0% | 35.1% | 14.3% | 2.5% |
+
+Echoes ≥5 dBZ still cover 92.4% and 95.3% of the ocean sample.
+At 12Z the lowest sampled FART pressure was 1003.2 hPa, about 317 km
+northwest of the RRFS minimum of 994.3 hPa. The FART forecast gave every
+sampled ocean cell at least 0.020 in/hr at F05 and 0.022 in/hr at F11.
+The minimum rain probabilities of 22.69% and 31.18% both saturate the
+22% support term in `continuous_support_v2`. This permits echoes across
+the entire area. The rain-rate anchor starts wet across much of the box.
+The next investigation should verify offshore pressure, wind and rain
+against observations before changing how that anchor influences the map.
+The training set contained zero tile centers within 31–38°N, 126–122°W.
+
+**Accuracy check on M5.** Inference only using the same weights, noise and
+659 development tiles from 2025. At 33 km, fractions skill score improved
+from 0.2902 to 0.3335 at 20 dBZ and from 0.0792 to 0.2760 at 35 dBZ.
+At 20 dBZ, F01–12 improved from 0.2995 to 0.3960 and F13–60 slipped from
+0.2832 to 0.2753. Overall false alarm ratio rose from 0.71934 to 0.72038.
+Additional false echoes per 1,000 radar-clear cells were +0.18 overall,
++2.16 for F01–12, **+5.75 for F04–12** and −0.63 for F13–60. The F04–12
+slice exceeds the owner's +3 tolerance when evaluated separately.
+This check measures a development set, with no new held-out test or
+observed offshore accuracy claim. Watch that band and isolated strong
+echoes. The corrected F11 ocean maximum reached the 75 dBZ cap.
+
+Private Vibe evidence lives in `data/performance/fart-r36c-20270101/`.
+Run `replay.py` there from the repo root with `PYTHONPATH=$PWD`,
+`WX_PLAINS_DOMAIN=conus WX_PLAINS_EXTENDED=1 WX_PLAINS_CORE_HOURS=60`
+and `data/plains/env/bin/python -B`. Keep the reduced `07grid/`, frozen
+`fields07.npz` and the sample mask in `pac07_f05.npz` together.
+See `replay.log`, `dev.log`, `diag.log` and
+`pacific-pressure-comparison.png`. Peer grids are isolated in
+`comparison_only/`. Scratch data is excluded from Git and public maps.
 
 ### Public model performance dashboard · 31 December 2026
 
@@ -45,9 +134,9 @@ and training schedules continue independently.
   Check with `systemctl status weather-fart-telemetry`, `sudo nginx -t`
   and `.venv/bin/python -m unittest tests.test_fart_dashboard tests.test_model_verification -q`.
 
-### LIVE RELEASE: `r36b` (`fart-refl-flow-v4b`, Seamless Two-Stage `ReflFlow-v4` + live `goes_flow_v1`) · 1 January 2027 at 07:39 UTC
+### Previous release · `r36b` (`fart-refl-flow-v4b`, Seamless Two-Stage `ReflFlow-v4` + live `goes_flow_v1`) · 1 January 2027 at 07:39 UTC
 
-**`r36b` (`fart-refl-flow-v4b`, replicate-padded + `halo=16` border-cropped two-stage `ReflFlow-v4` with live `goes_flow_v1` satellite winds) is LIVE (`MainPID=2999076`, `321` files, `15` companions, `scripts/check_fart_release.py` verified mounted SHA256 `c26a58953a1870b774913cf47cd605ce05e41d9f176f15defd20d0b92fa7202a`) — PASSED `5/5` strict untouched-2026 gates (`approved=True`) AND visually verified ZERO waffle/tile seams on live `2027010107/reflectivity/{f01,f04}.webp` (`seam_diff=0.0000 dBZ` across `16` real-weight overlapping tiles).** Supersedes `r36` (`fart-refl-flow-v4`), which exposed a zero-padding `stride=96` waffle artifact on live `2027010107/reflectivity/f06.webp` (`+25.4 dBZ` center-vs-border dropoff from inherited `padding_mode="zeros"`). Fixed in `eae076c` via native `padding_mode="replicate"` + `tile=160, halo=16` border-crop Hann blending (`core=128, stride=96`), retrained cleanly on M5 Pro, and restarted `2027010107` cleanly (clearing the incomplete waffle partial dir; `2027010106` stayed intact). Live `2027010107` loaded `fart-refl-flow-v4b` with `phys=na3`, `synoptic={'elapsed_s': 3.51, 'goes_flow_cov_pct': 100.0, 'f00_refl_cov_pct': 38.79}`. **Manifest SHA256:** `982303694a5aaf9fcac1c9608510b9fb7eb279dcda03263532eea08a71ad14e9`. **`synoptic_v4_best.pt` SHA256:** `8e2dda1e32ffd8ef242113968bb352e474c0a9fc2672bbb1974d11cbb56c96bf`. **`detail_v4_best.pt` SHA256:** `cfb69cb701df23037902a8d48e074ce9be79564636b3e73a6f6c1908165bb582`. **`0/22` `echo_scores.DEPENDENCIES` touched** (and `refl_gen_v2.py` untouched). Tests: `test_refl_flow_v4` + `test_goes_flow_v1` `13/13 OK` (incl. `test_no_waffle_seam_on_tiled_field`), `test_performance` + `test_regressions` `88/88 OK`. **Rollback:** install `data/plains/conus/promotion/r35/preview.conf`, `daemon-reload`, restart between cycles.
+**`r36b` (`fart-refl-flow-v4b`, replicate-padded + `halo=16` border-cropped two-stage `ReflFlow-v4` with live `goes_flow_v1` satellite winds) was live (`MainPID=2999076`, `321` files, `15` companions, `scripts/check_fart_release.py` verified mounted SHA256 `c26a58953a1870b774913cf47cd605ce05e41d9f176f15defd20d0b92fa7202a`) — PASSED `5/5` strict untouched-2026 gates (`approved=True`) AND visually verified ZERO waffle/tile seams on live `2027010107/reflectivity/{f01,f04}.webp` (`seam_diff=0.0000 dBZ` across `16` real-weight overlapping tiles).** Supersedes `r36` (`fart-refl-flow-v4`), which exposed a zero-padding `stride=96` waffle artifact on live `2027010107/reflectivity/f06.webp` (`+25.4 dBZ` center-vs-border dropoff from inherited `padding_mode="zeros"`). Fixed in `eae076c` via native `padding_mode="replicate"` + `tile=160, halo=16` border-crop Hann blending (`core=128, stride=96`), retrained cleanly on M5 Pro, and restarted `2027010107` cleanly (clearing the incomplete waffle partial dir; `2027010106` stayed intact). Live `2027010107` loaded `fart-refl-flow-v4b` with `phys=na3`, `synoptic={'elapsed_s': 3.51, 'goes_flow_cov_pct': 100.0, 'f00_refl_cov_pct': 38.79}`. **Manifest SHA256:** `982303694a5aaf9fcac1c9608510b9fb7eb279dcda03263532eea08a71ad14e9`. **`synoptic_v4_best.pt` SHA256:** `8e2dda1e32ffd8ef242113968bb352e474c0a9fc2672bbb1974d11cbb56c96bf`. **`detail_v4_best.pt` SHA256:** `cfb69cb701df23037902a8d48e074ce9be79564636b3e73a6f6c1908165bb582`. **`0/22` `echo_scores.DEPENDENCIES` touched** (and `refl_gen_v2.py` untouched). Tests: `test_refl_flow_v4` + `test_goes_flow_v1` `13/13 OK` (incl. `test_no_waffle_seam_on_tiled_field`), `test_performance` + `test_regressions` `88/88 OK`. **Rollback:** install `data/plains/conus/promotion/r35/preview.conf`, `daemon-reload`, restart between cycles.
 
 - **Stage 1 (`SynopticReflRolloutV4`, `254,533` params, `384×240` `21 km`, semi-Lagrangian wind-advected `F00→F60` + `goes_flow_v1`):**
   - Untouched 2026 (`120` cycles, `eval_synoptic_2026.json`): **CONUS `r_csi20=0.0727` (`4.11×` `na3=0.0177`, `2.82×` `pers=0.0258`)**, `r_fss20=0.1745`, `fss20=0.1257`, `csi20=0.0509`, **`coh6h=0.9247`**; East `r_csi20=0.0448` (`4.62×` `na3=0.0097`); West `r_csi20=0.0112` (`+30%` vs `na3=0.0086`).
@@ -61,7 +150,7 @@ and training schedules continue independently.
 - **Status & Paused Queue (per owner request, 1 Jan 2027 01:50 CST):**
   - **PAUSED after `r36b` activation, verification, and fresh `2027010107` visual check.** M5 Pro and M1 Pro are idle; no new check-in timers armed.
   - Background Vibe archive `atms_temp_v1` (`Ch 1, 2, 6–10` 3D ocean temp/WV sounding): `2025` (`302 MB`), `2026` (`301 MB`), and `2024` (`298 MB`, `1464/1464` valid) saved; final year `2023` continuing gently (`596/1460` at `01:00 CST`, `136 GiB` free disk).
-  - **Next when resumed:** (1) Confirm `r36b` `2027010107` completed `F84` cleanly within budget, (2) Wave 3B (`F60–F120` 5-day 3-member synoptic ensemble on M5 Pro), (3) Wave 4 `NeuralAtmos-v5` ingesting `goes_flow_v1` + `atms_temp_v1` + cycling DA + `ASCAT`/`VOS` + 3D `MRMS`/`NVW`/`ACARS`, (4) Wave 5 calibrated obs-only Hazard Outlooks + Boom/Most-Likely/Bust storm scenarios.
+  - **Next when resumed:** (1) Check the first full-budget `r36c` cycle through F84. The late `r36b` 07Z restart timed out, (2) Wave 3B (`F60–F120` 5-day 3-member synoptic ensemble on M5 Pro), (3) Wave 4 `NeuralAtmos-v5` ingesting `goes_flow_v1` + `atms_temp_v1` + cycling DA + `ASCAT`/`VOS` + 3D `MRMS`/`NVW`/`ACARS`, (4) Wave 5 calibrated obs-only Hazard Outlooks + Boom/Most-Likely/Bust storm scenarios.
 
 ### PREVIOUS RELEASE (rollback target): `r35` (`fart-core24-v1`, `core24_v9`, Wave 3A `PlainsNet-v9` + `10.5 km` `NeuralAtmos-v4-Nest`) · 1 January 2027 at 01:08 UTC
 
@@ -790,6 +879,8 @@ Start in **`/Users/steve/plains-ai/`**. The Mac has a selected training copy. Vi
 
 ## Production identity at handoff
 
+The [current release](#start-here) supersedes this 27 December inventory. Use the mounted release checker for current versions and hashes.
+
 The active service is `weather-plains.service` under user `main`. It is enabled and starts `data/plains/env/bin/python -um pipeline.plains.service`. The installed base unit at `/etc/systemd/system/weather-plains.service` has older defaults. The effective settings include `/etc/systemd/system/weather-plains.service.d/preview.conf`. Its name is historical. The approved base manifest reports `preview=false`. The service imports a private snapshot at the ordinary Python module paths. Editing the host checkout alone does **not** change those running imports.
 
 | Component | Deployment | SHA-256 of the named manifest |
@@ -812,7 +903,7 @@ The active service is `weather-plains.service` under user `main`. It is enabled 
 | F61–84 continuation | `fart-long-84-v1/manifest.json` | `ef4bd918b3c3983e0b6af90efbb402b1300816d398468c98aece066997bffabe` |
 | Wider geography | `extended/geometry.json` | `9ee7f678d95c1f53e6407c341e0d7de2c52f62d8970377a9a3bda94fd37cec9d` |
 
-**Live snapshot · 27 December 2026 at 17:14 UTC.** Vibe uses `data/plains/conus/promotion/r29a/` with 240 files and 15 companions. SHA-256 of `snapshot.sha256` is `9ef280c7bd81b3769af742d161588aace04a8dd779cb82436a0be9dd7b8f2af2`. This adds the optional history worker reuse from `ef0c082` to r29. Echo code, weights and package identities are unchanged.
+**Historical snapshot · 27 December 2026 at 17:14 UTC.** Vibe used `data/plains/conus/promotion/r29a/` with 240 files and 15 companions. SHA-256 of `snapshot.sha256` is `9ef280c7bd81b3769af742d161588aace04a8dd779cb82436a0be9dd7b8f2af2`. This adds the optional history worker reuse from `ef0c082` to r29. Echo code, weights and package identities are unchanged.
 
 **Previous snapshot · 27 December 2026 at 11:09 UTC.** Vibe used `data/plains/conus/promotion/r29/` with 240 files and 15 companions. The SHA-256 of `snapshot.sha256` is `2ecbcfc25f034b7bd19e6a85e87bc00ba45e9f10f98fcc39732505cbf10ea742`. Publisher code through `bb0fc46`, viewer through `2bb1c34`. See the [release and rollback record](fart-water-20261227.md#publisher-release--1109-utc).
 

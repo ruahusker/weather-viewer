@@ -786,7 +786,9 @@ class ReflFlowV4Companion:
         td_f = _scatter(weather[:, 1], 45.0)
         u10 = _scatter(weather[:, 2], 0.0)
         v10 = _scatter(weather[:, 3], 0.0)
-        mslp = _scatter(weather[:, 6], 1013.25)
+        # The surface vector stores hPa minus 1000. Match the absolute hPa
+        # used by the training tiles before channel 12 normalizes pressure.
+        mslp = _scatter(weather[:, 6] + 1000.0, 1013.25)
         pop = _scatter(np.clip(weather[:, 10], 0.0, 1.0), 0.0)
         rate_vec = weather[:, 10] * weather[:, 11] if precip_rate is None else precip_rate
         rate = _scatter(np.clip(rate_vec, 0.0, 8.0), 0.0)
