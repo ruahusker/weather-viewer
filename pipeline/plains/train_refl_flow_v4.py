@@ -915,14 +915,17 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
         l_reg = regional_conservation_loss(pred, tb, vb)
         l_cov = coverage_calibration_loss(pred, tb, vb)
         l_far = false_alarm_penalty_loss(pred, tb, vb)
+        obs_clear = (tb < (MIN_DBZ / DBZ_SCALE)).float() * vb
+        l_clear20 = (p20 * obs_clear).sum() / obs_clear.sum().clamp_min(1.0)
         loss = (
             1.20 * l_fss20
             + 0.90 * l_fss35
             + args.anchor_w * l_anchor
             + 0.25 * l_psd
             + 0.30 * l_reg
-            + 0.45 * l_cov
+            + args.cov_w * l_cov
             + args.far_w * l_far
+            + args.clear_fp_w * l_clear20
         )
         loss.backward()
         torch.nn.utils.clip_grad_norm_(v4.parameters(), 2.0)
@@ -964,7 +967,7 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
                 step, args.detail_steps, float(loss.item()),
                 fss20, fss35, bias20, bias35, far20, fp1k, dry, sc, time.monotonic() - t0,
             )
-            if sc > best_sc:
+            if step >= 250 and sc > best_sc:
                 best_sc = sc
                 torch.save({"model": ema.state_dict(), "step": step, "dev": ab, "noise_scale": noise_scale, "version": VERSION_V4}, best_path)
 
@@ -1065,6 +1068,8 @@ def main() -> None:
     ap.add_argument("--detail-batch", type=int, default=16)
     ap.add_argument("--detail-lr", type=float, default=2.0e-4)
     ap.add_argument("--far-w", type=float, default=0.15)
+    ap.add_argument("--cov-w", type=float, default=0.05)
+    ap.add_argument("--clear-fp-w", type=float, default=15.0)
     ap.add_argument("--anchor-w", type=float, default=0.25)
     args = ap.parse_args()
 
