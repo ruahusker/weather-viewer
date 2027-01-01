@@ -6,6 +6,14 @@
 
 ## Start here
 
+### Private r38 · Pacific reflectivity · 1 January 2027, 20:53 UTC
+
+- **r37 remains public.** The 19Z publisher completed F84 in 3,340.9 seconds. Two earlier timeouts left little room to add processing to the live publisher. F00 radar, QPF, soundings, land and the rest of the operational forecasts have stayed unchanged throughout this experiment.
+- Read [the r38 experiment log](fart-r38-pacific.md) for the comparison protocol, observation clocks, filenames, negative results and pending checks. The 2025 results are development measurements. The 2026 radar comparison stays closed until the candidate is frozen. No other model may supply forecasts, labels, calibration, verification truth or fallback data. Both controls here are earlier FART releases.
+- [The gradient-wind test](fart-r38-california.png) broke up the shield but left stretched streaks. At F04–12 the 104 regular 2025 starts improved 20 dBZ FSS33 to .508 from .353/.355, with detection .472 against .498/.456. A separate 06/18 UTC check of two earlier candidates failed the false-echo allowance. Do not promote these versions.
+- The newest experiment couples liquid water, evaporation, pressure and convergence on the 3 km grid. The M1 fits launch-time bulk water to paired GOES-West and radar observations. The M5 integrates the private column and trains the echo network. The native library lives under the private work root. Keep the 2026 test separate until settings, code and weights are frozen.
+- Research files live under `data/performance/fart-r38-20270101/` on Vibe and `r38-20270101/` in each Mac training workspace. Keep the public release and its training jobs separate. Write experiments only under those private roots. The original r37 snapshot and its activation instructions follow below.
+
 ### Live r37 · Pacific experiment · 1 January 2027
 
 **The owner authorized r37 after reviewing the failed promotion checks below.**
