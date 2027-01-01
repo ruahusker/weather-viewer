@@ -707,13 +707,22 @@ def _build_syn_tile_extras(
     grid = an.grid
     ny, nx = grid.ny, grid.nx
 
-    by_issue: dict[int, list[int]] = {}
+    hist_start = int(ctx["hist"].start)
+    hist_end = hist_start + len(ctx["hist"].surface)
+    s_lo = int(ctx["s_lo"])
+    by_issue: dict[int, list[tuple[int, int]]] = {}
     for i, ih in enumerate(issues):
-        by_issue.setdefault(int(ih), []).append(i)
+        ih_i = int(ih)
+        h_c = (ih_i // 6) * 6
+        if h_c - 12 < hist_start:
+            h_c = ih_i
+        by_issue.setdefault(h_c, []).append((i, ih_i - h_c))
 
     syn_model.eval()
-    for ci, (ih, idxs) in enumerate(sorted(by_issue.items()), start=1):
-        hb = np.array([ih], dtype=np.int64)
+    for ci, (h_c, idxs) in enumerate(sorted(by_issue.items()), start=1):
+        if h_c < s_lo + 48 or h_c >= hist_end:
+            continue
+        hb = np.array([h_c], dtype=np.int64)
         kw = _slice_obs_for_na_v3(ctx["hist"], ctx["a_surf"], ctx["a_raob"], ctx["s_lo"], ctx["buoy_obs_38"], ctx["buoy_first"], hb, ctx["q_all"])
         goes_u8 = _slice_goes_u8(ctx["goes_tbl"], hb, ny, nx, use_goes=True)
         refl_u8 = _slice_sensor_u8(ctx["refl_tbl"], hb, 2, ny, nx, enabled=True)
@@ -725,15 +734,19 @@ def _build_syn_tile_extras(
         traj, aux = na3(s0, c_o, ih_t, ADVECT_LEADS_V4, short_1h_until=0, return_aux=True)
         drv = extract_synoptic_refl_driver(na3, traj, c_o, aux["wet_logit"], aux["sat700_logit"])
         gf_ctx = decode_goes_flow_ctx(gf_u8, device=device)
-        r0_np, m0_np = _decode_refl_norm_mask(refl_u8)
+        if refl_u8 is None:
+            r0_np = np.zeros((1, 1, ny, nx), dtype=np.float32)
+            m0_np = np.zeros((1, 1, ny, nx), dtype=np.float32)
+        else:
+            r0_np, m0_np = _decode_refl_norm_mask(refl_u8)
         out = syn_model(torch.from_numpy(r0_np).to(device), torch.from_numpy(m0_np).to(device), drv, gf_ctx, ih_t)
         r_traj = out["r_syn"][0, :, 0].cpu().numpy()
         p20_traj = out["p20_logit"][0, :, 0].cpu().numpy()
         p35_traj = out["p35_logit"][0, :, 0].cpu().numpy()
         n_k = len(r_traj)
 
-        for idx in idxs:
-            h = float(leads[idx])
+        for idx, dh in idxs:
+            h = float(leads[idx]) + float(dh)
             pos = max(0.0, min((h - 3.0) / 3.0, float(n_k - 1)))
             i0 = int(math.floor(pos))
             i1 = min(i0 + 1, n_k - 1)
