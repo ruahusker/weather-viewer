@@ -19,6 +19,8 @@ Standalone module: touches 0/22 `echo_scores.DEPENDENCIES` files.
 from __future__ import annotations
 
 import math
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -486,6 +488,27 @@ class TileRunV4Stats:
     active_tiles: int = 0
 
 
+def tile_workers(
+    requested: int,
+    unit: Path = Path("/sys/fs/cgroup/system.slice/weather-plains.service"),
+    meminfo: Path = Path("/proc/meminfo"),
+) -> int:
+    """Reserve the extra CPU worker for a single-threaded, unconstrained tile pass."""
+    if requested != 2 or torch.get_num_threads() != 1:
+        return 1
+    try:
+        high = int((unit / "memory.high").read_text())
+        stats = dict(row.split() for row in (unit / "memory.stat").read_text().splitlines())
+        used = sum(int(stats[key]) for key in ("anon", "shmem", "kernel"))
+        host = next(row for row in meminfo.read_text().splitlines() if row.startswith("MemAvailable:"))
+        available = int(host.split()[1]) * 1024
+    except (OSError, ValueError, KeyError, IndexError, StopIteration):
+        return 1
+    # At this point the padded inputs and the single-worker activations are
+    # still to come. Keep two GiB for both batches and a four GiB host reserve.
+    return 2 if high - used >= 2 << 30 and available >= 6 << 30 else 1
+
+
 def run_conus_tiles_v4(
     model: ReflDetailNetV4,
     cond_full: np.ndarray,
@@ -499,6 +522,7 @@ def run_conus_tiles_v4(
     noise_scale: float = 0.60,
     device: str | torch.device = "cpu",
     region: np.ndarray | None = None,
+    batch_workers: int = 1,
 ) -> tuple[np.ndarray, TileRunV4Stats]:
     """Run overlapping `3 km` detail tiles seamlessly over full CONUS grid.
 
@@ -506,6 +530,10 @@ def run_conus_tiles_v4(
     crops the outer `halo` ring from each prediction, and Hann-blends `core x core`
     interiors at `stride` to eliminate all tile-border artifacts.
     """
+    if batch_size < 1 or batch_workers not in (1, 2):
+        raise ValueError("Expected one or two workers and a positive tile batch")
+    if batch_workers == 2 and (torch.device(device).type != "cpu" or torch.get_num_threads() != 1):
+        raise ValueError("Paired tile batches require single-thread CPU inference")
     if halo < 0 or 2 * halo >= tile:
         raise ValueError(f"Invalid tile={tile}, halo={halo}")
     core = tile - 2 * halo
@@ -544,17 +572,37 @@ def run_conus_tiles_v4(
     if coords:
         model.eval()
         sc_t = torch.from_numpy(scalar.astype(np.float32)).to(device)
-        for i in range(0, len(coords), batch_size):
+
+        def evaluate(i: int) -> np.ndarray:
             batch_xy = coords[i : i + batch_size]
             cb = torch.from_numpy(np.stack([cond_p[:, y : y + tile, x : x + tile] for y, x in batch_xy])).to(device)
             zb = torch.from_numpy(np.stack([z0_p[y : y + tile, x : x + tile][None] for y, x in batch_xy])).to(device)
             wb = torch.from_numpy(np.stack([support_p[y : y + tile, x : x + tile] for y, x in batch_xy]))[:, None].to(device)
             sb = sc_t.unsqueeze(0).expand(len(batch_xy), -1)
-            out_np = model.sample(cb, sb, z0=zb, noise_scale=noise_scale, support=wb).squeeze(1).cpu().numpy()
+            return model.sample(cb, sb, z0=zb, noise_scale=noise_scale, support=wb).squeeze(1).cpu().numpy()
+
+        def merge(i: int, out_np: np.ndarray) -> None:
+            batch_xy = coords[i : i + batch_size]
             for (y, x), patch in zip(batch_xy, out_np, strict=True):
                 inner = patch[halo : halo + core, halo : halo + core] if halo > 0 else patch
                 acc[y : y + core, x : x + core] += inner * win
                 wacc[y : y + core, x : x + core] += win
+
+        if batch_workers == 1 or len(coords) <= batch_size:
+            for i in range(0, len(coords), batch_size):
+                merge(i, evaluate(i))
+        else:
+            # The frozen CPU network only reads the prepared inputs, including
+            # explicit noise for every cell. Keep batch shapes and the order of
+            # floating-point sums fixed. The main thread alone writes the map.
+            # Join the one auxiliary worker before a subsequent render fork.
+            with ThreadPoolExecutor(max_workers=1, thread_name_prefix="echo") as pool:
+                for i in range(0, len(coords), 2 * batch_size):
+                    j = i + batch_size
+                    pending = pool.submit(evaluate, j) if j < len(coords) else None
+                    merge(i, evaluate(i))
+                    if pending is not None:
+                        merge(j, pending.result())
 
     out_norm = np.where(wacc > 1.0e-5, acc / np.maximum(wacc, 1.0e-5), CLEAR_VAL)[:h, :w]
     return norm_to_dbz(out_norm), stats
@@ -565,6 +613,7 @@ class ReflFlowV4Companion:
 
     FIRST = 1
     LAST = 60
+    batch_workers = 1
 
     def __init__(self, folder: Path | str, info: dict, report: dict, *, seed: int) -> None:
         import json
@@ -584,6 +633,9 @@ class ReflFlowV4Companion:
         self.halo = int(cfg.get("halo", 16))
         self.stride = int(cfg.get("stride", 96))
         self.batch_size = int(cfg.get("batch_size", 12))
+        self.batch_workers = int(os.environ.get("WX_PLAINS_REFL_BATCH_WORKERS", "1"))
+        if self.batch_workers not in (1, 2):
+            raise ValueError("Unexpected reflectivity batch concurrency")
 
         self.model = ReflDetailNetV4(widths=widths, padding_mode=padding_mode)
         ckpt = torch.load(self.folder / "detail_v4_best.pt", map_location="cpu", weights_only=True)
@@ -860,10 +912,12 @@ class ReflFlowV4Companion:
         )
         syn_4 = self._interp_syn_4(h)
         cond_v4 = np.concatenate((cond_v2, syn_4), axis=0)
+        workers = tile_workers(self.batch_workers)
         out_2d, run_stats = run_conus_tiles_v4(
             self.model, cond_v4, sc, z_field,
             tile=self.tile, halo=self.halo, stride=self.stride, batch_size=self.batch_size,
             noise_scale=self.noise_scale, device="cpu",
+            batch_workers=workers,
         )
         out_2d = despeckle_output_dbz(out_2d, min_area=12, keep_peak_dbz=22.0)
         out = np.around(out_2d[self.my, self.mx], 2).astype(np.float32)
@@ -872,6 +926,7 @@ class ReflFlowV4Companion:
             raise ValueError(f"Non-finite ReflFlowV4 output at F{h:02d}")
         self.stats[str(h)] = {
             "active_tiles": int(run_stats.active_tiles),
+            "batch_workers": workers,
             "total_tiles": int(run_stats.total_tiles),
             "w_adv": round(radar_decay_weight(h), 4),
             "ge20": int((out >= 20.0).sum()),
@@ -888,6 +943,7 @@ class ReflFlowV4Companion:
             "hours": len(self.stats),
             "has_synoptic": self._syn_r_traj is not None,
             "avg_active_tiles": round(float(np.mean([v["active_tiles"] for v in self.stats.values()])), 1),
+            "paired_batch_hours": sum(v.get("batch_workers") == 2 for v in self.stats.values()),
             "max_ge35": int(max(v["ge35"] for v in self.stats.values())),
             "max_ge45": int(max(v["ge45"] for v in self.stats.values())),
         }

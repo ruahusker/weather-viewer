@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import subprocess
+import tempfile
+import threading
 import time
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import numpy as np
@@ -29,6 +32,58 @@ from pipeline.plains.refl_gen_v2 import COND_V2_CH, ReflSharpNetV2
 
 
 class TestReflFlowV4(unittest.TestCase):
+    def test_pairing_requires_cgroup_and_host_headroom(self) -> None:
+        from pipeline.plains.refl_flow_v4 import tile_workers
+
+        with tempfile.TemporaryDirectory() as folder, patch("torch.get_num_threads", return_value=1):
+            root = Path(folder)
+            mem = root / "meminfo"
+            self.assertEqual(tile_workers(2, root, mem), 1)
+            (root / "memory.high").write_text(str(14 << 30))
+            (root / "memory.stat").write_text(f"anon {10 << 30}\nshmem 0\nkernel 2000\nfile {7 << 30}\n")
+            mem.write_text(f"MemAvailable: {7 << 20} kB\n")
+            self.assertEqual(tile_workers(2, root, mem), 2)
+            self.assertEqual(tile_workers(1, root, mem), 1)
+            mem.write_text(f"MemAvailable: {5 << 20} kB\n")
+            self.assertEqual(tile_workers(2, root, mem), 1)
+            mem.write_text(f"MemAvailable: {7 << 20} kB\n")
+            (root / "memory.stat").write_text(f"anon {10 << 30}\nshmem {2 << 30}\nkernel 2000\n")
+            self.assertEqual(tile_workers(2, root, mem), 1)
+            (root / "memory.high").write_text("max")
+            self.assertEqual(tile_workers(2, root, mem), 1)
+
+    def test_pairing_preserves_batch_shape_order_and_joins(self) -> None:
+        from pipeline.plains.refl_flow_v4 import run_conus_tiles_v4
+
+        class Observed:
+            def eval(self):
+                return self
+
+            def sample(self, cond, scalar, z0, noise_scale, support):
+                return 0.35 + z0 * 0.12 + 0.07 * z0.mean(0, keepdim=True)
+
+        rng = np.random.default_rng(543)
+        data = np.zeros((COND_V4_CH, 87, 145), np.float32)
+        data[5:7] = 0.8
+        noise = rng.standard_normal(data.shape[1:], dtype=np.float32)
+        args = (Observed(), data, np.zeros(8, "f"), noise)
+        region = np.zeros(data.shape[1:], bool)
+        region[10:70, 20:100] = True
+        with patch("torch.get_num_threads", return_value=1):
+            for size, mask in [(4, None), (3, region), (12, region & False)]:
+                opts = {"tile": 40, "halo": 4, "stride": 26, "batch_size": size, "region": mask}
+                serial, stats = run_conus_tiles_v4(*args, **opts)
+                paired, other = run_conus_tiles_v4(*args, batch_workers=2, **opts)
+                self.assertEqual(stats, other)
+                self.assertEqual(serial.tobytes(), paired.tobytes())
+            self.assertFalse(any(t.name.startswith("echo_") for t in threading.enumerate()))
+            with self.assertRaises(ValueError):
+                run_conus_tiles_v4(*args, batch_workers=3)
+            with self.assertRaises(ValueError):
+                run_conus_tiles_v4(*args, batch_workers=2, device="cuda")
+        with patch("torch.get_num_threads", return_value=4), self.assertRaises(ValueError):
+            run_conus_tiles_v4(*args, batch_workers=2)
+
     def test_operational_pressure_matches_training_channel(self) -> None:
         """Exercise the public inference path up to the actual tile-network input."""
         from pipeline.plains import refl_flow_v4 as flow
