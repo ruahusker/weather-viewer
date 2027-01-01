@@ -168,6 +168,17 @@ def local_cells() -> np.ndarray:
     return indices()[pixels]
 
 
+def history_workers(overlap: bool) -> int:
+    """Reserve one extra slot for independent gusts only with CPU and heap headroom."""
+    if not overlap or os.getenv("WX_PLAINS_GUST_WORKER") != "1":
+        return 1
+    from .refl_flow_v4 import tile_workers
+
+    # Same single-threaded math and conservative memory reservation as
+    # paired reflectivity. The two passes never run concurrently.
+    return tile_workers(2)
+
+
 def time_fields(
     h: int, daily: Rolling | None, release: Release, core: np.ndarray,
     upper: np.ndarray, elevation: np.ndarray, evolution: Evolution | Continental | None, local: np.ndarray,
@@ -1145,11 +1156,12 @@ def stage(
             # Both branches read the same core. Join before changing upper
             # fields or forking a render worker. Each history has one writer.
             if parallel and h and (daily or evolution is not None):
-                with ThreadPoolExecutor(max_workers=1, thread_name_prefix="history") as pool:
+                slots = history_workers(overlap_gusts)
+                with ThreadPoolExecutor(max_workers=slots, thread_name_prefix="history") as pool:
                     pending = pool.submit(time_fields, h, daily, release, core, upper, analysis.elev, evolution, local)
                     background, local_products = conditions.apply(
                         h, core, upper, radar=images.get("radar"),
-                        history=(pool, pending) if overlap_gusts else None,
+                        history=(pool, pending if slots == 1 else None) if overlap_gusts else None,
                     )
                     fields, echo, flash = fusion.apply(h, core, background=background)
                     totals, growth = pending.result()

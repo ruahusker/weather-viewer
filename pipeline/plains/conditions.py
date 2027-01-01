@@ -2518,7 +2518,7 @@ class Conditions:
 
     def apply(
         self, h: int, core: np.ndarray, upper: np.ndarray, *, radar: np.ndarray | None = None,
-        history: tuple[ThreadPoolExecutor, Future] | None = None,
+        history: tuple[ThreadPoolExecutor, Future | None] | None = None,
     ) -> tuple[np.ndarray, dict[str, np.ndarray]]:
         """Form a background forecast and snow layers before radar and satellite updates."""
         r = self.release
@@ -2572,20 +2572,22 @@ class Conditions:
                 x = b.environment.features(
                     np.array([self.now + h]), np.array([h]), core[None], upper[None], b.weather
                 )[0]
-                # The existing history worker becomes idle partway through
-                # the national grid. Give it at most one independent gust
-                # block, with its own input. Join before advancing the block.
+                # A second slot (None) or a finished history job permits one
+                # independent gust block. Copy its inputs and join before
+                # advancing the block. The single-slot fallback never queues
+                # gust work behind the national history calculation.
                 gust_job = None
                 if r.gusts:
+                    can_overlap = history is not None and (history[1] is None or history[1].done())
                     phys_a = phys_h[a] if phys_h is not None else None
                     if self.gusts is None or not self.gusts.FIRST <= h <= self.gusts.LAST:
                         gust_maps = r.gusts.maps(x)
                     elif isinstance(self.gusts, GustNA3FastCompanion):
-                        if history is not None and history[1].done():
+                        if can_overlap:
                             gust_job = history[0].submit(self.gusts.maps, x.copy(), r.gusts, phys_a.copy() if phys_a is not None else None)
                         else:
                             gust_maps = self.gusts.maps(x, r.gusts, phys=phys_a)
-                    elif history is not None and history[1].done() and isinstance(self.gusts, GustFastCompanion):
+                    elif can_overlap and isinstance(self.gusts, GustFastCompanion):
                         gust_job = history[0].submit(self.gusts.maps, x.copy(), r.gusts)
                     else:
                         gust_maps = self.gusts.maps(x, r.gusts)
