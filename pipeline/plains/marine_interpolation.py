@@ -11,6 +11,24 @@ import numpy as np
 from scipy.spatial.distance import cdist
 
 
+def pacific_distance(active: np.ndarray, elevation: np.ndarray, protected: np.ndarray,
+                     longitude: np.ndarray, latitude: np.ndarray) -> np.ndarray:
+    """Kilometers inside connected Pacific water, with zero influence on land.
+
+    Retain the actual verification footprint. The rectangular bounding box
+    includes coastal water and is unsuitable as a land mask.
+    """
+    from scipy.ndimage import distance_transform_edt, label
+
+    water = active & ~protected & (elevation == 0) & (longitude < -114) & (latitude > 24)
+    labels, _ = label(water)
+    seeds = water & (longitude < -124) & (latitude > 32) & (latitude < 38)
+    if not seeds.any():
+        return np.zeros(active.shape, np.float32)
+    ocean = labels == np.bincount(labels[seeds]).argmax()
+    return (distance_transform_edt(ocean) * 3.0).astype(np.float32)
+
+
 def _ramp(fraction: np.ndarray) -> np.ndarray:
     t = np.clip(fraction, 0, 1)
     return t * t * (3 - 2 * t)

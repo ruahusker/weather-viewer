@@ -2031,12 +2031,16 @@ class MarineV1Companion:
 
     MS_TO_MPH = 2.23693629
 
-    def __init__(self, folder: Path, info: dict, report: dict, index: tuple[np.ndarray, np.ndarray]) -> None:
+    def __init__(
+        self, folder: Path, info: dict, report: dict, index: tuple[np.ndarray, np.ndarray],
+        *, pacific_shadow: bool = False,
+    ) -> None:
         import json
         import torch
         from scipy.ndimage import distance_transform_edt
 
         from . import buoys, extended_grid
+        from .marine_interpolation import pacific_distance
         from .domain import grid, mask
         from .marine_forecast import MarineForecaster
 
@@ -2057,20 +2061,24 @@ class MarineV1Companion:
             self.models.append(net.eval())
         self._torch = torch
 
-        # Compute distance-to-land/CONUS (km) on full extended grid; national_grid cells are strictly 0.0!
         lon_g, lat_g = grid()
         m_full = mask()
-        elev_full = np.load(extended_grid.ELEVATION, allow_pickle=False, mmap_mode="r")
-        in_conus = np.zeros_like(m_full)
-        in_conus[extended_grid.INNER] = True
-        land_or_conus = in_conus | (np.nan_to_num(elev_full, nan=0.0) > 1.0)
-        dist_km_full = (distance_transform_edt(~land_or_conus) * 3.0).astype(np.float64)
-
-        dist_active = dist_km_full[index]
+        protected = np.zeros_like(m_full)
         lon_active = lon_g[index].astype(np.float64)
         lat_active = lat_g[index].astype(np.float64)
-        # Keep strictly offshore Pacific pixels (>0 km from land/CONUS, west of -120 W)
-        off_mask = (dist_active > 0.0) & (lon_active < -120.0)
+        if pacific_shadow:
+            protected[extended_grid.INNER] = extended_grid.core.mask()
+            dist_active = pacific_distance(
+                m_full, extended_grid.terrain(), protected, lon_g, lat_g
+            )[index]
+            off_mask = dist_active > 0
+        else:
+            # Keep the r36c geometry until the Pacific replay clears verification.
+            protected[extended_grid.INNER] = True
+            elev = np.load(extended_grid.ELEVATION, allow_pickle=False, mmap_mode="r")
+            land = protected | (np.nan_to_num(elev, nan=0.) > 1.)
+            dist_active = (distance_transform_edt(~land) * 3.)[index]
+            off_mask = (dist_active > 0.) & (lon_active < -120.)
         self.off_idx = np.flatnonzero(off_mask)
         self.dist_km = dist_active[self.off_idx]
 

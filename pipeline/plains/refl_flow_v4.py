@@ -643,6 +643,8 @@ class ReflFlowV4Companion:
         goes_flow_u8: np.ndarray | None,
         issue_hour: int,
         na_grid,
+        *,
+        knot_leads: Sequence[int] = ADVECT_LEADS_V4,
     ) -> dict:
         """Load `SynopticReflRolloutV4` on demand, roll `F00->F60` once, register, and free."""
         import time
@@ -654,6 +656,11 @@ class ReflFlowV4Companion:
         drv_arr = np.asarray(driver_k, dtype=np.float32)
         if drv_arr.ndim == 4:
             drv_arr = drv_arr[None]
+
+        if tuple(knot_leads) != tuple(ADVECT_LEADS_V4[:len(knot_leads)]) or len(knot_leads) < 2:
+            raise ValueError("Expected the 3-hour synoptic lead sequence or a prefix")
+        if drv_arr.shape[1] != len(knot_leads):
+            raise ValueError("Driver time dimension must match synoptic lead count")
 
         f00_cov_pct = 0.0
         if f00_refl_u8 is not None:
@@ -694,6 +701,7 @@ class ReflFlowV4Companion:
                 torch.from_numpy(drv_arr),
                 gf_ctx,
                 torch.tensor([int(issue_hour)], dtype=torch.long),
+                knot_leads=knot_leads,
             )
             r_syn = out["r_syn"][0, :, 0].cpu().numpy()
             p20 = out["p20_logit"][0, :, 0].cpu().numpy()

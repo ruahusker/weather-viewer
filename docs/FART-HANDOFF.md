@@ -6,12 +6,174 @@
 
 ## Start here
 
+### Private r37 Pacific trial · 1 January 2027, 08 UTC cycle
+
+**Decision — keep r36c live.** The stronger low did not reliably place rain bands
+or the lowest-pressure station. The F04–12 radar test lost 255 hits at 20 dBZ.
+No r37 promotion, public grids, service changes, GitHub push, new timers or
+continuing training jobs. The mounted r36c pin below was checked again after
+the trials. The tests use observations and FART's own forecasts only. No
+HRRR, RRFS, other forecast fields or model-derived training labels were used.
+
+#### Six changes tested in order
+
+1. **Microwave and coast.** `pacific_atms.py` refreshes each rolling inventory
+   per issue, pairs the SDR with its own geolocation, enforces the arrival
+   cutoff and reads six granules concurrently. The old 08Z input had no
+   ATMS. At the production 18 s budget a fresh private cache reached 50
+   decoded granules and 17.67% of the 21 km grid before timing out. A full
+   cold read took 22.35 s. The warm read took 2.65 s and reached 66 granules
+   and 18.89%. **Zero coverage in the California box** in both versions.
+   The replay uses the full 66. `marine_interpolation.pacific_distance`
+   protects the actual national grid mask and uses connected zero-elevation
+   Pacific water. Potential coverage increased from 154,232 to 230,656 cells.
+   `MarineV1Companion` keeps the r36c default. The new geometry requires
+   `pacific_shadow=True`.
+2. **Moorings and mobile reports.** `pacific_obs.py` adds NDBC histories for
+   24 Pacific sites and timestamped NOAA MADIS maritime observations.
+   Both source time and receipt time must qualify. Use reported sea-level
+   pressure and actual wind, with deduplication and basic position and range
+   checks. NOAA groups ships and drifting buoys, so mobile callsigns receive
+   less weight. 08Z used 18 moorings and six mobile platforms. Five station
+   IDs were explicitly omitted from these new replay inputs and were outside
+   the original buoy roster. This exclusion applies to the 07Z/08Z replay.
+   The historical network training uses all available sites.
+3. **Upstream cloud motion.** `pacific_analysis.py` uses GOES C08, C09,
+   C10 and C13 optical flow as confidence-weighted proxies at 250, 500 and
+   700 hPa before NeuralAtmos advances. Surface wind comes from surface
+   reports. This assignment of cloud motion to levels is approximate.
+4. **Hourly cycling.** The private 07Z run cold-started. 08Z used the
+   versioned 07Z F01 pressure and winds with bounded increments, then
+   assimilated fresh observations. Temperature, humidity and radar remain
+   fresh. A missing, incompatible, stale or invalid file triggers a cold
+   start. Only one handoff was evaluated. There is no hourly r37 service.
+5. **Cyclone development.** The M5 trained two `pacific_cyclone.py` networks
+   with MPS on 46,080 station examples from 2021–23. Selection used 2024.
+   Inputs include six history lags, spatial gradients, motion, GOES imagery
+   and microwave samples. The network outputs hourly pressure, vector wind
+   and deepening probability to F18. A track is inferred from the evolving
+   pressure field. There is no directly supervised offshore center label.
+   Hourly corrections to the completed atmospheric trajectory affect the
+   reflectivity driver. They do not feed back through a new dynamical solver.
+6. **Echo formation.** `pacific_refl.py` changes the rain probability and
+   rate used by the 3 km decoder according to moisture flux convergence,
+   upper divergence, surface convergence, frontal forcing and 700 hPa
+   saturation. The 21 km synoptic driver was rebuilt. r36c V4b detail
+   weights, seed, advection scheme and F00 radar were retained. The
+   probability and rate changes affect only simulated echoes. The stored
+   QPF maps stay unchanged. Off-mask reflectivity equality is asserted.
+   This is a Pacific F01–18 experiment. F19–84 were outside this trial.
+
+#### What improved and what failed
+
+The paired marine test uses the original r36c 303/498 ensemble and the new
+network at identical reporting times across nine common moorings. Hourly
+NDBC bins end at issue minus one hour. NOAA historical files cannot prove
+actual receipt latency. Cases overlap in time and space.
+
+| Experiment | r36c | r37 |
+| --- | ---: | ---: |
+| First network, 2025, 726 starts, 74,708 pressure pairs, MAE in hPa | 1.483 | 1.417 |
+| First network, falling lows, pressure MAE in hPa | 5.233 | 5.418 |
+| Storm-weighted network, Jan–Mar 2026, 176 starts, 25,241 pressure pairs, MAE in hPa | 1.627 | 2.121 |
+| Storm-weighted network, overall vector error in m/s | 3.144 | 3.328 |
+| Storm-weighted network, 562 falling-low pressure pairs, MAE in hPa | 4.606 | 3.211 |
+| Storm-weighted network, 462 falling-low wind pairs, vector error in m/s | 6.416 | 6.188 |
+| Correct minimum-pressure mooring, 523 lead times across 44 starts | 405 | 392 |
+| Mean distance between predicted and observed minimum-pressure moorings, km | 87.8 | 99.5 |
+
+Falling-low verification requires observed pressure below 1010 hPa and
+more than 4 hPa below the last anchor. This retrospective subgroup cannot
+be used as a forecast-time switch. The minimum-site check requires at least
+five paired reporting sites with a minimum below 1005 hPa. It is a coarse
+location proxy. It cannot verify the exact storm center. Selection stopped
+at epoch 28 for the first network and 11 for the storm-weighted version.
+2025 informed the second experiment. The follow-up used Q1 2026, with
+pressure available at 22 of the 24 sites. Both sets have now been inspected.
+
+**Separate radar test.** Run the identical V4b detail weights and matched
+noise with archived conditioning held fixed except for step 6. Of 49
+western 2026 tiles, 35 had verifying ocean pixels, 93,786 total and 4,955
+observed at or above 20 dBZ. The 2025 development sample had only 225
+positive pixels. This isolates the echo change. It cannot establish the
+skill of the full six-step forecast over the open ocean.
+
+| 33 km fractions skill score at 20 dBZ | r36c | r37 | Extra false echoes per 1,000 radar-clear cells |
+| --- | ---: | ---: | ---: |
+| F01–03, 9 tiles | 0.6749 | 0.6956 | 0.000 |
+| F04–12, 18 tiles | 0.3187 | 0.2666 | −3.442 |
+| F13–18, 8 tiles | 0.1299 | 0.1678 | +0.370 |
+| All sampled hours | 0.4119 | 0.3943 | −1.656 |
+
+F04–12 hits fell from 1,016 to 761 of 2,378 observed positives. The 35 dBZ
+score at 33 km fell from 0.3883 to 0.2426 in that band, despite a small
+overall rise from 0.4778 to 0.4870. The project clear-cell false alarm
+ratio rose from 71.50% to 73.15% overall. Counting every observed value
+below 20 dBZ as a miss for a predicted echo, the ratio rose from 75.33%
+to 76.15%. The +3 per 1,000 allowance passed. The flat-or-better false
+alarm ratio and F04–12 checks failed. The eight later tiles represent
+only leads 13 and 18 in the export. No general long-range claim is warranted.
+
+**California case.** Run `2027010108`, 41,320 ocean cells in 31–38°N,
+120–126°W. The table gives percentage of cells at or above 20 dBZ.
+Keep both controls because reconstructed inputs, packed fields and the
+western crop differ slightly from the published forecast. Only the geometry
+of the earlier comparison file is read. No peer values enter the replay.
+
+| Forecast hour | Published r36c | Reconstructed r36c | r37 |
+| --- | ---: | ---: | ---: |
+| F01 | 17.84 | 18.17 | 16.70 |
+| F04 | 52.48 | 54.48 | 60.36 |
+| F06 | 63.71 | 66.59 | 75.51 |
+| F12 | 57.99 | 58.23 | 48.95 |
+| F18 | 4.22 | 4.34 | 1.40 |
+
+At F04 the local minimum moved from 35.16°N 120.74°W at 1001.32 hPa to
+35.41°N 122.59°W at 1000.36 hPa. At F12 r37 had 997.98 hPa near
+37.58°N 122.99°W. The broader early rain shield persists. The five
+reserved 07:50 UTC reports checked against F00 gave pressure MAE
+0.304 → 0.576 hPa and vector error 6.66 → 4.78 m/s. The reports predate
+the analysis by ten minutes. Later hours were forecasts at evaluation
+time. These figures describe structure, with no verified track gain.
+
+#### Reproduction and next decision
+
+- Vibe evidence lives in `data/performance/fart-r37-20270101/`. The frozen
+  r36c window, observations, model weights, validation JSON, private fields,
+  `r37-california.png` and the case-specific capture and plot scripts are
+  there. The release source remains `data/plains/conus/promotion/r36c/`.
+  M5 training workspace is `~/plains-m5/r37-20270101/`. Use the parent
+  `.venv` there. `pacific_cyclone.train` takes the archive root, scratch
+  directory, `"mps"` and `emphasize_lows=False` or `True`. Neither checkpoint
+  is registered with the production service.
+- Set `PYTHONPATH=$PWD`, `WX_PLAINS_DOMAIN=conus`, `WX_PLAINS_EXTENDED=1`,
+  `WX_PLAINS_CORE_HOURS=60` and one BLAS/OpenMP thread. Use the private
+  directory as the positional argument to each script below with
+  `data/plains/env/bin/python -B`. Copy the evidence directory before
+  rerunning to preserve the original results.
+- `scripts/r37_marine_comparison.py` accepts `--year 2025 --weights cyclone`
+  or `--year 2026 --weights cyclone-low`. `scripts/r37_radar_comparison.py`
+  accepts `--split dev` or `--split test`. The export mode reads the M5
+  training archive. `scripts/r37_pacific_replay.py` runs the candidate
+  from the frozen 07Z and 08Z packets. Add `--reference` for the matched
+  control. `track.json` and `reference-track.json` record F00–18.
+  `f00-observations.json` contains the held-out analysis check.
+- 41 focused tests passed across `tests.test_r37`, marine, GOES, ATMS and
+  ReflFlow. All 88 performance/regression and 94 frontend tests passed.
+  A repeat using the saved candidate driver reproduced all 19 sets of
+  pressure and reflectivity diagnostics byte for byte.
+- **Next test** should separate the surface analysis, hourly cycling and
+  echo conditioning on additional storms with genuinely later observations.
+  Save exact issue-time inputs and compare minimum location, band position,
+  hits, false alarms and trails. Keep the original gate. A stronger low or
+  reduced rain coverage alone does not justify promotion.
+
 ### Live release `r36c` · Reflectivity pressure correction · 1 January 2027 at 08:14 UTC
 
 **Vibe is running `r36c`.** This change restores the pressure signal in the
 3 km reflectivity network for F01–60. It reduces the simulated rain shield
 in the California case. The position and depth of the offshore low remain
-unresolved. Further research and training launches remain paused.
+unresolved. The subsequent private r37 trial is documented above.
 
 - `pipeline/plains/refl_flow_v4.py` now restores 1000 hPa to surface
   column 6 before normalizing channel 12. The surface vector holds pressure
