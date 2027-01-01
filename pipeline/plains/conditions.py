@@ -378,6 +378,8 @@ class CoreEnsembleCompanion:
         self.last_na2_phys = None
         self.last_na3_phys = None
         self.last_na3_knot_leads = None
+        self.last_na3_refl_driver = None
+        self.last_f00_refl_u8 = None
         mslp_normals = alt_a = alt_b = None
         if self.has_v5:
             from . import arctic, buoys
@@ -777,6 +779,7 @@ class CoreEnsembleCompanion:
                     from .plains_v6 import _buoy_uv_ms, _merge_p, _precip_3h_log
                     from .plains_v7 import MPH_TO_MS
                     from .plains_v9 import KNOT_LEADS_V9
+                    from .refl_flow_v4 import ADVECT_LEADS_V4, extract_synoptic_refl_driver
                     from .refl_gen_v2 import extract_atmos_v2_physics
 
                     short_1h = int(self.na3_meta.get("short_1h_until", 18))
@@ -791,12 +794,18 @@ class CoreEnsembleCompanion:
                     wet0_m = _precip_3h_log(s0_q[..., 8], sm1_q[..., 8], sm2_nan[..., 8])
                     bu0_m, bv0_m = _buoy_uv_ms(b0_38)
                     with torch.inference_mode():
-                        # Run NeuralAtmos-v3 ONCE for v8, v9, QPF-NA3-v2, Gust-NA3-v3, and NeuralAtmos-v4-Nest
+                        # Run NeuralAtmos-v3 ONCE for v8, v9, QPF-NA3-v2, Gust-NA3-v3, NeuralAtmos-v4-Nest, and ReflFlow-v4
                         outer_traj, outer_aux = self.na3_core(
                             na3_s0, na3_ctx, ih_t, KNOT_LEADS_PHYS_V3,
                             short_1h_until=short_1h, return_aux=True,
                         )
                         k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
+                        k_v4 = [KNOT_LEADS_PHYS_V3.index(h) for h in ADVECT_LEADS_V4]
+                        self.last_na3_refl_driver = extract_synoptic_refl_driver(
+                            self.na3_core, outer_traj[:, k_v4], na3_ctx,
+                            outer_aux["wet_logit"][:, k_v4], outer_aux["sat700_logit"][:, k_v4],
+                        )[0].cpu().numpy().astype(np.float16)
+                        self.last_f00_refl_u8 = refl_u8_batch
                         full_35 = torch.cat((outer_traj, outer_aux["wet_logit"], outer_aux["sat700_logit"]), dim=2)
                         full_23 = full_35[:, k23]
                         na3_sk_t = sample_sites(full_23, self.na3_s_cfg_q).permute(0, 1, 3, 2).contiguous()
@@ -1332,6 +1341,8 @@ class CoreEnsembleCompanion:
         self.last_na2_phys = None
         self.last_na3_phys = None
         self.last_na3_knot_leads = None
+        self.last_na3_refl_driver = None
+        self.last_f00_refl_u8 = None
         mslp_normals = alt_a = alt_b = None
         if self.has_v5:
             from . import arctic, buoys
@@ -1731,6 +1742,7 @@ class CoreEnsembleCompanion:
                     from .plains_v6 import _buoy_uv_ms, _merge_p, _precip_3h_log
                     from .plains_v7 import MPH_TO_MS
                     from .plains_v9 import KNOT_LEADS_V9
+                    from .refl_flow_v4 import ADVECT_LEADS_V4, extract_synoptic_refl_driver
                     from .refl_gen_v2 import extract_atmos_v2_physics
 
                     short_1h = int(self.na3_meta.get("short_1h_until", 18))
@@ -1745,12 +1757,18 @@ class CoreEnsembleCompanion:
                     wet0_m = _precip_3h_log(s0_q[..., 8], sm1_q[..., 8], sm2_nan[..., 8])
                     bu0_m, bv0_m = _buoy_uv_ms(b0_38)
                     with torch.inference_mode():
-                        # Run NeuralAtmos-v3 ONCE for v8, v9, QPF-NA3-v2, Gust-NA3-v3, and NeuralAtmos-v4-Nest
+                        # Run NeuralAtmos-v3 ONCE for v8, v9, QPF-NA3-v2, Gust-NA3-v3, NeuralAtmos-v4-Nest, and ReflFlow-v4
                         outer_traj, outer_aux = self.na3_core(
                             na3_s0, na3_ctx, ih_t, KNOT_LEADS_PHYS_V3,
                             short_1h_until=short_1h, return_aux=True,
                         )
                         k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
+                        k_v4 = [KNOT_LEADS_PHYS_V3.index(h) for h in ADVECT_LEADS_V4]
+                        self.last_na3_refl_driver = extract_synoptic_refl_driver(
+                            self.na3_core, outer_traj[:, k_v4], na3_ctx,
+                            outer_aux["wet_logit"][:, k_v4], outer_aux["sat700_logit"][:, k_v4],
+                        )[0].cpu().numpy().astype(np.float16)
+                        self.last_f00_refl_u8 = refl_u8_batch
                         full_35 = torch.cat((outer_traj, outer_aux["wet_logit"], outer_aux["sat700_logit"]), dim=2)
                         full_23 = full_35[:, k23]
                         na3_sk_t = sample_sites(full_23, self.na3_s_cfg_q).permute(0, 1, 3, 2).contiguous()

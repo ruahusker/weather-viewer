@@ -136,6 +136,48 @@ class TestReflFlowV4(unittest.TestCase):
         self.assertEqual(float(mask[0, 0, 1, 0]), 0.0)
         self.assertEqual(float(r_norm[0, 0, 1, 0]), 0.0)
 
+    def test_release_check_and_live_companion_smoke(self) -> None:
+        import json
+        import shutil
+        import tempfile
+        from pathlib import Path
+
+        from pipeline.plains import companions
+        from pipeline.plains.neural_atmos_v2 import NX_V2, NY_V2, NeuralAtmosV2Grid
+        from pipeline.plains.refl_flow_v4 import ReflFlowV4Companion
+
+        rel = Path("data/plains/conus/releases/fart-refl-flow-v4")
+        v2a = Path("data/plains/conus/releases/fart-conus-v2a")
+        if not (rel / "manifest.json").is_file() or not (v2a / "manifest.json").is_file():
+            self.skipTest("fart-refl-flow-v4 release not present")
+        sha = companions.digest(rel / "manifest.json")
+        info, rep = companions.check(rel, "refl_flow_v4", v2a, sha, 500000)
+        self.assertEqual(info["kind"], "refl_flow_v4")
+        self.assertTrue(rep["approved"])
+        self.assertTrue(all(rep["gate_checks"].values()))
+
+        # Fail-closed check: tampered config.json must raise ValueError
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td) / "fart-refl-flow-v4"
+            shutil.copytree(rel, bad)
+            cfg = json.loads((bad / "config.json").read_text())
+            cfg["noise_scale"] = 0.77
+            (bad / "config.json").write_text(json.dumps(cfg))
+            with self.assertRaises(ValueError):
+                companions.check(bad, "refl_flow_v4", v2a, sha, 500000)
+
+        # 1-thread CPU rollout timing + companion instantiation check
+        torch.set_num_threads(1)
+        comp = ReflFlowV4Companion(rel, info, rep, seed=500000)
+        na_grid = NeuralAtmosV2Grid()
+        drv = np.zeros((len(ADVECT_LEADS_V4), 18, NY_V2, NX_V2), dtype=np.float16)
+        f00 = np.zeros((2, NY_V2, NX_V2), dtype=np.uint8)
+        gf = np.zeros((9, NY_V2, NX_V2), dtype=np.uint8)
+        stats = comp.run_synoptic_from_driver(drv, f00, gf, 500000, na_grid)
+        print(f"ReflFlowV4Companion 1-thread CPU synoptic rollout: {stats}")
+        self.assertLess(stats["elapsed_s"], 10.0)
+        self.assertIsNotNone(comp._syn_r_traj)
+
     def test_zero_echo_dependencies_touched(self) -> None:
         proc = subprocess.run(["git", "diff", "--name-only"], capture_output=True, text=True, check=True)
         changed = {line.strip() for line in proc.stdout.splitlines() if line.strip()}

@@ -359,6 +359,8 @@ def stage(
         na3_phys_traj = None
         na3_phys_grid = None
         na3_knot_leads = None
+        na3_refl_driver = None
+        na3_f00_refl_u8 = None
         core_cfg = (
             configured("core24_v9", release.path, now)
             or configured("core21_v8", release.path, now)
@@ -382,6 +384,8 @@ def stage(
             na3_phys_traj = getattr(core_companion, "last_na3_phys", None)
             na3_phys_grid = getattr(core_companion, "na3_grid", None)
             na3_knot_leads = getattr(core_companion, "last_na3_knot_leads", None)
+            na3_refl_driver = getattr(core_companion, "last_na3_refl_driver", None)
+            na3_f00_refl_u8 = getattr(core_companion, "last_f00_refl_u8", None)
             core_info["total_members"] = len(release.forecaster.models) + core_info["members"]
             geometry["core_ensemble"] = core_info
             stats["core_ensemble"] = core_info
@@ -681,11 +685,57 @@ def stage(
             terrain_cfg[1]["version"], terrain_companion.d0_km, terrain_companion.s_km,
             len(terrain_companion.keep),
         )
-    refl_gen_v2_cfg = configured("refl_gen_v2", release.path, now)
-    refl_gen_cfg = None if refl_gen_v2_cfg is not None else configured("refl_gen", release.path, now)
+    refl_flow_v4_cfg = configured("refl_flow_v4", release.path, now)
+    refl_gen_v2_cfg = None if refl_flow_v4_cfg is not None else configured("refl_gen_v2", release.path, now)
+    refl_gen_cfg = None if (refl_flow_v4_cfg is not None or refl_gen_v2_cfg is not None) else configured("refl_gen", release.path, now)
     refl_gen_v2_companion = None
     refl_gen_companion = None
-    if refl_gen_v2_cfg is not None:
+    if refl_flow_v4_cfg is not None:
+        from .refl_flow_v4 import ReflFlowV4Companion
+
+        v4_companion = ReflFlowV4Companion(*refl_flow_v4_cfg, seed=now)
+        if na3_phys_traj is not None and na3_phys_grid is not None:
+            v4_companion.set_na3_physics(na3_phys_traj, na3_phys_grid, knot_leads=na3_knot_leads)
+            has_phys_lbl = "na3"
+        elif na2_phys_traj is not None and na2_phys_grid is not None:
+            v4_companion.set_na2_physics(na2_phys_traj, na2_phys_grid)
+            has_phys_lbl = "na2"
+        else:
+            has_phys_lbl = "none"
+        syn_info = None
+        if na3_refl_driver is not None and na3_phys_grid is not None:
+            goes_flow_u8 = None
+            try:
+                from . import goes_flow_v1
+
+                goes_flow_u8 = goes_flow_v1.fetch_live_goes_flow_u8(
+                    instant(now), timeout_s=15.0, allow_network=refresh
+                )
+            except Exception as exc:  # noqa: BLE001 - graceful zero-flow fallback
+                LOG.warning("ReflFlowV4 live goes_flow_v1 fetch failed (using zero flow): %s", exc)
+            syn_info = v4_companion.run_synoptic_from_driver(
+                na3_refl_driver, na3_f00_refl_u8, goes_flow_u8, now, na3_phys_grid
+            )
+            del goes_flow_u8
+            na3_refl_driver = None
+            na3_f00_refl_u8 = None
+        refl_gen_v2_companion = v4_companion
+        geometry["refl_gen"] = {
+            "version": refl_flow_v4_cfg[1]["version"],
+            "first": v4_companion.FIRST,
+            "last": v4_companion.LAST,
+            "fields": ["reflectivity", "precip_type"],
+            "edge_taper": "synoptic-flow-v4",
+            "has_na3_phys": na3_phys_traj is not None,
+            "has_synoptic": syn_info is not None,
+            "synoptic": syn_info,
+        }
+        LOG.info(
+            "Loaded ReflFlowV4 companion %s (F%02d-F%02d, phys=%s, synoptic=%s)",
+            refl_flow_v4_cfg[1]["version"], v4_companion.FIRST, v4_companion.LAST,
+            has_phys_lbl, syn_info,
+        )
+    elif refl_gen_v2_cfg is not None:
         from .refl_gen_v2 import ReflGenV2Companion
 
         refl_gen_v2_companion = ReflGenV2Companion(*refl_gen_v2_cfg, seed=now)

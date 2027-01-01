@@ -499,8 +499,8 @@ def run_conus_tiles_v4(
     hp, wp = h + pad_h, w + pad_w
 
     sup_v2 = continuous_support_v2(torch.from_numpy(cond_full[:COND_V2_CH])[None])[0, 0].numpy()
-    # Allow coherent offshore/synoptic storm echoes from Stage 1 rollout to open tile support
-    syn_sup = np.clip((cond_full[COND_V2_CH + 1] - 0.30) / 0.30, 0.0, 1.0)
+    # Allow coherent synoptic storm echoes from Stage 1 rollout only where ambient moisture supports clouds
+    syn_sup = np.clip((cond_full[COND_V2_CH + 1] - 0.45) / 0.30, 0.0, 1.0) * (cond_full[14] >= 0.20).astype(np.float32)
     support = np.maximum(sup_v2, syn_sup).astype(np.float32)
 
     support_p = np.pad(support, ((0, pad_h), (0, pad_w)), mode="edge")
@@ -568,6 +568,14 @@ class ReflFlowV4Companion:
             raise ValueError("Non-finite ReflDetailNetV4 checkpoint")
         self.model.eval().to(memory_format=torch.channels_last).requires_grad_(False)
 
+        self.syn_widths = tuple(int(v) for v in cfg.get("syn_widths", (32, 48, 64, 96)))
+        self.syn_latent_ch = int(cfg.get("syn_latent_ch", 16))
+        self._syn_ckpt_path = self.folder / "synoptic_v4_best.pt"
+        syn_ckpt = torch.load(self._syn_ckpt_path, map_location="cpu", weights_only=True)
+        if not all(torch.isfinite(v).all() for v in syn_ckpt["model"].values()):
+            raise ValueError("Non-finite SynopticReflRolloutV4 checkpoint")
+        del syn_ckpt
+
         self.mask = domain_mask()
         self.my, self.mx = np.nonzero(self.mask)
         self.height, self.width = self.mask.shape
@@ -575,6 +583,7 @@ class ReflFlowV4Companion:
         self.i700 = LEVELS.index(700)
         self._f00_adv_dbz: np.ndarray | None = None
         self._na2_phys_traj: np.ndarray | None = None
+        self._na_phys_knot_leads: tuple[int, ...] | None = None
         self._na2_mx: np.ndarray | None = None
         self._na2_my: np.ndarray | None = None
         self._syn_r_traj: np.ndarray | None = None
@@ -592,6 +601,94 @@ class ReflFlowV4Companion:
         self._na2_mx = np.clip(col, 0.0, float(na_grid.nx - 1)).astype(np.float32)
         self._na2_my = np.clip(row, 0.0, float(na_grid.ny - 1)).astype(np.float32)
         self._na2_phys_traj = np.asarray(phys_traj, dtype=np.float16)
+        self._na_phys_knot_leads = None
+
+    def set_na3_physics(
+        self, phys_traj: np.ndarray, na_grid, knot_leads: Sequence[int] | None = None
+    ) -> None:
+        from .domain import grid as domain_grid
+
+        lon_2d, lat_2d = domain_grid()
+        col, row = na_grid.project(lon_2d, lat_2d)
+        self._na2_mx = np.clip(col, 0.0, float(na_grid.nx - 1)).astype(np.float32)
+        self._na2_my = np.clip(row, 0.0, float(na_grid.ny - 1)).astype(np.float32)
+        self._na2_phys_traj = np.asarray(phys_traj, dtype=np.float16)
+        self._na_phys_knot_leads = (
+            tuple(int(x) for x in knot_leads) if knot_leads is not None else None
+        )
+
+    def run_synoptic_from_driver(
+        self,
+        driver_k: np.ndarray,
+        f00_refl_u8: np.ndarray | None,
+        goes_flow_u8: np.ndarray | None,
+        issue_hour: int,
+        na_grid,
+    ) -> dict:
+        """Load `SynopticReflRolloutV4` on demand, roll `F00->F60` once, register, and free."""
+        import time
+
+        from .neural_atmos_v3 import REFL_DBZ_MIN, REFL_DBZ_STEP
+
+        t0 = time.monotonic()
+        ny, nx = int(na_grid.ny), int(na_grid.nx)
+        drv_arr = np.asarray(driver_k, dtype=np.float32)
+        if drv_arr.ndim == 4:
+            drv_arr = drv_arr[None]
+
+        f00_cov_pct = 0.0
+        if f00_refl_u8 is not None:
+            r_in = np.asarray(f00_refl_u8)
+            if r_in.ndim == 3:
+                r_in = r_in[None]
+            r_u8 = r_in[:, 0:1]
+            m_u8 = r_in[:, 1:2]
+            m0_np = (m_u8 != 0).astype(np.float32)
+            echo = (r_u8 != 0) & (m_u8 != 0)
+            dbz = np.where(echo, REFL_DBZ_MIN + (r_u8.astype(np.float32) - 1.0) * REFL_DBZ_STEP, 0.0)
+            r0_np = np.where(echo & (dbz >= MIN_DBZ), np.clip(dbz, 0.0, 65.0) / DBZ_SCALE, 0.0).astype(np.float32)
+            f00_cov_pct = round(float(m0_np.mean() * 100.0), 2)
+        else:
+            r0_np = np.zeros((1, 1, ny, nx), dtype=np.float32)
+            m0_np = np.zeros((1, 1, ny, nx), dtype=np.float32)
+
+        gf_cov_pct = 0.0
+        if goes_flow_u8 is not None:
+            gf_in = np.asarray(goes_flow_u8, dtype=np.uint8)
+            if gf_in.ndim == 3:
+                gf_in = gf_in[None]
+            gf_cov_pct = round(float((gf_in[:, 8] != 0).mean() * 100.0), 2)
+            gf_ctx = decode_goes_flow_ctx(gf_in, bsz=1, ny=ny, nx=nx, device="cpu")
+        else:
+            gf_ctx = decode_goes_flow_ctx(None, bsz=1, ny=ny, nx=nx, device="cpu")
+
+        syn_model = SynopticReflRolloutV4(widths=self.syn_widths, latent_ch=self.syn_latent_ch)
+        syn_ckpt = torch.load(self._syn_ckpt_path, map_location="cpu", weights_only=True)
+        syn_model.load_state_dict(syn_ckpt["model"], strict=True)
+        syn_model.eval().requires_grad_(False)
+        del syn_ckpt
+
+        with torch.inference_mode():
+            out = syn_model(
+                torch.from_numpy(r0_np),
+                torch.from_numpy(m0_np),
+                torch.from_numpy(drv_arr),
+                gf_ctx,
+                torch.tensor([int(issue_hour)], dtype=torch.long),
+            )
+            r_syn = out["r_syn"][0, :, 0].cpu().numpy()
+            p20 = out["p20_logit"][0, :, 0].cpu().numpy()
+            p35 = out["p35_logit"][0, :, 0].cpu().numpy()
+        del syn_model, out
+
+        if not (np.isfinite(r_syn).all() and np.isfinite(p20).all() and np.isfinite(p35).all()):
+            raise ValueError("Non-finite SynopticReflRolloutV4 rollout output")
+        self.set_synoptic_rollout(r_syn, p20, p35, na_grid)
+        return {
+            "elapsed_s": round(time.monotonic() - t0, 2),
+            "goes_flow_cov_pct": gf_cov_pct,
+            "f00_refl_cov_pct": f00_cov_pct,
+        }
 
     def set_synoptic_rollout(
         self,
@@ -690,10 +787,20 @@ class ReflFlowV4Companion:
         if atmos_phys_vec is not None:
             atmos_2d = {k: _scatter(v, 0.0) for k, v in atmos_phys_vec.items() if k in ATMOS_PHYS_KEYS}
         elif self._na2_phys_traj is not None and self._na2_mx is not None and self._na2_my is not None:
-            pos = max(0.0, min(float(h) / 3.0, float(len(self._na2_phys_traj) - 1) - 1.0e-4))
-            i0 = int(math.floor(pos))
-            i1 = min(i0 + 1, len(self._na2_phys_traj) - 1)
-            w_i = pos - float(i0)
+            if self._na_phys_knot_leads is not None and len(self._na_phys_knot_leads) == len(self._na2_phys_traj):
+                kl = self._na_phys_knot_leads
+                hf = max(float(kl[0]), min(float(h), float(kl[-1])))
+                i1 = 1
+                while i1 < len(kl) - 1 and float(kl[i1]) < hf:
+                    i1 += 1
+                i0 = i1 - 1
+                span = max(1.0e-6, float(kl[i1] - kl[i0]))
+                w_i = max(0.0, min(1.0, (hf - float(kl[i0])) / span))
+            else:
+                pos = max(0.0, min(float(h) / 3.0, float(len(self._na2_phys_traj) - 1) - 1.0e-4))
+                i0 = int(math.floor(pos))
+                i1 = min(i0 + 1, len(self._na2_phys_traj) - 1)
+                w_i = pos - float(i0)
             p_interp = (1.0 - w_i) * self._na2_phys_traj[i0].astype(np.float32) + w_i * self._na2_phys_traj[i1].astype(np.float32)
             atmos_2d = {
                 key: cv2.remap(
