@@ -918,11 +918,11 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
         loss = (
             1.20 * l_fss20
             + 0.90 * l_fss35
-            + 0.20 * l_anchor
+            + args.anchor_w * l_anchor
             + 0.25 * l_psd
             + 0.30 * l_reg
             + 0.45 * l_cov
-            + 0.06 * l_far
+            + args.far_w * l_far
         )
         loss.backward()
         torch.nn.utils.clip_grad_norm_(v4.parameters(), 2.0)
@@ -956,7 +956,7 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
                 fss20
                 + 0.85 * fss35
                 - 1.50 * max(0.0, far20 - v2_dev_far20)
-                - 0.04 * max(0.0, fp1k - v2_dev_fp1k)
+                - 0.25 * max(0.0, fp1k - (v2_dev_fp1k + 0.5))
                 - 5.0 * max(0.0, dry - 0.001)
             )
             LOG.info(
@@ -1064,6 +1064,8 @@ def main() -> None:
     ap.add_argument("--detail-steps", type=int, default=3000)
     ap.add_argument("--detail-batch", type=int, default=16)
     ap.add_argument("--detail-lr", type=float, default=2.0e-4)
+    ap.add_argument("--far-w", type=float, default=0.15)
+    ap.add_argument("--anchor-w", type=float, default=0.25)
     args = ap.parse_args()
 
     device = training_device()
