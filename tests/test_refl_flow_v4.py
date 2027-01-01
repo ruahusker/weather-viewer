@@ -104,7 +104,7 @@ class TestReflFlowV4(unittest.TestCase):
 
     def test_detail_v4_warm_start_exact_v2_parity(self) -> None:
         v2 = ReflSharpNetV2().eval()
-        v4 = ReflDetailNetV4().eval()
+        v4 = ReflDetailNetV4(padding_mode="zeros").eval()
         v4.warm_start_from_v2(v2.state_dict())
         cond2 = torch.rand(2, COND_V2_CH, TILE, TILE) * 0.5
         cond4 = torch.cat((cond2, torch.rand(2, SYN_EXTRA_CH, TILE, TILE)), dim=1)
@@ -114,6 +114,29 @@ class TestReflFlowV4(unittest.TestCase):
         with torch.inference_mode():
             diff = float((v4.sample(cond4, sc, z0=z0) - v2.sample(cond2, sc, z0=z0)).abs().max().item())
         self.assertLess(diff, 1.0e-5)
+
+    def test_no_waffle_seam_on_tiled_field(self) -> None:
+        from pipeline.plains.refl_flow_v4 import run_conus_tiles_v4
+
+        torch.manual_seed(123)
+        v4 = ReflDetailNetV4(padding_mode="replicate").eval()
+        for p in v4.parameters():
+            if p.ndim >= 2:
+                torch.nn.init.normal_(p, mean=0.0, std=0.02)
+        h, w = 384, 384
+        cond = np.zeros((COND_V4_CH, h, w), dtype=np.float32)
+        cond[5] = 0.7
+        cond[6] = 0.4
+        cond[14] = 0.7
+        cond[COND_V2_CH:] = 0.45
+        sc = np.array([0.1, 0.0, 1.0, 0.0, 1.0, 0.1, 0.0, 0.0], dtype=np.float32)
+        z0 = np.zeros((h, w), dtype=np.float32)
+        out, stats = run_conus_tiles_v4(v4, cond, sc, z0, tile=160, halo=16, stride=96, batch_size=4)
+        self.assertGreater(stats.active_tiles, 4)
+        # Interior away from outer domain edge must be perfectly flat (zero waffle seam)
+        interior = out[32:-32, 32:-32]
+        max_seam_diff = float(interior.max() - interior.min())
+        self.assertLess(max_seam_diff, 0.01, msg=f"Detected tile waffle seam spread: {max_seam_diff:.4f} dBZ")
 
     def test_decode_refl_norm_mask_parity(self) -> None:
         from pipeline.plains.neural_atmos_v3 import REFL_DBZ_MIN, REFL_DBZ_STEP

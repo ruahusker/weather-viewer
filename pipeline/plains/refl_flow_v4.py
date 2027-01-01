@@ -391,6 +391,7 @@ class ReflDetailNetV4(nn.Module):
         in_ch: int = 2 + COND_V4_CH,
         scalar_dim: int = SCALAR_V2_DIM,
         widths: tuple[int, int, int, int] = (28, 56, 84, 112),
+        padding_mode: str = "replicate",
     ) -> None:
         super().__init__()
         c1, c2, c3, c4 = widths
@@ -420,6 +421,11 @@ class ReflDetailNetV4(nn.Module):
         self.head = nn.Conv2d(c1, 1, 1)
         nn.init.zeros_(self.head.weight)
         nn.init.zeros_(self.head.bias)
+        self.padding_mode = str(padding_mode)
+        if self.padding_mode != "zeros":
+            for mod in self.modules():
+                if isinstance(mod, nn.Conv2d) and any(p > 0 for p in mod.padding):
+                    mod.padding_mode = self.padding_mode
 
     def warm_start_from_v2(self, v2_state_dict: dict[str, Tensor]) -> None:
         """Exact warm-start from `ReflSharpNetV2`: zero-init the 4 new synoptic stem channels."""
@@ -487,34 +493,43 @@ def run_conus_tiles_v4(
     z0_full: np.ndarray,
     *,
     tile: int = TILE,
+    halo: int = 0,
     stride: int = 96,
     batch_size: int = 12,
     noise_scale: float = 0.60,
     device: str | torch.device = "cpu",
 ) -> tuple[np.ndarray, TileRunV4Stats]:
-    """Run overlapping `3 km` detail tiles seamlessly over full CONUS grid."""
+    """Run overlapping `3 km` detail tiles seamlessly over full CONUS grid.
+
+    When `halo > 0`, evaluates `tile x tile` patches (`core = tile - 2 * halo`),
+    crops the outer `halo` ring from each prediction, and Hann-blends `core x core`
+    interiors at `stride` to eliminate all tile-border artifacts.
+    """
+    if halo < 0 or 2 * halo >= tile:
+        raise ValueError(f"Invalid tile={tile}, halo={halo}")
+    core = tile - 2 * halo
     _, h, w = cond_full.shape
-    pad_h = max(0, (math.ceil(max(0, h - tile) / stride) * stride + tile) - h)
-    pad_w = max(0, (math.ceil(max(0, w - tile) / stride) * stride + tile) - w)
-    hp, wp = h + pad_h, w + pad_w
+    pad_h = max(0, (math.ceil(max(0, h - core) / stride) * stride + core) - h)
+    pad_w = max(0, (math.ceil(max(0, w - core) / stride) * stride + core) - w)
+    hc, wc = h + pad_h, w + pad_w
 
     sup_v2 = continuous_support_v2(torch.from_numpy(cond_full[:COND_V2_CH])[None])[0, 0].numpy()
     # Allow coherent synoptic storm echoes from Stage 1 rollout only where ambient moisture supports clouds
     syn_sup = np.clip((cond_full[COND_V2_CH + 1] - 0.45) / 0.30, 0.0, 1.0) * (cond_full[14] >= 0.20).astype(np.float32)
     support = np.maximum(sup_v2, syn_sup).astype(np.float32)
 
-    support_p = np.pad(support, ((0, pad_h), (0, pad_w)), mode="edge")
-    cond_p = np.pad(cond_full, ((0, 0), (0, pad_h), (0, pad_w)), mode="edge")
-    z0_p = np.pad(z0_full, ((0, pad_h), (0, pad_w)), mode="wrap")
+    support_p = np.pad(support, ((halo, pad_h + halo), (halo, pad_w + halo)), mode="edge")
+    cond_p = np.pad(cond_full, ((0, 0), (halo, pad_h + halo), (halo, pad_w + halo)), mode="edge")
+    z0_p = np.pad(z0_full, ((halo, pad_h + halo), (halo, pad_w + halo)), mode="wrap")
 
-    win = _hann2d(tile)
-    acc = np.zeros((hp, wp), dtype=np.float32)
-    wacc = np.zeros((hp, wp), dtype=np.float32)
+    win = _hann2d(core)
+    acc = np.zeros((hc, wc), dtype=np.float32)
+    wacc = np.zeros((hc, wc), dtype=np.float32)
     stats = TileRunV4Stats()
 
     coords = []
-    for y in range(0, hp - tile + 1, stride):
-        for x in range(0, wp - tile + 1, stride):
+    for y in range(0, hc - core + 1, stride):
+        for x in range(0, wc - core + 1, stride):
             stats.total_tiles += 1
             if not (support_p[y : y + tile, x : x + tile] > 1.0e-4).any():
                 continue
@@ -532,8 +547,9 @@ def run_conus_tiles_v4(
             sb = sc_t.unsqueeze(0).expand(len(batch_xy), -1)
             out_np = model.sample(cb, sb, z0=zb, noise_scale=noise_scale, support=wb).squeeze(1).cpu().numpy()
             for (y, x), patch in zip(batch_xy, out_np, strict=True):
-                acc[y : y + tile, x : x + tile] += patch * win
-                wacc[y : y + tile, x : x + tile] += win
+                inner = patch[halo : halo + core, halo : halo + core] if halo > 0 else patch
+                acc[y : y + core, x : x + core] += inner * win
+                wacc[y : y + core, x : x + core] += win
 
     out_norm = np.where(wacc > 1.0e-5, acc / np.maximum(wacc, 1.0e-5), CLEAR_VAL)[:h, :w]
     return norm_to_dbz(out_norm), stats
@@ -556,12 +572,15 @@ class ReflFlowV4Companion:
         self.report = report
         cfg = json.loads((self.folder / "config.json").read_text())
         widths = tuple(int(v) for v in cfg.get("widths", (28, 56, 84, 112)))
+        padding_mode = str(cfg.get("padding_mode", "replicate"))
         self.noise_scale = float(cfg.get("noise_scale", 0.60))
         self.rho = float(cfg.get("rho", 0.88))
+        self.tile = int(cfg.get("tile", 160))
+        self.halo = int(cfg.get("halo", 16))
         self.stride = int(cfg.get("stride", 96))
         self.batch_size = int(cfg.get("batch_size", 12))
 
-        self.model = ReflDetailNetV4(widths=widths)
+        self.model = ReflDetailNetV4(widths=widths, padding_mode=padding_mode)
         ckpt = torch.load(self.folder / "detail_v4_best.pt", map_location="cpu", weights_only=True)
         self.model.load_state_dict(ckpt["model"], strict=True)
         if not all(torch.isfinite(v).all() for v in self.model.state_dict().values()):
@@ -822,7 +841,7 @@ class ReflFlowV4Companion:
         cond_v4 = np.concatenate((cond_v2, syn_4), axis=0)
         out_2d, run_stats = run_conus_tiles_v4(
             self.model, cond_v4, sc, z_field,
-            stride=self.stride, batch_size=self.batch_size,
+            tile=self.tile, halo=self.halo, stride=self.stride, batch_size=self.batch_size,
             noise_scale=self.noise_scale, device="cpu",
         )
         out_2d = despeckle_output_dbz(out_2d, min_area=12, keep_peak_dbz=22.0)

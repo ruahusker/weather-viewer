@@ -412,7 +412,7 @@ def run_smoke(out_dir: Path, device: torch.device) -> None:
     LOG.info("SMOKE Stage 1 SynopticReflRolloutV4 OK (loss=%.4f, params=%d)", float(loss.item()), sum(p.numel() for p in syn.parameters()))
 
     v2 = ReflSharpNetV2().to(device).eval()
-    v4 = ReflDetailNetV4().to(device).eval()
+    v4 = ReflDetailNetV4(padding_mode="zeros").to(device).eval()
     v4.warm_start_from_v2(v2.state_dict())
     cond2 = torch.rand(1, COND_V2_CH, TILE, TILE, device=device) * 0.5
     cond4 = torch.cat((cond2, torch.rand(1, SYN_EXTRA_CH, TILE, TILE, device=device)), dim=1)
@@ -421,9 +421,11 @@ def run_smoke(out_dir: Path, device: torch.device) -> None:
     with torch.inference_mode():
         diff = float((v4.sample(cond4, sc, z0=z0) - v2.sample(cond2, sc, z0=z0)).abs().max().item())
     assert diff < 1.0e-5, f"Warm-start parity diff too large: {diff}"
-    out_d = v4(z0, cond4, sc)
+    v4_rep = ReflDetailNetV4(padding_mode="replicate").to(device)
+    v4_rep.warm_start_from_v2(v2.state_dict())
+    out_d = v4_rep(z0, cond4, sc)
     out_d.mean().backward()
-    LOG.info("SMOKE Stage 2 ReflDetailNetV4 OK (warm_start_diff=%.2e, params=%d)", diff, sum(p.numel() for p in v4.parameters()))
+    LOG.info("SMOKE Stage 2 ReflDetailNetV4 OK (warm_start_diff=%.2e, rep_fwd_bwd=OK, params=%d)", diff, sum(p.numel() for p in v4_rep.parameters()))
 
 
 def run_synoptic(args: argparse.Namespace, device: torch.device) -> Path:
@@ -850,7 +852,7 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
             v2_dev_far20, v2_dev_fp1k, float(ab_ref.get("dry_fpr20") or 0.0),
         )
 
-    v4 = ReflDetailNetV4().to(device)
+    v4 = ReflDetailNetV4(padding_mode="replicate").to(device)
     v4.warm_start_from_v2(v2_ckpt["model"])
     ema = copy.deepcopy(v4).eval()
     stem_params = [p for n, p in v4.named_parameters() if n.startswith("stem.0.")]
@@ -969,7 +971,7 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
             )
             if step >= 250 and sc > best_sc:
                 best_sc = sc
-                torch.save({"model": ema.state_dict(), "step": step, "dev": ab, "noise_scale": noise_scale, "version": VERSION_V4}, best_path)
+                torch.save({"model": ema.state_dict(), "step": step, "dev": ab, "noise_scale": noise_scale, "padding_mode": "replicate", "version": VERSION_V4}, best_path)
 
     return best_path
 
@@ -1003,7 +1005,7 @@ def run_verify(args: argparse.Namespace, device: torch.device) -> dict:
 
     v2 = ReflSharpNetV2(widths=w_v2).to(device).eval()
     v2.load_state_dict(v2_ck["model"], strict=True)
-    v4 = ReflDetailNetV4().to(device).eval()
+    v4 = ReflDetailNetV4(padding_mode=str(v4_ck.get("padding_mode", "replicate"))).to(device).eval()
     v4.load_state_dict(v4_ck["model"], strict=True)
 
     c4_nosyn = np.concatenate((c2_v4, np.zeros_like(ex_te)), axis=1)
