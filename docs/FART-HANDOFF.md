@@ -6,13 +6,88 @@
 
 ## Start here
 
+### Live r37 · Pacific experiment · 1 January 2027
+
+**The owner authorized r37 after reviewing the failed promotion checks below.**
+The earlier hold decision has been superseded. The experimental label and
+verification criteria remain unchanged. Treat this deployment as an operational
+trial. The radar and station tests still show meaningful regressions.
+
+- Vibe switched `weather-plains.service` between the 10Z and 11Z cycles at
+  11:12:11 UTC. The 10Z r36c run had completed through F84. Existing
+  published grids and the website code were left in place. The new snapshot is `data/plains/conus/promotion/r37/`.
+  Its `snapshot.sha256` digest is
+  `a59a0b8d8b79a4a7e8044f536538d3138f34224b25d51486f467affb5bda8956`
+  (328 files, 15 existing companions). The new network is bundled in this
+  snapshot as `plains/cyclone-low.pt` and pinned in `pacific_live.py` to
+  `c36d9dcafd53579796a3774e03c0539e84d04525c87929c6e4e530eb6de1a22b`.
+  The original checkpoint lives in `data/performance/fart-r37-20270101/`
+  and on the M5. Keep this file with any future deployment of the code.
+- The switch is `WX_PLAINS_PACIFIC_R37=1`. The data path is
+  `data/plains/pacific-r37/`. The 10Z rehearsal used a private destination
+  and issue-time cutoffs. It produced a 10Z F01 prior valid at 11Z with
+  18 moorings, five mobile platforms, and 94 eligible microwave granules.
+  Only this prior and the observation caches seeded the first r37 cycle.
+  Do not copy historic forecasts into public directories.
+- The mounted release and public status API both report r37. Cycle
+  `2027010111` entered the public viewer with the regional path active.
+  The pressure and wind analysis used 18 moorings, four mobile platforms
+  and the previous r37 F01. The Pacific reader decoded 115 microwave
+  granules over 48.02% of the atmospheric grid. The newest MADIS file
+  was initially unavailable. Existing issue-eligible reports were used.
+  The ASOS archive request returned HTTP 429. The AWC fallback supplied
+  1,131 routine METARs and coverage checks passed with 68 soundings.
+  This cycle's surface input had zero quantitative hourly rain gauges.
+  API checks confirmed F00 and F01 availability. F00 radar
+  had no return data at the offshore test point, as expected outside
+  observational coverage. F01 at 35.4°N, 122.6°W gave 16.57 dBZ and
+  1000.11 hPa. At 11:28 UTC the first five frames (F00–04) were
+  public and the cycle was still rendering. The F04 reflectivity,
+  pressure, wind and temperature images were byte-identical to Vibe's
+  published files. Chromium loaded the F01 and F04 maps without page
+  errors. At F04, the prior 41,320-cell California comparison box had
+  71.42% coverage at 20 dBZ and a pressure minimum of 997.16 hPa near
+  35.10°N, 120.86°W. The broad shield remains. The 11Z F04 and 08Z F04
+  fields have different valid times. These are forecast values and
+  carry no verification claim.
+- The base package, national, radar, QPF and long-range weights are unchanged.
+  The experimental increments affect Pacific surface pressure and wind
+  F00–18, plus simulated composite reflectivity F01–18. The decoder's steering
+  winds are private. They do not replace upper-air map winds. F00 radar
+  remains observational. The national decoder keeps its own advection,
+  original surface fields and noise, including through the overlap period.
+  The original calculation supplies the maps beyond the experiment, with
+  normal 84-hour model coverage and product-specific horizons.
+- The original atmospheric path still uses its original ATMS reader. The
+  issue-refreshed microwave path feeds the Pacific analysis independently.
+  Mooring, Arctic and radar fetches overlap. The two specialists reuse one
+  Arctic window. The new MADIS reader stops starting requests after 45 s
+  and retains two days of its files. The new ATMS cache prunes after 24 h.
+  Read `plains.pacific_r37` in the cycle's `run_meta.json` for the actual
+  state and inputs. The site version badge identifies the configured
+  release. It cannot certify that an individual cycle used the experiment.
+  Missing or invalid regional inputs fall back to the national calculation.
+- Verification used the private 08Z replay and the 10Z staged systemd run.
+  The first optimized decoder test changed the western noise halo. Preserving
+  the replay width for noise fixed that discrepancy. Across F00–18 all
+  non-Pacific reflectivity cells matched the control. No more than 10 of
+  41,320 California cells per lead changed sides of 20 dBZ relative to the
+  private trial. Checks passed for 75 forecast and streaming tests, 88
+  performance and regression tests and 94 frontend tests. Evidence is under
+  `data/performance/fart-r37-20270101/activation/`. Source commits are
+  `8d9f897` and `9cdbddd`.
+- **Rollback** during an idle window with no writer, stream lease or
+  publisher children. Restore `data/plains/conus/promotion/r36c/preview.conf`
+  to `/etc/systemd/system/weather-plains.service.d/preview.conf`, reload
+  systemd and restart only `weather-plains.service`. Use the r36c pin
+  recorded below. No base symlink or companion changes are required.
+
 ### Private r37 Pacific trial · 1 January 2027, 08 UTC cycle
 
-**Decision — keep r36c live.** The stronger low did not reliably place rain bands
+**Initial recommendation before the owner authorized deployment — keep r36c.** The stronger low did not reliably place rain bands
 or the lowest-pressure station. The F04–12 radar test lost 255 hits at 20 dBZ.
-No r37 promotion, public grids, service changes, GitHub push, new timers or
-continuing training jobs. The mounted r36c pin below was checked again after
-the trials. The tests use observations and FART's own forecasts only. No
+The private trials made no production changes. The subsequent live release
+is documented above. The mounted r36c pin was checked after the trials. The tests use observations and FART's own forecasts only. No
 HRRR, RRFS, other forecast fields or model-derived training labels were used.
 
 #### Six changes tested in order
@@ -168,9 +243,9 @@ time. These figures describe structure, with no verified track gain.
   hits, false alarms and trails. Keep the original gate. A stronger low or
   reduced rain coverage alone does not justify promotion.
 
-### Live release `r36c` · Reflectivity pressure correction · 1 January 2027 at 08:14 UTC
+### Previous release `r36c` · Reflectivity pressure correction · 1 January 2027 at 08:14 UTC
 
-**Vibe is running `r36c`.** This change restores the pressure signal in the
+**Vibe ran `r36c` until the r37 deployment.** This change restores the pressure signal in the
 3 km reflectivity network for F01–60. It reduces the simulated rain shield
 in the California case. The position and depth of the offshore low remain
 unresolved. The subsequent private r37 trial is documented above.
