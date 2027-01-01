@@ -67,6 +67,7 @@ from .refl_gen import (
 from .refl_gen_v2 import (
     COND_V2_CH,
     ReflSharpNetV2,
+    apply_dry_guardrail_v2,
     eval_v2_gate_metrics,
     false_alarm_penalty_loss,
 )
@@ -816,6 +817,11 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
 
     noise_scale = 0.60
     v2_ckpt = torch.load(args.v2_ckpt, map_location=device, weights_only=True)
+    w_ref = tuple(int(v) for v in v2_ckpt.get("widths", (28, 56, 84, 112)))
+    ns_ref = float(v2_ckpt.get("noise_scale", noise_scale))
+    ref_m = ReflSharpNetV2(widths=w_ref).to(device).eval().requires_grad_(False)
+    ref_m.load_state_dict(v2_ckpt["model"], strict=True)
+
     v2_dev_far20, v2_dev_fp1k = 0.75, 13.0
     v2_dev_path = V2_DATASET_DIR / "dev.npz"
     if v2_dev_path.is_file():
@@ -825,10 +831,6 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
             t_vd = np.asarray(zv["target"], dtype=np.float32)
             v_vd = np.asarray(zv["valid"], dtype=np.float32)
             l_vd = np.asarray(zv["lead"], dtype=np.int16)
-        w_ref = tuple(int(v) for v in v2_ckpt.get("widths", (28, 56, 84, 112)))
-        ns_ref = float(v2_ckpt.get("noise_scale", noise_scale))
-        ref_m = ReflSharpNetV2(widths=w_ref).to(device).eval()
-        ref_m.load_state_dict(v2_ckpt["model"], strict=True)
         p_ref = []
         with torch.inference_mode():
             for i in range(0, len(c2_vd), 32):
@@ -840,18 +842,35 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
         v2_dev_far20 = float(ab_ref["far_20"])
         v2_dev_fp1k = float(ab_ref["false_per_1k_clear"])
         LOG.info(
-            "V2 2025-dev baseline: fss20=%.4f fss35=%.4f far20=%.4f fp1k=%.2f dry=%.5f",
+            "V2 2025-dev baseline: fss20=%.4f fss35=%.4f bias20=%.3f bias35=%.3f far20=%.4f fp1k=%.2f dry=%.5f",
             float(ab_ref["ge20"]["fss"]["33km"] or 0.0),
             float(ab_ref["ge35"]["fss"]["33km"] or 0.0),
+            float(ab_ref["ge20"]["bias"] or 0.0),
+            float(ab_ref["ge35"]["bias"] or 0.0),
             v2_dev_far20, v2_dev_fp1k, float(ab_ref.get("dry_fpr20") or 0.0),
         )
-        del ref_m
 
     v4 = ReflDetailNetV4().to(device)
     v4.warm_start_from_v2(v2_ckpt["model"])
     ema = copy.deepcopy(v4).eval()
-    opt = torch.optim.AdamW(v4.parameters(), lr=args.detail_lr, weight_decay=1.0e-4)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.detail_steps, eta_min=args.detail_lr * 0.05)
+    stem_params = [p for n, p in v4.named_parameters() if n.startswith("stem.0.")]
+    other_params = [p for n, p in v4.named_parameters() if not n.startswith("stem.0.")]
+    opt = torch.optim.AdamW(
+        [
+            {"params": stem_params, "lr": 2.0 * args.detail_lr},
+            {"params": other_params, "lr": args.detail_lr},
+        ],
+        weight_decay=1.0e-4,
+    )
+    warmup = min(200, max(1, args.detail_steps // 5))
+
+    def _lr_mult(st: int) -> float:
+        if st < warmup:
+            return float(st + 1) / float(warmup)
+        prog = float(st - warmup) / float(max(1, args.detail_steps - warmup))
+        return 0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, prog)))
+
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda=_lr_mult)
 
     n_tr = len(c_tr)
     wet_score = np.array([(t_tr[i] >= 20.0).sum() for i in range(n_tr)], dtype=np.float64)
@@ -880,14 +899,31 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
         zb = correlated_noise_torch((len(idx), 1, TILE, TILE), device, torch.float32)
 
         opt.zero_grad(set_to_none=True)
-        pred = v4(zb, cb, sb, noise_scale=noise_scale)
-        w_pix = vb * (1.0 + 2.0 * (tb >= (5.0 / DBZ_SCALE)).float() + 5.0 * (tb >= (35.0 / DBZ_SCALE)).float())
-        l_rec = (F.smooth_l1_loss(pred, tb, beta=0.06, reduction="none") * w_pix).sum() / w_pix.sum().clamp_min(1.0)
+        with torch.no_grad():
+            v2_pred = ref_m(zb, cb[:, :COND_V2_CH], sb, noise_scale=noise_scale)
+        pred_raw = v4(zb, cb, sb, noise_scale=noise_scale)
+        pred = apply_dry_guardrail_v2(pred_raw, cb[:, :COND_V2_CH])
+
+        y20 = (tb >= (20.0 / DBZ_SCALE)).float()
+        y35 = (tb >= (35.0 / DBZ_SCALE)).float()
+        p20 = torch.sigmoid((pred - (20.0 / DBZ_SCALE)) * 18.0)
+        p35 = torch.sigmoid((pred - (35.0 / DBZ_SCALE)) * 18.0)
+        l_fss20 = (_soft_fss_loss(p20, y20, vb, win=5) + _soft_fss_loss(p20, y20, vb, win=11) + _soft_fss_loss(p20, y20, vb, win=21)) / 3.0
+        l_fss35 = (_soft_fss_loss(p35, y35, vb, win=5) + _soft_fss_loss(p35, y35, vb, win=11) + _soft_fss_loss(p35, y35, vb, win=21)) / 3.0
+        l_anchor = (torch.abs(pred_raw - v2_pred) * vb).sum() / vb.sum().clamp_min(1.0)
         l_psd = radial_psd_loss(pred, tb, vb)
         l_reg = regional_conservation_loss(pred, tb, vb)
         l_cov = coverage_calibration_loss(pred, tb, vb)
         l_far = false_alarm_penalty_loss(pred, tb, vb)
-        loss = l_rec + 0.10 * l_psd + 0.25 * l_reg + 0.12 * l_cov + 0.18 * l_far
+        loss = (
+            1.20 * l_fss20
+            + 0.90 * l_fss35
+            + 0.20 * l_anchor
+            + 0.25 * l_psd
+            + 0.30 * l_reg
+            + 0.45 * l_cov
+            + 0.06 * l_far
+        )
         loss.backward()
         torch.nn.utils.clip_grad_norm_(v4.parameters(), 2.0)
         opt.step()
@@ -896,7 +932,7 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
         _update_ema(ema, v4, decay=ema_decay)
         thermal_backoff(time.monotonic() - t_step)
 
-        if step == 1 or step % 500 == 0 or step == args.detail_steps:
+        if step == 1 or step % 250 == 0 or step == args.detail_steps:
             ema.eval()
             preds = []
             with torch.inference_mode():
@@ -911,20 +947,22 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
             ab = m["bands"]["all"]
             fss20 = float(ab["ge20"]["fss"]["33km"] or 0.0)
             fss35 = float(ab["ge35"]["fss"]["33km"] or 0.0)
+            bias20 = float(ab["ge20"]["bias"] or 0.0)
+            bias35 = float(ab["ge35"]["bias"] or 0.0)
             far20 = float(ab["far_20"])
             fp1k = float(ab["false_per_1k_clear"])
             dry = float(ab.get("dry_fpr20") or 0.0)
             sc = (
                 fss20
-                + 0.70 * fss35
+                + 0.85 * fss35
                 - 1.50 * max(0.0, far20 - v2_dev_far20)
                 - 0.04 * max(0.0, fp1k - v2_dev_fp1k)
                 - 5.0 * max(0.0, dry - 0.001)
             )
             LOG.info(
-                "DetailV4 %d/%d loss=%.4f dev fss20=%.4f fss35=%.4f far20=%.4f fp1k=%.2f dry=%.5f sc=%.4f (%.0fs)",
+                "DetailV4 %d/%d loss=%.4f dev fss20=%.4f fss35=%.4f bias20=%.3f bias35=%.3f far20=%.4f fp1k=%.2f dry=%.5f sc=%.4f (%.0fs)",
                 step, args.detail_steps, float(loss.item()),
-                fss20, fss35, far20, fp1k, dry, sc, time.monotonic() - t0,
+                fss20, fss35, bias20, bias35, far20, fp1k, dry, sc, time.monotonic() - t0,
             )
             if sc > best_sc:
                 best_sc = sc
@@ -965,7 +1003,8 @@ def run_verify(args: argparse.Namespace, device: torch.device) -> dict:
     v4 = ReflDetailNetV4().to(device).eval()
     v4.load_state_dict(v4_ck["model"], strict=True)
 
-    p_v2, p_v4 = [], []
+    c4_nosyn = np.concatenate((c2_v4, np.zeros_like(ex_te)), axis=1)
+    p_v2, p_v4, p_nosyn = [], [], []
     for i in range(0, len(c2_v4), 32):
         bsz = min(32, len(c2_v4) - i)
         torch.manual_seed(202600 + i)
@@ -973,14 +1012,18 @@ def run_verify(args: argparse.Namespace, device: torch.device) -> dict:
         cb2 = torch.from_numpy(c2_v2[i : i + bsz]).to(device)
         sb2 = torch.from_numpy(sc_v2[i : i + bsz]).to(device)
         cb4 = torch.from_numpy(c4[i : i + bsz]).to(device)
+        cbn = torch.from_numpy(c4_nosyn[i : i + bsz]).to(device)
         sb4 = torch.from_numpy(sc[i : i + bsz]).to(device)
         p_v2.append(norm_to_dbz(v2.sample(cb2, sb2, z0=z0, noise_scale=ns_v2).squeeze(1).cpu().numpy()))
         p_v4.append(norm_to_dbz(v4.sample(cb4, sb4, z0=z0, noise_scale=ns_v4).squeeze(1).cpu().numpy()))
+        p_nosyn.append(norm_to_dbz(v4.sample(cbn, sb4, z0=z0, noise_scale=ns_v4).squeeze(1).cpu().numpy()))
 
     pv2 = np.concatenate(p_v2, axis=0)
     pv4 = np.concatenate(p_v4, axis=0)
+    pns = np.concatenate(p_nosyn, axis=0)
     m_v2 = eval_v2_gate_metrics(pv2, tg, vl.astype(bool), c2_v2, ld)
     m_v4 = eval_v2_gate_metrics(pv4, tg, vl.astype(bool), c2_v4, ld, ref_preds=pv2)
+    m_nosyn = eval_v2_gate_metrics(pns, tg, vl.astype(bool), c2_v4, ld, ref_preds=pv2)
 
     a2, a4 = m_v2["bands"]["all"], m_v4["bands"]["all"]
     v2_fss20 = float(a2["ge20"]["fss"]["33km"] or 0.0)
@@ -1000,6 +1043,7 @@ def run_verify(args: argparse.Namespace, device: torch.device) -> dict:
         "gates": gates,
         "v2_all": a2,
         "v4_all": a4,
+        "v4_nosyn_all": m_nosyn["bands"]["all"],
         "v4_full": m_v4,
     }
     (out_dir / "verification_2026.json").write_text(json.dumps(report, indent=2))
@@ -1017,9 +1061,9 @@ def main() -> None:
     ap.add_argument("--syn-steps", type=int, default=3000)
     ap.add_argument("--syn-batch", type=int, default=4)
     ap.add_argument("--syn-lr", type=float, default=1.5e-3)
-    ap.add_argument("--detail-steps", type=int, default=4000)
+    ap.add_argument("--detail-steps", type=int, default=3000)
     ap.add_argument("--detail-batch", type=int, default=16)
-    ap.add_argument("--detail-lr", type=float, default=5.0e-4)
+    ap.add_argument("--detail-lr", type=float, default=2.0e-4)
     args = ap.parse_args()
 
     device = training_device()
