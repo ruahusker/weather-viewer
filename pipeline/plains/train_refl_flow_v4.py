@@ -779,14 +779,27 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
     ds_dir = _resolve_dataset_dir()
     LOG.info("Stage 2 ReflDetailNetV4 using matched tile dataset at %s", ds_dir)
 
+    p_tr = out_dir / "syn_extra_train.npy"
+    p_dv = out_dir / "syn_extra_dev.npy"
+    p_te = out_dir / "syn_extra_test.npy"
     tile_meta = _reconstruct_tile_meta(ds_dir)
-    ctx = _load_runtime_context(args.na3_ckpt, device)
-    syn = SynopticReflRolloutV4(widths=(32, 48, 64, 96), latent_ch=16).to(device).eval()
-    syn.load_state_dict(torch.load(syn_ckpt, map_location=device, weights_only=True)["model"], strict=True)
-
-    ex_tr = _build_syn_tile_extras("train", tile_meta["train"], syn, ctx, out_dir / "syn_extra_train.npy", device)
-    ex_dev = _build_syn_tile_extras("dev", tile_meta["dev"], syn, ctx, out_dir / "syn_extra_dev.npy", device)
-    _build_syn_tile_extras("test", tile_meta["test"], syn, ctx, out_dir / "syn_extra_test.npy", device)
+    caches_ok = (
+        p_tr.is_file() and p_dv.is_file() and p_te.is_file()
+        and np.load(p_tr, mmap_mode="r").shape[0] == len(tile_meta["train"]["issue_h"])
+        and np.load(p_dv, mmap_mode="r").shape[0] == len(tile_meta["dev"]["issue_h"])
+        and np.load(p_te, mmap_mode="r").shape[0] == len(tile_meta["test"]["issue_h"])
+    )
+    if caches_ok:
+        LOG.info("All 3 synoptic tile caches present and aligned; skipping runtime context load")
+        ex_tr = np.load(p_tr)
+        ex_dev = np.load(p_dv)
+    else:
+        ctx = _load_runtime_context(args.na3_ckpt, device)
+        syn = SynopticReflRolloutV4(widths=(32, 48, 64, 96), latent_ch=16).to(device).eval()
+        syn.load_state_dict(torch.load(syn_ckpt, map_location=device, weights_only=True)["model"], strict=True)
+        ex_tr = _build_syn_tile_extras("train", tile_meta["train"], syn, ctx, p_tr, device)
+        ex_dev = _build_syn_tile_extras("dev", tile_meta["dev"], syn, ctx, p_dv, device)
+        _build_syn_tile_extras("test", tile_meta["test"], syn, ctx, p_te, device)
 
     def _load_split(name: str, extra: np.ndarray):
         with np.load(ds_dir / f"{name}.npz", allow_pickle=False) as z:
@@ -823,7 +836,7 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
                 sb_r = torch.from_numpy(s_vd[i : i + 32]).to(device)
                 z_r = correlated_noise_torch((len(cb_r), 1, TILE, TILE), device, torch.float32)
                 p_ref.append(norm_to_dbz(ref_m.sample(cb_r, sb_r, z0=z_r, noise_scale=ns_ref).squeeze(1).cpu().numpy()))
-        ab_ref = eval_v2_gate_metrics(np.concatenate(p_ref, axis=0), t_vd, v_vd, c2_vd, l_vd)["bands"]["all"]
+        ab_ref = eval_v2_gate_metrics(np.concatenate(p_ref, axis=0), t_vd, v_vd.astype(bool), c2_vd, l_vd)["bands"]["all"]
         v2_dev_far20 = float(ab_ref["far_20"])
         v2_dev_fp1k = float(ab_ref["false_per_1k_clear"])
         LOG.info(
@@ -894,7 +907,7 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
                     out_d = ema.sample(cb_d, sb_d, z0=z_d, noise_scale=noise_scale).squeeze(1).cpu().numpy()
                     preds.append(norm_to_dbz(out_d))
             p_all = np.concatenate(preds, axis=0)
-            m = eval_v2_gate_metrics(p_all, t_dv, v_dv, c_dv[:, :COND_V2_CH], l_dv)
+            m = eval_v2_gate_metrics(p_all, t_dv, v_dv.astype(bool), c_dv[:, :COND_V2_CH], l_dv)
             ab = m["bands"]["all"]
             fss20 = float(ab["ge20"]["fss"]["33km"] or 0.0)
             fss35 = float(ab["ge35"]["fss"]["33km"] or 0.0)
@@ -966,8 +979,8 @@ def run_verify(args: argparse.Namespace, device: torch.device) -> dict:
 
     pv2 = np.concatenate(p_v2, axis=0)
     pv4 = np.concatenate(p_v4, axis=0)
-    m_v2 = eval_v2_gate_metrics(pv2, tg, vl, c2_v2, ld)
-    m_v4 = eval_v2_gate_metrics(pv4, tg, vl, c2_v4, ld, ref_preds=pv2)
+    m_v2 = eval_v2_gate_metrics(pv2, tg, vl.astype(bool), c2_v2, ld)
+    m_v4 = eval_v2_gate_metrics(pv4, tg, vl.astype(bool), c2_v4, ld, ref_preds=pv2)
 
     a2, a4 = m_v2["bands"]["all"], m_v4["bands"]["all"]
     v2_fss20 = float(a2["ge20"]["fss"]["33km"] or 0.0)
