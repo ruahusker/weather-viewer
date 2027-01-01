@@ -229,25 +229,34 @@ def _csi(pred_b: np.ndarray, obs_b: np.ndarray, mask: np.ndarray) -> float:
 
 
 def _load_runtime_context(na3_ckpt: Path, device: torch.device):
-    sites = catalog()["surface"]
-    coords = coordinates(sites)
-    q_all = target_ids(sites, in_state=False)
-    a_surf, a_raob, s_lo, _ = arctic.load_history(2014, 2026)
-    hist = History(2014, 2026)
-    buoy_obs_38, _, buoy_first = _load_buoy_range_38(2014, 2026)
+    sites = catalog()
+    s_coords = coordinates(sites["surface"])
+    b_coords = coordinates(sites["balloons"])
+    q_all = target_ids(sites["surface"])
+    a_meta = arctic.load_stations()
+    as_coords = np.array([[s["lon"], s["lat"], s["elev_m"]] for s in a_meta["surface"]], dtype=np.float32)
+    ar_coords = np.array([[r["lon"], r["lat"], r["elev_m"]] for r in a_meta["raob"]], dtype=np.float32)
+    h_min = int(datetime(2020, 1, 1, 0, tzinfo=UTC).timestamp() // 3600) - 72
+    h_max = int(datetime(2026, 12, 27, 0, tzinfo=UTC).timestamp() // 3600)
+    hist = History.load(h_min, h_max)
+    a_surf, a_raob, _ = arctic.history(h_min, h_max)
+    s_lo = h_min
+    buoy_obs_38, _, buoy_first = _load_buoy_range_38(2020, 2026)
     buoy_coords_38 = _buoy_coords_38()
-    goes_tbl = _load_goes_years(list(range(2019, 2027)), GOES_DIR, half_res=False)
-    gf_tbl = _load_goes_flow_years(list(range(2019, 2027)), GOES_FLOW_DIR)
-    refl_tbl = _load_f00_refl_years(list(range(2020, 2027)), F00_REFL_DIR)
-    atms_tbl = _load_atms_years(list(range(2023, 2027)), ATMS_DIR)
-    na3_core, na3_grid, _ = load_neural_atmos_v3_core(na3_ckpt, device=device)
+    na3_core, na3_meta = load_neural_atmos_v3_core(na3_ckpt, device=device)
     na3_core.eval().requires_grad_(False)
-    an = _build_na_v2_analyzer(coords[q_all], buoy_coords_38, na3_grid)
+    na3_grid = na3_core.grid
+    half_res = na3_grid.ny == 120
+    goes_tbl = _load_goes_years(2020, 2027, GOES_DIR, half_res=half_res)
+    gf_tbl = _load_goes_flow_years(list(range(2019, 2027)), GOES_FLOW_DIR)
+    refl_tbl = _load_f00_refl_years(2020, 2027, F00_REFL_DIR, half_res=half_res)
+    atms_tbl = _load_atms_years(2020, 2027, ATMS_DIR, half_res=half_res)
+    an = _build_na_v2_analyzer(s_coords, b_coords, as_coords, ar_coords, buoy_coords_38, na3_grid)
     return {
         "hist": hist, "a_surf": a_surf, "a_raob": a_raob, "s_lo": s_lo,
         "buoy_obs_38": buoy_obs_38, "buoy_first": buoy_first,
         "goes_tbl": goes_tbl, "gf_tbl": gf_tbl, "refl_tbl": refl_tbl, "atms_tbl": atms_tbl,
-        "na3_core": na3_core, "na3_grid": na3_grid, "an": an, "q_all": q_all,
+        "na3_core": na3_core, "na3_grid": na3_grid, "na3_meta": na3_meta, "an": an, "q_all": q_all,
     }
 
 
@@ -405,8 +414,8 @@ def run_synoptic(args: argparse.Namespace, device: torch.device) -> Path:
     t0 = time.monotonic()
 
     for step in range(1, args.syn_steps + 1):
+        t_step = time.monotonic()
         model.train()
-        thermal_backoff()
         hb = rng.choice(tr_issues, size=args.syn_batch, replace=False)
         kw = _slice_obs_for_na_v3(ctx["hist"], ctx["a_surf"], ctx["a_raob"], ctx["s_lo"], ctx["buoy_obs_38"], ctx["buoy_first"], hb, ctx["q_all"])
         goes_u8 = _slice_goes_u8(ctx["goes_tbl"], hb, ny, nx, use_goes=True)
@@ -440,6 +449,7 @@ def run_synoptic(args: argparse.Namespace, device: torch.device) -> Path:
         opt.step()
         sched.step()
         _update_ema(ema, model, decay=0.995)
+        thermal_backoff(time.monotonic() - t_step)
 
         if step == 1 or step % 50 == 0:
             LOG.info("SynopticV4 %d/%d loss=%.4f elapsed=%.0fs", step, args.syn_steps, float(loss.item()), time.monotonic() - t0)
@@ -598,8 +608,8 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
     t0 = time.monotonic()
 
     for step in range(1, args.detail_steps + 1):
+        t_step = time.monotonic()
         v4.train()
-        thermal_backoff()
         idx = rng.integers(0, len(c_tr), size=args.detail_batch)
         cb = torch.from_numpy(c_tr[idx]).to(device)
         sb = torch.from_numpy(s_tr[idx]).to(device)
@@ -620,6 +630,7 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
         opt.step()
         sched.step()
         _update_ema(ema, v4, decay=0.995)
+        thermal_backoff(time.monotonic() - t_step)
 
         if step == 1 or step % 500 == 0 or step == args.detail_steps:
             ema.eval()

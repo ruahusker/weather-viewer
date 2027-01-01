@@ -22,6 +22,7 @@ APPROVED_CORE_SUPERSETS = {
     "fart-core15-v1": "9a964ce5b0aa29dd16db38da9e2969d3a8e8cd7377a20f39feb9e76660952d1a",
     "fart-core18-v1": "911d60185c247e34c0ad792c48e0aa509be4388d7fcaee20591cefec9053c44f",
     "fart-core21-v1": "aae1f250e6a89f1b79827e4cb74fb7d17cc60a89e5d7df3b51c675f8f5169177",
+    "fart-core24-v1": "8c4d0d217e50a04650e58f0cc12622cd2c6c1e9593e0075c4fe906853732bd36",
 }
 APPROVED_QPF_SUPERSETS = {
     "fart-qpf-na3-v2": "a021f3da676313cd89f968021cf148b5b8bf7004a5fb70eaf03eacbb7bebd4d5",

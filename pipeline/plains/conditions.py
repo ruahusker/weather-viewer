@@ -342,10 +342,11 @@ class CoreEnsembleCompanion:
         self.q_ids_np = q_ids
         self.q = torch.from_numpy(q_ids)
         self._torch = torch
-        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6", "core18_v7", "core21_v8")
-        self.has_v6 = info["kind"] in ("core15_v6", "core18_v7", "core21_v8")
-        self.has_v7 = info["kind"] in ("core18_v7", "core21_v8")
-        self.has_v8 = info["kind"] == "core21_v8"
+        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6", "core18_v7", "core21_v8", "core24_v9")
+        self.has_v6 = info["kind"] in ("core15_v6", "core18_v7", "core21_v8", "core24_v9")
+        self.has_v7 = info["kind"] in ("core18_v7", "core21_v8", "core24_v9")
+        self.has_v8 = info["kind"] in ("core21_v8", "core24_v9")
+        self.has_v9 = info["kind"] == "core24_v9"
         self.as_coords = None
         self.ar_coords = None
         self.nqg = None
@@ -367,6 +368,13 @@ class CoreEnsembleCompanion:
         self.na3_analyzer = None
         self.na3_s_cfg_q = None
         self.na3_r_cfg = None
+        self.nest_core = None
+        self.nest_meta = None
+        self.nest_analyzer = None
+        self.nest_s_cfg_q = None
+        self.nest_r_cfg = None
+        self.nest_s_in_mask = None
+        self.nest_r_in_mask = None
         self.last_na2_phys = None
         self.last_na3_phys = None
         self.last_na3_knot_leads = None
@@ -449,9 +457,35 @@ class CoreEnsembleCompanion:
                 )
                 self.na3_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.na3_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
                 self.na3_r_cfg = {k: torch.from_numpy(v) for k, v in self.na3_analyzer.make_extra_sample(radios[:, :2]).items()}
+                if self.has_v9:
+                    from .neural_atmos_nest import NeuralAtmosNestAnalyzer
+                    from .plains_v9 import load_neural_atmos_nest_core
+
+                    self.nest_core, self.nest_meta = load_neural_atmos_nest_core(
+                        folder / "neural_atmos_v4_nest.pt", device="cpu", outer_grid=self.na3_core.grid
+                    )
+                    self.nest_analyzer = NeuralAtmosNestAnalyzer(
+                        coords[q_ids, :2],
+                        buoy_lonlat=b_ll_38,
+                        grid=self.nest_core.grid,
+                        outer_grid=self.na3_core.grid,
+                        topo_path=topo_p if topo_p.is_file() else None,
+                    )
+                    self.nest_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.nest_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
+                    self.nest_r_cfg = {k: torch.from_numpy(v) for k, v in self.nest_analyzer.make_extra_sample(radios[:, :2]).items()}
+                    self.nest_s_in_mask = self.nest_analyzer.interior_mask(coords[q_ids, :2])
+                    self.nest_r_in_mask = self.nest_analyzer.interior_mask(radios[:, :2])
 
         def _load_core_member(path: Path):
             ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+            if self.has_v9:
+                from .plains_v9 import V9_VERSION, load_v9_checkpoint
+
+                if ver == V9_VERSION:
+                    return load_v9_checkpoint(
+                        path, normals, coords, radios, mslp_normals, alt_a, alt_b,
+                        self.as_coords, self.ar_coords, "cpu",
+                    )[0], "v9"
             if self.has_v8:
                 from .plains_v8 import V8_VERSION, load_v8_checkpoint
 
@@ -486,11 +520,12 @@ class CoreEnsembleCompanion:
             return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0], "std"
 
         n_extra = (
-            18 if info["kind"] == "core21_v8"
+            21 if info["kind"] == "core24_v9"
+            else (18 if info["kind"] == "core21_v8"
             else (15 if info["kind"] == "core18_v7"
             else (12 if info["kind"] == "core15_v6"
             else (9 if info["kind"] == "core12_v5"
-            else (6 if info["kind"] in ("core9", "core9_v5") else 3))))
+            else (6 if info["kind"] in ("core9", "core9_v5") else 3)))))
         )
         loaded = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
         self.models = [m for m, _ in loaded]
@@ -735,16 +770,89 @@ class CoreEnsembleCompanion:
                 )
                 from .refl_gen_v3 import KNOT_LEADS_PHYS_V3
 
-                with torch.inference_mode():
-                    na3_sk_35, na3_rk_35, na3_phys = rollout_na_v3_knots(
-                        self.na3_core, self.na3_s_cfg_q, self.na3_r_cfg,
-                        na3_s0, na3_ctx, torch.from_numpy(issues), KNOT_LEADS_PHYS_V3,
-                        short_1h_until=int(self.na3_meta.get("short_1h_until", 18)),
-                        return_phys=True,
-                    )
-                k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
-                na3_sk_t = na3_sk_35[:, k23].contiguous()
-                na3_rk_t = na3_rk_35[:, k23].contiguous()
+                na4_sk_t = None
+                na4_rk_t = None
+                if self.has_v9:
+                    from .neural_atmos import sample_sites
+                    from .plains_v6 import _buoy_uv_ms, _merge_p, _precip_3h_log
+                    from .plains_v7 import MPH_TO_MS
+                    from .plains_v9 import KNOT_LEADS_V9
+                    from .refl_gen_v2 import extract_atmos_v2_physics
+
+                    short_1h = int(self.na3_meta.get("short_1h_until", 18))
+                    ih_t = torch.from_numpy(issues)
+                    s0_q = s0_h[:, self.q_ids_np]
+                    sm1_q = sm1[:, self.q_ids_np]
+                    sm3_q = sm3[:, self.q_ids_np]
+                    sm6_q = sm6[:, self.q_ids_np]
+                    p0_m = _merge_p(s0_q[..., 6] + 1000.0, s0_q[..., 7] + 1000.0)
+                    pm3_m = _merge_p(sm3_q[..., 6] + 1000.0, sm3_q[..., 7] + 1000.0)
+                    pm6_m = _merge_p(sm6_q[..., 6] + 1000.0, sm6_q[..., 7] + 1000.0)
+                    wet0_m = _precip_3h_log(s0_q[..., 8], sm1_q[..., 8], sm2_nan[..., 8])
+                    bu0_m, bv0_m = _buoy_uv_ms(b0_38)
+                    with torch.inference_mode():
+                        # Run NeuralAtmos-v3 ONCE for v8, v9, QPF-NA3-v2, Gust-NA3-v3, and NeuralAtmos-v4-Nest
+                        outer_traj, outer_aux = self.na3_core(
+                            na3_s0, na3_ctx, ih_t, KNOT_LEADS_PHYS_V3,
+                            short_1h_until=short_1h, return_aux=True,
+                        )
+                        k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
+                        full_35 = torch.cat((outer_traj, outer_aux["wet_logit"], outer_aux["sat700_logit"]), dim=2)
+                        full_23 = full_35[:, k23]
+                        na3_sk_t = sample_sites(full_23, self.na3_s_cfg_q).permute(0, 1, 3, 2).contiguous()
+                        na3_rk_t = sample_sites(full_23, self.na3_r_cfg).permute(0, 1, 3, 2).contiguous()
+                        na3_phys = np.stack(
+                            [
+                                extract_atmos_v2_physics(
+                                    self.na3_core, outer_traj[:, ki], na3_ctx,
+                                    outer_aux["wet_logit"][:, ki], outer_aux["sat700_logit"][:, ki],
+                                )[0].cpu().numpy().astype(np.float16)
+                                for ki in range(len(KNOT_LEADS_PHYS_V3))
+                            ],
+                            axis=0,
+                        )
+
+                        def _tf(arr: np.ndarray):
+                            return torch.from_numpy(np.ascontiguousarray(arr, dtype=np.float32))
+
+                        d0_n, ctx_n = self.nest_analyzer.build_nest_inputs_torch(
+                            outer_state0=na3_s0, outer_ctx=na3_ctx,
+                            surf_mslp=_tf(p0_m), surf_mslp_m3=_tf(pm3_m), surf_mslp_m6=_tf(pm6_m),
+                            surf_t_f=_tf(s0_q[..., 0]), surf_t_m3_f=_tf(sm3_q[..., 0]), surf_td_f=_tf(s0_q[..., 1]),
+                            surf_u_ms=_tf(s0_q[..., 2] * MPH_TO_MS), surf_v_ms=_tf(s0_q[..., 3] * MPH_TO_MS),
+                            surf_wet3h=_tf(wet0_m),
+                            buoy_mslp=_tf(b0_38[..., 0]), buoy_mslp_m3=_tf(bm3_38[..., 0]), buoy_mslp_m6=_tf(bm6_38[..., 0]),
+                            buoy_t_c=_tf(b0_38[..., 1]), buoy_td_c=_tf(b0_38[..., 2]),
+                            buoy_u_ms=_tf(bu0_m), buoy_v_ms=_tf(bv0_m),
+                        )
+                        _, nest_aux = self.nest_core(
+                            d0_n, outer_traj, KNOT_LEADS_PHYS_V3, ctx_n, ih_t, KNOT_LEADS_V9,
+                            short_1h_until=short_1h, return_aux=True,
+                        )
+                        owet_k = outer_aux["wet_logit"][:, k23]
+                        bsz_n, k_n = owet_k.shape[:2]
+                        owet_proj = self.nest_core._project_outer(
+                            owet_k.reshape(bsz_n * k_n, 1, outer_traj.shape[-2], outer_traj.shape[-1])
+                        ).reshape(bsz_n, k_n, 1, ctx_n.shape[-2], ctx_n.shape[-1])
+                        dwet = nest_aux["wet_logit"] - owet_proj
+                        delta_17 = torch.cat((nest_aux["delta"], dwet), dim=2)
+                        sk_n = sample_sites(delta_17, self.nest_s_cfg_q).permute(0, 1, 3, 2).contiguous()
+                        rk_n = sample_sites(delta_17, self.nest_r_cfg).permute(0, 1, 3, 2).contiguous()
+                        sm_t = torch.as_tensor(self.nest_s_in_mask, dtype=sk_n.dtype).view(1, 1, -1, 1)
+                        rm_t = torch.as_tensor(self.nest_r_in_mask, dtype=rk_n.dtype).view(1, 1, -1, 1)
+                        na4_sk_t = torch.cat((na3_sk_t, sk_n * sm_t), dim=-1)
+                        na4_rk_t = torch.cat((na3_rk_t, rk_n * rm_t), dim=-1)
+                else:
+                    with torch.inference_mode():
+                        na3_sk_35, na3_rk_35, na3_phys = rollout_na_v3_knots(
+                            self.na3_core, self.na3_s_cfg_q, self.na3_r_cfg,
+                            na3_s0, na3_ctx, torch.from_numpy(issues), KNOT_LEADS_PHYS_V3,
+                            short_1h_until=int(self.na3_meta.get("short_1h_until", 18)),
+                            return_phys=True,
+                        )
+                    k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
+                    na3_sk_t = na3_sk_35[:, k23].contiguous()
+                    na3_rk_t = na3_rk_35[:, k23].contiguous()
                 self.last_na3_phys = na3_phys
                 self.last_na3_knot_leads = KNOT_LEADS_PHYS_V3
 
@@ -753,7 +861,9 @@ class CoreEnsembleCompanion:
         with torch.inference_mode():
             f_preds, a_preds = [], []
             for m, mkind in zip(self.models, self.member_kind):
-                if mkind == "v8":
+                if mkind == "v9":
+                    sf, af = m(bat, b_t, self.q, na4_sk_t, na4_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
+                elif mkind == "v8":
                     sf, af = m(bat, b_t, self.q, na3_sk_t, na3_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
                 elif mkind == "v7":
                     sf, af = m(bat, b_t, self.q, na2_sk_t, na2_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
@@ -1186,10 +1296,11 @@ class CoreEnsembleCompanion:
         self.q_ids_np = q_ids
         self.q = torch.from_numpy(q_ids)
         self._torch = torch
-        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6", "core18_v7", "core21_v8")
-        self.has_v6 = info["kind"] in ("core15_v6", "core18_v7", "core21_v8")
-        self.has_v7 = info["kind"] in ("core18_v7", "core21_v8")
-        self.has_v8 = info["kind"] == "core21_v8"
+        self.has_v5 = info["kind"] in ("core9_v5", "core12_v5", "core15_v6", "core18_v7", "core21_v8", "core24_v9")
+        self.has_v6 = info["kind"] in ("core15_v6", "core18_v7", "core21_v8", "core24_v9")
+        self.has_v7 = info["kind"] in ("core18_v7", "core21_v8", "core24_v9")
+        self.has_v8 = info["kind"] in ("core21_v8", "core24_v9")
+        self.has_v9 = info["kind"] == "core24_v9"
         self.as_coords = None
         self.ar_coords = None
         self.nqg = None
@@ -1211,6 +1322,13 @@ class CoreEnsembleCompanion:
         self.na3_analyzer = None
         self.na3_s_cfg_q = None
         self.na3_r_cfg = None
+        self.nest_core = None
+        self.nest_meta = None
+        self.nest_analyzer = None
+        self.nest_s_cfg_q = None
+        self.nest_r_cfg = None
+        self.nest_s_in_mask = None
+        self.nest_r_in_mask = None
         self.last_na2_phys = None
         self.last_na3_phys = None
         self.last_na3_knot_leads = None
@@ -1293,9 +1411,35 @@ class CoreEnsembleCompanion:
                 )
                 self.na3_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.na3_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
                 self.na3_r_cfg = {k: torch.from_numpy(v) for k, v in self.na3_analyzer.make_extra_sample(radios[:, :2]).items()}
+                if self.has_v9:
+                    from .neural_atmos_nest import NeuralAtmosNestAnalyzer
+                    from .plains_v9 import load_neural_atmos_nest_core
+
+                    self.nest_core, self.nest_meta = load_neural_atmos_nest_core(
+                        folder / "neural_atmos_v4_nest.pt", device="cpu", outer_grid=self.na3_core.grid
+                    )
+                    self.nest_analyzer = NeuralAtmosNestAnalyzer(
+                        coords[q_ids, :2],
+                        buoy_lonlat=b_ll_38,
+                        grid=self.nest_core.grid,
+                        outer_grid=self.na3_core.grid,
+                        topo_path=topo_p if topo_p.is_file() else None,
+                    )
+                    self.nest_s_cfg_q = {k: torch.from_numpy(v) for k, v in self.nest_analyzer.make_extra_sample(coords[q_ids, :2]).items()}
+                    self.nest_r_cfg = {k: torch.from_numpy(v) for k, v in self.nest_analyzer.make_extra_sample(radios[:, :2]).items()}
+                    self.nest_s_in_mask = self.nest_analyzer.interior_mask(coords[q_ids, :2])
+                    self.nest_r_in_mask = self.nest_analyzer.interior_mask(radios[:, :2])
 
         def _load_core_member(path: Path):
             ver = torch.load(path, map_location="cpu", weights_only=True).get("version")
+            if self.has_v9:
+                from .plains_v9 import V9_VERSION, load_v9_checkpoint
+
+                if ver == V9_VERSION:
+                    return load_v9_checkpoint(
+                        path, normals, coords, radios, mslp_normals, alt_a, alt_b,
+                        self.as_coords, self.ar_coords, "cpu",
+                    )[0], "v9"
             if self.has_v8:
                 from .plains_v8 import V8_VERSION, load_v8_checkpoint
 
@@ -1330,11 +1474,12 @@ class CoreEnsembleCompanion:
             return load_v32_checkpoint(path, normals, coords, radios, "cpu")[0], "std"
 
         n_extra = (
-            18 if info["kind"] == "core21_v8"
+            21 if info["kind"] == "core24_v9"
+            else (18 if info["kind"] == "core21_v8"
             else (15 if info["kind"] == "core18_v7"
             else (12 if info["kind"] == "core15_v6"
             else (9 if info["kind"] == "core12_v5"
-            else (6 if info["kind"] in ("core9", "core9_v5") else 3))))
+            else (6 if info["kind"] in ("core9", "core9_v5") else 3)))))
         )
         loaded = [_load_core_member(folder / f"member-{k}.pt") for k in range(1, n_extra + 1)]
         self.models = [m for m, _ in loaded]
@@ -1579,16 +1724,89 @@ class CoreEnsembleCompanion:
                 )
                 from .refl_gen_v3 import KNOT_LEADS_PHYS_V3
 
-                with torch.inference_mode():
-                    na3_sk_35, na3_rk_35, na3_phys = rollout_na_v3_knots(
-                        self.na3_core, self.na3_s_cfg_q, self.na3_r_cfg,
-                        na3_s0, na3_ctx, torch.from_numpy(issues), KNOT_LEADS_PHYS_V3,
-                        short_1h_until=int(self.na3_meta.get("short_1h_until", 18)),
-                        return_phys=True,
-                    )
-                k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
-                na3_sk_t = na3_sk_35[:, k23].contiguous()
-                na3_rk_t = na3_rk_35[:, k23].contiguous()
+                na4_sk_t = None
+                na4_rk_t = None
+                if self.has_v9:
+                    from .neural_atmos import sample_sites
+                    from .plains_v6 import _buoy_uv_ms, _merge_p, _precip_3h_log
+                    from .plains_v7 import MPH_TO_MS
+                    from .plains_v9 import KNOT_LEADS_V9
+                    from .refl_gen_v2 import extract_atmos_v2_physics
+
+                    short_1h = int(self.na3_meta.get("short_1h_until", 18))
+                    ih_t = torch.from_numpy(issues)
+                    s0_q = s0_h[:, self.q_ids_np]
+                    sm1_q = sm1[:, self.q_ids_np]
+                    sm3_q = sm3[:, self.q_ids_np]
+                    sm6_q = sm6[:, self.q_ids_np]
+                    p0_m = _merge_p(s0_q[..., 6] + 1000.0, s0_q[..., 7] + 1000.0)
+                    pm3_m = _merge_p(sm3_q[..., 6] + 1000.0, sm3_q[..., 7] + 1000.0)
+                    pm6_m = _merge_p(sm6_q[..., 6] + 1000.0, sm6_q[..., 7] + 1000.0)
+                    wet0_m = _precip_3h_log(s0_q[..., 8], sm1_q[..., 8], sm2_nan[..., 8])
+                    bu0_m, bv0_m = _buoy_uv_ms(b0_38)
+                    with torch.inference_mode():
+                        # Run NeuralAtmos-v3 ONCE for v8, v9, QPF-NA3-v2, Gust-NA3-v3, and NeuralAtmos-v4-Nest
+                        outer_traj, outer_aux = self.na3_core(
+                            na3_s0, na3_ctx, ih_t, KNOT_LEADS_PHYS_V3,
+                            short_1h_until=short_1h, return_aux=True,
+                        )
+                        k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
+                        full_35 = torch.cat((outer_traj, outer_aux["wet_logit"], outer_aux["sat700_logit"]), dim=2)
+                        full_23 = full_35[:, k23]
+                        na3_sk_t = sample_sites(full_23, self.na3_s_cfg_q).permute(0, 1, 3, 2).contiguous()
+                        na3_rk_t = sample_sites(full_23, self.na3_r_cfg).permute(0, 1, 3, 2).contiguous()
+                        na3_phys = np.stack(
+                            [
+                                extract_atmos_v2_physics(
+                                    self.na3_core, outer_traj[:, ki], na3_ctx,
+                                    outer_aux["wet_logit"][:, ki], outer_aux["sat700_logit"][:, ki],
+                                )[0].cpu().numpy().astype(np.float16)
+                                for ki in range(len(KNOT_LEADS_PHYS_V3))
+                            ],
+                            axis=0,
+                        )
+
+                        def _tf(arr: np.ndarray):
+                            return torch.from_numpy(np.ascontiguousarray(arr, dtype=np.float32))
+
+                        d0_n, ctx_n = self.nest_analyzer.build_nest_inputs_torch(
+                            outer_state0=na3_s0, outer_ctx=na3_ctx,
+                            surf_mslp=_tf(p0_m), surf_mslp_m3=_tf(pm3_m), surf_mslp_m6=_tf(pm6_m),
+                            surf_t_f=_tf(s0_q[..., 0]), surf_t_m3_f=_tf(sm3_q[..., 0]), surf_td_f=_tf(s0_q[..., 1]),
+                            surf_u_ms=_tf(s0_q[..., 2] * MPH_TO_MS), surf_v_ms=_tf(s0_q[..., 3] * MPH_TO_MS),
+                            surf_wet3h=_tf(wet0_m),
+                            buoy_mslp=_tf(b0_38[..., 0]), buoy_mslp_m3=_tf(bm3_38[..., 0]), buoy_mslp_m6=_tf(bm6_38[..., 0]),
+                            buoy_t_c=_tf(b0_38[..., 1]), buoy_td_c=_tf(b0_38[..., 2]),
+                            buoy_u_ms=_tf(bu0_m), buoy_v_ms=_tf(bv0_m),
+                        )
+                        _, nest_aux = self.nest_core(
+                            d0_n, outer_traj, KNOT_LEADS_PHYS_V3, ctx_n, ih_t, KNOT_LEADS_V9,
+                            short_1h_until=short_1h, return_aux=True,
+                        )
+                        owet_k = outer_aux["wet_logit"][:, k23]
+                        bsz_n, k_n = owet_k.shape[:2]
+                        owet_proj = self.nest_core._project_outer(
+                            owet_k.reshape(bsz_n * k_n, 1, outer_traj.shape[-2], outer_traj.shape[-1])
+                        ).reshape(bsz_n, k_n, 1, ctx_n.shape[-2], ctx_n.shape[-1])
+                        dwet = nest_aux["wet_logit"] - owet_proj
+                        delta_17 = torch.cat((nest_aux["delta"], dwet), dim=2)
+                        sk_n = sample_sites(delta_17, self.nest_s_cfg_q).permute(0, 1, 3, 2).contiguous()
+                        rk_n = sample_sites(delta_17, self.nest_r_cfg).permute(0, 1, 3, 2).contiguous()
+                        sm_t = torch.as_tensor(self.nest_s_in_mask, dtype=sk_n.dtype).view(1, 1, -1, 1)
+                        rm_t = torch.as_tensor(self.nest_r_in_mask, dtype=rk_n.dtype).view(1, 1, -1, 1)
+                        na4_sk_t = torch.cat((na3_sk_t, sk_n * sm_t), dim=-1)
+                        na4_rk_t = torch.cat((na3_rk_t, rk_n * rm_t), dim=-1)
+                else:
+                    with torch.inference_mode():
+                        na3_sk_35, na3_rk_35, na3_phys = rollout_na_v3_knots(
+                            self.na3_core, self.na3_s_cfg_q, self.na3_r_cfg,
+                            na3_s0, na3_ctx, torch.from_numpy(issues), KNOT_LEADS_PHYS_V3,
+                            short_1h_until=int(self.na3_meta.get("short_1h_until", 18)),
+                            return_phys=True,
+                        )
+                    k23 = [KNOT_LEADS_PHYS_V3.index(h) for h in KNOT_LEADS_V8]
+                    na3_sk_t = na3_sk_35[:, k23].contiguous()
+                    na3_rk_t = na3_rk_35[:, k23].contiguous()
                 self.last_na3_phys = na3_phys
                 self.last_na3_knot_leads = KNOT_LEADS_PHYS_V3
 
@@ -1597,7 +1815,9 @@ class CoreEnsembleCompanion:
         with torch.inference_mode():
             f_preds, a_preds = [], []
             for m, mkind in zip(self.models, self.member_kind):
-                if mkind == "v8":
+                if mkind == "v9":
+                    sf, af = m(bat, b_t, self.q, na4_sk_t, na4_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
+                elif mkind == "v8":
                     sf, af = m(bat, b_t, self.q, na3_sk_t, na3_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)
                 elif mkind == "v7":
                     sf, af = m(bat, b_t, self.q, na2_sk_t, na2_rk_t, arctic_surf_x=as_t, arctic_raob_x=ar_t)

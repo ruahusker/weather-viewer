@@ -30,8 +30,13 @@ from torch import Tensor, nn
 from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint as grad_ckpt
 
-from .goes_flow_v1 import DX_M_V2, DY_M_V2, UV_MAX_MS, UV_STEP
-from .neural_atmos_v2 import NX_V2, NY_V2
+from .neural_atmos_v2 import DX_KM_V2, DY_KM_V2, NX_V2, NY_V2
+
+# Match `goes_flow_v1` quantization & grid constants without importing live netCDF4/S3 reader.
+DX_M_V2 = float(DX_KM_V2 * 1000.0)
+DY_M_V2 = float(DY_KM_V2 * 1000.0)
+UV_MAX_MS = 85.0
+UV_STEP = (2.0 * UV_MAX_MS) / 254.0
 from .refl_gen import (
     CLEAR_DBZ,
     CLEAR_VAL,

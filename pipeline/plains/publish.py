@@ -360,7 +360,8 @@ def stage(
         na3_phys_grid = None
         na3_knot_leads = None
         core_cfg = (
-            configured("core21_v8", release.path, now)
+            configured("core24_v9", release.path, now)
+            or configured("core21_v8", release.path, now)
             or configured("core18_v7", release.path, now)
             or configured("core15_v6", release.path, now)
             or configured("core12_v5", release.path, now)
