@@ -280,6 +280,9 @@ class SynopticReflRolloutV4(nn.Module):
         self.head = nn.Conv2d(c1, self.latent_ch + SYN_OUT_CH, 1)
         nn.init.zeros_(self.head.weight)
         nn.init.zeros_(self.head.bias)
+        with torch.no_grad():
+            self.head.bias[self.latent_ch + 1] = -3.5  # ~3% initial p20 prior
+            self.head.bias[self.latent_ch + 2] = -5.5  # ~0.4% initial p35 prior
 
     def _unet(self, x: Tensor, c: Tensor) -> Tensor:
         h1 = self.e1(self.stem(x), c)

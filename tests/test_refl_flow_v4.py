@@ -115,6 +115,27 @@ class TestReflFlowV4(unittest.TestCase):
             diff = float((v4.sample(cond4, sc, z0=z0) - v2.sample(cond2, sc, z0=z0)).abs().max().item())
         self.assertLess(diff, 1.0e-5)
 
+    def test_decode_refl_norm_mask_parity(self) -> None:
+        from pipeline.plains.neural_atmos_v3 import REFL_DBZ_MIN, REFL_DBZ_STEP
+        from pipeline.plains.refl_gen import DBZ_SCALE
+        from pipeline.plains.train_refl_flow_v4 import _decode_refl_norm_mask
+
+        u8 = np.zeros((1, 2, 2, 4), dtype=np.uint8)
+        u8[0, 1] = 255  # valid radar mask everywhere
+        u8[0, 0, 0, :] = [0, 1, 56, 110]
+        u8[0, 1, 1, 0] = 0  # invalid mask
+        u8[0, 0, 1, 0] = 110
+        r_norm, mask = _decode_refl_norm_mask(u8)
+        self.assertEqual(float(r_norm[0, 0, 0, 0]), 0.0)
+        self.assertAlmostEqual(float(r_norm[0, 0, 0, 1]), 5.0 / DBZ_SCALE, places=5)
+        for col, code in ((2, 56), (3, 110)):
+            exp_dbz = REFL_DBZ_MIN + (code - 1.0) * REFL_DBZ_STEP
+            self.assertAlmostEqual(float(r_norm[0, 0, 0, col]), exp_dbz / DBZ_SCALE, places=5)
+        self.assertGreaterEqual(float(r_norm[0, 0, 0, 2]) * DBZ_SCALE, 20.0)
+        self.assertGreaterEqual(float(r_norm[0, 0, 0, 3]) * DBZ_SCALE, 35.0)
+        self.assertEqual(float(mask[0, 0, 1, 0]), 0.0)
+        self.assertEqual(float(r_norm[0, 0, 1, 0]), 0.0)
+
     def test_zero_echo_dependencies_touched(self) -> None:
         proc = subprocess.run(["git", "diff", "--name-only"], capture_output=True, text=True, check=True)
         changed = {line.strip() for line in proc.stdout.splitlines() if line.strip()}

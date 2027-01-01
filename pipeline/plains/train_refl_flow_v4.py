@@ -37,6 +37,7 @@ from . import arctic
 from .accelerator import thermal_backoff, training_device
 from .archive import ROOT, catalog
 from .observations import instant
+from .neural_atmos_v3 import REFL_DBZ_MIN, REFL_DBZ_STEP
 from .plains_v8 import build_na_v3_inputs_from_arrays, load_neural_atmos_v3_core
 from .records import History, coordinates, target_ids
 from .refl_flow_v4 import (
@@ -56,6 +57,7 @@ from .refl_gen import (
     DBZ_SCALE,
     MIN_DBZ,
     TILE,
+    correlated_noise_torch,
     coverage_calibration_loss,
     dbz_to_norm_torch,
     norm_to_dbz,
@@ -77,7 +79,14 @@ from .train_plains_v8 import (
     _slice_obs_for_na_v3,
     _slice_sensor_u8,
 )
-from .train_refl_gen import _tile_lonlat
+from .train_refl_gen import (
+    CTX_PATH,
+    EXT_LEADS,
+    RADAR_DIR,
+    V1_DIR,
+    _crop_center_144_to_128,
+    _tile_lonlat,
+)
 
 LOG = logging.getLogger(__name__)
 OUT_ROOT = ROOT / "training" / "refl_flow_v4_20261231"
@@ -127,12 +136,21 @@ def _slice_goes_flow_u8(tbl: dict[int, np.ndarray], hb: np.ndarray, ny: int, nx:
 
 def _decode_refl_norm_mask(u8_2: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Decode `f00_refl_v2` uint8 `(B, 2, NY, NX)` -> `(r_norm [0..1], mask [0/1])`."""
-    r_u8 = u8_2[:, 0:1].astype(np.float32)
+    r_u8 = u8_2[:, 0:1]
     m_u8 = u8_2[:, 1:2]
     mask = (m_u8 != 0).astype(np.float32)
-    dbz = np.where(r_u8 > 0.0, np.clip((r_u8 - 1.0) * (75.0 / 254.0) - 10.0, 0.0, 65.0), 0.0)
-    r_norm = np.where((mask > 0.5) & (dbz >= MIN_DBZ), dbz / DBZ_SCALE, 0.0).astype(np.float32)
+    echo = (r_u8 != 0) & (m_u8 != 0)
+    dbz = np.where(echo, REFL_DBZ_MIN + (r_u8.astype(np.float32) - 1.0) * REFL_DBZ_STEP, 0.0)
+    r_norm = np.where(echo & (dbz >= MIN_DBZ), np.clip(dbz, 0.0, 65.0) / DBZ_SCALE, 0.0).astype(np.float32)
     return r_norm, mask
+
+
+def _soft_csi_loss(pred_p: Tensor, target_b: Tensor, mask: Tensor) -> Tensor:
+    p = pred_p * mask
+    y = target_b * mask
+    inter = (p * y).sum()
+    union = (p + y - p * y).sum().clamp_min(1.0)
+    return 1.0 - inter / union
 
 
 def _soft_fss_loss(pred_p: Tensor, target_b: Tensor, mask: Tensor, win: int = 5) -> Tensor:
@@ -179,22 +197,35 @@ def _synoptic_loss(
     l35 = p35_l.reshape(bsz * n_s, 1, ny, nx)
 
     denom = tm.sum().clamp_min(1.0)
-    l_hub = (F.smooth_l1_loss(rp, tr, beta=0.05, reduction="none") * tm).sum() / denom
+    y_echo = (tr > 0.0).float()
     y20 = (tr >= (20.0 / DBZ_SCALE)).float()
     y35 = (tr >= (35.0 / DBZ_SCALE)).float()
+    w_r = 1.0 + 12.0 * y_echo + 20.0 * y20
+    l_hub = (F.smooth_l1_loss(rp, tr, beta=0.05, reduction="none") * w_r * tm).sum() / (w_r * tm).sum().clamp_min(1.0)
 
-    # Weighted BCE for imbalanced echo/storm cores
-    bce20 = (F.binary_cross_entropy_with_logits(l20, y20, pos_weight=torch.tensor(4.0, device=rp.device), reduction="none") * tm).sum() / denom
-    bce35 = (F.binary_cross_entropy_with_logits(l35, y35, pos_weight=torch.tensor(12.0, device=rp.device), reduction="none") * tm).sum() / denom
-    fss20 = _soft_fss_loss(torch.sigmoid(l20), y20, tm, win=5)
-    fss35 = _soft_fss_loss(torch.sigmoid(l35), y35, tm, win=5)
+    p20 = torch.sigmoid(l20)
+    p35 = torch.sigmoid(l35)
+    bce20 = (F.binary_cross_entropy_with_logits(l20, y20, reduction="none") * tm).sum() / denom
+    bce35 = (F.binary_cross_entropy_with_logits(l35, y35, reduction="none") * tm).sum() / denom
+    csi20_l = _soft_csi_loss(p20, y20, tm)
+    csi35_l = _soft_csi_loss(p35, y35, tm)
+    fss20 = 0.5 * (_soft_fss_loss(p20, y20, tm, win=5) + _soft_fss_loss(p20, y20, tm, win=9))
+    fss35 = 0.5 * (_soft_fss_loss(p35, y35, tm, win=5) + _soft_fss_loss(p35, y35, tm, win=9))
     sharp = _grad_sharp_loss(rp, tr, tm)
-
-    # Offshore consistency outside radar mask with NeuralAtmos-v3 wet probability
     off = 1.0 - tm
     wp = wet_p_sup.reshape(bsz * n_s, 1, ny, nx)
-    off_cons = (F.smooth_l1_loss(torch.sigmoid(l20), wp.clamp(0.0, 1.0), beta=0.1, reduction="none") * off).sum() / off.sum().clamp_min(1.0)
-    return l_hub + 0.20 * bce20 + 0.12 * bce35 + 0.35 * fss20 + 0.20 * fss35 + 0.40 * sharp + 0.05 * off_cons
+    off_cons = (F.smooth_l1_loss(p20, wp.clamp(0.0, 1.0), beta=0.1, reduction="none") * off).sum() / off.sum().clamp_min(1.0)
+    return (
+        1.50 * l_hub
+        + 0.35 * bce20
+        + 0.25 * bce35
+        + 0.35 * csi20_l
+        + 0.20 * csi35_l
+        + 0.30 * fss20
+        + 0.15 * fss35
+        + 0.40 * sharp
+        + 0.05 * off_cons
+    )
 
 
 def _update_ema(ema: torch.nn.Module, model: torch.nn.Module, decay: float) -> None:
@@ -217,7 +248,9 @@ def _eval_fss_binary(pred_b: np.ndarray, obs_b: np.ndarray, mask: np.ndarray, wi
         return float("nan")
     num = float(np.sum((fp[m] - ft[m]) ** 2))
     den = float(np.sum(fp[m] ** 2 + ft[m] ** 2))
-    return 1.0 - num / max(den, 1.0e-6)
+    if den < 1.0e-6:
+        return float("nan")
+    return 1.0 - num / den
 
 
 def _csi(pred_b: np.ndarray, obs_b: np.ndarray, mask: np.ndarray) -> float:
@@ -294,7 +327,7 @@ def _eval_synoptic_split(
     step = max(1, len(issues) // max(1, max_cycles))
     sel = issues[::step][:max_cycles]
     metrics: dict[str, dict[str, list[float]]] = {
-        r: {"csi20": [], "csi35": [], "fss20": [], "fss35": [], "na3_csi20": [], "pers_csi20": []}
+        r: {"csi20": [], "csi35": [], "fss20": [], "fss35": [], "r_csi20": [], "r_fss20": [], "na3_csi20": [], "pers_csi20": []}
         for r in regions
     }
     coh_num = coh_den = 0.0
@@ -318,8 +351,9 @@ def _eval_synoptic_split(
         m0_t = torch.from_numpy(m0_np).to(device)
         out = model(r0_t, m0_t, drv, gf_ctx, ih_t)
         r_pred = out["r_syn"][0, :, 0].cpu().numpy()
-        p20 = (torch.sigmoid(out["p20_logit"][0, :, 0]).cpu().numpy() >= 0.45).astype(np.float32)
-        p35 = (torch.sigmoid(out["p35_logit"][0, :, 0]).cpu().numpy() >= 0.35).astype(np.float32)
+        p20 = (torch.sigmoid(out["p20_logit"][0, :, 0]).cpu().numpy() >= 0.35).astype(np.float32)
+        p35 = (torch.sigmoid(out["p35_logit"][0, :, 0]).cpu().numpy() >= 0.25).astype(np.float32)
+        r20 = (r_pred >= (20.0 / DBZ_SCALE)).astype(np.float32)
         wp = torch.sigmoid(aux["wet_logit"][0, 1:, 0]).cpu().numpy()
         pers20 = (r0_np[0, 0] >= (20.0 / DBZ_SCALE)).astype(np.float32)
 
@@ -334,9 +368,12 @@ def _eval_synoptic_split(
                 if mm.sum() < 200:
                     continue
                 metrics[rn]["csi20"].append(_csi(p20[si], y20, mm))
-                metrics[rn]["csi35"].append(_csi(p35[si], y35, mm))
                 metrics[rn]["fss20"].append(_eval_fss_binary(p20[si], y20, mm, win=5))
-                metrics[rn]["fss35"].append(_eval_fss_binary(p35[si], y35, mm, win=5))
+                metrics[rn]["r_csi20"].append(_csi(r20[si], y20, mm))
+                metrics[rn]["r_fss20"].append(_eval_fss_binary(r20[si], y20, mm, win=5))
+                if int(((y35 > 0.5) & (mm > 0.5)).sum()) > 0:
+                    metrics[rn]["csi35"].append(_csi(p35[si], y35, mm))
+                    metrics[rn]["fss35"].append(_eval_fss_binary(p35[si], y35, mm, win=5))
                 metrics[rn]["na3_csi20"].append(_csi((wp[si] >= 0.45).astype(np.float32), y20, mm))
                 metrics[rn]["pers_csi20"].append(_csi(pers20, y20, mm))
         # Temporal coherence between adjacent 6h frames
@@ -448,7 +485,8 @@ def run_synoptic(args: argparse.Namespace, device: torch.device) -> Path:
         torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
         opt.step()
         sched.step()
-        _update_ema(ema, model, decay=0.995)
+        ema_decay = min(0.995, (step + 1) / (step + 10))
+        _update_ema(ema, model, decay=ema_decay)
         thermal_backoff(time.monotonic() - t_step)
 
         if step == 1 or step % 50 == 0:
@@ -456,10 +494,15 @@ def run_synoptic(args: argparse.Namespace, device: torch.device) -> Path:
         if step % 250 == 0 or step == args.syn_steps:
             ev = _eval_synoptic_split(ema, ctx, dev_issues, device, max_cycles=48)
             cr = ev["regions"]["conus"]
-            sc = float(cr["fss20"]) + 0.5 * float(cr["fss35"])
+            sc = (
+                float(np.nan_to_num(cr["fss20"], nan=0.0))
+                + 0.5 * float(np.nan_to_num(cr["fss35"], nan=0.0))
+                + 0.5 * float(np.nan_to_num(cr["csi20"], nan=0.0))
+                + 0.5 * float(np.nan_to_num(cr["r_csi20"], nan=0.0))
+            )
             LOG.info(
-                "DEV 2025 step %d: fss20=%.4f fss35=%.4f csi20=%.4f (na3=%.4f pers=%.4f) coh6h=%.4f",
-                step, cr["fss20"], cr["fss35"], cr["csi20"], cr["na3_csi20"], cr["pers_csi20"], ev["temporal_corr_6h"],
+                "DEV 2025 step %d: fss20=%.4f fss35=%.4f csi20=%.4f r_csi20=%.4f (na3=%.4f pers=%.4f) coh6h=%.4f",
+                step, cr["fss20"], cr["fss35"], cr["csi20"], cr["r_csi20"], cr["na3_csi20"], cr["pers_csi20"], ev["temporal_corr_6h"],
             )
             if sc > best_score:
                 best_score = sc
@@ -479,9 +522,168 @@ def _resolve_dataset_dir() -> Path:
     return V2_DATASET_DIR
 
 
+def _reconstruct_tile_meta(ds_dir: Path) -> dict[str, dict[str, np.ndarray]]:
+    """Deterministically reconstruct exact `(issue_h, lead, day, clon, clat)` for `v2`/`v3` tile splits.
+
+    Follows `train_refl_gen_v3.py`'s exact Cohort A & Cohort B selection order & RNG seed,
+    then asserts bit-exact `day` and `lead` alignment against `train.npz`, `dev.npz`, `test.npz`.
+    """
+    with np.load(CTX_PATH, allow_pickle=False) as ctx:
+        design = ctx["design"].astype(np.int64)
+    ctx_idx = {int(d[0]): i for i, d in enumerate(design)}
+
+    cohort_a_jobs = []
+    for p in sorted(V1_DIR.glob("*.npz")):
+        day = int(p.stem)
+        yr = day // 10000
+        sp = "train" if yr <= 2024 else ("dev" if yr == 2025 else "test")
+        ci = ctx_idx.get(day)
+        if ci is None:
+            continue
+        cohort_a_jobs.append((sp, day, ci, int(design[ci, 1]), p))
+
+    rng = np.random.default_rng(20261229)
+    cohort_b_raw = []
+    for p in sorted(RADAR_DIR.glob("*.npz")):
+        day = int(p.stem.split("_")[0])
+        yr = day // 10000
+        if yr <= 2024:
+            sp = "train"
+            if rng.random() > 0.78:
+                continue
+        elif yr == 2025:
+            sp = "dev"
+        else:
+            sp = "test"
+        lead = int(EXT_LEADS[int(rng.integers(len(EXT_LEADS)))])
+        with np.load(p, allow_pickle=False) as z:
+            t_arr = z["times"][:, 0]
+            if len(t_arr) == 0:
+                continue
+            pick = int(rng.integers(len(t_arr)))
+            valid_h = int(t_arr[pick] // 3600)
+            issue_h = valid_h - lead
+            if issue_h < 438300:
+                continue
+            clon, clat = float(z["coords"][0]), float(z["coords"][1])
+            tgt = _crop_center_144_to_128(z["dbz"][pick].astype(np.float32))
+        obs_ge20 = int((tgt >= 20.0).sum())
+        if sp == "train" and obs_ge20 < 15 and rng.random() > 0.18:
+            continue
+        cohort_b_raw.append((sp, day, clon, clat, issue_h, lead))
+
+    by_sp = {"train": [], "dev": [], "test": []}
+    for j in cohort_b_raw:
+        by_sp[j[0]].append(j)
+    for sp, cap in (("dev", 320), ("test", 320)):
+        if len(by_sp[sp]) > cap:
+            idx = np.linspace(0, len(by_sp[sp]) - 1, cap, dtype=int)
+            by_sp[sp] = [by_sp[sp][i] for i in idx]
+    cohort_b_jobs = by_sp["train"] + by_sp["dev"] + by_sp["test"]
+
+    all_issues = sorted({j[3] for j in cohort_a_jobs} | {j[4] for j in cohort_b_jobs})
+    h_min = min(all_issues) - 72
+    h_max = max(all_issues) + 72
+
+    meta: dict[str, dict[str, list]] = {
+        sp: {"issue_h": [], "lead": [], "day": [], "clon": [], "clat": []}
+        for sp in ("train", "dev", "test")
+    }
+
+    # Exact Cohort A order
+    for sp, day, _ci, issue_h, p in cohort_a_jobs:
+        if issue_h - 12 < h_min or issue_h + 12 >= h_max:
+            continue
+        try:
+            with np.load(p, allow_pickle=False) as z:
+                m = json.loads(str(z["meta"]))
+                lead = int(m["lead"])
+                rows = z["row"].astype(np.int32)
+                cols = z["col"].astype(np.int32)
+                lons = z["lon"].astype(np.float32)
+                lats = z["lat"].astype(np.float32)
+                tgt_c = z["target"][:, 0].astype(np.float32)
+        except Exception:
+            continue
+        rr = rows - int(rows.min())
+        cc = cols - int(cols.min())
+        if int(rr.max()) + 1 > TILE or int(cc.max()) + 1 > TILE:
+            continue
+        rr = rr + (TILE - (int(rr.max()) + 1)) // 2
+        cc = cc + (TILE - (int(cc.max()) + 1)) // 2
+        tgt_grid = np.full((TILE, TILE), np.nan, dtype=np.float32)
+        tgt_grid[rr, cc] = tgt_c
+        valid = np.isfinite(tgt_grid)
+        if int(valid.sum()) < 2500:
+            continue
+        if sp == "train" and int((valid & (tgt_grid >= 20.0)).sum()) < 20 and (day % 5 != 0):
+            continue
+        clon, clat = float(np.nanmedian(lons)), float(np.nanmedian(lats))
+        meta[sp]["issue_h"].append(issue_h)
+        meta[sp]["lead"].append(lead)
+        meta[sp]["day"].append(day)
+        meta[sp]["clon"].append(clon)
+        meta[sp]["clat"].append(clat)
+
+    # Exact Cohort B order (grouped by sorted lead, matching train_refl_gen_v3.py)
+    by_lead: dict[int, list[tuple]] = {}
+    for j in cohort_b_jobs:
+        if j[4] - 48 >= h_min and j[4] < h_max:
+            by_lead.setdefault(j[5], []).append(j)
+    for lead in sorted(by_lead):
+        for sp, day, clon, clat, issue_h, ld in by_lead[lead]:
+            meta[sp]["issue_h"].append(issue_h)
+            meta[sp]["lead"].append(ld)
+            meta[sp]["day"].append(day)
+            meta[sp]["clon"].append(clon)
+            meta[sp]["clat"].append(clat)
+
+    out: dict[str, dict[str, np.ndarray]] = {}
+    for sp in ("train", "dev", "test"):
+        d = {
+            "issue_h": np.asarray(meta[sp]["issue_h"], dtype=np.int64),
+            "lead": np.asarray(meta[sp]["lead"], dtype=np.int16),
+            "day": np.asarray(meta[sp]["day"], dtype=np.int32),
+            "clon": np.asarray(meta[sp]["clon"], dtype=np.float32),
+            "clat": np.asarray(meta[sp]["clat"], dtype=np.float32),
+        }
+        with np.load(ds_dir / f"{sp}.npz", allow_pickle=False) as z:
+            z_day = np.asarray(z["day"], dtype=np.int32)
+            z_lead = np.asarray(z["lead"], dtype=np.int16)
+        if not (np.array_equal(d["day"], z_day) and np.array_equal(d["lead"], z_lead)):
+            raise AssertionError(
+                f"Tile metadata mismatch for {sp}: recon=({len(d['day'])}) vs npz=({len(z_day)}) "
+                f"day_eq={np.array_equal(d['day'], z_day)} lead_eq={np.array_equal(d['lead'], z_lead)}"
+            )
+        out[sp] = d
+    LOG.info(
+        "Reconstructed exact tile metadata for %s: train=%d dev=%d test=%d",
+        ds_dir, len(out["train"]["day"]), len(out["dev"]["day"]), len(out["test"]["day"]),
+    )
+    return out
+
+
+def _augment_v4(
+    cond: np.ndarray, tgt: np.ndarray, valid: np.ndarray, rng: np.random.Generator
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Reflection-safe dihedral augmentation across all 31 channels + target + valid."""
+    if rng.random() < 0.5:
+        cond = cond[..., ::-1].copy()
+        cond[10] = -cond[10]
+        tgt = tgt[..., ::-1].copy()
+        valid = valid[..., ::-1].copy()
+    if rng.random() < 0.5:
+        cond = cond[..., ::-1, :].copy()
+        cond[11] = -cond[11]
+        tgt = tgt[..., ::-1, :].copy()
+        valid = valid[..., ::-1, :].copy()
+    return cond, tgt, valid
+
+
 @torch.inference_mode()
 def _build_syn_tile_extras(
-    split_path: Path,
+    split_name: str,
+    tile_meta: dict[str, np.ndarray],
     syn_model: SynopticReflRolloutV4,
     ctx: dict,
     cache_path: Path,
@@ -490,20 +692,14 @@ def _build_syn_tile_extras(
     """Compute and cache `(N, 4, TILE, TILE)` float16 synoptic rollout features per tile."""
     if cache_path.is_file():
         arr = np.load(cache_path)
-        LOG.info("Reusing cached synoptic tile extras %s %s", cache_path.name, arr.shape)
-        return arr
+        if arr.shape[0] == len(tile_meta["issue_h"]):
+            LOG.info("Reusing cached synoptic tile extras %s %s", cache_path.name, arr.shape)
+            return arr
 
-    with np.load(split_path) as z:
-        issues = np.asarray(z["issues"], dtype=np.int64)
-        leads = np.asarray(z["leads"], dtype=np.float32)
-        lons = np.asarray(z["lons"], dtype=np.float32) if "lons" in z.files else None
-        lats = np.asarray(z["lats"], dtype=np.float32) if "lats" in z.files else None
-        if lons is None or lats is None:
-            tile_lon = np.asarray(z["tile_lon"], dtype=np.float32) if "tile_lon" in z.files else None
-            tile_lat = np.asarray(z["tile_lat"], dtype=np.float32) if "tile_lat" in z.files else None
-        else:
-            tile_lon, tile_lat = lons, lats
-
+    issues = tile_meta["issue_h"]
+    leads = tile_meta["lead"].astype(np.float32)
+    clons = tile_meta["clon"]
+    clats = tile_meta["clat"]
     n = len(issues)
     extras = np.zeros((n, SYN_EXTRA_CH, TILE, TILE), dtype=np.float16)
     na3 = ctx["na3_core"]
@@ -546,20 +742,16 @@ def _build_syn_tile_extras(
             p20_k = (1.0 - wi) * p20_traj[i0] + wi * p20_traj[i1]
             p35_k = (1.0 - wi) * p35_traj[i0] + wi * p35_traj[i1]
 
-            if tile_lon is not None and tile_lat is not None:
-                if tile_lon.ndim == 3:
-                    tlon, tlat = tile_lon[idx], tile_lat[idx]
-                else:
-                    tlon, tlat = _tile_lonlat(float(tile_lon[idx]), float(tile_lat[idx]))
-                col, row = grid.project(tlon, tlat)
-                mx = np.clip(col, 0.0, float(nx - 1)).astype(np.float32)
-                my = np.clip(row, 0.0, float(ny - 1)).astype(np.float32)
-                rk_t = cv2.remap(r_k, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-                p20_t = cv2.remap(p20_k, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-                p35_t = cv2.remap(p35_k, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-                extras[idx] = build_synoptic_tile_features(rk_t, p20_t, p35_t).astype(np.float16)
+            tlon, tlat = _tile_lonlat(float(clons[idx]), float(clats[idx]))
+            col, row = grid.project(tlon, tlat)
+            mx = np.clip(col, 0.0, float(nx - 1)).astype(np.float32)
+            my = np.clip(row, 0.0, float(ny - 1)).astype(np.float32)
+            rk_t = cv2.remap(r_k, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            p20_t = cv2.remap(p20_k, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            p35_t = cv2.remap(p35_k, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            extras[idx] = build_synoptic_tile_features(rk_t, p20_t, p35_t).astype(np.float16)
         if ci % 100 == 0 or ci == len(by_issue):
-            LOG.info("  syn-extras %s: %d/%d issues", split_path.name, ci, len(by_issue))
+            LOG.info("  syn-extras %s: %d/%d issues", split_name, ci, len(by_issue))
 
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     np.save(cache_path, extras)
@@ -574,33 +766,71 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
     ds_dir = _resolve_dataset_dir()
     LOG.info("Stage 2 ReflDetailNetV4 using matched tile dataset at %s", ds_dir)
 
+    tile_meta = _reconstruct_tile_meta(ds_dir)
     ctx = _load_runtime_context(args.na3_ckpt, device)
     syn = SynopticReflRolloutV4(widths=(32, 48, 64, 96), latent_ch=16).to(device).eval()
     syn.load_state_dict(torch.load(syn_ckpt, map_location=device, weights_only=True)["model"], strict=True)
 
-    ex_tr = _build_syn_tile_extras(ds_dir / "train.npz", syn, ctx, out_dir / "syn_extra_train.npy", device)
-    ex_dev = _build_syn_tile_extras(ds_dir / "dev.npz", syn, ctx, out_dir / "syn_extra_dev.npy", device)
-    _build_syn_tile_extras(ds_dir / "test.npz", syn, ctx, out_dir / "syn_extra_test.npy", device)
+    ex_tr = _build_syn_tile_extras("train", tile_meta["train"], syn, ctx, out_dir / "syn_extra_train.npy", device)
+    ex_dev = _build_syn_tile_extras("dev", tile_meta["dev"], syn, ctx, out_dir / "syn_extra_dev.npy", device)
+    _build_syn_tile_extras("test", tile_meta["test"], syn, ctx, out_dir / "syn_extra_test.npy", device)
 
     def _load_split(name: str, extra: np.ndarray):
-        with np.load(ds_dir / f"{name}.npz") as z:
+        with np.load(ds_dir / f"{name}.npz", allow_pickle=False) as z:
             c2 = np.asarray(z["cond"], dtype=np.float32)
             sc = np.asarray(z["scalar"], dtype=np.float32)
             tg = np.asarray(z["target"], dtype=np.float32)
             vl = np.asarray(z["valid"], dtype=np.float32)
-            ld = np.asarray(z["leads"], dtype=np.float32)
+            ld = np.asarray(z["lead"], dtype=np.int16)
         c4 = np.concatenate((c2, extra.astype(np.float32)), axis=1)
         return c4, sc, tg, vl, ld
 
     c_tr, s_tr, t_tr, v_tr, _ = _load_split("train", ex_tr)
     c_dv, s_dv, t_dv, v_dv, l_dv = _load_split("dev", ex_dev)
 
+    noise_scale = 0.60
     v2_ckpt = torch.load(args.v2_ckpt, map_location=device, weights_only=True)
+    v2_dev_far20, v2_dev_fp1k = 0.75, 13.0
+    v2_dev_path = V2_DATASET_DIR / "dev.npz"
+    if v2_dev_path.is_file():
+        with np.load(v2_dev_path, allow_pickle=False) as zv:
+            c2_vd = np.asarray(zv["cond"], dtype=np.float32)
+            s_vd = np.asarray(zv["scalar"], dtype=np.float32)
+            t_vd = np.asarray(zv["target"], dtype=np.float32)
+            v_vd = np.asarray(zv["valid"], dtype=np.float32)
+            l_vd = np.asarray(zv["lead"], dtype=np.int16)
+        w_ref = tuple(int(v) for v in v2_ckpt.get("widths", (28, 56, 84, 112)))
+        ns_ref = float(v2_ckpt.get("noise_scale", noise_scale))
+        ref_m = ReflSharpNetV2(widths=w_ref).to(device).eval()
+        ref_m.load_state_dict(v2_ckpt["model"], strict=True)
+        p_ref = []
+        with torch.inference_mode():
+            for i in range(0, len(c2_vd), 32):
+                cb_r = torch.from_numpy(c2_vd[i : i + 32]).to(device)
+                sb_r = torch.from_numpy(s_vd[i : i + 32]).to(device)
+                z_r = correlated_noise_torch((len(cb_r), 1, TILE, TILE), device, torch.float32)
+                p_ref.append(norm_to_dbz(ref_m.sample(cb_r, sb_r, z0=z_r, noise_scale=ns_ref).squeeze(1).cpu().numpy()))
+        ab_ref = eval_v2_gate_metrics(np.concatenate(p_ref, axis=0), t_vd, v_vd, c2_vd, l_vd)["bands"]["all"]
+        v2_dev_far20 = float(ab_ref["far_20"])
+        v2_dev_fp1k = float(ab_ref["false_per_1k_clear"])
+        LOG.info(
+            "V2 2025-dev baseline: fss20=%.4f fss35=%.4f far20=%.4f fp1k=%.2f dry=%.5f",
+            float(ab_ref["ge20"]["fss"]["33km"] or 0.0),
+            float(ab_ref["ge35"]["fss"]["33km"] or 0.0),
+            v2_dev_far20, v2_dev_fp1k, float(ab_ref.get("dry_fpr20") or 0.0),
+        )
+        del ref_m
+
     v4 = ReflDetailNetV4().to(device)
     v4.warm_start_from_v2(v2_ckpt["model"])
     ema = copy.deepcopy(v4).eval()
     opt = torch.optim.AdamW(v4.parameters(), lr=args.detail_lr, weight_decay=1.0e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.detail_steps, eta_min=args.detail_lr * 0.05)
+
+    n_tr = len(c_tr)
+    wet_score = np.array([(t_tr[i] >= 20.0).sum() for i in range(n_tr)], dtype=np.float64)
+    probs = np.where(wet_score >= 50, 2.0, np.where(wet_score >= 10, 1.3, 0.75))
+    probs /= probs.sum()
 
     rng = np.random.default_rng(4042)
     best_sc = -1.0e9
@@ -610,26 +840,34 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
     for step in range(1, args.detail_steps + 1):
         t_step = time.monotonic()
         v4.train()
-        idx = rng.integers(0, len(c_tr), size=args.detail_batch)
-        cb = torch.from_numpy(c_tr[idx]).to(device)
+        idx = rng.choice(n_tr, size=args.detail_batch, replace=True, p=probs)
+        cb_l, tb_l, vb_l = [], [], []
+        for k in idx:
+            c_a, y_a, v_a = _augment_v4(c_tr[k], t_tr[k], v_tr[k], rng)
+            cb_l.append(c_a)
+            tb_l.append(y_a)
+            vb_l.append(v_a)
+        cb = torch.from_numpy(np.stack(cb_l)).to(device)
         sb = torch.from_numpy(s_tr[idx]).to(device)
-        tb = dbz_to_norm_torch(torch.from_numpy(t_tr[idx]).to(device)).unsqueeze(1)
-        vb = torch.from_numpy(v_tr[idx]).to(device).unsqueeze(1)
-        zb = torch.randn((len(idx), 1, TILE, TILE), device=device)
+        tb = dbz_to_norm_torch(torch.from_numpy(np.stack(tb_l)).to(device)).unsqueeze(1)
+        vb = torch.from_numpy(np.stack(vb_l)).to(device).unsqueeze(1)
+        zb = correlated_noise_torch((len(idx), 1, TILE, TILE), device, torch.float32)
 
         opt.zero_grad(set_to_none=True)
-        pred = v4(zb, cb, sb)
-        l_rec = (F.smooth_l1_loss(pred, tb, beta=0.06, reduction="none") * vb).sum() / vb.sum().clamp_min(1.0)
-        l_far = false_alarm_penalty_loss(pred, tb, vb)
-        l_cov = coverage_calibration_loss(pred, tb, vb)
-        l_reg = regional_conservation_loss(pred, tb, vb)
+        pred = v4(zb, cb, sb, noise_scale=noise_scale)
+        w_pix = vb * (1.0 + 2.0 * (tb >= (5.0 / DBZ_SCALE)).float() + 5.0 * (tb >= (35.0 / DBZ_SCALE)).float())
+        l_rec = (F.smooth_l1_loss(pred, tb, beta=0.06, reduction="none") * w_pix).sum() / w_pix.sum().clamp_min(1.0)
         l_psd = radial_psd_loss(pred, tb, vb)
-        loss = l_rec + 0.14 * l_far + 0.10 * l_cov + 0.08 * l_reg + 0.05 * l_psd
+        l_reg = regional_conservation_loss(pred, tb, vb)
+        l_cov = coverage_calibration_loss(pred, tb, vb)
+        l_far = false_alarm_penalty_loss(pred, tb, vb)
+        loss = l_rec + 0.10 * l_psd + 0.25 * l_reg + 0.12 * l_cov + 0.18 * l_far
         loss.backward()
         torch.nn.utils.clip_grad_norm_(v4.parameters(), 2.0)
         opt.step()
         sched.step()
-        _update_ema(ema, v4, decay=0.995)
+        ema_decay = min(0.995, (step + 1) / (step + 10))
+        _update_ema(ema, v4, decay=ema_decay)
         thermal_backoff(time.monotonic() - t_step)
 
         if step == 1 or step % 500 == 0 or step == args.detail_steps:
@@ -639,21 +877,32 @@ def run_detail(args: argparse.Namespace, device: torch.device) -> Path:
                 for i in range(0, len(c_dv), 32):
                     cb_d = torch.from_numpy(c_dv[i : i + 32]).to(device)
                     sb_d = torch.from_numpy(s_dv[i : i + 32]).to(device)
-                    z_d = torch.zeros((len(cb_d), 1, TILE, TILE), device=device)
-                    out_d = ema.sample(cb_d, sb_d, z0=z_d).squeeze(1).cpu().numpy()
+                    z_d = correlated_noise_torch((len(cb_d), 1, TILE, TILE), device, torch.float32)
+                    out_d = ema.sample(cb_d, sb_d, z0=z_d, noise_scale=noise_scale).squeeze(1).cpu().numpy()
                     preds.append(norm_to_dbz(out_d))
             p_all = np.concatenate(preds, axis=0)
             m = eval_v2_gate_metrics(p_all, t_dv, v_dv, c_dv[:, :COND_V2_CH], l_dv)
             ab = m["bands"]["all"]
-            sc = float(ab["fss_20_33km"]) + float(ab["fss_35_33km"]) - 0.5 * float(ab["far_20"])
+            fss20 = float(ab["ge20"]["fss"]["33km"] or 0.0)
+            fss35 = float(ab["ge35"]["fss"]["33km"] or 0.0)
+            far20 = float(ab["far_20"])
+            fp1k = float(ab["false_per_1k_clear"])
+            dry = float(ab.get("dry_fpr20") or 0.0)
+            sc = (
+                fss20
+                + 0.70 * fss35
+                - 1.50 * max(0.0, far20 - v2_dev_far20)
+                - 0.04 * max(0.0, fp1k - v2_dev_fp1k)
+                - 5.0 * max(0.0, dry - 0.001)
+            )
             LOG.info(
-                "DetailV4 %d/%d loss=%.4f dev fss20=%.4f fss35=%.4f far20=%.4f dry=%.5f (%.0fs)",
+                "DetailV4 %d/%d loss=%.4f dev fss20=%.4f fss35=%.4f far20=%.4f fp1k=%.2f dry=%.5f sc=%.4f (%.0fs)",
                 step, args.detail_steps, float(loss.item()),
-                ab["fss_20_33km"], ab["fss_35_33km"], ab["far_20"], ab["dry_fpr20"], time.monotonic() - t0,
+                fss20, fss35, far20, fp1k, dry, sc, time.monotonic() - t0,
             )
             if sc > best_sc:
                 best_sc = sc
-                torch.save({"model": ema.state_dict(), "step": step, "dev": ab, "version": VERSION_V4}, best_path)
+                torch.save({"model": ema.state_dict(), "step": step, "dev": ab, "noise_scale": noise_scale, "version": VERSION_V4}, best_path)
 
     return best_path
 
@@ -663,41 +912,61 @@ def run_verify(args: argparse.Namespace, device: torch.device) -> dict:
     out_dir: Path = args.out
     ds_dir = _resolve_dataset_dir()
     ex_te = np.load(out_dir / "syn_extra_test.npy").astype(np.float32)
-    with np.load(ds_dir / "test.npz") as z:
-        c2 = np.asarray(z["cond"], dtype=np.float32)
+    with np.load(ds_dir / "test.npz", allow_pickle=False) as z:
+        c2_v4 = np.asarray(z["cond"], dtype=np.float32)
         sc = np.asarray(z["scalar"], dtype=np.float32)
         tg = np.asarray(z["target"], dtype=np.float32)
         vl = np.asarray(z["valid"], dtype=np.float32)
-        ld = np.asarray(z["leads"], dtype=np.float32)
-    c4 = np.concatenate((c2, ex_te), axis=1)
+        ld = np.asarray(z["lead"], dtype=np.int16)
+        day = np.asarray(z["day"], dtype=np.int32)
+    with np.load(V2_DATASET_DIR / "test.npz", allow_pickle=False) as zv:
+        c2_v2 = np.asarray(zv["cond"], dtype=np.float32)
+        sc_v2 = np.asarray(zv["scalar"], dtype=np.float32)
+        ld_v2 = np.asarray(zv["lead"], dtype=np.int16)
+        day_v2 = np.asarray(zv["day"], dtype=np.int32)
+    if not (np.array_equal(ld, ld_v2) and np.array_equal(day, day_v2)):
+        raise ValueError(f"Tile mismatch vs v2 test set: v4={len(ld)} v2={len(ld_v2)}")
+    c4 = np.concatenate((c2_v4, ex_te), axis=1)
 
-    v2 = ReflSharpNetV2().to(device).eval()
-    v2.load_state_dict(torch.load(args.v2_ckpt, map_location=device, weights_only=True)["model"], strict=True)
+    v2_ck = torch.load(args.v2_ckpt, map_location=device, weights_only=True)
+    v4_ck = torch.load(out_dir / "detail_v4_best.pt", map_location=device, weights_only=True)
+    ns_v2 = float(v2_ck.get("noise_scale", 0.60))
+    ns_v4 = float(v4_ck.get("noise_scale", 0.60))
+    w_v2 = tuple(int(v) for v in v2_ck.get("widths", (28, 56, 84, 112)))
+
+    v2 = ReflSharpNetV2(widths=w_v2).to(device).eval()
+    v2.load_state_dict(v2_ck["model"], strict=True)
     v4 = ReflDetailNetV4().to(device).eval()
-    v4.load_state_dict(torch.load(out_dir / "detail_v4_best.pt", map_location=device, weights_only=True)["model"], strict=True)
+    v4.load_state_dict(v4_ck["model"], strict=True)
 
     p_v2, p_v4 = [], []
-    for i in range(0, len(c2), 32):
-        g = torch.Generator(device=device).manual_seed(202600 + i)
-        z0 = torch.randn((min(32, len(c2) - i), 1, TILE, TILE), device=device, generator=g)
-        cb2 = torch.from_numpy(c2[i : i + 32]).to(device)
-        cb4 = torch.from_numpy(c4[i : i + 32]).to(device)
-        sb = torch.from_numpy(sc[i : i + 32]).to(device)
-        p_v2.append(norm_to_dbz(v2.sample(cb2, sb, z0=z0).squeeze(1).cpu().numpy()))
-        p_v4.append(norm_to_dbz(v4.sample(cb4, sb, z0=z0).squeeze(1).cpu().numpy()))
+    for i in range(0, len(c2_v4), 32):
+        bsz = min(32, len(c2_v4) - i)
+        torch.manual_seed(202600 + i)
+        z0 = correlated_noise_torch((bsz, 1, TILE, TILE), device, torch.float32)
+        cb2 = torch.from_numpy(c2_v2[i : i + bsz]).to(device)
+        sb2 = torch.from_numpy(sc_v2[i : i + bsz]).to(device)
+        cb4 = torch.from_numpy(c4[i : i + bsz]).to(device)
+        sb4 = torch.from_numpy(sc[i : i + bsz]).to(device)
+        p_v2.append(norm_to_dbz(v2.sample(cb2, sb2, z0=z0, noise_scale=ns_v2).squeeze(1).cpu().numpy()))
+        p_v4.append(norm_to_dbz(v4.sample(cb4, sb4, z0=z0, noise_scale=ns_v4).squeeze(1).cpu().numpy()))
 
     pv2 = np.concatenate(p_v2, axis=0)
     pv4 = np.concatenate(p_v4, axis=0)
-    m_v2 = eval_v2_gate_metrics(pv2, tg, vl, c2, ld)
-    m_v4 = eval_v2_gate_metrics(pv4, tg, vl, c2, ld, ref_preds=pv2)
+    m_v2 = eval_v2_gate_metrics(pv2, tg, vl, c2_v2, ld)
+    m_v4 = eval_v2_gate_metrics(pv4, tg, vl, c2_v4, ld, ref_preds=pv2)
 
     a2, a4 = m_v2["bands"]["all"], m_v4["bands"]["all"]
+    v2_fss20 = float(a2["ge20"]["fss"]["33km"] or 0.0)
+    v4_fss20 = float(a4["ge20"]["fss"]["33km"] or 0.0)
+    v2_fss35 = float(a2["ge35"]["fss"]["33km"] or 0.0)
+    v4_fss35 = float(a4["ge35"]["fss"]["33km"] or 0.0)
     gates = {
-        "fss20_33km_gt_v2": bool(a4["fss_20_33km"] > a2["fss_20_33km"]),
-        "fss35_33km_ge_v2": bool(a4["fss_35_33km"] >= a2["fss_35_33km"]),
-        "far_20_ok": bool(a4["far_20"] <= a2["far_20"] + 0.005),
-        "extra_false_le_1": bool(a4.get("extra_false_per_1k_clear", 99.0) <= 1.0),
-        "dry_fpr20_zero": bool(a4["dry_fpr20"] == 0.0),
+        "fss20_33km_gt_v2": bool(v4_fss20 > v2_fss20),
+        "fss35_33km_ge_v2": bool(v4_fss35 >= v2_fss35),
+        "far_20_ok": bool(float(a4["far_20"]) <= float(a2["far_20"]) + 0.005),
+        "extra_false_le_1": bool(float(a4.get("extra_false_per_1k_clear", 99.0)) <= 1.0),
+        "dry_fpr20_zero": bool((a4.get("dry_fpr20") or 0.0) == 0.0),
     }
     report = {
         "version": VERSION_V4,
