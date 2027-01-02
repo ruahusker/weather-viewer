@@ -116,6 +116,43 @@ canvas{width:100%;display:block;aspect-ratio:520/496}
   .key{font-size:12px}
   #about,#explain{font-size:13px}
 }
+#evaluation{margin-top:24px;border-top:1px solid var(--line);padding:23px 0 9px}
+#evaluation h2{font-size:clamp(21px,1.7vw,27px);letter-spacing:-.035em;margin:0}
+#evaluation h3{font-size:16px;letter-spacing:-.01em;margin:0}
+#evaluation .choices,.measure,.series{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#evaluation .choices{margin:19px 0 15px;justify-content:flex-start}
+#evaluation .choices select{max-width:100%;font-size:14px}
+#evaluation .overview{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:30px;align-items:start}
+#evaluation .measure{justify-content:space-between;padding-top:10px}
+#evaluation .series{font-size:13px;gap:16px;margin:12px 0 4px}
+#evaluation .series span:before{content:"";height:3px;width:17px;display:inline-block;vertical-align:middle;margin-right:5px;background:var(--key)}
+.r38score{color:var(--active)}
+#evaluation table{border-collapse:collapse;width:100%;font:14px Mono,monospace}
+#evaluation caption{text-align:left;font:600 16px Geist,system-ui;padding:10px 0}
+#evaluation th{font:14px Geist,system-ui}
+#evaluation tr{border-bottom:1px solid var(--line)}
+#evaluation tr>*{padding:9px 4px;text-align:right}
+#evaluation tr>*:first-child{padding-left:0;text-align:left}
+#evaluation tr>*:last-child{padding-right:0;color:var(--active)}
+#evaluation .evidence{font-size:14px;max-width:110ch}
+#evaluation .tiny{font-size:13px;line-height:1.45;margin-top:10px}
+#evaluation summary{font-size:14px;color:var(--active);margin-top:16px;cursor:pointer}
+#placementPlot{display:block;width:100%;margin:0;overflow:visible}
+#evaluation .metricNote{font-size:13px;color:var(--muted);font-weight:400}
+#evaluation .scorefile{display:inline-block;margin:10px 0}
+@media(max-width:940px){
+ #evaluation .overview{grid-template-columns:minmax(0,1fr);gap:16px}
+ #evaluation .choices{gap:8px}
+ #evaluation label{flex-wrap:wrap;font-size:13px}
+ #evaluation table,#evaluation th{font-size:13px}
+ #evaluation h3{line-height:1.45}
+}
+@media(max-width:500px){
+ #evaluation .choices label{width:100%;justify-content:space-between}
+ #evaluation .choices select{min-width:66%;max-width:73%;font-size:13px;padding:5px}
+ #evaluation .series{gap:10px}
+ #evaluation th,#evaluation table{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -184,6 +221,66 @@ canvas{width:100%;display:block;aspect-ratio:520/496}
   <p id="status" role="status"></p>
   <p id="explain"></p>
   <p id="about">Each frame advances one hour. The radar panel uses the latest completed scan within 20 minutes of the displayed time. Gray water is unknown. Offshore echoes beyond radar coverage are unverified. Land is hidden in all panels. HRRR and RRFS are visual references only. RRFS starts two hours earlier and uses the same valid time. The GIF always shows r37 and NEXRAD. Read about <a href="https://www.star.nesdis.noaa.gov/cris/ATMS_background.php">ATMS channels</a> and <a href="https://www.star.nesdis.noaa.gov/goes/documents/ABIQuickGuide_Band13.pdf">GOES infrared</a>.</p>
+  <section id="evaluation" hidden aria-labelledby="scoreHeading">
+    <h2 id="scoreHeading">How well did the rain bands match radar?</h2>
+    <p class="evidence">These scores are for the <a href="?start=00&amp;test=harbor&amp;h=6&amp;pause">r38 Coastal cores</a> forecast method across archived launches. They stay fixed as the maps above change.</p>
+    <div class="choices">
+      <label>Sample <select id="sample">
+        <option value="final">2026 · Reserved test</option>
+        <option value="primary">2025 · Development</option>
+        <option value="alternate">2025 · Other hours</option>
+      </select></label>
+      <label>Echoes <select id="intensity">
+        <option value="20">20 dBZ and up</option>
+        <option value="35">35 dBZ and up</option>
+        <option value="45">45 dBZ and up</option>
+      </select></label>
+    </div>
+    <p id="scoreSummary" class="evidence" role="status"></p>
+    <div class="overview">
+      <div>
+        <div class="measure"><h3>Placement by forecast hour</h3><span class="metricNote">All five radars · Higher is better</span></div>
+        <div class="series"><span style="--key:#6de4c5">r38 Coastal cores</span><span style="--key:#ffb774">r37</span><span style="--key:#a3b9f9">r36c</span></div>
+        <svg id="placementPlot" role="img" aria-labelledby="plotLabel" viewBox="0 0 540 248"></svg>
+        <p class="tiny">Fractions skill measures how closely the forecast matches the share of each 33 km square that contains echoes. A score of 1 is perfect. The chart scales to the selected intensity.</p>
+        <details><summary>Scores for each forecast hour</summary>
+          <table id="byHour"><thead><tr><th scope="col">Hour</th><th scope="col">r36c</th><th scope="col">r37</th><th scope="col">r38</th></tr></thead><tbody></tbody></table>
+        </details>
+      </div>
+      <div>
+        <div class="choices">
+          <label>Hours <select id="leadGroup">
+            <option value="middle">04–12</option>
+            <option value="early">01–03</option>
+            <option value="late">13–18</option>
+            <option value="total">01–18</option>
+          </select></label>
+          <label>Area <select id="group">
+            <option value="all">All five radars</option>
+            <option value="low">Low pressure</option>
+            <option value="calendar">Regular starts</option>
+            <option value="near">Within 90 km</option>
+            <option value="LGX">Langley Hill · WA</option>
+            <option value="BHX">Eureka · CA</option>
+            <option value="MUX">San Francisco Bay · CA</option>
+            <option value="VBX">Vandenberg · CA</option>
+            <option value="NKX">San Diego · CA</option>
+          </select></label>
+        </div>
+        <table id="paired"><thead><tr><th scope="col">Radar check</th><th scope="col">r36c</th><th scope="col">r37</th><th scope="col">r38</th></tr></thead><tbody></tbody></table>
+        <p class="tiny" id="checks" aria-live="polite"></p>
+        <p class="tiny" id="uncertainty"></p>
+      </div>
+    </div>
+    <details>
+      <summary>How to read the checks</summary>
+      <p class="evidence">Each forecast is checked against the same coastal radar cells at the same time. The test covers ocean 24 to 135 km from each radar. Missing scans, areas too far offshore and ambiguous strong readings are excluded. Radar cannot confirm individual bands over the open ocean.</p>
+      <p class="evidence">Detection counts observed echoes that the model forecasts in the same cell. False share is the fraction of forecast echoes where the radar is below the selected threshold. The clear-cell count uses locations under 5 dBZ. The release limit is three additional false 20 dBZ echoes per 1,000 clear cells compared with each earlier version.</p>
+      <p class="evidence">Filled gaps are clear cells between observed echoes where the forecast shows rain. Trails are echoes that stayed in the forecast after radar cleared. New echoes are hits at locations that were clear one hour earlier. Lower false share, fewer filled gaps and fewer trails are better. A dash means there was no usable denominator.</p>
+      <p class="evidence">The 2025 samples helped develop the method. The 2026 comparison used a frozen version. The other forecast models in the map viewer have no role in these forecasts or scores.</p>
+      <a class="scorefile" href="verification.json" download>Download the comparison data</a>
+    </details>
+  </section>
 </main>
 <script>
 'use strict';
@@ -448,6 +545,111 @@ window.addEventListener('keydown',e=>{
   if (e.key==='ArrowLeft'||e.key==='ArrowRight') {e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
 });
 init();
+/** Keep the fixed radar results independent of playback and the image references. */
+async function showVerification() {
+  const section=byId('evaluation');
+  if(!section)return;
+  let data;
+  try {
+    const r=await fetch('verification.json',{cache:'no-store'});
+    if(!r.ok)return;
+    data=await r.json();
+    if(data.final.n!==103 || data.primary.n!==104 || data.alternate.n!==75)return;
+  } catch {return;}
+  const plot=byId('placementPlot');
+  const format=(x,places=3)=>Number.isFinite(x)?x.toFixed(places):'—';
+  const percent=x=>Number.isFinite(x)?(100*x).toFixed(1)+'%':'—';
+  const signed=x=>(x>0?'+':'')+format(x,4);
+  const count=x=>x.toLocaleString('en-US');
+  function row(body,label,values,render) {
+    const tr=document.createElement('tr');
+    const th=document.createElement('th');
+    th.scope='row';
+    th.textContent=label;
+    tr.append(th);
+    for(const number of values) {
+      const td=document.createElement('td');
+      td.textContent=render(number);
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  function draw(scores,level,year) {
+    const body=byId('byHour').tBodies[0];
+    body.replaceChildren();
+    plot.replaceChildren();
+    const peak=Math.max(.01,...scores.flat().filter(Number.isFinite));
+    const step=peak<=.05?.01:peak<=.1?.02:peak<=.25?.05:peak<=.5?.1:.2;
+    const ymax=Math.min(1,Math.ceil(peak/step)*step);
+    const X=i=>56+i*27.4, Y=v=>210-191*v/ymax;
+    const colors=['#a3b9f9','#ffb774','#6de4c5'];
+    function add(tag,props,label) {
+      const element=document.createElementNS('http://www.w3.org/2000/svg',tag);
+      for (const [k,v] of Object.entries(props))element.setAttribute(k,v);
+      if(label!==undefined)element.textContent=label;
+      plot.append(element);
+      return element;
+    }
+    add('title',{id:'plotLabel'},year+' placement of '+level+' dBZ echoes at hours 1 through 18. Exact results in the table below.');
+    const labelStyle={'font-family':'Mono, monospace','font-size':15,fill:'#acbfd4'};
+    for(let j=0;j<=Math.round(ymax/step);j++){
+      const y=Y(j*step);
+      add('line',{x1:X(0),x2:X(17),y1:y,y2:y,stroke:'#304259'});
+      add('text',{x:43,y:y+5,'text-anchor':'end',...labelStyle},format(j*step,step<.1?2:1));
+    }
+    scores.forEach((s,i)=>{
+      if(i===0 || (i+1)%3===0)add('text',{x:X(i),y:236,'text-anchor':'middle',...labelStyle},'F'+digits(i+1));
+      row(body,'F'+digits(i+1),s,v=>format(v,4));
+    });
+    colors.forEach((color,j)=>{
+      let path='',active=false;
+      scores.forEach((s,i)=>{
+        if(!Number.isFinite(s[j])){active=false;return;}
+        path+=(active?'L':'M')+X(i)+' '+Y(s[j])+' ';
+        active=true;
+      });
+      add('path',{d:path,stroke:color,fill:'none','stroke-linejoin':'round','stroke-width':j===2?3.7:2.5,'stroke-dasharray':['4 4','10 5','none'][j]});
+      scores.forEach((s,i)=>{
+        if(Number.isFinite(s[j]))add('circle',{cx:X(i),cy:Y(s[j]),r:j===2?3.7:2.3,fill:color});
+      });
+    });
+  }
+  function refreshVerification() {
+    const key=byId('sample').value;
+    const level=byId('intensity').value;
+    const group=byId('group').value;
+    const check=data[key];
+    const panel=check.groups[group];
+    const a=panel[byId('leadGroup').value][level];
+    const body=byId('paired').tBodies[0];
+    const falseCount=check.groups.all.middle['20'].false_per_1000;
+    const extra=format(falseCount[2]-falseCount[1],1);
+    byId('scoreSummary').textContent=check.n+' paired launches · '+check.excluded.length+' excluded for missing inputs'+(key==='final'?
+      (check.failed.includes('all/middle/20/false_per_1000')?' · At hours 4–12, r38 produced '+extra+' more false 20 dBZ echoes per 1,000 clear cells than r37. The limit was 3.':check.failed.length?' · The experimental version missed a release requirement.':' · All required numerical checks passed.'):
+      ' · Development sample');
+    body.replaceChildren();
+    row(body,'Placement',a.fss33,v=>format(v,4));
+    row(body,'Detection',a.detection,percent);
+    row(body,'False share',a.far,percent);
+    if(level==='20'){
+      row(body,'False / 1,000 clear',a.false_per_1000,v=>format(v,2));
+      row(body,'Filled gaps',a.gap_filled,percent);
+      row(body,'Trails',a.trail,percent);
+      row(body,'New echoes found',a.onset,percent);
+      row(body,'Forecast area',a.coverage,percent);
+      row(body,'Observed area',a.frequency,percent);
+    }
+    byId('checks').textContent=count(a.events)+' observations at or above '+level+' dBZ in '+count(a.valid)+' valid cell-hours.'+(group==='low'||group==='calendar'?' '+panel.n+' launch times in this group.':'');
+    byId('uncertainty').textContent=a.ci && a.ci.flat().every(Number.isFinite)?
+      '95% interval for the change in placement, resampling entire launches. Compared with r37, '+a.ci[1].map(signed).join(' to ')+'. Compared with r36c, '+a.ci[0].map(signed).join(' to ')+'.':'';
+    draw(check.hours[level],level,check.year);
+  }
+  for(const k of ['sample','intensity','group','leadGroup'])byId(k).addEventListener('change',refreshVerification);
+  refreshVerification();
+  section.hidden=false;
+  if(location.hash==='#evaluation')section.scrollIntoView({block:'start'});
+}
+showVerification();
 </script>
 </body>
 </html>

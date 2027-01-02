@@ -6,6 +6,51 @@
 
 ## Start here
 
+### 2 January 2027, 01:15 UTC · r38 comparison completed, r37 remains public
+
+- **Decision** — Keep the national forecast on r37. A complete 3 km
+  Pacific candidate ran to F18. It passed the two 2025 development
+  screens. The fixed 103-launch 2026 test failed the user's false-echo
+  limit. During F04–12, r38 detected 45.7% of 20 dBZ echoes against
+  28.3% for r37, but added 13.07 false echoes per 1,000 clear cells.
+  The allowance is 3. The conventional false share rose from 72.5% to
+  73.2%. The [development log](fart-r38-pacific.md) records the three
+  failed criteria, statistical intervals, regional issues and candidate
+  hashes. Do not enable the staged `r38harbor` snapshot.
+- **Public comparison** — [00Z forecast with HRRR as visual reference](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=00&test=harbor&ref=hrrr&h=6&pause)
+  · [first matched radar hour](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=00&test=harbor&ref=observed&h=1&pause)
+  · [radar scores and curves](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=00&test=harbor&h=6&pause#evaluation).
+  This is a separate forecast comparison. The 08Z run is a retrospective
+  case study. The 23Z and 00Z candidates were saved before their F01.
+  HRRR and RRFS are image references only and never enter the forecasts,
+  calibration or scores. The 00Z Coastal cores F01 placement was .719,
+  below .825 / .800 for r36c / r37. At 23Z the first two hours scored
+  .818 for deltaNest, up from .770 / .761. Both statements use five-site
+  33 km fractions skill at 20 dBZ. Coverage is limited to observed
+  coastal ocean. The case study cannot verify a low far offshore.
+- **National publisher** — At 01:13:27 the 00Z release finished all
+  85 frames in 3,441 s. Verified on the public runs and availability
+  endpoints. Composite reflectivity is available through F60. Published
+  inputs and 154 products are unchanged. The status file marked completion
+  before the next change. At 01:13:40 during the idle gap, activated
+  `r37current` to save a single 01Z observation packet and FART comparison.
+  Only the recording hour and mount paths differ from `r37room`. Both
+  have the same weather code and priority. The active pin is
+  `cc480ad20492678a781426daba2feb051b8903e40798cfb75ded8f61888f677f`
+  (328 files, 15 companions). The 16/17 GiB limits and 3.5 CPU ceiling
+  remain. Check `W=data/performance/fart-r38-20270101` and
+  `$W/publishing/fresh/activation.log`. If needed, roll back while idle
+  before minute 16 with `bash "$W/publishing/fresh/switch.sh" back`.
+  The one-issue recording expires on its own.
+- **Separate research** — The M5 prepared 370 archived launches.
+  The M1 trained a five-outcome model for new, continuing, weak, cleared
+  and dry cells on 260 starts from 2021–23. The other 110 starts from
+  2024 selected epoch 1. All later observations are labels only.
+  The checkpoint is `$W/work/survivalAll/survival.pt` with SHA256
+  `2e3a3f958d23721d2234fbf056d29caf1001b42b42913a58d2be0188cef617c3`.
+  Its loss is a component diagnostic. Only paired radar scores can
+  establish an improvement in the forecast.
+
 ### 2 January 2027, 00:18 UTC · Publisher memory and first new forecasts
 
 - **Public maps** still use r37. The 23Z update stopped after 77 frames at

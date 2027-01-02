@@ -1266,3 +1266,77 @@ The 2026 calendar has SHA256
 Generation on M5 started at 00:46:17 UTC from commit `d79c0c1`.
 The presence of observation files and sensor readiness can be audited
 without examining the verification scores.
+
+### Reserved r38 result, 2 January 00:51 UTC · Keep r37 on the main map
+
+The six M5 processes finished 103 launches at 00:50. Both the calendar and
+network hashes passed. All 1,854 forecast hours were fixed before scoring.
+The forecast list is in `$W/final-plan/issued.sha256` with digest
+`1ab07471c1c002fd894bb79ceeefb1149a8987e5b67b6a1acdd9181cb44dada3`.
+The verification used 3,500 whole-launch bootstrap replicates, all five
+NEXRAD sites and the planned 24–135 km water mask. The five known
+December absences were the only exclusions. Archive
+`$W/scores/r38Final/2026/{scores.npz,report.json,screen.json}`, report hash
+`8c9757a8b260bad23a51226393201c407fd525ca4935848f8866fd65f2bfe633`.
+The [radar scorecard](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=00&test=harbor&h=6&pause#evaluation)
+shows all 18 hours and lets readers select period, region and intensity.
+Generate its statistics with `scripts/r38_scorecard.py "$W/scores" verification.json`.
+
+| 20 dBZ, r36c / r37 / r38 | Placement FSS33 | Detection | False share | False / 1,000 clear |
+|---|---|---|---|---|
+| F01–03 | .551 / .526 / .668 | .421 / .345 / .485 | .714 / .701 / .571 | 29.37 / 21.79 / 12.02 |
+| F04–12 | .443 / .424 / .464 | .329 / .283 / .457 | .744 / .725 / .732 | 29.41 / 21.93 / 35.01 |
+| F13–18 | .361 / .348 / .402 | .280 / .251 / .316 | .763 / .754 / .733 | 31.27 / 26.24 / 27.27 |
+| F01–18 | .431 / .411 / .471 | .327 / .282 / .412 | .745 / .730 / .711 | 30.02 / 23.34 / 28.53 |
+
+- The fixed 2026 candidate **failed** F04–12 false share and false
+  coverage, and total false coverage. At F04–12 the paired increase
+  over r37 was 13.07 false echoes per 1,000 clear cells (95% interval
+  5.99 to 20.53). The limit is 3. The alternative clear-only ratio
+  was .665 / .632 / .629, which passes. Preserve both definitions.
+- The 20 dBZ detection increase over r37 was 17.4 percentage points
+  (95% interval 11.3 to 24.5). The FSS difference of .040 has a
+  95% interval of −.018 to .110. For all hours the FSS difference
+  of .060 has a 95% interval of .017 to .105. The equal-area FSS33
+  during F04–12 was .699 / .685 / .683. Much of the extra detection
+  came from forecasting a larger area.
+- At F04–12, FSS35 was .121 / .117 / .188 and FSS45 was .008 /
+  .011 / .023. The paired intervals for both include zero. Late
+  FSS35 fell to .110 against .141 / .123. The 30 low-pressure launches
+  improved FSS20 to .536 against .496 / .484, but 31% of radar gaps
+  were filled compared with 28% / 25%. Overall the model filled 24.0%
+  of radar gaps and left 30.3% of old echoes in place at F04–12.
+  The corresponding r37 numbers were 16.2% and 21.2%.
+- At MUX the detection increase from .122 to .447 accompanied a jump
+  in filled gaps from .053 to .276. At BHX detection fell from .486 to
+  .441 while gap filling declined. Do not fit to these individual sites.
+  No strong-core skill claim is justified over the open ocean.
+- The comparison page is public. The staged publisher `r38harbor` was
+  **never activated**. Do not tune or score a replacement on this
+  reserved set. The early result is useful but does not qualify the
+  F01–18 package for activation.
+
+### New experiment, 2 January at 00:53 UTC · Echo survival
+
+The follow-up asks whether a learned assessment of cloud depth, air
+motion, drying and disagreement between the two echo estimates can
+preserve the position of rain without filling clear areas. Keep the
+original r38 weights fixed, retain the strong-core transition and
+leave outside models entirely out of this workflow. Train the new
+transition probabilities on 2021–23 and select a checkpoint on 2024.
+Those years were also used for earlier networks. Screen on 2025 only.
+The first 2026 comparison above stays closed to all further tuning.
+
+Before fetching the additional radar, `scripts/r38_confirmation.py`
+froze 85 starts (34 low pressure) with calendar digest
+`9e71ebc039a77dd7cb32613ebda1a99e225d1b601d76cd5a5ebde9fe719a718a`.
+The separate root is `$W/confirmation` on Vibe and `confirmation/` on M5.
+Starts at 00 UTC occur every six days from 4 January 2026 and every
+other day under the same lagged pressure rule. All F−1 through F18
+radar times are disjoint from those in the first set. Neighboring days
+can still share weather systems. This is a further test of generalization
+to different days, with no claim of an independent weather year.
+Require the existing F04–12 and F01–18 gate on both development clocks
+before checking one frozen revision on this sample. No reinterpretation
+of the 3 per 1,000 limit or the failed result above. Collate only launch
+scans for prediction and quarantine the remaining radar hours.

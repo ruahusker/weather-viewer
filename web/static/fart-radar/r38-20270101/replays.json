@@ -34,5 +34,11 @@
     "folder": "joint",
     "title": "Radar agreement",
     "description": "The same atmosphere drives two estimates. One tracks how long rain can survive. The other uses changes between radar scans. Weak returns fade where they disagree. Watch southwest of Los Angeles at F07 and F12. The test still keeps too much coastal rain after F12."
+  },
+  {
+    "id": "coastal",
+    "folder": "coastal",
+    "title": "Coastal cores",
+    "description": "This replay uses the same method as the 00 UTC Coastal cores forecast. The rain bands come from FART’s atmosphere and changes in observed echoes. Strong cores keep more of their radar power in the coastal transition. Compare the gaps with the radar coverage mask."
   }
 ]
