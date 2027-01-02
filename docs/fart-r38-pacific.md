@@ -679,3 +679,543 @@ The weather varied between samples. Compare within the same clock set.
   those publications. Build the local library in the private work directory
   with `python -B scripts/r38_build.py "$W/native"`. The C++ source hash
   for this pass is `cad5baef76084971db4afe73f6eb73d8536695ce43f543616d0beb8e20f5fe0a`.
+
+## 20:54–22:11 UTC · What can be checked offshore
+
+All forecast changes here are private. The [California replay](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?test=motion&base=hrrr&obs=ir&h=7)
+is an unlisted public illustration of the 1 January 08 UTC start. It
+does not switch the operational release. The older `buoys` and `hydro`
+views remain selectable. The `motion` option is freshBoth below. Each
+folder has its own self-contained GIF with r37 on the left. See
+`scripts/r38_loop.py`, `scripts/r38_replay_sensors.py` and
+`web/static/fart-radar/r38-20270101/`. The generated artwork stays
+on Vibe, outside Git.
+
+- **Comparisons only.** `r38_replay_reference.py` has a separate path for
+  the HRRR 08 UTC and RRFS 06 UTC composite reflectivity frames. It reads
+  only the reference archives and the shoreline and emits PNGs in
+  `visual-only/`. The browser adds the two hours to the RRFS lead. The
+  reference maps match valid time. No model feature, mask, label, parameter
+  selection, fallback or score is sourced from those models.
+- At F07, just 4,958 of 41,320 water cells inside the California box were
+  observed by the five-radar archive. A gray area has no evidence of either
+  wet or clear conditions. The Pacific picture alone cannot prove that a
+  low, rain band or core is in the right place. Radar remains the primary
+  check in coverage. NDBC checks pressure and wind at the platforms.
+- GOES-18 C13 and C10 show infrared and lower water vapor brightness
+  temperatures. Use the actual end time and require an image produced
+  by the valid hour. Raw calibrated ATMS channels 16, 17 and 18 supply
+  different evidence about the cloud field. They do not measure composite
+  reflectivity. The best early view is NOAA-21 at 09:43–09:45 UTC near
+  F02. NOAA-20 crossed at 10:40–10:43 near F03. The pass at 20:20 covered
+  only a small eastern portion of the map. The display matches each
+  footprint to the nearest hour, keeps the quality flags, rejects likely
+  land contamination and leaves gaps. Widths are approximate. F02 covers
+  about 95% and 68% of the visible water at 88.2 and 165.5 GHz respectively.
+  The [NOAA channel table](https://www.star.nesdis.noaa.gov/cris/ATMS_background.php)
+  explains the differing nadir beam sizes. Raw observations stay in
+  `$W/verification/atms-beams/` for this retrospective check. No pass
+  after 08 UTC entered the forecast.
+
+### Mooring pressure and wind
+
+The M1 trained `mooringA` on 40,660 issue times during 2011–24. The
+network passes information between 24 NDBC platforms at 11 lags from
+one to 25 hours and learns station-to-station pressure differences. It
+also reads available GOES thermal and motion inputs from 2021 onward
+and ATMS from 2023. The five withheld stations stay out of initialization.
+The selected epoch was 14/16. The graph digest is
+`779b63a9c0c63e79985ee8b90b86506012de3e0e26d8d99fba7b4fc03f947afe`.
+
+**Before gridding**, on 198,356 paired 2025 station-hours, pressure MAE
+fell from 1.360 to 1.002 hPa. In the 4,678 low-pressure pairs it fell from
+3.665 to 2.567. Wind vector error on 195,478 pairs dropped from 2.934
+to 2.581 m/s and pressure-difference MAE on 270,032 pairs from .861 to
+.528 hPa. These are station forecasts. They exclude gridding and the
+further surface and upper-air adjustments in the published system.
+
+| M1 ablation | Pressure | Low pressure | Wind | Pressure difference |
+|---|---:|---:|---:|---:|
+| mooringNoSat, omit imagery | 1.009 | 2.563 | 2.579 | .531 |
+| mooringRecent, 2021–24 only | 1.056 | 2.887 | 2.701 | .557 |
+| mooringPoint, no contrast loss | .999 | 2.640 | 2.588 | .550 |
+
+Longer station histories helped more than the added satellite inputs in
+this experiment. The 1 January 08 UTC launch had California pressure
+MAE 4.019 to 2.357 hPa for F01–13. For buoy 46054 at F07 the reported
+995.73 compared with 1004.80 and 1000.57 before gridding. The gridded
+r37 value was about 1002.3.
+
+**After gridding**, we compared the same private marine column, the
+station replacement, then the graph with residual objective analysis
+`mooringA-oi1`. The last method uses 170 and 105 km covariance scales
+for pressure and winds. On 104 development starts pressure MAE went
+2.059 / 1.927 / 1.476, pressure MAE in lows 4.996 / 4.308 / 2.988 and
+wind error 3.827 / 3.698 / 3.276. At the five withheld platforms those
+numbers were 1.741 / 1.698 / 1.753, 2.570 / 2.456 / 3.140 and
+4.054 / 3.950 / 3.778. **Reject the extra pressure correction for now.**
+It hurt the withheld lows. In the inspected January 08 UTC case the
+result looked much better, an illustration of the risk of choosing a
+method from a single storm.
+
+| F01–13, 22 platforms, 286 pairs | r36c | r37 | private column | mooringA | mooringA-oi1 |
+|---|---:|---:|---:|---:|---:|
+| Pressure MAE, hPa | 1.92 | 2.11 | 2.37 | 1.96 | 1.73 |
+| Wind error, m/s | 6.62 | 6.09 | 6.05 | 5.62 | 5.41 |
+| Pressure at withheld sites, 65 pairs | 2.22 | 2.07 | 2.36 | 1.96 | 1.81 |
+| Wind at withheld sites | 7.48 | 6.60 | 6.50 | 6.30 | 6.52 |
+
+Use `ndbc-v-13.log` for the corrected comparison with consistent wind
+units. One inactive station had no 5-day file. The underlying scripts
+are `r38_marine_sensors`, `r38_mooring_train`, `r38_mooring_score`,
+`r38_mooring_map` and `r38_case_buoys`.
+
+### Radar results and limitations
+
+| 2025, 104 starts, F04–12 | 20 FSS33 | Detection | False per 1,000 | 35 FSS33 | 45 FSS33 | Equal area 20 |
+|---|---:|---:|---:|---:|---:|---:|
+| r36c | .353 | .498 | 64.08 | .126 | .014 | .710 |
+| r37 | .355 | .456 | 53.85 | .124 | .014 | .697 |
+| gradRank | .461 | .572 | 55.39 | .254 | .020 | .706 |
+| gradSense | .494 | .536 | 32.90 | .276 | .023 | .696 |
+| graphNative | .511 | .469 | 36.47 | .254 | .022 | .707 |
+| gradLife | .524 | .457 | 34.58 | — | — | — |
+| lifeSense | .494 | .528 | 31.95 | — | .009 | — |
+| lifeRank | .469 | .580 | 54.73 | .243 | .017 | — |
+| hydroFirst, window pilot | .499 | .451 | 25.20 | .171 | .008 | .690 |
+| hydroSense, window pilot | .479 | .538 | 29.91 | .199 | .012 | .684 |
+| hydroRank, window pilot | .472 | .537 | 36.26 | .207 | .011 | .686 |
+
+- gradRank filled .349 of measured gaps against .294 for r37. gradSense
+  filled .256. The graph helped pressure but graphNative detection fell
+  short of r36c. Equal-area FSS at 45 dBZ was .161 against .165/.242.
+  The r38 window runs include the old background at the map boundary.
+- The M1 selected `lifeA` epoch 13 on a five-state transport and transition
+  model. 561 training launches, 104 development launches. At 24 km the
+  F04–12 relative squared error at 20 dBZ dropped from 1.146 for static
+  transport to .765, overlap .374 to .467. F13–18 improved from 1.447 to
+  .875, overlap .197 to .330. Adding this broad-scale guidance to 3 km
+  forecasts produced mixed results. lifeRank kept .422 of dissipated echoes
+  and filled .358 of measured gaps, both worse than .390/.294 for r37.
+- The initial 3 km liquid model `liquidA` reached correlations of
+  .686/.679/.516/.314 in the M1 collocation test at epoch 8. The
+  `--finite-rate` trial with subcloud drop diffusion uses `native-test/`
+  and source hash `bb7704d7ffd738cb7589f7bbbeb447a229a3bbf8e7fb7b3722a34fe29051c6bd`.
+  See [raindrop evaporation](https://journals.ametsoc.org/view/journals/apme/40/9/1520-0450_2001_040_1607_aasfre_2.0.co_2.xml).
+  On the January case, raw liquid fallout discrimination improved from
+  .502 to .890 AUC at F01 and .514 to .636 at F03, then fell from .450 to
+  .420 at F05 and .418 to .402 at F12. These are flux diagnostics.
+  A more physical early flux did not solve late echo placement.
+- M5 hydroPilot used 314 training launches, 27,439 windows and the same
+  104 evaluation launches, 9,123 windows. The selected epoch 4 is
+  `hydroSnap4` with SHA256
+  `d45a2fe0aac65be59963bfe47dca5db9893380397b7f97c108fba53f312f5e46`.
+  The run ended at epoch 8. The January illustration used localRank on
+  this checkpoint. It filled .880 of observed gaps and scored .423 at
+  20 dBZ in the California box. The graph scored .540 with .578 gap
+  fraction and the graph plus objective analysis .538 with .541.
+  M5 hydroFull started with all 743 qualifying training launches,
+  64,852 windows and the same development set.
+- M1 seedDrift tests two real launch scans, confidence by age and range,
+  then learns a bounded wind adjustment before transport of the rain
+  fractions. A coarse reflectivity category capped below 35 dBZ cannot
+  extinguish a strong conditional tail. The packet builder reads only
+  F−1 and F00, independent of later scan availability. It prepared 956
+  issue pairs including additional starts without all required features.
+  Only 561 training and 104 development launches qualify for this test.
+
+### Deformation southwest of Los Angeles
+
+At 30.85–33.8° N, 123.4–118.6° W, compute the maximum singular value
+of the forward or backward parcel map. Rigid rotation has value one.
+The January graphA replay had median factors for rain/cloud of 1.09/1.18
+at F01, 1.86/2.55 at F07 and 3.01/5.70 at F12. At F12, 51% and 77%
+of the respective paths had factors above three. Reusing a single
+satellite texture at that deformation stretched it into long streaks.
+The local orientation coherence in the F12 diagnostic patch was .537 in
+the raw moderate head, .836 in the traced contrast, .782 after decoding,
+and .380 for the observed C13. The last number describes cloud texture
+only. It cannot establish echo shape.
+
+The `--renewal flow` test uses a larger wind neighborhood in locally
+strained flows. `fade` lets launch contrast lose influence with time and
+deformation. `both` applies both. None draws shapes or smooths the final
+radar picture. On the saved full grid the fraction of active patches
+with directional coherence over .82 fell from .454 to .059 at F12 for
+`both`. The California coastal F04–12 FSS33 at 20 dBZ also fell from
+.540 to .509. Flow alone scored .515, fading alone .539. On the first
+two F13–18 hours the combined forecast scored .480 over all five sites
+versus .725/.611 for r36c/r37. The corresponding 35 dBZ scores were
+.104 versus .711/.602. These early comparisons are a reason to hold the
+release. Tests must cover the entire period and other weather regimes.
+
+## 22:14–22:58 UTC · Reproduction, operating cost and placement
+
+The 20Z and 21Z live attempts ran out of time and were withdrawn. The 22Z
+attempt uses the original r37 models with two V4 batches when memory
+permits. The old and new batch runs on Vibe gave identical results on
+19 hours each for both the r37 and r36c branches. The r37 tile durations
+summed to 97.13 versus 62.61 seconds, r36c 95.51 versus 58.50. Peak RSS
+rose about 467 MiB. See `$W/publishing/`, in particular `paired.py` and
+`batch-{trial,reference}.log`. Vibe installed `r37fast` at 22:14:07 UTC.
+The operational priority, cadence, 350% service ceiling, 14/15 GiB memory
+limits and retention stayed the same. This benchmark covers individual
+tiles. No whole-run timing guarantee follows from it.
+
+The next profile, `22-middle.raw`, shows significant time in both
+conditions and rendering. A second **runtime-only** candidate,
+`r37work`, lets one gust block start even while the history worker is
+busy. It requires both the previous overlap option and
+`WX_PLAINS_GUST_WORKER=1`. It uses the same memory guard as V4 and
+joins both workers before the next fork. In
+`$W/publishing/compare-conditions.py` the comparison uses three archived
+FART starts, deterministic synthetic physics channels for exercising the
+interface, the current gust and QPF networks and 66,616 cells each. All
+14 fields had identical bytes on all paths. F13 / F36 / F60 median
+condition seconds with a busy history slot were .570 / .598 / .653,
+versus .381 / .377 / .412 when an extra slot was available. This is a
+partial workload and does not include real history contention. The stage
+and rollback checks are in `$W/publishing/gust/`.
+
+### What to measure in addition to equal-area placement
+
+`scripts/r38_rank_audit.py` deliberately passed a spatially constant
+forecast to the equal-area check. Given the correct observed event count
+in each radar scene, fractional allocation of ties scored .731 / .542 /
+.225 at 20 / 35 / 45 dBZ for F04–12. The first two exceed both FART
+controls despite having no location information. Continue reporting
+equal-area FSS and the actual operating map. Also inspect
+`centered_fss33` and `corr33` in new reports. These compare departures
+from each site-hour mean and give a uniform field zero covariance.
+They cannot rescue a failure on actual coverage, false echoes, or the
+ordinary 33 km placement score.
+
+### Development comparisons
+
+Same 104 primary 2025 development launches. The table covers F04–12.
+FSS uses a 33 km window, POD is point detection at 20 dBZ and false
+coverage counts calls of at least 20 dBZ per 1,000 cells below 5 dBZ.
+The first two rows are previous **FART** forecasts. Window screens
+must be repeated on the native grid before making a decision.
+
+| Test | FSS20 | POD20 | False / 1,000 | FSS35 | FSS45 |
+|---|---:|---:|---:|---:|---:|
+| r36c | .353 | .498 | 64.08 | .126 | .014 |
+| r37 | .355 | .456 | 53.85 | .124 | .014 |
+| graphNative | .511 | .469 | 36.47 | .254 | .022 |
+| fadeNative | .501 | .469 | 32.25 | .264 | .032 |
+| bothNative | .505 | .468 | 32.52 | .248 | .017 |
+| hydroNative | .471 | .549 | 31.77 | .186 | .010 |
+| hydroPassive | .471 | .549 | 31.72 | .186 | .011 |
+| hydroFinite | .472 | .547 | 31.48 | .184 | .010 |
+| fullSense, window | .461 | .549 | 34.43 | .181 | .001 |
+| fullRank, window | .423 | .587 | 52.85 | .181 | .006 |
+| seedSense, window | .493 | .542 | 33.48 | .278 | .010 |
+| seedRank, window | .488 | .541 | 48.40 | .246 | .013 |
+| seedBands, window | .480 | .540 | 54.64 | .254 | .017 |
+| phaseSeed, native | .480 | .538 | 29.93 | .264 | .010 |
+
+- **Stop simple hydro variants.** Feedback, passive water and finite
+  evaporation had similar radar skill. Full M5 hydro training used 743
+  launches, selected epoch 3 and stopped at 7. The January case still
+  filled most of the coastal gaps. The stronger tails did not recover.
+- **M1 radar development.** The primary 24 km relative error at 20 dBZ,
+  F04–12, was .7655 without launch radar, .7620 with radar,
+  .7588 with adjustable motion only, .7484 with both and .7492 with
+  a second tendency correction. The last two forecast-to-observed area
+  ratios were 1.145 and 1.098. Preserve the negative result. Explicit
+  growth from motion-aligned F−1 and F00 did not by itself lower the
+  middle-period error. Only the two initial scans may influence the
+  trajectory. A paired radar increment also runs that same network with
+  the radar channels absent and applies just the difference in log odds.
+- **Different tests can disagree.** With phaseSeed the share of filled
+  20 dBZ gaps fell from .383 / .294 to .219 on the 104 starts. In the
+  inspected January California box it was .947. On 75 secondary 06/18 UTC
+  starts (`phaseClock`), FSS20 was .356 / .303 / .413 and detection
+  .258 / .178 / .352. The corresponding false counts were 14.76 /
+  10.02 / 9.51. FSS35 was .205 / .088 / .186 and FSS45 .008 / .003 /
+  .006. Keep this version private. A better average can hide a broad
+  shield in a deep low and weaker core localization.
+- **Separate ranks.** `seedBands` uses individual local log-odds
+  anomalies at each intensity, with monotone nesting. It recovered
+  some 45 dBZ structure on the main window screen. It also filled .322
+  of gaps versus .294 for r37 and produced 40.17 versus 36.37 false
+  calls per 1,000 in the late band. The January replay `newBands` still
+  covered too much coastal water.
+
+### Optional release path
+
+The production code starts observation collection in the existing
+publisher pool. Two launch scans per radar are decoded and mapped with
+the training decoder. Check issue, scan end and creation timestamps,
+the actual radar origins, at least three complete radar pairs, the
+GOES thermal history and the release manifest before using them.
+Prepare and validate the entire series before applying the first
+forecast. Failed preparation keeps r37. The national base remains in the
+coastal transition, easing toward the continuation in F17–18. No land
+replacement, change to F00 or change to QPF. The existing publisher
+still bounds its companion 1 km reflectivity by the composite.
+
+The first Vibe trial re-fetched ten archived radar volumes and all
+required GOES measurements in 2.734 s. The privately coupled analysis
+matched the archived initial inputs and issued drivers. Atmosphere,
+preparation and all 18 leads took 10.87, 9.16 and 6.69 s. Rebuilding the
+controls for the test brought wall time to 64.07 s and RSS to about
+2 GiB. The M5 replay stores compressed fields. Against Vibe the four
+threshold disagreement counts were 366, 426, 47 and 8 over roughly
+3.45 million Pacific water cell-hours. This is cross-host repeatability,
+not weather accuracy. The first test bundle is a rehearsal, not a
+release candidate. Reproduce from the repository root with
+`W=data/performance/fart-r38-20270101`, `D=data/performance/fart-r37-20270101`
+and the same national environment as the forecast.
+
+```bash
+data/plains/env/bin/python -B scripts/r38_check_live.py "$W" "$D" \
+  "$W/bundles/phaseSeed" --fetch --validate --compare
+```
+
+### January 1, 23:23 UTC · Independent forecast and operating points
+
+The r37fast 22 UTC run made it through F84. The weather publisher reports
+3,380.3 s. Its service occupied the slot for 3,385.4 of 3,453 seconds.
+At 23:12:39 UTC the idle publisher switched to r37record. The tests of
+14 conditions fields at three leads, the old and new manifests, the
+isolated recording smoke check and 138 tests passed. The additional slot
+is for gusts when the history thread is busy. This change leaves the
+forecast weights alone. No r38 code was activated. The extra record is
+restricted to 2027010123, never reused as a new issue or an observation.
+Check `$W/publishing/record` for activation, identity and rollback.
+
+The M5 and M1 screen used 104 starts in 2025. These rows use the same
+F04–12 metrics as above. Window screens reconstruct the final decisions
+near coastal radars. They must be followed by a full-resolution test.
+The diagnostic named equal area has the constant-field limitation above.
+
+| Screen | FSS20 | POD20 | False / 1,000 | FSS35 | FSS45 |
+|---|---:|---:|---:|---:|---:|
+| phaseNest | .487 | .512 | 33.72 | .254 | .010 |
+| deltaNest | .472 | .511 | 36.35 | .243 | .025 |
+| deltaBands | .467 | .501 | 38.44 | .248 | .021 |
+| centerNest | .473 | .502 | 34.45 | .235 | .013 |
+| stormNest | .462 | .534 | 40.28 | .243 | .025 |
+| coreNest | .462 | .534 | 40.28 | .243 | .021 |
+
+Nested calibration counts misses where weaker events have already excluded
+a stronger event. Its votes omit successive seasons. It never uses HRRR
+or RRFS. The new source model with a centered loss (centerNest) still
+missed some strong echoes. deltaBands missed the full-period 45 dBZ
+criterion. The deltaNest screen hurt low-pressure detection at 20 dBZ
+(.685 / .640 / .576) despite cutting false coverage to 84.27 from
+202.85 / 174.70. The separate 06/18 UTC test of the earlier deltaRank
+setting (75 launches, deltaClock) found 33.47 versus 14.76 / 10.02
+false calls at F04–12, and FSS20 .342 versus .356 / .303. Reject that
+setting. Earlier phaseClock preserved the lower false rate on this clock.
+
+At 23:22:40 UTC the deltaNest bundle produced a real-time private 23Z
+trajectory from the same initial state as the publisher. The 10 NCR
+volumes and ABI history passed their issue checks. r37 reported 18 moored
+sites, seven mobile platforms, an F01 warm start and 151 ATMS granules
+(61.53% coverage in the publisher diagnostic). No later scans or reference
+forecasts were consulted by the decoder. The private simulation took
+23.22 s for the atmospheric rebuild and 16.30 s for preparation and
+forecasting. Frozen output SHA256
+`0c4b2a2afc1a6ad9e398eae3aef392365ceee8ce0695c26e0cebe571f9c2ee2e`.
+The earlier archived Vibe run independently matched the 08 UTC
+atmosphere and had 1,403 / 1,089 / 129 / 10 disagreements at 5 / 20 /
+35 / 45 dBZ versus the compressed Mac calculation over about 3.45 million
+water cells and leads. Rebuild, then run the separate comparison only
+after the matching national background has arrived.
+
+```bash
+W=data/performance/fart-r38-20270101
+P=05e00311a059457bc2051e19f8c3664c5b7801592d64113e6616c2d90b22273a
+data/plains/env/bin/python -B scripts/r38_current.py "$W" 2027010123 \
+  --model "$W/bundles/deltaNest" --pin "$P"
+```
+
+The January 08Z case on radar-observed water in the California box
+scored F04–12 FSS20 .379 / .392 / .519, with 5,547 / 7,620 / 8,701
+hits, 765.31 / 903.93 / 526.92 false calls per 1,000 and gap-fill rates
+.612 / .867 / .711. At F13–15 it scored .286 / .184 / .187 and
+266.11 / 490.63 / 595.13 false calls. The apparent F12 improvement
+in excessive streaks south of Los Angeles does not extend to a reliable
+late clearance. Offshore coverage outside the radar mask is unknown.
+
+### 2 January 2027 · development before the reserved comparison
+
+The first private 23Z forecast was preserved at 23:22 UTC. Two additional
+forecasts were written at 23:31 and 23:57, before F01 radar became
+available. Each has the same frozen 23Z analysis and 10 launch scans.
+The recorded r37 fields matched the actual public grid through F18 for
+all three. The public 23Z run subsequently failed its F84 deadline.
+Its 19 early frames remain in the private archive.
+
+| 23Z forecast | F01 20 dBZ fractions skill | False calls per 1,000 clear | California F01 skill |
+|---|---:|---:|---:|
+| r36c | .783 | 50.21 | .352 |
+| r37 | .774 | 55.37 | .279 |
+| deltaNest | .852 | 26.26 | .339 |
+| pairedRain | .823 | 29.76 | .527 |
+| marineLift | .805 | 23.95 | .257 |
+
+These are single-hour coastal observations. There were few positive cells
+inside the smaller box. The [live-launch comparison](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=23&test=renewal&ref=observed&h=1&pause)
+lets the reader select the other experiments. The reference panels are
+images with matched valid times. Never ingest anything from the visual-only
+directory into predictors, selection, targets or verification.
+
+**Development** used a 104-start 2025 sample at 12 UTC, including 28
+pressure-selected starts. A second clock with 75 starts from 06/18 UTC
+had one low-pressure case. That additional distribution check is important.
+A placement improvement on the stormier sample can hide too much rain
+on quiet days. All entries here are development results and subject to
+selection. FSS uses a 33 km neighborhood. False calls count 20 dBZ or
+stronger forecasts over radar bins below 5 dBZ, per 1,000 such bins.
+
+| 2025, F04–12 | FSS20 | Detection | False calls | FSS35 | FSS45 | False calls on second clock |
+|---|---:|---:|---:|---:|---:|---:|
+| r36c | .353 | .498 | 64.08 | .126 | .014 | 14.76 |
+| r37 | .355 | .456 | 53.85 | .124 | .014 | 10.02 |
+| deltaNest (nestedNative) | .472 | .511 | 36.36 | .243 | .025 | 22.94 |
+| pairedRain (hybridNative) | .476 | .545 | 38.24 | .250 | .021 | 17.20 |
+| ridgeRadar (ridgeNative) | .488 | .511 | 31.17 | .279 | .022 | 17.29 |
+| marineLift (liftNative) | .497 | .537 | 31.80 | .287 | .037 | 19.11 |
+| driftLift (drLiftNative) | .516 | .516 | 28.64 | .296 | .023 | 14.35 |
+| swell (swellNative) | .512 | .518 | 26.68 | .290 | .037 | 10.92 |
+
+- M5 fitted a constrained placement correction that uses local spatial
+  support from the same launch. The radar-change estimate runs the
+  lifecycle network with and without the initial radar pair and uses
+  their difference. The M1 trained the alternative lifetime network.
+  Using the change only for stronger echoes (pairedRain) lost F01–18
+  FSS45, .010 versus .013 and .011. The ridgeRadar, shelfA/B, crisp and
+  wallsCore screens explored local minima. shelfClock and crispClock
+  had 20.25 and 23.42 false calls, failing the second clock.
+- The pressure and moisture correction uses four seasonal omissions
+  and takes the median fitted coefficient. Apply before spatial
+  placement. The stormLift, marineEdge and rainLift window passes
+  looked weaker in California. The first liftNative parallel attempt
+  with 78 launches is invalid. Workers could see a partly written JSON
+  definition. The shared manifest now uses an atomic hard link and
+  checks every worker's definition. The 104-start rerun supersedes it.
+- driftRidge, driftCore and driftWalls used the lifetime estimate with
+  refitted placement. They struggled at 45 dBZ. driftClock passed the
+  false-coverage test at 12.88 but had FSS45 .006 versus .008 and
+  .003. driftLift restored primary strong cores but failed the false
+  limit on the second clock by 1.33 calls above the allowed increase.
+- Both heads now share the decoder and see the same coast, sensors,
+  forecast times and marine analysis. In swell, a weak edge fades where
+  the estimates disagree. Higher intensity uses the radar change with
+  corroboration. A single monotone transfer precedes the coastal blend.
+  The primary F04–12 gap-fill rate was .213 versus .383 and .294, and
+  the trail rate .306 versus .455 and .390. New echo detection fell
+  to .256 versus .397 and .330. Equal-area FSS20 was .688 versus
+  .710 and .697. Removing excess rain accounts for some of the gain.
+  On the second clock FSS20 was .416 versus .356 and .303, but FSS35
+  was .146 versus .205 and .088. FSS45 was .004 versus .008 and .003.
+  Among the 75 launches 59 had no observed 45 dBZ event at F04–12.
+  A single 15 December start accounted for 23% of the 35 dBZ cells.
+- At 08Z in the January case, F04–12 California FSS20 for swell, shoal,
+  crest and cleanSeed was .507, .497, .488 and .449, above .379 and
+  .392. Their F13–16 skill (.174, .171, .163, .152) was below both
+  controls (.289 and .186). They kept coastal precipitation too long.
+  The cleanSeed second clock passed 35 dBZ with .206 but lost at 45.
+  Never treat a better picture alone as an improvement.
+- The 00Z 2 January launch used 18 moored and six mobile platforms,
+  FART's own previous F01, 172 ATMS granules (69.87% in the publisher
+  diagnostic), GOES-West and 10 radar scans. The private swell forecast
+  was saved at 00:22:31 UTC, before any later radar target. The first
+  rebuild took 26.26 s for the outer atmosphere plus 19.37 s for the
+  Pacific prediction. Its forecast checksum is
+  `b4f6b478684842deeeaae2ee1c55d7031b431e32ac0f836d13e619d6f957f727`.
+  The bundle pin is
+  `f73264c5db5b2362add3e28132f73173bcdb61084cd29d56a25fbda665c70a4f`.
+  Both this trajectory and the independent 08Z comparison are reproducible
+  under `$W/current/2027010200`, `$W/bundles` and `$W/case`. The
+  rounded Mac and full Vibe calculations at 08Z differed in 994, 933, 82
+  and 8 threshold classifications at 5, 20, 35 and 45 dBZ, respectively.
+
+### Coastal intensity experiment · 00:41 UTC on 2 January
+
+**Tested before the reserved year**. The 00Z forecasts are archived
+at [the comparison page](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=00&test=harbor&ref=rrfs&h=6&pause)
+and include the actual r37 and r36c water fields. The four r38 forecasts
+were generated independently of the later observations.
+
+| Experiment | UTC saved | Release digest prefix | Frozen forecast digest prefix |
+|---|---|---|---|
+| swell | 00:22:31 | f73264c5db5b | b4f6b4786848 |
+| pulse | 00:25:19 | fb085024c0ad | 5c30c7b61f6f |
+| breaker | 00:31:45 | 97c280d924d6 | 0e406f284632 |
+| harbor | 00:38:26 | cda432ad1c4e | 70847ff50530 |
+
+The three terminal alternatives share the driftRidge lifetime estimate
+and marineLift radar-change estimate. The lifecycle and innovation networks
+share one 3 km decoder. A real launch costs one regional trajectory.
+All 19 frames of every comparison were cross-checked against the publisher.
+F00, land and fields outside the marine mask are invariant by construction
+and were checked again in `scripts/r38_current.py`. F17 and F18 transition to
+the continuing national background. The reference RRFS 18Z images for the
+two later issues matched byte for byte for all 18 overlapping valid times.
+The switch between 08Z, 23Z and 00Z is local to this comparison page.
+The 08Z case is an inspected replay. Reference images are never loaded
+by forecast, fitting or scoring code.
+
+**Negative tests.** The inlet confirmation rule improved the secondary
+clock false count to 9.74 but both stronger categories regressed against
+r36c. Pulse retained 35 dBZ placement on both clocks, scoring .296 and
+.206. F04–12 45 dBZ placement still fell to .0091 and .0058.
+Breaker allowed additional growth proportional to the strength above
+35 dBZ shared by both estimates. It lost primary F04–12 FSS45 and
+secondary F04–12 FSS35 and FSS45. Keep these failures.
+
+**Finding** — The FART water transition takes a weighted mean of dBZ.
+This is a geometric mean of linear reflectivity. A core and a weaker
+return can lose too much intensity at the coast. A 2025 diagnostic in
+the M5 logs `edges-pulseNative.log` found 585 of 1,568 strong 45 dBZ
+observations at intermediate weights from 0.5 to below 1. At those
+positions pulse recovered 2 strong returns versus 14 for r36c and 8
+for r37. Primary F04–12 FSS35 at fully regional points was .308,
+up from .093 and .092. Increasing intensity everywhere risks filling
+the gaps that the new decoder opens. The diagnostic in
+`power-pulseClock.log` showed that a full linear power blend lost
+35 dBZ placement against r36c. `scripts/r38_stability.py` checks the
+sensitivity to intensity transfer. Its post-blend approximations may
+be optimistic. Always regenerate the native fields.
+
+**Harbor** keeps the exact 5, 20 and 35 dBZ footprints of pulse. It
+changes intensity only in existing strong cores where both estimates
+have rain. It fades toward the arithmetic mean of linear reflectivity
+in the overlap, with full weight when both have at least 20 dBZ and
+their ordinary blend reaches 40 dBZ. This transition never exceeds the
+stronger estimate. The settings file has SHA256
+`7d06f55276dd98954e71e4eae43e8eb7c3e72fcc8bea83da3404acda3853353d`.
+The full bundle is at `$W/bundles/harbor`. Pin
+`cda432ad1c4efd5753b39393481fc39aaf539f835aad4eda92c25c5db02e75d1`.
+For the 08Z replay the Vibe and compressed Mac versions disagreed at
+1,434 / 1,253 / 82 / 11 classifications across the four thresholds.
+The F13–16 overprediction in the coastal case remains.
+
+An isolated, offline rehearsal of the staged package matched the
+development Vibe forecast comparison at every lead, with all 19
+comparison records identical. Staging location
+`data/plains/conus/promotion/r38harbor` has 369 files and 15 companions,
+pin `89cb0c3a925c3c9c90dbd80198daa3c7ab9bcb044e70c115a6b65d4b300d98c7`.
+Check with `scripts/check_fart_release.py --staged r38harbor --pin ...`.
+The first rehearsal by Python path substitution failed because grid
+paths are relative to the mounted package. Use the private read-only
+mount namespace in `$W/publishing/coast/rehearse.sh`. It runs with
+network access disabled and the caller's privileges. The staged test
+took 81.07 seconds including the replay of the outer forecast. The
+regional part took 44.50 seconds on a busy Vibe. The isolated worktree
+test took 64.65 seconds including the outer rebuild. The live guard
+requires the complete 18-frame series before using any part of it.
+
+The initial install decision is conditional. Check both 2025 calendars
+and require the registered 20 dBZ improvements, the user's false limit
+and 35/45 dBZ placement checks. If they pass, compare the unchanged
+package once on 2026. There are 108 starts and the following five
+already lack atmospheric inputs and controls, recorded before scoring.
+They are 17, 25, 27, 29 and 31 December at 00 UTC. Expect 103 paired
+launches. Stop on a failed final comparison. Keep the isolated forecast
+available for inspection even if the national service stays on r37.

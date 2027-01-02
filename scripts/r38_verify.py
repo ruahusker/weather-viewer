@@ -48,6 +48,9 @@ FIELDS = (
     "den81",
     "equal_num",
     "equal_den",
+    "spatial_cross",
+    "spatial_forecast",
+    "spatial_observed",
 )
 INDEX = {k: i for i, k in enumerate(FIELDS)}
 SIZES = (5, 11, 27)
@@ -104,15 +107,34 @@ def launch(root: Path, stamp: str, run: str, *, fixed: bool = False) -> Match:
 
 
 def with_support(
-    a: Match, strength: float, *, distribution: bool = False, rank: bool = False
+    a: Match,
+    strength: float,
+    *,
+    distribution: bool = False,
+    rank: bool = False,
+    bandwise: bool = False,
+    placement: tuple = (),
 ) -> np.ndarray:
-    if not strength and not rank:
+    if placement:
+        from pipeline.plains.pacific_placement import allocate
+
+        if a.evidence is None or not distribution or strength or rank or bandwise:
+            raise ValueError("Invalid placement inputs")
+        return allocate(a.raw, a.evidence, placement)
+    if not strength and not rank and not bandwise:
         return a.raw
     if a.evidence is None:
         raise ValueError("No evidence")
     from pipeline.plains.pacific_structure import localize
 
-    return localize(a.raw, a.evidence, strength, distribution=distribution, rank=rank)
+    return localize(
+        a.raw,
+        a.evidence,
+        strength,
+        distribution=distribution,
+        rank=rank,
+        bandwise=bandwise,
+    )
 
 
 def candidate(a: Match, settings: echo.Settings) -> np.ndarray:
@@ -121,6 +143,8 @@ def candidate(a: Match, settings: echo.Settings) -> np.ndarray:
         settings.structure,
         distribution=settings.response == "distribution",
         rank=settings.rank,
+        bandwise=settings.bandwise,
+        placement=settings.placement,
     )
     return np.stack(
         [
@@ -178,6 +202,21 @@ def gaps(wet: np.ndarray, clear: np.ndarray) -> np.ndarray:
 
 def counts(a: np.ndarray) -> np.ndarray:
     return a.sum((-1, -2), dtype=np.float64)
+
+
+def spatial_terms(f: np.ndarray, obs: np.ndarray, mask: np.ndarray) -> tuple:
+    """Center 33 km fractions on each site's observed footprint in each hour.
+
+    This measures association *within* a storm, without giving the forecast
+    a target area or breaking ties using the verifying coverage. Both arrays
+    are zero off the shared valid centers. Pool sums, not site correlations.
+    """
+    n = counts(mask).clip(1)
+    p = counts(f) / n
+    q = counts(obs) / n
+    a = (f - p[..., None, None].astype("f")) * mask
+    b = (obs - q[..., None, None].astype("f")) * mask
+    return counts(a * b), counts(a * a), counts(b * b)
 
 
 def equal_area(
@@ -277,8 +316,11 @@ def verify(obs: Radar, predictions: np.ndarray, *, near: bool = False) -> np.nda
             for n, w, q in fs:
                 r = box(called, n) * w
                 stats.extend([2 * counts(r * q), counts(q * q + r * r)])
+                if n == 11:
+                    spatial = spatial_terms(r, q, w > 0)
             _, w, q = fs[1]
             stats.extend(equal_area(pred, v, wet, w, q))
+            stats.extend(spatial)
             out[:, :, j, i] = np.stack(stats, -1)
     return out
 
@@ -288,7 +330,12 @@ def ratio(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 
 def compute(stats: np.ndarray) -> dict[str, np.ndarray]:
-    v = {k: stats[..., i] for k, i in INDEX.items()}
+    v = {k: stats[..., i] for k, i in INDEX.items() if i < stats.shape[-1]}
+    spatial = {}
+    if "spatial_observed" in v:
+        p, q, c = (v["spatial_" + k] for k in ("forecast", "observed", "cross"))
+        spatial["centered_fss33"] = ratio(2 * c, p + q)
+        spatial["corr33"] = ratio(c, np.sqrt(p * q))
     t = v["hit"]
     n = v["fcst"]
     f = v["false_clear"]
@@ -311,6 +358,7 @@ def compute(stats: np.ndarray) -> dict[str, np.ndarray]:
         "churn": ratio(v["churn"], v["joint"]),
         "obs_churn": ratio(v["obs_churn"], v["joint"]),
         "equal_fss33": ratio(v["equal_num"], v["equal_den"]),
+        **spatial,
         **{f"fss{s}": ratio(v[f"num{s}"], v[f"den{s}"]) for s in (15, 33, 81)},
     }
 
@@ -342,6 +390,8 @@ def summary(a: np.ndarray, boot: int = 0) -> dict:
             for name in (
                 "fss33",
                 "equal_fss33",
+                "centered_fss33",
+                "corr33",
                 "detection",
                 "far",
                 "far_clear",
@@ -351,6 +401,8 @@ def summary(a: np.ndarray, boot: int = 0) -> dict:
                 "onset",
                 "csi",
             ):
+                if name not in samples:
+                    continue
                 u = samples[name][:, j]
                 paired = []
                 for i in range(2):
@@ -410,9 +462,13 @@ def results(
     source = json.loads((root / "obs" / f"origins-{year}.json").read_text())
     fixed = settings is None
     if not fixed:
+        if settings.lifetime or settings.transfer:
+            raise ValueError("Final intensity calibration requires native verification")
         meta = json.loads((root / "probability" / run / "models.json").read_text())
         if bool(meta.get("distribution")) != (settings.response == "distribution"):
             raise ValueError("Mismatched verification head and calibration")
+        if tuple(map(tuple, meta.get("environment", ()))) != settings.environment:
+            raise ValueError("Mismatched environmental calibration")
     rows = []
     miss = {}
     scores = []
@@ -474,6 +530,10 @@ def results(
             "handover": settings.handover,
             "moisture": settings.moisture,
             "rank": settings.rank,
+            "bandwise": settings.bandwise,
+            "core_only": settings.core_only,
+            "placement": settings.placement,
+            "environment": settings.environment,
         }
     )
     (dest / "report.json").write_text(json.dumps(report, allow_nan=False, indent=2))

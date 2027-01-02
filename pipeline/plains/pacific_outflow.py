@@ -57,7 +57,7 @@ COOL = thermo.RD * math.log(1000 / 925) * moisture.HEAT * 0.001
 class Kernel:
     """Load an explicitly built research library. No automatic compiler invocation."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, *, finite_rate: bool = False) -> None:
         lib = ctypes.CDLL(str(path.resolve(strict=True)))
         lib.outflow_version.restype = ctypes.c_int
         if lib.outflow_version() != KERNEL:
@@ -68,7 +68,8 @@ class Kernel:
         write = np.ctypeslib.ndpointer(
             dtype=np.float32, ndim=3, flags=("C_CONTIGUOUS", "ALIGNED", "WRITEABLE")
         )
-        self.step = lib.advance_outflow
+        self.finite_rate = finite_rate
+        self.step = lib.advance_drops if finite_rate else lib.advance_outflow
         self.step.restype = ctypes.c_int
         self.step.argtypes = (
             ctypes.c_int,

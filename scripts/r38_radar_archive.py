@@ -15,7 +15,6 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
-from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -23,10 +22,11 @@ import numpy as np
 import requests
 
 from pipeline.plains import pacific_obs
+from pipeline.plains.pacific_feed import CENTERS, RADAR_URL, decode
 
 LOG = logging.getLogger(__name__)
-ORIGIN = "https://unidata-nexrad-level3.s3.amazonaws.com/"
-SITES = ("LGX", "BHX", "MUX", "VBX", "NKX")
+ORIGIN = RADAR_URL
+SITES = tuple(CENTERS)
 LEADS = tuple(range(-1, 19))
 MISSING = -128
 LOCAL = threading.local()
@@ -96,40 +96,6 @@ def listing(site: str, date: datetime) -> list[tuple[int, str]]:
         t = date.replace(hour=dt.hour, minute=dt.minute, second=dt.second)
         keys.append((int(t.timestamp()), name))
     return sorted(keys, reverse=True)
-
-
-def decode(
-    payload: bytes, cutoff: int
-) -> tuple[np.ndarray, tuple[float, float], int, int, int]:
-    """Decode only product 37, validating the complete volume before use."""
-    from metpy.io import Level3File
-
-    radar = Level3File(BytesIO(payload))
-    meta = radar.metadata
-    start = int(meta["vol_time"].replace(tzinfo=UTC).timestamp())
-    end = int(meta["prod_time"].replace(tzinfo=UTC).timestamp())
-    if not cutoff - 1200 <= start <= end <= cutoff:
-        raise ValueError("Invalid sweep clocks")
-    if (
-        radar.header.code != 37
-        or radar.max_range != 230
-        or radar.product_name != "Composite Reflectivity"
-    ):
-        raise ValueError("Expected single-station NCR")
-    raw = np.asarray(radar.sym_block[0][0]["data"])
-    if raw.shape != (464, 464):
-        raise ValueError("Invalid grid")
-    table = radar.map_data(np.arange(16))
-    if not (
-        np.isnan(table[0]) and np.any(table == 20) and np.isin(table[-1], (28, 75))
-    ):
-        raise ValueError("Unexpected radar level table")
-    # Raster 1 km bins, row zero north, antenna at the center. Map the native
-    # categorical levels before pooling. Use a 3x3 median to reject speckles.
-    cut = np.nan_to_num(table[raw[40:-40, 40:-40]], nan=-32.0)
-    bins = cut.reshape(128, 3, 128, 3).transpose(0, 2, 1, 3).reshape(128, 128, 9)
-    pixels = np.partition(bins, 4, axis=2)[:, :, 4].astype(np.int8)
-    return pixels, (radar.lon, radar.lat), start, end, int(table[-1])
 
 
 def collect(folder: Path, site: str, stamp: str, last: int = 18) -> int:

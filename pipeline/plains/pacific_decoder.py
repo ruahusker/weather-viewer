@@ -167,6 +167,7 @@ def load(path: Path, device: str = "cpu") -> BandNet:
         omit_water=ck.get("omit_water", False),
     )
     net.hydro = ck.get("hydro")
+    net.source = ck.get("source")
     net.load_state_dict(ck["model"])
     if not all(torch.isfinite(v).all() for v in net.state_dict().values()):
         raise ValueError("Invalid Pacific band weights")

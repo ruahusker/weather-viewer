@@ -1,0 +1,32 @@
+{
+  "references": [
+    "rrfs"
+  ],
+  "observed": -1,
+  "experiments": [
+    {
+      "id": "joint",
+      "folder": "swell00",
+      "title": "Radar agreement",
+      "description": "This forecast was calculated at 00:22 UTC using observations through 00 UTC. A 3 km estimate of rain from the evolving atmosphere loses weak edges where radar changes give little support. Look west of Los Angeles for breaks in the rain."
+    },
+    {
+      "id": "pulse",
+      "folder": "pulse00",
+      "title": "Sustained bands + core growth",
+      "description": "This forecast was calculated at 00:25 UTC, before F01. It gives mature rain bands more persistence where both estimates support them. Stronger cores can develop inside those bands. Both estimates use the same observed atmosphere."
+    },
+    {
+      "id": "breaker",
+      "folder": "breaker00",
+      "title": "Core support",
+      "description": "This forecast was saved at 00:31 UTC. It lets a strong echo grow only where both estimates support an existing core. It uses the same reports as the other two 00 UTC forecasts."
+    },
+    {
+      "id": "harbor",
+      "folder": "harbor00",
+      "title": "Coastal cores",
+      "description": "Forecast saved at 00:38 UTC, before the first radar check. This version keeps the same rain and band locations as the core growth test. Where FART’s two grids overlap, it combines radar power inside strong echoes to avoid weakening them at the coast."
+    }
+  ]
+}

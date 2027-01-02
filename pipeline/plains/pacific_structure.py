@@ -81,6 +81,7 @@ class Structure:
         rain_motion: rain.Motion | None = None,
         gradient: bool = False,
         coupled: bool = False,
+        renewal: str | None = None,
     ) -> None:
         self.scene = scene
         self.coherent = coherent
@@ -107,6 +108,16 @@ class Structure:
         self.wave = None
         self.rain_path = None
         self.rain_wind = None
+        self.memory = None
+        self.phase = None
+        self.source = None
+        if renewal is not None:
+            from . import pacific_renewal as patterns
+
+            if renewal not in patterns.OPTIONS or rain_motion is None:
+                raise ValueError(
+                    "Pattern experiment needs a known mode and rain motion"
+                )
         self.pv = None
         if coupled and (not wave or balanced):
             raise ValueError("Use a single circulation forecast")
@@ -156,19 +167,37 @@ class Structure:
                     )
                     if coupled:
                         self.rain_wind += self.pv.increment
+                    if renewal in ("flow", "both"):
+                        self.rain_wind = patterns.resolve(self.rain_wind)
                     self.rain_path = rain.displacement(
                         self.rain_wind, scene.current_age
                     )
+                    if renewal in ("fade", "both"):
+                        self.memory = {
+                            h: patterns.memory(self.rain_path[h], h)
+                            for h in range(1, 19)
+                        }
                 velocity, path, change = steer.apply(steering, ctx, velocity)
+                if renewal in ("flow", "both"):
+                    velocity = patterns.resolve(velocity)
+                    path = spin.transport(velocity)
                 # A paired motion-only test may keep the original growth head.
                 if use_growth and front is None:
                     self.growth = change
             scene.paths[:, 0] = tr.STRIDE * path
             scene.velocity[:, 0] = tr.STRIDE * velocity
+        if renewal in ("phase", "source"):
+            if renewal == "source":
+                if self.growth is None:
+                    raise ValueError("New source needs a growth forecast")
+                self.source = patterns.SOURCE_VERSION
+            self.phase = patterns.Phase(self, source=self.source is not None)
 
     def features(self, h: int, target: bands.Target) -> tuple[np.ndarray, np.ndarray]:
         if not 1 <= h <= 18:
             raise ValueError("Forecast hour outside r38")
+        if self.source is not None:
+            return self.phase.features(self, h, target)
         if self.growth is None:
             return self.scene.features(h, target)
         fine = self.scene.high(h, target)
@@ -179,6 +208,9 @@ class Structure:
     def support(self, h: int, target: bands.Target) -> np.ndarray:
         if self.evidence is None:
             raise ValueError("Missing observed spectral support")
+        if self.phase is not None:
+            q = self.phase.support(h, target)
+            return np.rint(q * 40).clip(-127, 127).astype("int8")
         # A single coordinate lookup of the original evidence avoids repeated
         # interpolation. Dry-air and stronger-echo thresholds use the same phase.
         s = self.scene
@@ -188,6 +220,12 @@ class Structure:
         if self.rain_path is not None:
             flow = self.rain_path[h]
         q = tr.sample(self.evidence, *target.coords(flow), edge=False)
+        if self.memory is not None:
+            q *= tr.sample(
+                self.memory[h],
+                (target.xx - tr.OFFSET) / tr.STRIDE,
+                (target.yy - tr.OFFSET) / tr.STRIDE,
+            )
         return np.rint(q * 40).clip(-127, 127).astype("int8")
 
 
@@ -198,22 +236,66 @@ def localize(
     *,
     distribution: bool = False,
     rank: bool = False,
+    bandwise: bool = False,
 ) -> np.ndarray:
     """Offset all ordered log-odds by measured relative support, preserving order."""
     if not np.isfinite(strength) or not 0 <= strength <= 3:
         raise ValueError("Unsafe contrast")
     if raw.shape[-3] != 4 or raw.shape[:-3] + raw.shape[-2:] != evidence.shape:
         raise ValueError("Support mismatch")
+    if bandwise and (rank or not distribution):
+        raise ValueError(
+            "Band location requires a four-level forecast without pooled ranks"
+        )
     if rank and not distribution:
         raise ValueError("Local rank needs four exceedances")
-    if not strength and not rank:
+    if not strength and not rank and not bandwise:
         return raw
     result = raw.copy()
     n = 4 if distribution else 3
     p = raw[..., :n, :, :].clip(0, 1)
     factor = np.exp(-strength * evidence.astype("f") / 40.0)
     result[..., :n, :, :] = p / (p + (1 - p) * np.expand_dims(factor, -3))
+    if bandwise:
+        return locate_levels(raw, result)
     return partition(raw, result) if rank else result
+
+
+def locate_levels(area: np.ndarray, supported: np.ndarray) -> np.ndarray:
+    """Localize each event within its own field of potential intensity.
+
+    A weak cloud edge is not automatically where the strongest core occurs.
+    Compare supported log odds at each level with the surrounding 99 km,
+    separately for each event. A quarter log-odds floor limits the effect of
+    tiny differences on a homogeneous scene. Anchor the location adjustment
+    to the issued neural estimate and retain the ordered event hierarchy.
+    """
+    from scipy.special import ndtr
+
+    if (
+        area.shape != supported.shape
+        or area.shape[-3] != 4
+        or any(
+            not np.isfinite(x).all() or x.min() < 0 or x.max() > 1
+            for x in (area, supported)
+        )
+    ):
+        raise ValueError("Invalid rain probabilities")
+    h, w = area.shape[-2:]
+    stage = np.empty_like(area, dtype="f")
+    for p, out in zip(
+        supported.reshape(-1, h, w), stage.reshape(-1, h, w), strict=True
+    ):
+        z = p.astype("f", copy=False)
+        z = np.log(z.clip(1e-7) / (1 - z).clip(1e-7))
+        mean = cv2.blur(z, (33, 33), borderType=cv2.BORDER_REPLICATE)
+        moment = cv2.blur(z * z, (33, 33), borderType=cv2.BORDER_REPLICATE)
+        sigma = np.sqrt((moment - mean * mean).clip(0) + 0.25**2)
+        out[:] = ndtr((z - mean) / sigma)
+    stage.clip(1e-5, 1 - 1e-5, out=stage)
+    wet = area * stage
+    placed = wet / (wet + (1 - area) * (1 - stage))
+    return np.minimum.accumulate(placed, axis=-3)
 
 
 def partition(area: np.ndarray, supported: np.ndarray) -> np.ndarray:

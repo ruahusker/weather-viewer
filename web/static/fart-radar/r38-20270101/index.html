@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>California rain bands · FART replay · WX Viewer</title>
+<style>
+@font-face{font-family:Geist;src:url(../../fonts/geist-400.woff2)}
+@font-face{font-family:Geist;font-weight:600 900;src:url(../../fonts/geist-600.woff2)}
+@font-face{font-family:Mono;src:url(../../fonts/geistmono-500.woff2)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--page:#0b131e;--ink:#eff6ff;--muted:#acbfd4;--panel:#142235;--line:#304259;--active:#6de4c5;--sea:#081625;--missing:#536070;--land:#223044}
+body{background:var(--page);color:var(--ink);margin:0;font:15px Geist,system-ui,sans-serif}
+main{width:min(1620px,100%,max(1100px,calc(305vh - 960px)));margin:auto;padding:18px 24px 22px}
+a{color:var(--active);text-underline-offset:4px}
+nav,header,.row,.tools,figcaption,.controls,.legend,.key{display:flex;align-items:center;gap:14px}
+nav,header,figcaption,.tools{justify-content:space-between}
+nav{border-bottom:1px solid var(--line);padding-bottom:13px}
+nav strong{color:#a2d6ff;font-size:17px;letter-spacing:.055em}
+nav span,.small,.mono,.time{font:13px Mono,monospace}
+nav span,.time{color:var(--active)}
+nav a{color:var(--muted);font-size:14px}
+#issues{display:flex;gap:4px;align-items:center}
+#issues a{padding:5px 9px;border-radius:6px;text-decoration:none}
+#issues a[aria-current=page]{background:#28483f;color:#95f0d6}
+#issues a:hover{background:#283c51;color:white}
+@media(max-width:550px){
+  nav strong{font-size:13px}
+  #issues{gap:1px}
+  #issues a{padding:7px 4px}
+}
+h1{font-size:clamp(24px,2.15vw,35px);margin:0;letter-spacing:-.04em;font-weight:600;line-height:1.15}
+header{margin:18px 0 14px}
+p{margin:4px 0 0;color:var(--muted);line-height:1.45}
+.time{text-align:right;font-size:clamp(17px,1.45vw,22px);white-space:nowrap}
+.time p{font:14px Geist,system-ui,sans-serif}
+button,select,.download{font:600 14px Geist,system-ui,sans-serif;min-height:38px;background:var(--panel);border:1px solid #40546e;color:var(--ink);border-radius:7px;cursor:pointer;padding:7px 12px}
+button:hover,select:hover,.download:hover{border-color:var(--active)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #c8f9ed;outline-offset:3px}
+.download{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.tools{flex-wrap:wrap;gap:9px;margin-bottom:14px}
+label{color:var(--muted);font-size:14px;display:inline-flex;align-items:center;gap:8px}
+input{accent-color:var(--active);cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;margin:0}
+#variant{color:var(--active)}
+.panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+figure{margin:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+figure[data-panel=r38]{border-color:#44847c}
+figure[data-panel=r38] figcaption{color:var(--active);background:#133031}
+figcaption{padding:10px 12px;font-size:17px;font-weight:600;gap:4px}
+figcaption span:last-child{font:13px Geist,sans-serif;color:#c3d5e6}
+canvas{width:100%;display:block;aspect-ratio:520/496}
+.controls{padding:14px 0;gap:8px}
+.controls input{min-width:56px;flex:1}
+.controls button{min-width:39px;padding:5px 10px;line-height:1}
+#play{min-width:77px;color:var(--sea);background:var(--active);border-color:var(--active)}
+#lead{font:16px Mono,monospace;min-width:42px;text-align:center}
+.legend{padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);flex-wrap:wrap;justify-content:space-between}
+#scale{display:flex;flex:1;align-items:center;max-width:650px}
+#scale span{flex:1;text-align:center;font:12px Mono,monospace;padding:4px 0}
+.key{gap:7px;color:#c9d6e6;font-size:13px}
+.key b{border-radius:3px;display:inline-block;width:17px;height:17px;border:1px solid #728299}
+#sourceKey{padding:10px 0;border-bottom:1px solid var(--line)}
+#sourceDetails,#passes{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#passes:empty{display:none}
+#passes button{font:13px Mono,monospace;min-height:32px;padding:5px 9px}
+#passes [aria-current=true]{color:var(--sea);background:var(--active)}
+#sourceKey p{font-size:13px;line-height:1.4;margin:5px 0 0}
+.sourceScale{display:flex;align-items:center;gap:8px;font:13px Mono,monospace}
+#swatch{width:clamp(105px,18vw,286px);height:14px;border-radius:3px;border:1px solid #527084}
+#sensorTitle{font-size:15px}
+#sampleTime{text-align:right}
+#explain{margin-top:14px;font-size:15px}
+#status{font-size:13px;color:var(--active)}
+#about{max-width:114ch;font-size:14px}
+#switch{display:none}
+@media(max-width:950px){
+  main{padding:13px}
+  .tools,.row{gap:9px}
+  figcaption{padding:8px}
+  .legend{justify-content:flex-start}
+  #scale{flex-basis:80%;max-width:none}
+  .panels{gap:6px}
+}
+@media(max-width:740px){
+  nav .row{gap:8px} nav a{font-size:12px} nav span{display:none}
+  main{max-width:548px}
+  nav{padding-bottom:9px}
+  header{display:block;margin:13px 0 10px}
+  header p{font-size:13px}
+  .time{margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:16px;text-align:left}
+  .time p{margin:0;font-size:13px}
+  .tools,.row{flex-wrap:wrap}
+  .tools{margin-bottom:9px}
+  .tools label,.tools select,.download{font-size:13px}
+  .tools label{gap:5px}
+  .tools select,.download,.controls button{padding:5px 8px;min-height:36px}
+  .tools .row:first-child{width:100%;justify-content:space-between;gap:6px}
+  #variant{max-width:48vw}
+  .tools select{padding:4px}
+  #switch{display:flex;gap:5px;margin-bottom:7px}
+  #switch button{flex:1}
+  #switch [aria-pressed=true]{background:var(--active);color:var(--sea)}
+  main[data-panel=radar][data-thermal=true] .legend{display:none}
+  main[data-panel=radar][data-thermal=true] #sourceKey{border-top:1px solid var(--line)}
+  .panels{display:block}
+  figure[aria-hidden=true]{display:none}
+  .controls{gap:5px;padding:9px 0 12px}
+  .controls button{min-width:32px}
+  #play{min-width:60px}
+  #speed{padding:4px;font-size:13px;max-width:71px}
+  #lead{min-width:34px;font-size:14px}
+  .legend{gap:9px}
+  #scale span{font-size:10px}
+  .key{font-size:12px}
+  #about,#explain{font-size:13px}
+}
+</style>
+</head>
+<body>
+<main>
+  <nav>
+    <div class="row"><strong>WX VIEWER</strong><span>FART&nbsp; / &nbsp;REPLAY</span></div>
+    <div class="row">
+      <div id="issues" role="group" aria-label="Forecast start time">
+        <a data-start="08" href="?test=joint&amp;h=7" aria-label="1 January at 08 UTC, replay">08Z</a>
+        <a data-start="23" href="?start=23&amp;h=6" aria-label="1 January at 23 UTC, archived forecast">23Z</a>
+        <a data-start="00" href="?start=00&amp;h=6" aria-label="2 January at 00 UTC, forecast">00Z</a>
+      </div>
+      <a href="/wx/">Live maps</a>
+    </div>
+  </nav>
+  <header>
+    <div><h1>California rain bands</h1><p id="runTime">Composite reflectivity · 3 km · FART start 1 Jan 2027 at 08 UTC</p></div>
+    <div class="time"><strong id="utc">Loading frames…</strong><p id="local"></p></div>
+  </header>
+  <div class="tools">
+    <div class="row">
+      <label>Compare <select id="base"><option value="r37">r37</option><option value="r36c">r36c</option><option value="hrrr">HRRR</option><option value="rrfs">RRFS</option></select></label>
+      <label>r38 <select id="variant" aria-label="r38 experiment"></select></label>
+    </div>
+    <label><span id="thirdLabel">Observed</span> <select id="sensor">
+      <option value="observed">Coastal radar</option>
+      <option value="ir">GOES infrared</option>
+      <option value="wv">GOES water vapor</option>
+      <option value="mw88">ATMS 88.2 GHz</option>
+      <option value="mw165">ATMS 165.5 GHz</option>
+      <option value="mw183">ATMS 183 GHz</option>
+    </select></label>
+    <label><input type="checkbox" id="mask">Mask forecasts to radar</label>
+    <a id="gif" class="download" download>Download GIF ↓</a>
+  </div>
+  <div id="switch" aria-label="Map visible on this screen">
+    <button data-view="base" id="baseTab">r37</button><button data-view="r38">r38</button><button data-view="radar" id="sensorTab">Radar</button>
+  </div>
+  <div class="panels">
+    <figure data-panel="base"><figcaption><span id="control">r37</span><span id="controlType">Control replay</span></figcaption><canvas id="before" width="520" height="496" aria-label="Control forecast over the ocean"></canvas></figure>
+    <figure data-panel="r38"><figcaption><span>r38</span><span>Experimental forecast</span></figcaption><canvas id="trial" width="520" height="496" aria-label="Experimental forecast over the ocean"></canvas></figure>
+    <figure data-panel="radar"><figcaption><span id="sensorTitle">NEXRAD</span><span id="sampleTime">Observed · 24–135 km</span></figcaption><canvas id="radar" width="520" height="496" aria-label="Observed composite reflectivity near coastal radar sites"></canvas></figure>
+  </div>
+  <div class="controls">
+    <button id="play" aria-label="Pause animation">Pause</button>
+    <button id="prev" aria-label="Previous hour">◀</button>
+    <output id="lead" for="hour">F00</output>
+    <input id="hour" type="range" min="0" max="13" value="0" step="1" aria-label="Forecast hour">
+    <button id="next" aria-label="Next hour">▶</button>
+    <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+  </div>
+  <div class="legend">
+    <strong class="mono">dBZ</strong><div id="scale"></div>
+    <div class="key"><b style="background:var(--sea)"></b>Below 5 dBZ</div>
+    <div class="key"><b style="background:var(--land)"></b>Land</div>
+    <div class="key"><b style="background:var(--missing)"></b>Beyond coverage or archive</div>
+  </div>
+  <div id="sourceKey" hidden>
+    <div id="sourceDetails">
+      <strong id="measurement">Brightness temperature</strong>
+      <div class="sourceScale"><span id="from"></span><div id="swatch"></div><span id="to"></span></div>
+      <div id="passes"></div>
+    </div>
+    <p id="observationNote"></p>
+  </div>
+  <p id="status" role="status"></p>
+  <p id="explain"></p>
+  <p id="about">Each frame advances one hour. The radar panel uses the latest completed scan within 20 minutes of the displayed time. Gray water is unknown. Offshore echoes beyond radar coverage are unverified. Land is hidden in all panels. HRRR and RRFS are visual references only. RRFS starts two hours earlier and uses the same valid time. The GIF always shows r37 and NEXRAD. Read about <a href="https://www.star.nesdis.noaa.gov/cris/ATMS_background.php">ATMS channels</a> and <a href="https://www.star.nesdis.noaa.gov/goes/documents/ABIQuickGuide_Band13.pdf">GOES infrared</a>.</p>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const mobile = matchMedia('(max-width:740px)');
+const requestedStart = new URLSearchParams(location.search).get('start');
+const start = ['00','23'].includes(requestedStart) ? requestedStart : '08';
+const current = start!=='08';
+const midnight = start==='00';
+const issueDate = midnight ? '20270102' : '20270101';
+const issueTime = Date.UTC(2027,0,midnight?2:1,Number(start));
+const stamp = issueDate+start;
+document.querySelector('#issues [data-start="'+start+'"]').setAttribute('aria-current','page');
+const state = {at:0, run:!matchMedia('(prefers-reduced-motion:reduce)').matches, active:'r38', clock:0, generation:0, seen:new Map(), experiments:[], last:13, ready:false};
+const digits = h => String(h).padStart(2,'0');
+function setMobile() {
+  document.querySelector('main').dataset.panel=state.active;
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view===state.active);
+  for (const f of document.querySelectorAll('figure')) f.setAttribute('aria-hidden', mobile.matches && f.dataset.panel!==state.active);
+}
+function pressed() {
+  byId('play').textContent=state.run?'Pause':'Play';
+  byId('play').setAttribute('aria-label',state.run?'Pause animation':'Play animation');
+}
+function pause() {
+  clearTimeout(state.clock);
+  state.run=false;
+  pressed();
+}
+function schedule() {
+  clearTimeout(state.clock);
+  if (state.run && state.ready && !document.hidden) {
+    const wait=state.at===state.last?1750:state.at===0?1100:780;
+    state.clock=setTimeout(()=>show(state.at+1),wait/Number(byId('speed').value));
+  }
+}
+function toggle() {
+  state.run=!state.run;
+  pressed();
+  schedule();
+}
+function imageAt(name) {
+  if (!state.seen.has(name)) {
+    const img = new Image();
+    img.src=name;
+    state.seen.set(name,img.decode().then(()=>img));
+  }
+  return state.seen.get(name);
+}
+function paths(h) {
+  const folder=state.folder+'/';
+  const sensor=byId('sensor').value;
+  if (current) {
+    const source=midnight&&sensor==='rrfs'?'rrfs-previous':sensor;
+    const third=sensor==='observed'
+      ? (h<=state.actual ? 'observed'+start+'/observed-'+digits(h)+'.png' : 'sensors/missing.png')
+      : 'visual-only/'+stamp+'/'+source+'-'+digits(h)+'.png';
+    return [folder+byId('base').value+'-'+digits(h)+'.png',folder+'r38-'+digits(h)+'.png',third];
+  }
+  const items=[byId('base').value,'r38','observed',...(byId('mask').checked?['mask']:[])].map(s=>(['hrrr','rrfs'].includes(s)?'visual-only/':folder)+s+'-'+digits(h)+'.png');
+  if(sensor!=='observed') items[2]=state.sensors.frames[h]?.[sensor]?'sensors/'+sensor+'-'+digits(h)+'.png':'sensors/missing.png';
+  return items;
+}
+function sourceLabel(h) {
+  const sensor=byId('sensor').value;
+  if (current) {
+    const radar=sensor==='observed';
+    const name=radar?'NEXRAD':sensor.toUpperCase();
+    byId('sensorTab').textContent=byId('sensorTitle').textContent=name;
+    byId('sampleTime').textContent=radar
+      ? (h<=state.actual?'Observed · 24–135 km':'No scan yet')
+      : (sensor==='rrfs'?'18 UTC · F'+digits(h+(midnight?6:5)):start+' UTC · F'+digits(h))+' · Visual only';
+    byId('radar').setAttribute('aria-label',name+' '+byId('sampleTime').textContent);
+    return;
+  }
+  const microwave=sensor.startsWith('mw');
+  const isRadar=sensor==='observed';
+  document.querySelector('main').dataset.thermal=String(!isRadar);
+  byId('sourceKey').hidden=isRadar;
+  byId('sensorTab').textContent=isRadar?'Radar':microwave?'ATMS':sensor==='ir'?'Infrared':'Vapor';
+  byId('sensorTitle').textContent=isRadar?'NEXRAD':byId('sensor').selectedOptions[0].textContent;
+  byId('radar').setAttribute('aria-label',isRadar?'Observed composite reflectivity near coastal radar sites':byId('sensorTitle').textContent+' brightness temperature over water');
+  if(isRadar){
+    byId('sampleTime').textContent='Observed · 24–135 km';
+    return;
+  }
+  const meta=state.sensors.frames[h]?.[sensor];
+  const valid=Object.keys(state.sensors.frames).map(Number).filter(i=>i<=state.last&&state.sensors.frames[i][sensor]);
+  const template=state.sensors.frames[valid[0]]?.[sensor];
+  byId('sampleTime').textContent=meta?meta.platform+' · '+meta.time+' UTC':microwave?'No swath this hour':'No valid image';
+  const strip=byId('swatch');
+  strip.parentElement.hidden=!template;
+  if (template) {
+    strip.style.background='linear-gradient(to right,'+state.sensors.colors.join(',')+')';
+    const unit=microwave?' K':' °C';
+    byId('from').textContent=template.range[0]+unit;
+    byId('to').textContent=template.range[1]+unit;
+  }
+  const passes=byId('passes');
+  if (passes.dataset.sensor!==sensor || passes.dataset.last!==String(state.last)) {
+    passes.dataset.sensor=sensor;
+    passes.dataset.last=state.last;
+    passes.replaceChildren();
+    if(microwave && valid.length) {
+      passes.append('Jump to a pass');
+      for(const i of valid){
+        const button=document.createElement('button');
+        const obs=state.sensors.frames[i][sensor];
+        button.dataset.hour=i;
+        button.textContent='F'+digits(i)+' · '+Math.round(obs.water*100)+'%';
+        button.setAttribute('aria-label',obs.platform+' '+obs.time+' UTC, '+Math.round(obs.water*100)+' percent of displayed water sampled');
+        button.addEventListener('click',()=>{pause();show(i);});
+        passes.append(button);
+      }
+    }
+  }
+  for(const b of passes.querySelectorAll('button')) b.setAttribute('aria-current',Number(b.dataset.hour)===h);
+  const meaning=({ir:'Colder infrared temperatures often indicate higher cloud tops.',wv:'Water vapor imagery helps locate moisture gradients and dry intrusions.',mw88:'The ocean, cloud water and precipitation can all affect this measurement.',mw165:'Cold patches can indicate scattering by ice aloft.',mw183:'This channel responds to water vapor and ice aloft.'})[sensor];
+  const support=microwave?'Passes are matched to the nearest hour. Percentages show the approximate share of visible water sampled. '+(template?'Beam widths are about '+template.km+' km directly below the satellite and wider off axis. ':''):'The time marks the end of the GOES-West scan. ';
+  byId('observationNote').textContent=support+meaning+' Satellite colors show brightness temperature. They cannot verify individual radar echoes.';
+}
+function error() {
+  pause();
+  byId('status').textContent='A frame could not be loaded. Reload this page to try again.';
+}
+async function show(h) {
+  if (!state.ready) return;
+  const generation=++state.generation;
+  const t=(h+state.last+1)%(state.last+1);
+  clearTimeout(state.clock);
+  try {
+    const imgs=await Promise.all(paths(t).map(imageAt));
+    if (generation!==state.generation) return;
+    state.at=t;
+    sourceLabel(t);
+    ['before','trial','radar'].forEach((id,i)=>{
+      const ctx=byId(id).getContext('2d');
+      ctx.drawImage(imgs[i],0,0);
+      if (i<2 && imgs[3]) ctx.drawImage(imgs[3],0,0);
+    });
+    const valid=new Date(state.issue+t*3600000);
+    const local=new Date(valid.getTime()-8*3600000);
+    byId('local').textContent=digits(local.getUTCDate())+' Jan · '+digits(local.getUTCHours())+':00 PST';
+    byId('utc').textContent=digits(valid.getUTCDate())+' Jan · '+digits(valid.getUTCHours())+' UTC';
+    byId('hour').value=t;
+    byId('lead').textContent='F'+digits(t);
+    byId('status').textContent='';
+    const base=byId('base').value;
+    byId('control').textContent=byId('baseTab').textContent=byId('base').selectedOptions[0].textContent;
+    byId('controlType').textContent=current
+      ? start+' UTC · '+(base==='r37'?(midnight?'Control':'Archived'):'Background')
+      : ({r37:'08 UTC · Control',r36c:'08 UTC · Published',hrrr:'08 UTC · F'+digits(t)+' · Visual only',rrfs:'06 UTC · F'+digits(t+2)+' · Visual only'})[base];
+    for(const name of paths((t+1)%(state.last+1))) imageAt(name).catch(()=>state.seen.delete(name));
+    schedule();
+  } catch(e) {
+    if(generation===state.generation) error();
+  }
+}
+async function choose() {
+  const generation=++state.generation;
+  state.ready=false;
+  clearTimeout(state.clock);
+  const option=state.experiments.find(x=>x.id===byId('variant').value);
+  try {
+    const response=await fetch(option.folder+'/case.json',{cache:'no-store'});
+    if(!response.ok) throw new Error('case');
+    const meta=await response.json();
+    if(generation!==state.generation)return;
+    state.folder=option.folder;
+    state.issue=Date.parse(meta.issue);
+    if (state.issue!==issueTime || !!meta.forecast_only!==current) throw new Error('run mismatch');
+    state.last=meta.last;
+    byId('hour').max=state.last;
+    byId('gif').href=option.folder+'/loop.gif';
+    byId('gif').download='FART-'+option.folder+'-'+stamp+'.gif';
+    byId('explain').textContent=option.description;
+    byId('scale').replaceChildren(...meta.colors.map((c,j)=>{
+      const span=document.createElement('span');
+      span.style.background=c;
+      span.style.color=[0,1,3,4,6,7,8].includes(j)?'#081625':'#fff';
+      span.textContent=(j+1)*5+(j===11?'+':'');
+      return span;
+    }));
+    state.ready=true;
+    await show(Math.min(state.at,state.last));
+  } catch(e) { if (generation===state.generation) error(); }
+}
+async function init() {
+  setMobile();
+  pressed();
+  const query=new URLSearchParams(location.search);
+  state.at=Math.max(0,Math.min(18,parseInt(query.get('h'),10)||0));
+  if(query.has('pause'))pause();
+  if((current?['r36c']:['hrrr','rrfs','r36c']).includes(query.get('base')))byId('base').value=query.get('base');
+  byId('mask').checked=query.has('mask');
+  try {
+    const r=await fetch(midnight?'midnight.json':current?'current.json':'replays.json',{cache:'no-store'});
+    if(!r.ok) throw new Error('manifest');
+    const metadata=await r.json();
+    if(current){
+      state.experiments=metadata.experiments;
+      state.actual=metadata.observed;
+      byId('runTime').textContent='Composite reflectivity · 3 km · FART start '+(midnight?'2':'1')+' Jan 2027 at '+start+' UTC';
+      byId('thirdLabel').textContent='Reference';
+      byId('mask').checked=false;
+      byId('mask').parentElement.style.display='none';
+      for (const k of ['hrrr','rrfs']) byId('base').querySelector('option[value='+k+']').remove();
+      const choices=metadata.references.map(k=>new Option(k.toUpperCase(), k));
+      if(state.actual>=0)choices.push(new Option('Radar to F'+digits(state.actual),'observed'));
+      byId('sensor').replaceChildren(...choices);
+      if(choices.some(o=>o.value===query.get('ref')))byId('sensor').value=query.get('ref');
+      if(query.get('panel')==='obs')state.active='radar';
+      setMobile();
+      byId('about').textContent='All panels use the same valid time. Only observations feed FART. Other forecasts appear for visual comparison. '+
+        (midnight?'RRFS starts six hours earlier. ':'RRFS starts five hours earlier. The 23Z maps shown here were saved before the national run timed out. ')+
+        'Gray water has no coverage. Radar can verify only a coastal strip. The GIF compares three versions of FART over water.';
+    } else {
+      state.experiments=metadata;
+      try {
+        const response=await fetch('sensors/index.json',{cache:'no-store'});
+        const observations=await response.json();
+        if (!response.ok || !observations.frames || !observations.colors || Date.parse(observations.issue)!==Date.UTC(2027,0,1,8)) throw new Error('observations');
+        state.sensors=observations;
+        if([...byId('sensor').options].some(o=>o.value===query.get('obs')))byId('sensor').value=query.get('obs');
+        if(query.get('panel')==='obs')state.active='radar';
+        setMobile();
+      } catch(e) {
+        byId('sensor').value='observed';
+        byId('sensor').disabled=true;
+      }
+    }
+    for(const e of state.experiments){
+      byId('variant').add(new Option(e.title,e.id));
+      if(query.get('test')===e.id)byId('variant').value=e.id;
+    }
+    await choose();
+  } catch(e) {error();}
+}
+function step(n) {pause();show(state.at+n);}
+byId('play').addEventListener('click',toggle);
+byId('prev').addEventListener('click',()=>step(-1));
+byId('next').addEventListener('click',()=>step(1));
+byId('hour').addEventListener('input',e=>{pause();show(Number(e.target.value));});
+byId('speed').addEventListener('change',schedule);
+byId('base').addEventListener('change',()=>show(state.at));
+byId('sensor').addEventListener('change',()=>{
+  if(mobile.matches){state.active='radar';setMobile();}
+  if(byId('sensor').value.startsWith('mw'))pause();
+  show(state.at);
+});
+byId('mask').addEventListener('change',()=>show(state.at));
+byId('variant').addEventListener('change',choose);
+mobile.addEventListener('change',setMobile);
+document.addEventListener('visibilitychange',schedule);
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click',()=>{
+  state.active=b.dataset.view;
+  setMobile();
+});
+window.addEventListener('keydown',e=>{
+  if (e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||/INPUT|SELECT|BUTTON|A/.test(e.target.tagName))return;
+  if (e.code==='Space') {e.preventDefault();toggle();}
+  if (e.key==='ArrowLeft'||e.key==='ArrowRight') {e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
+});
+init();
+</script>
+</body>
+</html>

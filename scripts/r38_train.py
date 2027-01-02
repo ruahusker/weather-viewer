@@ -69,7 +69,7 @@ class Examples:
                 if not truth.is_file():
                     continue
                 meta = json.loads(path.with_suffix(".json").read_text())
-                definitions.add(meta.get("hydro"))
+                definitions.add((meta.get("hydro"), meta.get("source")))
                 if len(definitions) > 1:
                     raise ValueError("Mixed physical predictor versions")
                 with np.load(truth, allow_pickle=False) as f:
@@ -111,7 +111,7 @@ class Examples:
             raise ValueError("No supervised tiles")
         if len(set(self.files)) != len(self.files):
             raise ValueError("Duplicate training issue")
-        self.hydro = next(iter(definitions))
+        self.hydro, self.source = next(iter(definitions))
         self.index = np.array(indices)
         self.y = np.concatenate(targets)
         self.prior = np.concatenate(prior) if prior else None
@@ -228,6 +228,7 @@ def distribution_loss(
     *,
     previous: Tensor | None = None,
     within: float = 0.0,
+    centered: float = 0.0,
 ) -> Tensor:
     """Separate ordinary rain, storm cores and the sparse upper tail.
 
@@ -259,7 +260,39 @@ def distribution_loss(
         if previous is None:
             raise ValueError("Missing radar transition labels")
         loss = loss + within * location_loss(prob, target, valid, previous)
+    if centered:
+        loss = loss + centered * centered_loss(prob, target, valid)
     return loss
+
+
+def centered_loss(prob: Tensor, target: Tensor, valid: Tensor) -> Tensor:
+    """Place strong and weak bands within a scene, independent of scene mean.
+
+    Subtract the area-weighted mean separately for each radar, lead and
+    threshold. A spatially constant shield has zero covariance, even when
+    it predicts the right area. Variation on dry scenes costs skill. Keep
+    the ordinary coverage and transition losses for absolute frequency.
+    """
+    fields = torch.cat((prob * valid, target * valid, valid), 1)
+    fine = F.avg_pool2d(fields, 4)
+
+    def score(z: Tensor) -> Tensor:
+        a, b, coverage = z.chunk(3, 1)
+        weight = coverage * (coverage >= 0.25)
+        total = weight.sum((2, 3), keepdim=True).clamp_min(1.0e-5)
+
+        def center(mass: Tensor) -> Tensor:
+            q = mass / coverage.clamp_min(0.25)
+            return q - (q * weight).sum((2, 3), keepdim=True) / total
+
+        p, o = center(a), center(b)
+        overlap = (2 * p * o * weight).sum((0, 2, 3))
+        scale = ((p.square() + o.square()) * weight).sum((0, 2, 3))
+        # Bound gradients when just one pixel in the batch reaches 45 dBZ.
+        skill = overlap / scale.clamp_min(0.25)
+        return 1 - (skill * z.new_tensor([0.10, 0.50, 0.30, 0.10])).sum()
+
+    return 0.4 * score(fine) + 0.6 * score(F.avg_pool2d(fine, 3, 1, 1))
 
 
 def location_loss(
@@ -440,6 +473,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=3801)
     p.add_argument("--structure", type=float, default=0.55)
     p.add_argument("--placement", type=float, default=0.0)
+    p.add_argument("--centered", type=float, default=0.0)
     p.add_argument(
         "--within",
         type=float,
@@ -469,6 +503,8 @@ def main() -> None:
         p.error("Select one diagnostic setup")
     if not 0 <= opt.microwave_drop <= 1:
         p.error("Invalid microwave dropout")
+    if not 0 <= opt.centered <= 1 or (opt.centered and not opt.distribution):
+        p.error("Centered loss needs a distribution model and a weight in [0,1]")
     if not 0 <= opt.within <= 1 or (opt.within and not opt.distribution):
         p.error(
             "Within-storm training requires a distribution model and a weight in [0,1]"
@@ -495,12 +531,13 @@ def main() -> None:
     dev = Examples(
         opt.root, (2025,), opt.features, parcels=opt.parcels, water=opt.water
     )
-    if train.hydro != dev.hydro or (
-        train.hydro and (not opt.omit_wet or opt.water or opt.parcels)
+    if (train.hydro, train.source) != (dev.hydro, dev.source) or (
+        (train.hydro or train.source) and (not opt.omit_wet or opt.water or opt.parcels)
     ):
         raise ValueError("Mismatched physical predictors")
     config = {
         "hydro": train.hydro,
+        "source": train.source,
         "model_version": dec.VERSION,
         "scene_version": bands.VERSION,
         "width": opt.width,
@@ -562,6 +599,7 @@ def main() -> None:
                     opt.placement,
                     previous=prior[0] if prior else None,
                     within=opt.within,
+                    centered=opt.centered,
                 )
                 if opt.distribution
                 else objective(

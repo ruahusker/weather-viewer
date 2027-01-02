@@ -55,12 +55,24 @@ class Options:
 
     @classmethod
     def read(
-        cls, root: Path, name: str, *, feedback: bool = True, thermal: bool = True
+        cls,
+        root: Path,
+        name: str,
+        *,
+        feedback: bool = True,
+        thermal: bool = True,
+        finite_rate: bool = False,
     ) -> Options:
         net = (
             None if name == "cold" else liquid.load(root / "work" / name / "liquid.pt")
         )
-        return cls(outflow.Kernel(root / "native/outflow.so"), net, feedback, thermal)
+        native = "native-test" if finite_rate else "native"
+        return cls(
+            outflow.Kernel(root / native / "outflow.so", finite_rate=finite_rate),
+            net,
+            feedback,
+            thermal,
+        )
 
 
 def sample(a: np.ndarray, target: bands.Target) -> np.ndarray:
@@ -197,5 +209,11 @@ class Hydro:
             self.parent.evidence, *target.coords(self.parent.rain_path[h]), edge=False
         )
         wt = math.exp(-h / 6) * phase_weight(self.flow[h], target, h)
+        if self.parent.memory is not None:
+            wt *= tr.sample(
+                self.parent.memory[h],
+                (target.xx - tr.OFFSET) / tr.STRIDE,
+                (target.yy - tr.OFFSET) / tr.STRIDE,
+            )
         cue = evolved + wt * (traced - evolved)
         return np.rint(40 * cue).clip(-127, 127).astype(np.int8)

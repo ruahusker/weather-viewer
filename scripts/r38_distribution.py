@@ -55,7 +55,15 @@ RATIOS = (
 BIN_COUNT = 65536
 
 
-def data(root: Path, name: str, strength: float, *, rank: bool = False):
+def data(
+    root: Path,
+    name: str,
+    strength: float,
+    *,
+    rank: bool = False,
+    bandwise: bool = False,
+    placement: tuple = (),
+):
     directory = root / "probability" / name
     meta = json.loads((directory / "models.json").read_text())
     if not meta.get("distribution"):
@@ -69,9 +77,20 @@ def data(root: Path, name: str, strength: float, *, rank: bool = False):
             ):
                 raise ValueError(f"Incorrect launch {path.stem}")
             p = f["prob"].astype("f")
-            if strength or rank:
+            if placement:
+                from pipeline.plains.pacific_placement import allocate
+
+                if strength or rank or bandwise:
+                    raise ValueError("Repeated placement correction")
+                p = allocate(p, f["evidence"], placement)
+            elif strength or rank or bandwise:
                 p = spatial.localize(
-                    p, f["evidence"], strength, distribution=True, rank=rank
+                    p,
+                    f["evidence"],
+                    strength,
+                    distribution=True,
+                    rank=rank,
+                    bandwise=bandwise,
                 )
             y = t["dbz"][1:]
             c = t["ceiling"][1:, :, None, None]
@@ -101,12 +120,18 @@ def cuts(values: np.ndarray, hits: np.ndarray, recall: float) -> np.ndarray:
 
 
 def grid(
-    root: Path, name: str, strength: float, recall: np.ndarray, *, rank: bool = False
+    root: Path,
+    name: str,
+    strength: float,
+    recall: np.ndarray,
+    *,
+    rank: bool = False,
+    bandwise: bool = False,
 ) -> tuple:
     totals = np.zeros((3, 4, BIN_COUNT), np.int64)
     hits = np.zeros_like(totals)
     names = []
-    for stamp, p, y, c in data(root, name, strength, rank=rank):
+    for stamp, p, y, c in data(root, name, strength, rank=rank, bandwise=bandwise):
         names.append(stamp)
         for j, k in enumerate(EVENTS):
             valid = sample(y, c, k)
@@ -192,11 +217,12 @@ def fit(
     recall: np.ndarray = RECALL,
     *,
     rank: bool = False,
+    bandwise: bool = False,
 ) -> tuple:
-    names, levels = grid(root, name, strength, recall, rank=rank)
+    names, levels = grid(root, name, strength, recall, rank=rank, bandwise=bandwise)
     LOG.info("Screening %d launches", len(names))
     stats = []
-    for stamp, p, y, c in data(root, name, strength, rank=rank):
+    for stamp, p, y, c in data(root, name, strength, rank=rank, bandwise=bandwise):
         if names[len(stats)] != stamp:
             raise ValueError("Calibration sample changed")
         stats.append(
@@ -219,6 +245,7 @@ def fit(
         "levels": decision[[0, 1, 1, 2]].tolist(),
         "response": "distribution",
         "rank": rank,
+        "bandwise": bandwise,
         "structure": strength,
         "launches": names,
         "development_only": diag,
@@ -236,6 +263,7 @@ def main() -> None:
     p.add_argument("name")
     p.add_argument("--structure", type=float, default=0)
     p.add_argument("--rank", action="store_true")
+    p.add_argument("--bandwise", action="store_true")
     p.add_argument("--sensitive", action="store_true")
     opt = p.parse_args()
     logging.basicConfig(
@@ -248,6 +276,7 @@ def main() -> None:
         opt.structure,
         SENSITIVE if opt.sensitive else RECALL,
         rank=opt.rank,
+        bandwise=opt.bandwise,
     )
     d = opt.root / "settings"
     d.mkdir(exist_ok=True)

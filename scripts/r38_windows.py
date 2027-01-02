@@ -8,23 +8,14 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from pyproj import Transformer
 
 from pipeline.plains import extended_grid as eg
 from pipeline.plains import pacific_refl
 from pipeline.plains.neural_atmos_v2 import NeuralAtmosV2Grid
 from pipeline.plains.pacific_cloud import WEST
+from pipeline.plains.pacific_feed import CENTERS, MISSING, SIZE, georeference
 
 # Antenna centers on the national Albers lattice, with a 16-cell halo for V4.
-CENTERS = {
-    "LGX": (113, 235),
-    "BHX": (347, 159),
-    "MUX": (486, 189),
-    "VBX": (581, 210),
-    "NKX": (675, 293),
-}
-SIZE = 160
-MISSING = -128
 OBS = (slice(None), slice(16, -16), slice(16, -16))
 
 
@@ -59,18 +50,7 @@ def layout() -> tuple:
 @lru_cache(maxsize=24)
 def antenna(i: int, lon0: float, lat0: float) -> tuple:
     lon, lat = layout()[2:4]
-    to_sensor = Transformer.from_crs(
-        4326, f"+proj=aeqd +lon_0={lon0} +lat_0={lat0} +datum=WGS84", always_xy=True
-    )
-    x, y = to_sensor.transform(lon[i], lat[i])
-    radius = np.hypot(x, y) / 1000
-    if radius[80, 80] > 10:
-        raise ValueError("Incorrect antenna coordinates")
-    # Rows point south in both NCR and the FART map. Retain native categories.
-    cc = np.floor(64 + x / 3000).astype(int)
-    rr = np.floor(64 - y / 3000).astype(int)
-    ok = (rr >= 0) & (rr < 128) & (cc >= 0) & (cc < 128) & (radius <= 186)
-    return rr.clip(0, 127), cc.clip(0, 127), radius.astype("f"), ok
+    return georeference(lon[i], lat[i], lon0, lat0)
 
 
 @dataclass(frozen=True)

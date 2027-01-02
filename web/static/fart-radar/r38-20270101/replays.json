@@ -1,0 +1,38 @@
+[
+  {
+    "id": "buoys",
+    "folder": "buoys",
+    "title": "Buoy network + winds",
+    "description": "The buoy network forecasts pressure and winds. Watch the gaps open west of Santa Barbara at F07. Later, several bands stretch too far. This is an experimental replay."
+  },
+  {
+    "id": "hydro",
+    "folder": "hydro",
+    "title": "3 km cloud physics",
+    "description": "This trial lets condensation and evaporation change local pressure, winds and convergence. It brings back some stronger cores but fills too many gaps. Both tests use the same archived start."
+  },
+  {
+    "id": "motion",
+    "folder": "motion",
+    "title": "Wind + echo lifetime",
+    "description": "This trial carries fine detail with the surrounding winds when shear is strong. It also weakens old satellite detail as it deforms. Watch the water southwest of Los Angeles from F07 to F12. Some coastal cores are weaker in this test."
+  },
+  {
+    "id": "renewal",
+    "folder": "renewal",
+    "title": "Radar change + cloud motion",
+    "description": "Two radar scans estimate where echoes are growing or fading. The model also reduces the influence of cloud details that stretch beyond recognition. Look southwest of Los Angeles at F12. It still forecasts too much rain near the coast in F13–15."
+  },
+  {
+    "id": "column",
+    "folder": "atmos",
+    "title": "Pressure + moisture",
+    "description": "This replay adjusts rain coverage and core intensity separately using pressure changes, wind and moisture. Watch the gap west of Santa Barbara. Rain still lingers too long near the coast after F12."
+  },
+  {
+    "id": "joint",
+    "folder": "joint",
+    "title": "Radar agreement",
+    "description": "The same atmosphere drives two estimates. One tracks how long rain can survive. The other uses changes between radar scans. Weak returns fade where they disagree. Watch southwest of Los Angeles at F07 and F12. The test still keeps too much coastal rain after F12."
+  }
+]

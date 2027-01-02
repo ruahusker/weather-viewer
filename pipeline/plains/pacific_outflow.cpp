@@ -24,6 +24,26 @@ enum Report { Rain, Evaporation, Convergence, Heating, Diagnostics };
 
 inline float positive(float z) { return std::max(0.f, z); }
 
+// Approximate the volume-weighted diameter of an exponential distribution
+// and integrate a ventilated D^2 law over one subcloud crossing. The
+// deficit has already been adjusted for evaporative cooling (g/kg).
+// For this 105 hPa slab, hold density, viscosity and water diffusivity
+// fixed. This is a warm-rain approximation, with no melting or hail.
+inline float evaporate(float deficit, float rain, float falling) {
+    if (rain<=0.f || deficit<=0.f) return 0.f;
+    constexpr float rho=1.12f, nu=1.45e-5f, diffusivity=2.5e-5f;
+    constexpr float dz=depth*100.f/(9.80665f*rho);
+    const float diameter=4.f*std::sqrt(std::sqrt(rain*rho/25.13274123f)); // mm
+    const float vt=std::max(.1f,9.65f-10.3f*std::exp(-.6f*diameter));
+    const float reynolds=vt*diameter*.001f/nu;
+    const float vent=std::max(1.f,.78f+.308f*.85f*std::sqrt(reynolds));
+    // Convert g/kg to kg/kg, divide by liquid density and convert
+    // square metres to square millimetres. The unit factors cancel.
+    const float loss2=8.f*diffusivity*rho*deficit*vent*dz/vt;
+    const float ratio=positive(1.f-loss2/std::max(1.e-10f,diameter*diameter));
+    return std::min(deficit,falling*(1.f-ratio*std::sqrt(ratio)));
+}
+
 // Horizon-wide forcing is hourly. Between substeps move the prognostic
 // variables in the local mean wind including the perturbation velocity.
 // Nonnegative interpolation cannot overshoot a tracer or undershoot zero.
@@ -56,6 +76,7 @@ void transport(int ny, int nx, const float *src, const float *a, float *dst) {
     }
 }
 
+template<bool finite_rate>
 void wave(int ny, int nx, float *state, const float *a, float *diag,
           float warm, float cool, float *work) {
     int n=ny*nx;
@@ -91,7 +112,7 @@ void wave(int ny, int nx, float *state, const float *a, float *diag,
                 float rain=r[i]+shed;
                 float falling=sediment*rain;
                 r[i]=rain-falling;
-                float evaporated=std::min(deficit,falling);
+                float evaporated=finite_rate?evaporate(deficit,rain,falling):std::min(deficit,falling);
                 d[i]=deficit-evaporated;
                 // Latent warming aloft lowers perturbation surface pressure.
                 // Limit feedback so the saturated gravity mode stays hyperbolic.
@@ -113,8 +134,9 @@ void wave(int ny, int nx, float *state, const float *a, float *diag,
 }  // namespace
 
 extern "C" int outflow_version() { return 1; }
-extern "C" int advance_outflow(int ny, int nx, float *state, const float *weather,
-                                float *report, float warm, float cool) {
+template<bool finite_rate>
+static int advance(int ny, int nx, float *state, const float *weather,
+                   float *report, float warm, float cool) {
     if (!state || !weather || !report || ny < 8 || nx < 8 || ny>2048 || nx>2048
         || !(warm>=0 && warm<=200 && cool>=0 && cool<=150)) return 1;
     int n=nx*ny;
@@ -124,7 +146,7 @@ extern "C" int advance_outflow(int ny, int nx, float *state, const float *weathe
         float *src=state, *dst=tmp.data();
         for (int t=0;t<intervals;++t) {
             transport(ny,nx,src,weather,dst);
-            wave(ny,nx,dst,weather,report,warm,cool,tmp.data()+N*n);
+            wave<finite_rate>(ny,nx,dst,weather,report,warm,cool,tmp.data()+N*n);
             std::swap(src,dst);
         }
         if(src!=state) std::copy(src,src+N*n,state);
@@ -137,4 +159,14 @@ extern "C" int advance_outflow(int ny, int nx, float *state, const float *weathe
               std::isfinite(state[Cooling*n+i]))) return 3;
     }
     return 0;
+}
+
+extern "C" int advance_outflow(int ny, int nx, float *state, const float *weather,
+                                float *report, float warm, float cool) {
+    return advance<false>(ny,nx,state,weather,report,warm,cool);
+}
+
+extern "C" int advance_drops(int ny, int nx, float *state, const float *weather,
+                              float *report, float warm, float cool) {
+    return advance<true>(ny,nx,state,weather,report,warm,cool);
 }

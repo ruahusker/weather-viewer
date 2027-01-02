@@ -134,7 +134,9 @@ def main() -> None:
             file = dest / path.with_suffix(".npz").name
             meta = json.loads(path.with_suffix(".json").read_text())
             if meta["version"] != bands.VERSION or any(
-                getattr(k, "hydro", None) != meta.get("hydro") for k in nets
+                getattr(k, field, None) != meta.get(field)
+                for k in nets
+                for field in ("hydro", "source")
             ):
                 raise ValueError("Feature mismatch")
             if not opt.stream and file.exists():

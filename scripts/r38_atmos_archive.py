@@ -216,6 +216,8 @@ class Engine:
         training_only: bool = False,
         for_fixed_decoder: bool = False,
         prior: Path | None = None,
+        station: torch.nn.Module | None = None,
+        objective: bool = False,
     ) -> dict:
         start = state
         if prior is not None:
@@ -232,6 +234,11 @@ class Engine:
         pred, deep = cyclone.infer(
             self.root / "obs" / "cyclone-low.pt", features, anchor
         )
+        if station is not None:
+            from pipeline.plains.pacific_mooring import at_issue
+
+            # Hold the original confidence and spatial response fixed in this test.
+            pred = at_issue(station, issue, rows, motion, ir, mw)[None]
         x = torch.from_numpy(np.stack([state, first])).to(self.device)
         ctx = torch.from_numpy(context[None]).to(self.device)
         ticks = torch.tensor([issue], device=self.device)
@@ -243,13 +250,24 @@ class Engine:
             short_1h_until=18,
             return_aux=True,
         )
-        fixed = cyclone.constrain_forecast(
-            self.core.grid, out[1].cpu().numpy(), self.weight, pred[0], deep[0]
-        )
-        constrained = torch.from_numpy(fixed[None]).to(self.device)
+        if objective:
+            if station is None or marine is None:
+                raise ValueError("Objective analysis requires a graph and marine prior")
+            constrained = out[1:2]
+        else:
+            fixed = cyclone.constrain_forecast(
+                self.core.grid, out[1].cpu().numpy(), self.weight, pred[0], deep[0]
+            )
+            constrained = torch.from_numpy(fixed[None]).to(self.device)
         if marine is not None:
             boundary, raw = marine
             constrained = boundary.apply(raw, issue, out[:1], constrained)
+            if objective:
+                from pipeline.plains.pacific_mooring import objective_boundary
+
+                constrained = objective_boundary(
+                    self.core.grid, self.weight, constrained, pred[0]
+                )
         coupled = col.integrate(
             self.core, out[1:2], constrained, ctx, ticks, self.weight
         )

@@ -89,12 +89,26 @@ def verify_bundle(
     LOG.info("%s %s", name, checksum)
 
 
-def check_resource_limits(actual: dict[str, str], groups: Path = CGROUP) -> None:
+def memory_profile(text: str) -> tuple[int, int]:
+    """Accept only the two tested profiles, including during rollback."""
+    values = tuple(
+        re.findall(rf"^{key}=(.*)$", text, re.MULTILINE)
+        for key in ("MemoryHigh", "MemoryMax")
+    )
+    for high, limit in ((14, 15), (16, 17)):
+        if values == ([f"{high}G"], [f"{limit}G"]):
+            return high, limit
+    raise ValueError("Unknown or duplicate FART memory profile")
+
+
+def check_resource_limits(
+    actual: dict[str, str], groups: Path = CGROUP, *, memory: tuple[int, int] = (14, 15)
+) -> None:
     """Verify both the declared limits and the effective scheduling weights."""
     required = {
         "DropInPaths": f"{OVERRIDE} {PRIORITY}",
-        "MemoryHigh": str(14 << 30),
-        "MemoryMax": str(15 << 30),
+        "MemoryHigh": str(memory[0] << 30),
+        "MemoryMax": str(memory[1] << 30),
         "MemorySwapMax": "0",
         "CPUQuotaPerSecUSec": "3.500000s",
         "CPUWeight": "200",
@@ -111,6 +125,38 @@ def check_resource_limits(actual: dict[str, str], groups: Path = CGROUP) -> None
             raise ValueError(f"Different effective model scheduling weights in {name}")
 
 
+def verify_pacific(snap: Path, files: set[Path], env: dict[str, str]) -> None:
+    """Verify regional pins without importing the model or opening its weights."""
+    folder = Path("plains/r38")
+    manifest = folder / "release.json"
+    assets = {name for name in files if name.is_relative_to(folder)}
+    pin = env.get("WX_PLAINS_PACIFIC_R38")
+    if pin is None and not assets:
+        return
+    if not pin or manifest not in assets or env.get("WX_PLAINS_PACIFIC_R37") != "1":
+        raise ValueError("Incomplete Pacific activation")
+    verify(snap / manifest, pin)
+    spec = json.loads((snap / manifest).read_bytes())
+    if spec.get("version") != "r38-pacific-1":
+        raise ValueError("Unsupported Pacific bundle")
+    payload = spec["files"]
+    expected = {"cloud.pt", "motion.pt", "spectral.pt", "steer.pt", "decoder.pt", "settings.json"}
+    if spec.get("lifecycle"):
+        expected.add("lifecycle.pt")
+    if spec.get("graph"):
+        expected.add("graph.pt")
+    if not expected <= payload.keys() or assets != {manifest, *(folder / n for n in payload)}:
+        raise ValueError("Wrong Pacific inventory")
+    for name, sha in payload.items():
+        if name not in expected | {"lifetime.pt"}:
+            raise ValueError("Unknown Pacific payload")
+        verify(snap / folder / name, sha)
+    config = json.loads((snap / folder / "settings.json").read_bytes())
+    if ("lifetime" in config) != ("lifetime.pt" in payload):
+        raise ValueError("Inconsistent Pacific head inventory")
+    LOG.info("Verified Pacific reflectivity %s %s", spec["candidate"], pin)
+
+
 def check(snapshot: str | None, pin: str | None) -> None:
     mounted = None
     if snapshot is None:
@@ -124,7 +170,7 @@ def check(snapshot: str | None, pin: str | None) -> None:
             "MainPID,DropInPaths,MemoryHigh,MemoryMax,MemorySwapMax,CPUWeight,CPUQuotaPerSecUSec,IOWeight,Nice"
         ], text=True)
         actual = dict(line.split("=", 1) for line in properties.splitlines())
-        check_resource_limits(actual)
+        check_resource_limits(actual, memory=memory_profile(text))
         verify(PRIORITY, digest(ROOT / "systemd" / PRIORITY.parent.name / PRIORITY.name))
         LOG.info("Effective service settings %s", actual)
         pid = int(actual["MainPID"])
@@ -138,6 +184,7 @@ def check(snapshot: str | None, pin: str | None) -> None:
         raise ValueError("Invalid snapshot")
     snap = HOME / "promotion" / snapshot
     conf = snap / "preview.conf"
+    memory_profile(conf.read_text())
     env = settings(conf)
     sha = digest(snap / "snapshot.sha256")
     if pin and pin != sha:
@@ -146,7 +193,8 @@ def check(snapshot: str | None, pin: str | None) -> None:
         verify(OVERRIDE, digest(conf))
         if any(running.get(k) != v for k, v in env.items()):
             raise ValueError("The supervisor environment differs from the override")
-        if any(k.endswith(("_VERSION", "_SHA256")) and k not in env for k in running):
+        if any((k.endswith(("_VERSION", "_SHA256")) or k == "WX_PLAINS_PACIFIC_R38")
+               and k not in env for k in running):
             raise ValueError("Unexpected release configuration")
     files = set()
     for row in (snap / "snapshot.sha256").read_text().splitlines():
@@ -161,6 +209,7 @@ def check(snapshot: str | None, pin: str | None) -> None:
     required = {Path(f) for f in ("preview.conf", "plains/publish.py", "plains/conditions.py", "plains/companions.py")}
     if not required <= files:
         raise ValueError("Missing key files in snapshot inventory")
+    verify_pacific(snap, files, env)
     base = (ROOT / "data/plains/active").resolve(strict=True)
     if base.parent != HOME / "releases" or base.name != env["WX_PLAINS_DAILY_VERSION"]:
         raise ValueError("Unexpected active base")

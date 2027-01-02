@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import logging
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -52,6 +53,25 @@ def _reports(root: Path, issue: int) -> np.ndarray:
 class PacificCycle:
     """Collect once for the issue. Share the same reports between specialists."""
 
+    regional = None
+    trial = None
+    replay: Path | None = None
+
+    def save_inputs(self, name: str, **fields: np.ndarray) -> None:
+        """Optional private record of one explicit issue. Never impede a forecast."""
+        if self.replay is None:
+            return
+        try:
+            if name == "initial":
+                # Do not mix a retry with the previous attempt's weather.
+                self.replay.mkdir(parents=True, exist_ok=False, mode=0o700)
+            temp = self.replay / f"{name}.partial.npz"
+            np.savez(temp, issue=self.issue, **fields)
+            temp.replace(self.replay / f"{name}.npz")
+        except Exception:
+            LOG.exception("Skipping private replay record for issue %s", self.issue)
+            self.replay = None
+
     def __init__(self, pool: ThreadPoolExecutor, root: Path, issue: int) -> None:
         self.issue, self.root = issue, root
         self.checkpoint = checked_checkpoint(Path(__file__).with_name("cyclone-low.pt"))
@@ -70,6 +90,22 @@ class PacificCycle:
         )
         self.meta = {"version": "r37", "first": 0, "last": 18, "state": "pending"}
         self.inputs = None
+        pin = os.getenv("WX_PLAINS_PACIFIC_R38")
+        if pin:
+            try:
+                from .pacific_regional import Trial
+
+                self.trial = Trial(pool, issue, Path(__file__).with_name("r38"), pin)
+                self.meta["reflectivity"] = self.trial.info
+            except Exception:
+                LOG.exception("Pacific r38 setup failed. Retaining r37")
+                self.meta["reflectivity"] = {"state": "fallback"}
+
+    def fallback(self) -> None:
+        """Preserve the active r37 engine if the optional preparation fails."""
+        self.meta["reflectivity"]["state"] = "fallback"
+        self.trial = None
+        LOG.exception("Pacific r38 preparation failed. Retaining r37")
 
     def capture(self, core, variables: dict, control: torch.Tensor) -> None:
         """Use the original national ATMS path as control. Replace it only in r37."""
@@ -155,6 +191,40 @@ class PacificCycle:
         )
         delta = updated[:, [*pa.SURFACE, flow._IDX_U700, flow._IDX_V700]] - control
         self.install(parent, grid, drivers, delta, radar, motion)
+        stamp = instant(issue).strftime("%Y%m%d%H")
+        if os.getenv("WX_PLAINS_PACIFIC_REPLAY_ISSUE") == stamp:
+            self.replay = self.root / "rehearsal" / stamp
+            self.save_inputs(
+                "initial",
+                first=first,
+                context=context,
+                control=control[:, :3],
+                ir=ir,
+                motion=motion,
+                mw=microwave,
+                prediction=prediction,
+                deepening=deepening,
+                iy=self.iy,
+                ix=self.ix,
+                water=self.w,
+            )
+        if self.trial is not None:
+            try:
+                self.trial.prepare(
+                    core,
+                    ctx,
+                    outer,
+                    updated,
+                    control,
+                    weight,
+                    ir,
+                    motion,
+                    microwave,
+                    reports,
+                    deepening,
+                )
+            except Exception:  # noqa: BLE001 - keep r37 on any unready trial
+                self.fallback()
         pa.save_cycle(self.root / "cycle", issue, outer[0, 1].numpy())
         self.meta.update(state="active", anchors=active, ocean_cells=len(self.cells))
         LOG.info("Pacific r37 initialized %s", self.meta)
@@ -212,9 +282,20 @@ class PacificCycle:
             *config, (self.iy[self.added], self.ix[self.added]), pacific_shadow=True
         )
         self.marine.prepare(raw, self.issue)
+        self.save_inputs("marine", raw=raw)
+        if self.trial is not None:
+            try:
+                self.regional = self.trial.compute(config, raw, self.iy, self.ix)
+                self.trial = None
+            except Exception:  # noqa: BLE001 - keep r37 on any unready trial
+                self.fallback()
 
     def surface(self, h: int, weather: np.ndarray) -> None:
         """Apply once, only over Pacific water. Keep the original decoder input."""
+        if h == 0 and self.trial is not None:
+            # Marine forecasts can be unavailable independently of GOES.
+            self.meta["reflectivity"]["state"] = "no_marine"
+            self.trial = None
         original = weather[self.cells, :7].copy()
         data = original.copy()
         if self.marine is not None:
@@ -237,7 +318,17 @@ class PacificCycle:
         rate: np.ndarray | None,
         base: np.ndarray,
     ) -> np.ndarray:
-        """Use the exact V4b lattice over the Pacific and merge offshore only."""
+        """Merge offshore only. Select one complete series for the entire issue."""
+        if self.regional is not None:
+            result = self.regional.merge(self.issue, h, base, self.cells, self.w)
+            self.meta["through"] = h
+            if h in (1, 4, 12, 18):
+                LOG.info(
+                    "Pacific r38 F%02d applied, %d cells at 20 dBZ",
+                    h,
+                    int((result[self.cells] >= 20).sum()),
+                )
+            return result
         engine = self.engine
         if engine._f00_adv_dbz is None:
             raise ValueError("No Pacific F00 radar")
@@ -307,6 +398,8 @@ class PacificCycle:
         if not np.isfinite(prediction).all():
             raise ValueError("Invalid r37 reflectivity")
         merged = pac.combine(base[self.cells], prediction, self.w)
+        if self.replay is not None:
+            self.save_inputs(f"f{h:02}", national=base[self.cells], regional=merged)
         base[self.cells] = np.round(merged, 2)
         self.meta["through"] = h
         if h in (1, 4, 12, 18):

@@ -1,10 +1,110 @@
 # FART handoff for the next engineer or coding agent
 
-**Private operating notes · 1 January 2027 · Current status uses UTC. Earlier logs include US Central times.** FART stands for **Forecasts from Atmospheric Reports and Trends**. The public label includes **Experimental**. Use `plains` in code, URLs and directories. Vibe is the production host. The Mac is a separate training workspace.
+**Private operating notes · 2 January 2027 · Current status uses UTC. Earlier logs include US Central times.** FART stands for **Forecasts from Atmospheric Reports and Trends**. The public label includes **Experimental**. Use `plains` in code, URLs and directories. Vibe is the production host. Both Macs have separate training workspaces.
 
 [Files on both hosts](#where-the-files-are) · [Live versions](#production-identity-at-handoff) · [Read-only checks](#read-only-checks-on-vibe) · [Forecast process](#how-a-forecast-is-made) · [Learning](#learning-and-verification) · [Tests](#tests-and-release-procedure) · [Release and rollback](#staging-activation-and-rollback) · [Troubleshooting](#resources-and-troubleshooting) · [Evidence](#evidence-and-comparison-workflow) · [Next research](#next-research-priorities)
 
 ## Start here
+
+### 2 January 2027, 00:18 UTC · Publisher memory and first new forecasts
+
+- **Public maps** still use r37. The 23Z update stopped after 77 frames at
+  its 3,442 s budget. The supervisor withdrew the incomplete maps. The
+  [23Z comparison](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=23&test=renewal&ref=observed&h=1&pause)
+  retains the exact first 19 frames separately. The 22Z cycle completed.
+- **What happened** — The publisher spent about three minutes reclaiming
+  memory at F21. At 23:43:35 the service had 14.83 GB of anonymous pages,
+  a 14 GiB high limit, no swap and 93.45% full memory stall time over ten
+  seconds. Vibe still had 10.98 GB available. Raising the cgroup high and
+  maximum limits to 16 and 17 GiB cleared the stall. See
+  `W=data/performance/fart-r38-20270101` and `$W/publishing/memory/pre.txt`.
+- **Live change** — At 00:14:43 installed and verified `r37room`
+  (`8ec88a02877d41ea43522596cc356d67363609df464bcad3a36943b8eff5a811`,
+  328 files, 15 companions) during the idle interval. Same weather code,
+  one private recording of the 00Z launch, high/max 16/17 GiB, CPU weight
+  200, 3.5 CPU quota, nice 0, I/O weight 100, no swap. First switch
+  automatically reverted when the release checker still required 14/15.
+  It now checks the effective limits against either exact pinned pair and
+  rejects mixed, duplicate and unlimited settings. Four priority tests
+  passed. To undo while idle before minute 16, check the current pin and
+  run `bash "$W/publishing/room/switch.sh" back`. This restores r37record.
+  The 00Z run started at 00:16:02. IEM returned HTTP 429. The existing AWC
+  fallback supplied 1,027 routine reports. Both radar composites had 106
+  sites and the latest GOES observation was at 23:58:55.
+- **Research** — Three independent 23Z r38 variants wrote forecasts before
+  00Z. The 20 dBZ F01 fractions skill across the five coastal radars was
+  .783 for r36c, .774 for r37 and .852 for deltaNest. Results vary locally.
+  The [January development log](fart-r38-pacific.md) records failed settings,
+  a second set of start times and the [dual estimate replay](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?test=joint&h=12&pause).
+  This was a replay developed after 08Z. Keep reference images outside all
+  forecast, tuning and scoring paths.
+
+### 1 January 2027, 23:23 UTC · Working Pacific forecast in parallel
+
+- **Live** — The 22Z r37 forecast completed F84 and published at 23:12:31 UTC
+  in 3,380.3 seconds. In the idle gap at 23:12:39 UTC, switched to
+  `r37record` with the same r37 weather calculations, a separate gust work
+  slot and a private recording for the single 23Z issue. The active pin is
+  `48781332454d5656059e57951f9be488fe5505d1c9db2c6c289fd237817910d0`.
+  Mounted verification passed for 328 files and 15 companions. The hourly
+  service kept its CPU, memory and I/O limits. The 23Z job began at 23:16:18.
+  The private rehearsal is in `data/plains/pacific-r37/rehearsal/2027010123`.
+  For rollback to r37fast, use `bash "$W/publishing/record/switch.sh" back`
+  only while the publisher is idle and the mounted identity still matches.
+- **r38** — A separate 23Z forecast ran successfully before later observations
+  were available. It took 39.52 seconds on Vibe including a replay of the
+  outer atmosphere. The production integration reuses that atmosphere.
+  Its 18 frames cover 191,580 Pacific water cells apiece. The public maps
+  still use r37. See [the development log](fart-r38-pacific.md) and
+  [the 08Z replay](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?test=renewal&base=hrrr&h=12&pause).
+  The external forecasts there are display images only. Keep them separate
+  from every predictor, target, threshold choice and verification score.
+
+### 1 January 2027, 22:58 UTC · Observations, operation and release checks
+
+- **The site is running the r37 forecast.** The 20Z and 21Z attempts reached
+  their time limit before F84. At 22:14:07 UTC Vibe installed `r37fast`
+  with ordered pairs of V4 tile batches. Both archived 19-frame replays
+  were identical to the original forecasts. The live inventory of 328 files
+  and 15 companions verified against
+  `1254dbb034cd0e0cb76579b5d2e3b289de42cea1312e6ab420640953b6b11bfa`.
+  The 22Z run is still in progress as of this entry.
+- **r38 is in private replay.** `pacific_feed.py` reads five West Coast
+  radars and the GOES-West scan history. `pacific_regional.py` computes
+  all 18 Pacific water forecasts together. The opt-in switch is
+  `WX_PLAINS_PACIFIC_R38` with the SHA256 of the packaged `release.json`.
+  Leave it unset until a specific candidate passes. No external forecast
+  input, training target, tuning reference, fallback or verification truth
+  is allowed. Retain the 2026 calendar for the locked final candidate.
+- See [the experiment log](fart-r38-pacific.md) for the controls,
+  clock test, cloud physics failures, diagnostic traps, operational timing
+  and how to reproduce the private checks. The M1 completed the rain
+  transition studies. M5 is fitting native storm development and testing
+  whether removing the background contribution of its second network
+  helps keep the gaps open.
+
+### 1 January 2027, 22:13 UTC · Pacific tests and live timing
+
+The [interactive 08Z California replay](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?test=motion&base=hrrr&obs=ir&h=7)
+shows three **research** variants. The Wind + echo lifetime test reduces
+the long streaks southwest of Los Angeles. It also misses stronger coastal
+returns late in this storm. Keep it out of the live publisher. The
+[microwave pass near F02](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?test=motion&base=rrfs&h=2&obs=mw165&panel=obs&pause)
+is an independent check of cloud structure. The replay selector includes
+time-matched HRRR and RRFS pictures for visual context only. No external
+forecast feeds FART, its training, settings or scores.
+
+- See [the research log](fart-r38-pacific.md) for the buoy graph, two
+  pressure analyses, cloud water, evaporation, life cycle, radar scores,
+  microwave timing, deformation diagnosis, failed comparisons and paths.
+- The M1 is training seeded radar transport. M5 is testing the full 743-launch
+  hydro training set, the native 3 km solver and the two transport changes.
+  Preserve the 2026 final test until candidate selection is locked.
+- Vibe's 20Z run timed out. Increasing the CPU ceiling during 21Z did
+  little because tile batches dominated one thread. The temporary override
+  was removed at 22:03 UTC. The mounted r37 pin and original 350% CPU cap,
+  weight 200 and nice 0 were verified again. Do not change the number of
+  rendered or downloaded runs.
 
 ### Private r38 · Pacific reflectivity · 1 January 2027, 20:53 UTC
 

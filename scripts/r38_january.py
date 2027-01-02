@@ -30,6 +30,7 @@ from pipeline.plains import pacific_refl as pac
 from pipeline.plains import refl_flow_v4 as flow
 from scripts.r37_pacific_replay import RELEASES, load_array
 from scripts.r38_examples import initial
+from scripts.r38_marine_archive import station_config, station_key, station_signature
 from scripts.r38_windows import issue_hour
 
 STAMP = "2027010108"
@@ -37,7 +38,7 @@ LOG = logging.getLogger(__name__)
 
 
 @torch.inference_mode()
-def atmosphere(original: Path, root: Path) -> None:
+def atmosphere(original: Path, root: Path, station_model: str | None = None) -> None:
     """Repeat the same two issues and verify r37's complete atmospheric driver."""
     dest = root / "atmos"
     dest.mkdir(exist_ok=True)
@@ -47,6 +48,8 @@ def atmosphere(original: Path, root: Path) -> None:
     core.eval()
     weight = pa.ocean_weights(core.grid)
     reports = np.load(original / "reports30.npy")
+    key = station_key(station_model)
+    cycle = root / ("case-cycle-" + key if station_model else "case-cycle")
     now = issue_hour(STAMP)
     for issue in (now - 1, now):
         with np.load(original / f"candidate{issue % 24}.npz") as a:
@@ -55,7 +58,7 @@ def atmosphere(original: Path, root: Path) -> None:
             state = a["state"]
             ctx = torch.from_numpy(a["ctx"][None])
         if issue == now:
-            state, used = pa.cycle(state, weight, issue, root / "case-cycle")
+            state, used = pa.cycle(state, weight, issue, cycle)
             if not used:
                 raise ValueError("Missing previous F01")
         motion = load_array(original, "goes_flow_v1", issue)
@@ -72,7 +75,7 @@ def atmosphere(original: Path, root: Path) -> None:
             return_aux=True,
         )
         if issue != now:
-            pa.save_cycle(root / "case-cycle", issue, out[0, 1].numpy())
+            pa.save_cycle(cycle, issue, out[0, 1].numpy())
     ir = load_array(original, "goes_v2", now)
     with np.load(original / "raw8.npz") as a:
         mw = a["atms"]
@@ -99,6 +102,22 @@ def atmosphere(original: Path, root: Path) -> None:
         np.testing.assert_allclose(
             current.astype(baseline.dtype), baseline, atol=0.032, rtol=0.003
         )
+    objective = False
+    if station_model:
+        from pipeline.plains import pacific_mooring as mooring
+
+        source, objective = station_config(station_model)
+        graph = mooring.load(root / "work" / source / "graph.pt")
+        prediction = mooring.at_issue(graph, now, reports, motion, ir, mw)
+        constrained = (
+            out
+            if objective
+            else torch.from_numpy(
+                cyclone.constrain_forecast(
+                    core.grid, out[0].numpy(), weight, prediction, falling[0]
+                )[None]
+            )
+        )
     candidate = column.integrate(core, out, constrained, ctx, ticks, weight)
     evolved = flow.extract_synoptic_refl_driver(
         core, candidate.state, ctx, candidate.wet, candidate.sat
@@ -119,7 +138,8 @@ def atmosphere(original: Path, root: Path) -> None:
         "motion": crop(motion),
         "mw": crop(mw),
     }
-    np.savez(dest / f"{STAMP}.npz", **info)
+    if not station_model:
+        np.savez(dest / f"{STAMP}.npz", **info)
     from pipeline.plains.pacific_boundary import Boundary
     from scripts.r38_reference import args
 
@@ -129,6 +149,8 @@ def atmosphere(original: Path, root: Path) -> None:
         matched = boundary.apply(
             raw["b"], now, torch.from_numpy(original_state[None]), constrained
         )
+        if objective:
+            matched = mooring.objective_boundary(core.grid, weight, matched, prediction)
     moved = column.integrate(core, out, matched, ctx, ticks, weight)
     revised = flow.extract_synoptic_refl_driver(
         core, moved.state, ctx, moved.wet, moved.sat
@@ -137,7 +159,11 @@ def atmosphere(original: Path, root: Path) -> None:
     variant["state"] = crop(moved.state[0].numpy()).astype("f2")
     variant["driver"] = info["driver"].copy()
     variant["driver"][2] = crop(revised).astype("f2")
-    np.savez(dest / f"{STAMP}-marine.npz", **variant)
+    if station_model:
+        variant["station_sha"] = station_signature(root, station_model)
+    np.savez(dest / f"{STAMP}-{key}.npz", **variant)
+    if station_model:
+        return
     # A complete uncoupled ablation, with the identical diagnosed r37 surface.
     info["state"] = crop(constrained[0].numpy()).astype("f2")
     info["driver"][2] = info["driver"][1]
@@ -184,15 +210,29 @@ def run(
     coupled: bool = False,
     hydro: str | None = None,
     passive: bool = False,
+    finite_rate: bool = False,
+    life: str | None = None,
+    life_gain: float = 0.55,
+    station_model: str | None = None,
+    renewal: str | None = None,
+    innovation: bool = False,
 ) -> None:
+    if innovation and not life:
+        raise ValueError("A radar increment requires a transition model")
     dest = root / "case" / name
     dest.mkdir(exist_ok=True, parents=True)
     start = time.monotonic()
     suffix = "-uncoupled" if uncoupled else ("-marine" if marine else "")
+    if station_model:
+        if uncoupled or not marine:
+            raise ValueError("Station replacement needs the coupled marine boundary")
+        suffix = "-" + station_key(station_model)
     with (
         np.load(root / "atmos" / f"{STAMP}{suffix}.npz") as a,
         np.load(root / "archive/goes" / f"{STAMP}.npz") as goes,
     ):
+        if str(a.get("station_sha", "")) != station_signature(root, station_model):
+            raise ValueError("Expected the matching mooring network")
         scene = bands.Scene(
             issue_hour(STAMP),
             a,
@@ -200,6 +240,27 @@ def run(
             initial(root, STAMP),
             cloud.load(root / "cloud/cloud.pt"),
         )
+        guidance = None
+        lifetime = None
+        spec = echo.Settings.read(settings)
+        if life:
+            from pipeline.plains import pacific_lifecycle as phase
+
+            net = phase.load(root / "work" / life / "lifecycle.pt")
+            with np.load(root / "archive/history" / f"{STAMP}.npz") as hist:
+                guidance = phase.Guidance(
+                    net, scene, goes, hist, life_gain, innovation=innovation
+                )
+                if spec.lifetime:
+                    if life != "seedChange" or not innovation:
+                        raise ValueError("Incorrect r38 pair")
+                    lifetime = phase.Guidance(
+                        phase.load(root / "work/seedDrift/lifecycle.pt"),
+                        scene,
+                        goes,
+                        hist,
+                        life_gain,
+                    )
         if (
             front
             or spectral
@@ -210,6 +271,7 @@ def run(
             or rain_motion
             or gradient
             or coupled
+            or renewal
         ):
             from pipeline.plains import (
                 pacific_front,
@@ -242,6 +304,7 @@ def run(
                     balanced=balanced,
                     gradient=gradient,
                     coupled=coupled,
+                    renewal=renewal,
                     rain_motion=pacific_rain_motion.open_model(
                         root / "work", rain_motion
                     ),
@@ -255,13 +318,16 @@ def run(
         from pipeline.plains import pacific_hydro
 
         scene = pacific_hydro.Hydro(
-            scene, pacific_hydro.Options.read(root, hydro, feedback=not passive)
+            scene,
+            pacific_hydro.Options.read(
+                root, hydro, feedback=not passive, finite_rate=finite_rate
+            ),
         )
-    elif passive:
+    elif passive or finite_rate:
         raise ValueError("Missing hydrometeor solver")
     water = pac.ocean_grid()
     models = [decoder.load(root / "work" / n / "best.pt") for n in nets]
-    model = echo.Forecast(scene, models, echo.Settings.read(settings), water)
+    model = echo.Forecast(scene, models, spec, water, guidance, lifetime)
     rows, cols, x, y, area = region(original, geometry)
     mask = np.zeros_like(water, dtype=bool)
     mask[rows, cols] = True
@@ -326,15 +392,25 @@ def main() -> None:
     p.add_argument("--settings", type=Path)
     p.add_argument("--uncoupled", action="store_true")
     p.add_argument("--marine", action="store_true")
+    p.add_argument("--station-model")
+    p.add_argument("--renewal", choices=("flow", "fade", "both", "phase", "source"))
     p.add_argument("--front")
     p.add_argument("--spectral")
     p.add_argument("--no-growth", action="store_true")
     p.add_argument("--coherent", action="store_true")
     p.add_argument("--wave", action="store_true")
     p.add_argument("--steering")
+    p.add_argument("--life")
+    p.add_argument("--innovation", action="store_true")
+    p.add_argument("--life-gain", type=float, default=0.55)
     p.add_argument("--balanced", action="store_true")
     p.add_argument("--rain-motion")
     p.add_argument("--gradient", action="store_true")
+    p.add_argument(
+        "--finite-rate",
+        action="store_true",
+        help="Use the subcloud droplet diffusion trial",
+    )
     p.add_argument("--coupled", action="store_true")
     p.add_argument(
         "--hydro", help="Issued liquid-water regression name, or cold for a dry start"
@@ -351,7 +427,7 @@ def main() -> None:
     cv2.setNumThreads(1)
     torch.set_num_threads(1)
     if opt.prepare:
-        atmosphere(opt.original, opt.root)
+        atmosphere(opt.original, opt.root, opt.station_model)
     if opt.name:
         run(
             opt.root,
@@ -374,6 +450,12 @@ def main() -> None:
             opt.coupled,
             opt.hydro,
             opt.passive,
+            opt.finite_rate,
+            opt.life,
+            opt.life_gain,
+            opt.station_model,
+            opt.renewal,
+            opt.innovation,
         )
 
 

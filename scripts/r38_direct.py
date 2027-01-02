@@ -14,6 +14,7 @@ import io
 import json
 import logging
 import sys
+import tempfile
 import time
 from contextlib import ExitStack
 from pathlib import Path
@@ -28,7 +29,7 @@ from pipeline.plains import pacific_echo as echo
 from pipeline.plains import pacific_refl as pac
 from pipeline.plains import pacific_structure as spatial
 from scripts.r38_examples import initial
-from scripts.r38_marine_archive import restore
+from scripts.r38_marine_archive import restore, station_key, station_signature
 from scripts.r38_transfer import send
 from scripts.r38_variant import Variant
 from scripts.r38_windows import OBS, indices, issue_hour
@@ -56,6 +57,22 @@ def digest(file: Path) -> str:
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
+def ensure_manifest(dest: Path, definition: dict) -> None:
+    """Publish one immutable, complete definition shared by parallel workers."""
+    manifest = dest / "run.json"
+    payload = json.dumps(definition, indent=2, allow_nan=False)
+    if not manifest.exists():
+        with tempfile.NamedTemporaryFile(dir=dest, mode="w", prefix=".run-") as tmp:
+            tmp.write(payload)
+            tmp.flush()
+            try:
+                manifest.hardlink_to(tmp.name)
+            except FileExistsError:
+                pass
+    if json.loads(payload) != json.loads(manifest.read_text()):
+        raise ValueError("Cached forecasts use a different definition")
+
+
 class Run:
     """Shared weights and geometry across forecast starts."""
 
@@ -73,9 +90,11 @@ class Run:
             balanced=opt.balanced,
             rain_motion=opt.rain_motion,
             gradient=opt.gradient,
+            renewal=opt.renewal,
             coupled=opt.coupled,
             hydro=opt.hydro,
             passive=opt.passive,
+            finite_rate=opt.finite_rate,
         )
         self.settings = echo.Settings.read(opt.settings)
         names = [opt.root / "work" / k / "best.pt" for k in opt.nets]
@@ -92,6 +111,34 @@ class Run:
             "calibration": digest(opt.settings),
             "device": opt.device,
         }
+        self.life = None
+        self.lifetime = None
+        self.innovation = opt.innovation
+        if opt.innovation:
+            if not opt.life:
+                raise ValueError("A radar increment requires a transition model")
+            self.definition["innovation"] = True
+        self.boundary = station_key(opt.station_model)
+        self.station_sha = station_signature(opt.root, opt.station_model)
+        if self.station_sha:
+            if not opt.marine:
+                raise ValueError("Mooring model requires the marine boundary")
+            self.definition.update(mooring=self.station_sha)
+        if opt.life:
+            from pipeline.plains import pacific_lifecycle as life
+
+            path = opt.root / "work" / opt.life / "lifecycle.pt"
+            self.life = life.load(path, opt.device)
+            self.life_gain = opt.life_gain
+            self.definition.update(lifecycle=digest(path), life_gain=opt.life_gain)
+        if self.settings.lifetime is not None:
+            if not opt.innovation or opt.life != "seedChange" or opt.stream:
+                raise ValueError(
+                    "Paired r38 requires both growth and radar-change heads"
+                )
+            partner = opt.root / "work/seedDrift/lifecycle.pt"
+            self.lifetime = life.load(partner, opt.device)
+            self.definition.update(lifetime=digest(partner))
 
     def initialize(self, stamp: str) -> tuple[echo.Forecast, np.ndarray]:
         v = self.variant
@@ -104,9 +151,28 @@ class Run:
             goes = read("archive/goes")
             data = read("atmos")
             if v.marine:
-                data = restore(data, read("marine"))
-            history = read("archive/history") if v.flow or v.steering else None
+                data = restore(data, read(self.boundary), station_sha=self.station_sha)
+            history = (
+                read("archive/history") if v.flow or v.steering or self.life else None
+            )
             scene = bands.Scene(issue_hour(stamp), data, goes, raw, v.cloud)
+            guidance = None
+            lifetime = None
+            if self.life is not None:
+                from pipeline.plains.pacific_lifecycle import Guidance
+
+                guidance = Guidance(
+                    self.life,
+                    scene,
+                    goes,
+                    history,
+                    self.life_gain,
+                    innovation=self.innovation,
+                )
+                if self.lifetime is not None:
+                    lifetime = Guidance(
+                        self.lifetime, scene, goes, history, self.life_gain
+                    )
             model = spatial.Structure(
                 scene,
                 goes,
@@ -120,13 +186,16 @@ class Run:
                 balanced=v.balanced,
                 rain_motion=v.rain_motion,
                 gradient=v.gradient,
+                renewal=v.renewal,
                 coupled=v.coupled,
             )
         if v.hydro:
             from pipeline.plains.pacific_hydro import Hydro
 
             model = Hydro(model, v.hydro)
-        return echo.Forecast(model, self.nets, self.settings, self.water), raw.seconds
+        return echo.Forecast(
+            model, self.nets, self.settings, self.water, guidance, lifetime
+        ), raw.seconds
 
     @torch.inference_mode()
     def stream(self, stamp: str) -> tuple[float, float]:
@@ -186,10 +255,10 @@ class Run:
         times = []
         for h in range(1, 19):
             start = time.monotonic()
-            native = echo.native(h, model.scores(h), self.settings)
+            native = model.intensity(h)
             window = select(native, self.r, self.c, self.weights)
             w = self.settings.region(h, self.weights)
-            out = pac.combine(base[h - 1], window, w)
+            out = self.settings.combine(base[h - 1], window, w)
             if not np.isfinite(out).all() or not np.array_equal(
                 out[w == 0], base[h - 1][w == 0]
             ):
@@ -219,12 +288,17 @@ def main() -> None:
     p.add_argument("--front")
     p.add_argument("--spectral")
     p.add_argument("--marine", action="store_true")
+    p.add_argument("--station-model")
     p.add_argument("--coherent", action="store_true")
     p.add_argument("--wave", action="store_true")
     p.add_argument("--steering")
+    p.add_argument("--life")
+    p.add_argument("--innovation", action="store_true")
+    p.add_argument("--life-gain", type=float, default=0.55)
     p.add_argument("--balanced", action="store_true")
     p.add_argument("--rain-motion")
     p.add_argument("--gradient", action="store_true")
+    p.add_argument("--renewal", choices=("flow", "fade", "both", "phase", "source"))
     p.add_argument("--coupled", action="store_true")
     p.add_argument(
         "--hydro", help="Issued liquid-water regression name, or cold for a dry start"
@@ -240,6 +314,11 @@ def main() -> None:
     p.add_argument("--stamps", nargs="+")
     p.add_argument("--offhours", action="store_true")
     p.add_argument("--stream", action="store_true")
+    p.add_argument(
+        "--finite-rate",
+        action="store_true",
+        help="Use the subcloud droplet diffusion trial",
+    )
     opt = p.parse_args()
     if opt.offhours and opt.year != 2025:
         p.error("The secondary clock study has its own development calendar")
@@ -262,10 +341,7 @@ def main() -> None:
         )
     else:
         dest.mkdir(parents=True, exist_ok=True)
-        manifest = dest / "run.json"
-        if manifest.exists() and decoder.definition != json.loads(manifest.read_text()):
-            raise ValueError("Cached forecasts use a different definition")
-        manifest.write_text(json.dumps(decoder.definition, indent=2))
+        ensure_manifest(dest, decoder.definition)
     count = 0
     before = time.monotonic()
     for entry in json.loads(

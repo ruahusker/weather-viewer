@@ -45,8 +45,10 @@ class Variant:
         rain_motion: str | None = None,
         gradient: bool = False,
         coupled: bool = False,
+        renewal: str | None = None,
         hydro: str | None = None,
         passive: bool = False,
+        finite_rate: bool = False,
         model_dir: Path | None = None,
     ):
         self.root = root
@@ -66,6 +68,7 @@ class Variant:
         self.balanced = balanced
         self.gradient = gradient
         self.coupled = coupled
+        self.renewal = renewal
         self.rain_motion = rain.open_model(root / "work", rain_motion)
         self.steering = (
             steer.load(root / "work" / steering / "steer.pt") if steering else None
@@ -89,10 +92,12 @@ class Variant:
                 raise ValueError(
                     "Hydrometeor solver needs coupled marine winds and launch observations"
                 )
-            self.hydro = hyd.Options.read(root, hydro, feedback=not passive)
+            self.hydro = hyd.Options.read(
+                root, hydro, feedback=not passive, finite_rate=finite_rate
+            )
             if hydro != "cold":
                 files.append(root / "work" / hydro / "liquid.pt")
-        elif passive:
+        elif passive or finite_rate:
             raise ValueError("Feedback ablation requires the hydrometeor solver")
         self.metadata = {
             "front": flow,
@@ -104,8 +109,20 @@ class Variant:
         }
         if hydro:
             self.metadata.update(hydro=hyd.VERSION, loading=hydro, passive=passive)
+            if finite_rate:
+                self.metadata["drop_law"] = "warm-D2-1"
         if coherent:
             self.metadata["coherent"] = True
+        if renewal:
+            from pipeline.plains import pacific_renewal
+
+            if renewal not in pacific_renewal.OPTIONS or not rain_motion:
+                raise ValueError("Invalid pattern experiment")
+            self.metadata["renewal"] = [renewal, pacific_renewal.VERSION]
+            if renewal == "source":
+                if hydro:
+                    raise ValueError("Select one physical predictor set")
+                self.metadata["source"] = pacific_renewal.SOURCE_VERSION
         if rain_motion:
             self.metadata["rain_motion"] = rain_motion
             self.metadata["motion_version"] = rain.VERSION
@@ -200,6 +217,7 @@ class Variant:
                 balanced=self.balanced,
                 rain_motion=self.rain_motion,
                 gradient=self.gradient,
+                renewal=self.renewal,
                 coupled=self.coupled,
             )
         if self.hydro:
@@ -233,6 +251,12 @@ def main() -> None:
     p.add_argument("--balanced", action="store_true")
     p.add_argument("--rain-motion")
     p.add_argument("--gradient", action="store_true")
+    p.add_argument("--renewal", choices=("flow", "fade", "both", "phase", "source"))
+    p.add_argument(
+        "--finite-rate",
+        action="store_true",
+        help="Use the subcloud droplet diffusion trial",
+    )
     p.add_argument("--coupled", action="store_true")
     p.add_argument(
         "--hydro", help="Issued liquid-water regression name, or cold for a dry start"
@@ -272,9 +296,11 @@ def main() -> None:
         balanced=opt.balanced,
         rain_motion=opt.rain_motion,
         gradient=opt.gradient,
+        renewal=opt.renewal,
         coupled=opt.coupled,
         hydro=opt.hydro,
         passive=opt.passive,
+        finite_rate=opt.finite_rate,
         model_dir=opt.model_dir,
     )
     manifest = dest / "definition.json"

@@ -1,0 +1,27 @@
+{
+  "references": [
+    "hrrr",
+    "rrfs"
+  ],
+  "observed": 1,
+  "experiments": [
+    {
+      "id": "renewal",
+      "folder": "hour23",
+      "title": "Radar change + cloud motion",
+      "description": "A forecast from the 23 UTC launch. Two radar scans help locate developing echoes. Satellite detail loses influence as the winds stretch it. Compare the breaks in the rain west of San Diego with the published r37 forecast."
+    },
+    {
+      "id": "cores",
+      "folder": "cores23",
+      "title": "Rain coverage + strong cores",
+      "description": "This trial estimates the extent of rain from evolving cloud and wind fields. Smaller cores receive a separate correction from changes measured by coastal radar. Much of the open ocean has no radar verification."
+    },
+    {
+      "id": "column",
+      "folder": "atmos23",
+      "title": "Pressure + moisture",
+      "description": "This 23 UTC test adjusts echo growth using pressure changes, wind shear and moisture at four heights. F01–18 were computed before the first verification hour. The open ocean remains largely outside radar range."
+    }
+  ]
+}

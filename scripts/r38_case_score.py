@@ -1,4 +1,4 @@
-"""Compare the 08Z January full-grid replays within observed radar coverage only.
+"""Compare full-grid replays within observed radar coverage only.
 
 This case is for inspection, never checkpoint selection. The offshore box
 has a substantial unobserved area. Report that explicitly for every hour.
@@ -16,7 +16,7 @@ import numpy as np
 
 from pipeline.plains import extended_grid as eg
 from scripts.r38_verify import ARMS, BANDS, pick, summary, verify
-from scripts.r38_windows import CENTERS, OBS, Radar, indices, labels
+from scripts.r38_windows import CENTERS, OBS, Radar, indices, issue_hour, labels
 
 STAMP = "2027010108"
 LOG = logging.getLogger(__name__)
@@ -33,13 +33,13 @@ def sampling(folder: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 
 def observed(
-    root: Path, folder: Path, last: int
+    root: Path, folder: Path, last: int, *, stamp: str = STAMP
 ) -> tuple[Radar, np.ndarray, np.ndarray]:
     """Mask observations beyond the recorded issue horizon and available grid."""
     if not 1 <= last <= 18:
         raise ValueError("Expected one to eighteen observed hours")
     index, inside, _ = sampling(folder)
-    o = labels(root, STAMP)
+    o = labels(root, stamp)
     keep = slice(0, last + 1)
     obs = Radar(
         o.dbz[keep, :, 16:-16, 16:-16].copy(),
@@ -65,14 +65,24 @@ def frame(obs: Radar, index: np.ndarray, cells: int, h: int) -> np.ndarray:
     return out
 
 
-def score(root: Path, name: str, last: int) -> dict:
+def check_time(data, stamp: str, h: int) -> None:
+    """Only the original 08Z archive predates explicit issue stamps."""
+    tick = issue_hour(stamp)
+    if int(data["hour"]) != h or (
+        int(data["issue"]) != tick if "issue" in data else stamp != STAMP
+    ):
+        raise ValueError("Mismatched Pacific forecast verification time")
+
+
+def score(root: Path, name: str, last: int, *, stamp: str = STAMP) -> dict:
     folder = root / "case" / name
-    obs, index, inside = observed(root, folder, last)
+    obs, index, inside = observed(root, folder, last, stamp=stamp)
     forecasts = []
     coverage = []
     for h in range(1, last + 1):
         with np.load(folder / f"f{h:02}.npz") as data:
-            if int(data["hour"]) != h or data["dbz"].shape != (3, len(inside)):
+            check_time(data, stamp, h)
+            if data["dbz"].shape != (3, len(inside)):
                 raise ValueError("Unexpected replay frame")
             z = data["dbz"].astype("f")
         forecasts.append(z[:, index.clip(0)])
@@ -95,7 +105,7 @@ def score(root: Path, name: str, last: int) -> dict:
     obs_box = Radar(obs.dbz.copy(), obs.ceiling, obs.distance, obs.times)
     obs_box.dbz[:, ~inside[index.clip(0)]] = -128
     report = {
-        "issue": STAMP,
+        "issue": stamp,
         "arms": ARMS,
         "last": last,
         "scans": (obs.times[1:] > 0).sum(0).tolist(),
@@ -136,11 +146,12 @@ def main() -> None:
     p.add_argument("root", type=Path)
     p.add_argument("names", nargs="+")
     p.add_argument("--last", type=int, required=True)
+    p.add_argument("--stamp", default=STAMP)
     opt = p.parse_args()
     cv2.setNumThreads(1)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     for name in opt.names:
-        score(opt.root, name, opt.last)
+        score(opt.root, name, opt.last, stamp=opt.stamp)
 
 
 if __name__ == "__main__":

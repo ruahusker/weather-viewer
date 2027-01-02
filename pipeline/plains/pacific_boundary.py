@@ -40,14 +40,18 @@ class Boundary:
         self, raw: np.ndarray, issue: int, base: Tensor, adjusted: Tensor
     ) -> Tensor:
         """base is FART's unmodified column, adjusted includes the r37 correction."""
-        if base.shape != adjusted.shape or base.shape[:3] != (1, 19, 27):
+        if adjusted.shape[:3] != (1, 19, 27) or base.shape not in (
+            adjusted.shape,
+            (1, 19, 3, *adjusted.shape[3:]),
+        ):
             raise ValueError("Expected paired 19h atmospheric columns")
         active = self.ensemble.prepare(raw, issue)
         if active < 3:
             return adjusted.clone()
         i, j = self.rows, self.cols
         out = adjusted[:, :, SURFACE].cpu().numpy().copy()
-        zero = base[0, :, SURFACE].cpu().numpy()
+        # The publisher already keeps exactly the three surface variables.
+        zero = (base[0] if base.shape[2] == 3 else base[0, :, SURFACE]).cpu().numpy()
         weather = np.zeros((len(i), 7), np.float32)
         scale = self.ensemble.MS_TO_MPH
         for h in range(19):
