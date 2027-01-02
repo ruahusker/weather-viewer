@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 from scripts.r38_gate import compare
@@ -23,6 +24,15 @@ SAMPLES = (
     ),
     ("primary", "harborNative", 2025, 104, {"2025010312"}),
     ("alternate", "harborClock", 2025, 75, {"2025092218"}),
+    (
+        "survival",
+        "survivalFinal",
+        2026,
+        81,
+        {f"202612{day}00" for day in (24, 26, 28, 30)},
+    ),
+    ("survivalPrimary", "survivalNative", 2025, 104, {"2025010312"}),
+    ("survivalAlternate", "survivalClock", 2025, 75, {"2025092218"}),
 )
 PERIODS = ("early", "middle", "late", "total")
 SITES = ("LGX", "BHX", "MUX", "VBX", "NKX")
@@ -87,6 +97,7 @@ def sample(path: Path, arm: str, year: int, n: int, absent: set[str]) -> dict:
         "excluded": sorted(absent),
         "failed": gate["failed"],
         "report_sha256": hashlib.sha256(raw).hexdigest(),
+        "starts": report["origins"],
         "groups": {
             key: {
                 "n": group.get("n", n),
@@ -101,11 +112,33 @@ def sample(path: Path, arm: str, year: int, n: int, absent: set[str]) -> dict:
     }
 
 
+def clocks(stamps: list[str]) -> set[int]:
+    """Every verification and launch hour, including the preceding radar scan."""
+    result = set()
+    for stamp in stamps:
+        issue = datetime.strptime(stamp, "%Y%m%d%H").replace(tzinfo=UTC)
+        result.update(int(issue.timestamp()) // 3600 + h for h in range(-1, 19))
+    return result
+
+
 def export(root: Path, dest: Path) -> None:
     data = {
         tag: sample(root / arm / str(year) / "report.json", arm, year, n, missing)
         for tag, arm, year, n, missing in SAMPLES
     }
+    if clocks(data["survival"]["starts"]) & clocks(data["final"]["starts"]):
+        raise ValueError("Overlapping 2026 evaluation clocks")
+    for first, second in (
+        ("primary", "survivalPrimary"),
+        ("alternate", "survivalAlternate"),
+    ):
+        if data[first]["starts"] != data[second]["starts"]:
+            raise ValueError("Different development launch sets")
+        for level in INTENSITIES:
+            a, b = (data[k]["hours"][level] for k in (first, second))
+            for h in range(18):
+                if a[h][:2] != b[h][:2] or (level != "20" and a[h] != b[h]):
+                    raise ValueError("Changed control or protected core in development")
     dest.write_text(json.dumps(data, separators=(",", ":"), allow_nan=False) + "\n")
 
 

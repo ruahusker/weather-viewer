@@ -103,8 +103,8 @@ def reference(
     ):
         raise ValueError("Expected an hourly UTC reference")
     base, interval = SOURCES[model]
-    if previous and model != "rrfs":
-        raise ValueError("Previous-cycle reference requires RRFS")
+    if previous and model == "hrrr" and start.hour % 6 != 1:
+        raise ValueError("Previous HRRR cycle must include F19")
     offset = start.hour % interval
     if previous:
         offset += interval
@@ -189,11 +189,9 @@ def main() -> None:
     p.add_argument("--stamp", default=START.strftime("%Y%m%d%H"))
     p.add_argument("--render-cache", type=Path, help="WX Viewer visual comparison only")
     p.add_argument(
-        "--previous", action="store_true", help="Previous RRFS reference cycle"
+        "--previous", action="store_true", help="Previous cycle with full lead coverage"
     )
     args = p.parse_args()
-    if args.previous and args.models != ["rrfs"]:
-        p.error("Use --previous only with --models rrfs")
     logging.basicConfig(level=logging.INFO)
     for name in args.models:
         render(

@@ -8,6 +8,7 @@ import logging
 import shutil
 from pathlib import Path
 
+from pipeline.plains import pacific_confidence, pacific_survival
 from pipeline.plains.pacific_echo import Settings
 from pipeline.plains.pacific_regional import VERSION, Bundle, sha
 
@@ -27,6 +28,8 @@ def package(
     life_gain: float = 0.55,
     innovation: bool = False,
     graph: str | None = None,
+    survival: Path | None = None,
+    freeze: Path | None = None,
 ) -> str:
     if not all(
         s.isalnum()
@@ -70,6 +73,26 @@ def package(
         "spectral": spectral,
         "files": {k: sha(v) for k, v in files.items()},
     }
+    if (survival is None) != (freeze is None):
+        raise ValueError("Specify both the survival weights and frozen settings")
+    if survival is not None:
+        if calibration != "harbor" or not innovation or graph or renewal != "phase":
+            raise ValueError("Unexpected survival precursor")
+        frozen = json.loads(freeze.read_text())
+        if (
+            sha(survival) != frozen["net"]
+            or frozen["version"] != pacific_survival.VERSION
+        ):
+            raise ValueError("Different survival checkpoint")
+        pacific_survival.load(survival)
+        files["survival.pt"] = survival
+        cfg["files"]["survival.pt"] = frozen["net"]
+        cfg["survival"] = {
+            "point": frozen["point"],
+            "version": frozen["version"],
+            "features": pacific_confidence.VERSION,
+            "freeze": sha(freeze),
+        }
     dest.mkdir(parents=True, exist_ok=False)
     for leaf, path in files.items():
         shutil.copyfile(path, dest / leaf)
@@ -93,6 +116,8 @@ def main() -> None:
     p.add_argument("--innovation", action="store_true")
     p.add_argument("--life-gain", type=float, default=0.55)
     p.add_argument("--graph")
+    p.add_argument("--survival", type=Path)
+    p.add_argument("--freeze", type=Path)
     arg = p.parse_args()
     logging.basicConfig(level=logging.INFO)
     pin = package(**vars(arg))

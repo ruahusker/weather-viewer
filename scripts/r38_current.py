@@ -167,12 +167,14 @@ def run(root: Path, record: Path, stamp: str, model: Path, pin: str) -> None:
         raise ValueError("Changed inputs for the same launch")
     start = time.monotonic()
     forecast = bundle.forecast(data, obs)
-    series = live.Series.compute(issue, forecast, iy, ix)
+    series = bundle.series(issue, forecast, iy, ix)
     end = time.monotonic()
     output = cache / f"{pin}.npz"
     if output.exists():
         prior = load(output, issue)
         np.testing.assert_array_equal(prior["values"], series.values)
+        if series.offsets is not None:
+            np.testing.assert_array_equal(prior["offsets"], series.offsets)
     else:
         save(
             output,
@@ -181,6 +183,7 @@ def run(root: Path, record: Path, stamp: str, model: Path, pin: str) -> None:
             pin=pin,
             signature=signature,
             obs=live.sha(cache / "launch.npz"),
+            **({"offsets": series.offsets} if series.offsets is not None else {}),
         )
     LOG.info(
         "Issued %s %s 18 x %d cells, atmosphere %.2fs, prediction %.2fs, SHA256 %s",
@@ -214,7 +217,11 @@ def compare(
     ]:
         raise ValueError("Changed marine launch")
     iy, ix, w = geometry(load(record / "initial.npz", issue))
-    computed = live.Series(issue, series["values"], bundle.settings)
+    if ("survival" in bundle.spec) != ("offsets" in series):
+        raise ValueError("Unmatched echo survival fields")
+    computed = live.Series(
+        issue, series["values"], bundle.settings, series.get("offsets")
+    )
     with np.load(root / "case/graphA/domain.npz") as archive:
         domain = dict(archive)
     rows, cols = domain["rows"], domain["cols"]

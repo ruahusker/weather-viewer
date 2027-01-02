@@ -21,6 +21,7 @@ from . import pacific_bands as bands
 from . import pacific_boundary as boundary
 from . import pacific_cloud as cloud
 from . import pacific_column as column
+from . import pacific_confidence as confidence
 from . import pacific_decoder as decoder
 from . import pacific_echo as echo
 from . import pacific_feed as feed
@@ -30,6 +31,7 @@ from . import pacific_refl as pac
 from . import pacific_spectrum as spectrum
 from . import pacific_steering as steer
 from . import pacific_structure as spatial
+from . import pacific_survival as survival
 from . import refl_flow_v4 as flow
 
 LOG = logging.getLogger(__name__)
@@ -76,6 +78,17 @@ class Bundle:
             names.add("lifetime.pt")
         if cfg["graph"]:
             names.add("graph.pt")
+        if "survival" in cfg:
+            params = cfg["survival"]
+            if (
+                params["version"] != survival.VERSION
+                or params["features"] != confidence.VERSION
+                or len(params["point"]) != 4
+                or "lifetime.pt" not in names
+            ):
+                raise ValueError("Unrecognized echo survival configuration")
+            survival.shift(np.zeros((1, 3), "f"), np.ones(1, "f"), *params["point"])
+            names.add("survival.pt")
         if set(cfg["files"]) != names or any(
             sha(path / n) != cfg["files"][n] for n in names
         ):
@@ -99,6 +112,15 @@ class Bundle:
         ):
             raise ValueError("Invalid radar increment")
         return cls(path, cfg, settings)
+
+    def series(
+        self, issue: int, forecast: echo.Forecast, iy: np.ndarray, ix: np.ndarray
+    ) -> Series:
+        params = self.spec.get("survival")
+        if params is None:
+            return Series.compute(issue, forecast, iy, ix)
+        head = survival.load(self.path / "survival.pt")
+        return Series.compute(issue, forecast, iy, ix, head, tuple(params["point"]))
 
     def forecast(self, data: dict, obs: feed.Samples) -> echo.Forecast:
         issue = int(data["issue"])
@@ -157,10 +179,17 @@ class Series:
     issue: int
     values: np.ndarray
     settings: echo.Settings
+    offsets: np.ndarray | None = None
 
     @classmethod
     def compute(
-        cls, issue: int, forecast: echo.Forecast, iy: np.ndarray, ix: np.ndarray
+        cls,
+        issue: int,
+        forecast: echo.Forecast,
+        iy: np.ndarray,
+        ix: np.ndarray,
+        head: survival.Survival | None = None,
+        point: tuple = (),
     ) -> Series:
         if (
             forecast.scene.scene.issue != issue
@@ -179,13 +208,30 @@ class Series:
         ):
             raise ValueError("Unexpected Pacific grid")
         frames = np.empty((18, len(iy)), dtype="f")
+        if head is not None:
+            cells = np.unique(np.stack((iy // 4, ix // 4), 1), axis=0).T
+            history = []
         for h in range(1, 19):
-            intensity = forecast.intensity(h)
+            if head is None:
+                intensity = forecast.intensity(h)
+            else:
+                intensity, features = confidence.evaluate(forecast, h)
+                history.append(features[:, cells[0], cells[1]].T)
             frames[h - 1] = intensity[iy, ix]
         if not np.isfinite(frames).all() or frames.max() > 60 or frames.min() < -32:
             raise ValueError("Invalid regional intensity")
         frames.setflags(write=False)
-        return cls(issue, frames, forecast.settings)
+        offsets = None
+        if head is not None:
+            wet = water[iy, ix].astype("f")
+            weights = np.stack([survival.taper(h, wet) for h in range(1, 19)])
+            evidence = survival.evidence(head, np.stack(history))
+            signal = survival.reconstruct(cells, evidence, iy, ix, wet)
+            offsets = survival.shift(signal, weights, *point)
+            if offsets.shape != frames.shape or not np.isfinite(offsets).all():
+                raise ValueError("Invalid survival fields")
+            offsets.setflags(write=False)
+        return cls(issue, frames, forecast.settings, offsets)
 
     def merge(
         self, issue: int, h: int, base: np.ndarray, idx: np.ndarray, w: np.ndarray
@@ -195,13 +241,17 @@ class Series:
             issue != self.issue
             or self.values.shape != (18, idx.size)
             or idx.shape != w.shape
+            or (self.offsets is not None and self.offsets.shape != self.values.shape)
         ):
             raise ValueError("Pacific time or domain mismatch")
         if 1 <= h <= 18:
             values = self.settings.combine(
                 base[idx], self.values[h - 1], self.settings.region(h, w)
             )
-            base[idx] = np.round(values, 2)
+            values = np.round(values, 2)
+            if self.offsets is not None:
+                values = np.round(survival.correct(values, self.offsets[h - 1]), 2)
+            base[idx] = values
         return base
 
 
@@ -317,7 +367,7 @@ class Trial:
         t1 = time.monotonic()
         net = self.bundle.forecast(data, obs)
         t2 = time.monotonic()
-        out = Series.compute(self.issue, net, iy, ix)
+        out = self.bundle.series(self.issue, net, iy, ix)
         self.info.update(
             state="active",
             scans=int((obs.radar.seconds > 0).sum()),

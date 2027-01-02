@@ -1340,3 +1340,113 @@ Require the existing F04–12 and F01–18 gate on both development clocks
 before checking one frozen revision on this sample. No reinterpretation
 of the 3 per 1,000 limit or the failed result above. Collate only launch
 scans for prediction and quarantine the remaining radar hours.
+
+#### 01:23 UTC · Frozen second candidate, Echo survival
+
+**Question.** Can the network recognize a cloud that will clear and stop
+sustaining weak precipitation without losing the cores? The precursor and
+the two internal estimates are the same as the Coastal cores trial. No
+change to pressure, wind, QPF, snow, land, the national background, radar
+F00 or any lead beyond F18. The F01–18 Pacific grid contains 191,580
+water points at 3 km. F01 is unchanged relative to Coastal cores. This is
+a local correction for weak and moderate rain. It cannot replace a missing
+storm, change the track of the low, or add a new intense core.
+
+**Method and repeatability.** The training tree on each Mac is
+`r38-20270101`. Run the commands from the repository root within that
+tree with the experiment's Python and scientific thread limits.
+
+1. M5, `scripts/r38_confidence_inputs.py . train`, repeated for
+   `primary` and `alternate`. Parallel shards use `--shard i n`.
+   The module reconstructs the internal atmospheric and rain trajectories
+   with the frozen Harbor settings. It saves 86 issued features at 12 km
+   including cloud depth and changes, wind, moisture and the agreement
+   and coverage of the two 3 km echo fields. There is no radar-site
+   identity, geographic coordinate, reference forecast or verifying
+   observation in that predictor array. Add 1 h and 3 h differences
+   for 24 channels, each based only on forecasts up to the selected lead.
+2. M5, `scripts/r38_survival_train.py . --pack`. The aligned NEXRAD
+   counts provide supervision. Fit on M1 via
+   `scripts/r38_survival_train.py . --fit work/survivalAll/survival.pt`
+   using seed 380117, 12 epochs and Metal. 260 launches in 2021–23
+   supplied 1,613,091 training examples. The other 110 launches in 2024
+   supplied 689,662 validation examples. Epoch 1 achieved the lowest
+   validation cross entropy, .429168 against .600101 for fixed frequencies.
+   Output classes are dry, recently cleared, weak, newly wet and still
+   wet. This loss measures the classifier, not the map.
+3. Use `scripts/r38_survival_check.py . work/survivalAll/survival.pt --primary`
+   then `scripts/r38_survival_select.py .` on M5. A fast count on the
+   primary 2025 sample screened 3,960 operating points. Of these, 555
+   passed the shortlist. Take the first by the prespecified ranking.
+   The chosen pivot, slope, area penalty and clearing penalty were
+   `-1.25 6 0 3`. There is no additional explicit area penalty. The
+   network estimates support on 12 km blocks. Masked interpolation
+   brings the adjustment back to the original 3 km echoes. A continuous
+   monotone mapping adjusts weak intensity with a threshold shift bounded
+   between −10 and +7 dBZ and spatial and temporal tapering. Empty cells
+   stay empty, and existing returns at or above 35 dBZ stay identical.
+4. Reconstruct with `--write primary --name survivalNative --point -1.25 6 0 3`
+   and `--write alternate --name survivalClock --point -1.25 6 0 3`.
+   The precursor must match the fixed Harbor result at every cell.
+   Score with `scripts/r38_verify.py` on the matching root and
+   `scripts/r38_gate.py` on each report. Both development clocks passed
+   the required middle and full-lead checks, including protection of
+   35/45 dBZ FSS. Forty-five and 69 secondary review flags respectively
+   remain. The high thresholds have small samples. The development
+   archive retains the previously documented missing-history sensitivity.
+
+| F04–12 native, 2025 | FSS20 | POD20 | False share | False / 1,000 | FSS35 | FSS45 |
+|---|---:|---:|---:|---:|---:|---:|
+| 104 starts, r36c | .353 | .498 | .823 | 64.08 | .126 | .014 |
+| Same, r37 | .355 | .456 | .813 | 53.85 | .124 | .014 |
+| Same, survivalNative | .507 | .503 | .692 | 24.41 | .296 | .015 |
+| Other 75, r36c | .356 | .258 | .815 | 14.76 | .205 | .008 |
+| Same, r37 | .303 | .178 | .819 | 10.02 | .088 | .003 |
+| Same, survivalClock | .420 | .333 | .726 | 8.51 | .206 | .017 |
+
+**Freeze and exclusion rules.** At 01:22:43 UTC, after both screens
+and before loading the separate verification data, Vibe and M5 pinned
+`confidence/freeze.json` with SHA256
+`838c78d15f189e379400e1bba638679cb590433a57d80023d35787419a989250`.
+The network SHA256 is
+`2e3a3f958d23721d2234fbf056d29caf1001b42b42913a58d2be0188cef617c3`.
+The issue-only process generated 81 paired forecasts on M5. Four starts
+on December 24, 26, 28 and 30 lacked the station archive for all methods.
+June 15 and August 20 lacked GOES inputs. August 14 had no usable C13
+zero lag. These three starts remain in the comparison with exact r37
+fallbacks, as required by the live observation guard. No other starts
+were substituted. The M5 used 418 radar pairs containing only F−1 and F00.
+`scripts/r38_seal.py .` checked the issue clocks, declaration, inventory,
+fallbacks, baseline pairs and all forecast shapes before release.
+`confirmation/issue.sha256` hashes 163 files. Its own digest
+`92b86fb4265640f9ca0002aa70e2a5caf00291f7a657c346eaf2d7bb12285bf9`
+matched on both machines. Vibe checked the individual hashes before
+joining its quarantined NEXRAD observations at 01:32:28 UTC.
+
+**Prospective issue.** Vibe computed the 01 UTC launches using radar,
+satellite and the captured FART atmospheric initialization. The ten
+radar scans and GOES packet were saved at 01:14 UTC. Coastal cores
+finished at 01:22:21 and Echo survival at 01:23:28. Both have the same
+observation identities, marine input signatures and pre-adjustment arrays.
+The latter saved all 18 fields and offsets under
+`$W/current/2027010201/` before F01. Its issue file digest is
+`e3bfa2ce84bae29454ee547a7bb3d1a48d921c0554d04e8418178909f91d6bb8`.
+The comparison code reads national backgrounds separately as they
+are issued and checks r37 against the actual packed fields. The visual
+references were rendered in a separate step after issuance.
+
+**Rehearsal.** Bundle `$W/bundles/survival` SHA256
+`b728c0b28582b29f19e4a8973afa54a29028f4e14edfc768f175890ba20180a0`.
+Inactive staged snapshot `r38survival`, 372 files and 15 companions,
+SHA256 `78e5f66f02d426d9d529bf12819bd771340ee5ea30d6c3504306e85caac28c6a`.
+The 08Z archived run with the staged modules, no network, one thread
+and read-only mounts took 68.39 s end to end, 34.39 s for integration,
+preparation and decoding, with peak RSS 2,030,184 KiB. This excludes a
+live observation fetch and does not establish whole-cycle headroom.
+The pre-adjustment comparison passed the original CPU/Mac numerical
+limits for all 19 frames. The case study uses the exact same stored
+precursor for both methods. In the small California box, F04–12 FSS20
+rose to .477 versus .392 for r37 and .379 for r36c. At F13–17 it fell to
+.154 versus .185 and .288, with 502 false echoes per 1,000 radar-clear
+cells versus 315 and 170. Only a fraction of the box is observed.
+[Replay with NEXRAD](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/survival/loop.gif).

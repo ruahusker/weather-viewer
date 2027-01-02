@@ -116,10 +116,18 @@ def rebuild(
     return job.compute(args("marine-v1"), raw, iy, ix)
 
 
-def check(root: Path, name: str, series: live.Series) -> dict:
+def check(
+    root: Path, name: str, series: live.Series, *, adjusted: Path | None = None
+) -> dict:
+    """Compare the same member, or verify its precursor before saving an extension."""
     folder = root / "case" / name
     with np.load(folder / "domain.npz") as z:
         rows, cols = z["rows"], z["cols"]
+        if adjusted is not None:
+            if series.offsets is None or adjusted.resolve() == folder.resolve():
+                raise ValueError("Need a separate location and survival forecast")
+            adjusted.mkdir(exist_ok=True, parents=True)
+            np.savez_compressed(adjusted / "domain.npz", **dict(z))
     water = pac.ocean_grid()
     mask = water[rows, cols] > 0
     ids = np.flatnonzero(mask)
@@ -128,11 +136,19 @@ def check(root: Path, name: str, series: live.Series) -> dict:
     pick = index[rows[ids], cols[ids]]
     assert (pick >= 0).all()
     w = water[rows[ids], cols[ids]]
-    part = live.Series(series.issue, series.values[:, pick], series.settings)
+    offsets = None if series.offsets is None else series.offsets[:, pick]
+    part = live.Series(
+        series.issue,
+        series.values[:, pick],
+        series.settings,
+        offsets if adjusted is None else None,
+    )
     values = []
     for h in range(19):
         with np.load(folder / f"f{h:02}.npz") as f:
             base, old, expected = f["dbz"].astype("f")
+            if adjusted is not None:
+                pressure = f["pressure"]
         v = old.copy()
         if h:
             v[ids] = base[ids]
@@ -162,6 +178,21 @@ def check(root: Path, name: str, series: live.Series) -> dict:
             h and (mae is None or mae > 0.06)
         ):
             raise ValueError(f"Cross-host mismatch {values[-1]}")
+        if adjusted is not None:
+            # Hold the exact archived precursor and all other variables fixed.
+            # The independent publication comparison above bounds roundoff.
+            from pipeline.plains.pacific_survival import correct
+
+            new = expected.copy()
+            if h:
+                new[ids] = np.round(correct(new[ids], offsets[h - 1]), 2)
+            np.savez_compressed(
+                adjusted / f"f{h:02}.npz",
+                hour=h,
+                issue=series.issue,
+                pressure=pressure,
+                dbz=np.stack([base, old, new]),
+            )
     LOG.info(
         "Verified %d frames. Category disagreements %s",
         len(values),
@@ -177,6 +208,11 @@ def main() -> None:
     p.add_argument("folder", type=Path)
     p.add_argument("--fetch", action="store_true")
     p.add_argument("--compare", action="store_true")
+    p.add_argument(
+        "--write-adjusted",
+        type=Path,
+        help="Replay the archived Harbor case with survival",
+    )
     p.add_argument("--validate", action="store_true")
     opt = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
@@ -192,8 +228,9 @@ def main() -> None:
         dt,
         resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
     )
-    if opt.compare:
-        info = check(opt.root, b.spec["candidate"], series)
+    if opt.compare or opt.write_adjusted:
+        name = "harbor" if opt.write_adjusted else b.spec["candidate"]
+        info = check(opt.root, name, series, adjusted=opt.write_adjusted)
         info["seconds"] = dt
         file = opt.folder.parent / (b.spec["candidate"] + "-comparison.json")
         file.write_text(json.dumps(info, indent=2, allow_nan=False))

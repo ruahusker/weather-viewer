@@ -145,6 +145,23 @@ def verify_pacific(snap: Path, files: set[Path], env: dict[str, str]) -> None:
         expected.add("lifecycle.pt")
     if spec.get("graph"):
         expected.add("graph.pt")
+    if "survival" in spec:
+        extra = spec["survival"]
+        point = extra.get("point", [])
+        if (
+            extra.get("version") != "pacific-survival-1"
+            or extra.get("features") != "pacific-confidence-1"
+            or not re.fullmatch(r"[0-9a-f]{64}", extra.get("freeze", ""))
+            or not spec.get("innovation")
+            or spec.get("lifecycle") != "seedChange"
+            or len(point) != 4
+            or not all(
+                type(x) in (int, float) and lo <= x <= hi
+                for x, (lo, hi) in zip(point, ((-4, 2), (0, 8), (0, 5), (0, 8)))
+            )
+        ):
+            raise ValueError("Wrong Pacific survival configuration")
+        expected.update({"survival.pt", "lifetime.pt"})
     if not expected <= payload.keys() or assets != {manifest, *(folder / n for n in payload)}:
         raise ValueError("Wrong Pacific inventory")
     for name, sha in payload.items():
