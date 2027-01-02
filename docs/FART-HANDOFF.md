@@ -22,6 +22,18 @@
   `$W/case/survival-2027010201/observed-f01.json` for all thresholds.
   Public Playwright checks verified the scan interval and fractions,
   an unavailable radar frame at F02, both reference clocks and playback.
+- **First-hour miss by location** — At 20 dBZ, 242 observed cells
+  were in the MUX sample, 85 in VBX. r38 hit 5 and 6 respectively.
+  Of the 327 observed cells, 289 had been under 20 dBZ at issuance.
+  Only 3 of those 289 had a matching r38 forecast in the same cell,
+  31 had one within 9 km and 226 within 33 km. r37 had 1, 31 and 217.
+  Nearest distances use the 3 km lattice within sampled California
+  water. A forecast cell can be near many observations. These counts
+  diagnose offsets, and do not establish that the same storm was
+  tracked. New threshold crossings can also be caused by translation
+  or intensification. Prioritize independent tests of early motion
+  and growth. Reproduce on Vibe with `$W/current/2027010201/where.py`
+  from the checkout with the plains interpreter and project PYTHONPATH.
 
 - **Release decision** — Leave the mounted `r37current` publisher and
   regular learning jobs running. The two public r38 experiments do not
