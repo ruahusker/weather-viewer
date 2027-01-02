@@ -8,6 +8,21 @@
 
 ### 2 January 2027, 01:54 UTC · Working Pacific r38 preview, national r37 unchanged
 
+- **01:57 UTC follow-up** — [Preliminary first-hour radar comparison](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=01&test=survival&ref=observed&h=1&pause).
+  Five NCR scans ended between 01:52:18 and 01:54:44 UTC, ahead of
+  the 02:00 UTC valid time. Across all five coastal radar samples,
+  20 dBZ FSS at 33 km was .8409 for r36c, .7805 for r37 and .7556
+  for r38. In the California water box radar sampled 4,958 of 41,320
+  cells. At 20 dBZ it observed 327 cells (6.6%). r38 forecast 95
+  (1.9%) with only 11 direct hits. Keep this miss in the record.
+  Both r38 methods have the same F01. The new adjustment starts at F02.
+  This early check is separate from the two fixed test sets. The radar
+  packet and the issue arrays agreed exactly at initialization. See
+  `$W/motion/observed01/timing.json` for each scan and
+  `$W/case/survival-2027010201/observed-f01.json` for all thresholds.
+  Public Playwright checks verified the scan interval and fractions,
+  an unavailable radar frame at F02, both reference clocks and playback.
+
 - **Release decision** — Leave the mounted `r37current` publisher and
   regular learning jobs running. The two public r38 experiments do not
   qualify to replace it. The 01:52 check verified 328 files and 15

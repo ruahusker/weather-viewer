@@ -3,7 +3,7 @@
     "hrrr",
     "rrfs"
   ],
-  "observed": -1,
+  "observed": 1,
   "experiments": [
     {
       "id": "survival",
@@ -17,5 +17,39 @@
       "title": "Coastal cores",
       "description": "This earlier method ran on the same 01 UTC observations. Switch between the two r38 forecasts to see what the extra check on developing and fading rain changes after hour one."
     }
-  ]
+  ],
+  "scan": {
+    "lead": 1,
+    "range": "01:52:18\u201301:54:44",
+    "asof": 1798855036,
+    "preliminary": true,
+    "valid": 1798855200,
+    "scans": {
+      "LGX": {
+        "start": 1798854250,
+        "end": 1798854863,
+        "key": "LGX_NCR_2027_01_02_01_44_10"
+      },
+      "BHX": {
+        "start": 1798854332,
+        "end": 1798854738,
+        "key": "BHX_NCR_2027_01_02_01_45_32"
+      },
+      "MUX": {
+        "start": 1798854600,
+        "end": 1798854884,
+        "key": "MUX_NCR_2027_01_02_01_50_00"
+      },
+      "VBX": {
+        "start": 1798854482,
+        "end": 1798854812,
+        "key": "VBX_NCR_2027_01_02_01_48_02"
+      },
+      "NKX": {
+        "start": 1798854336,
+        "end": 1798854739,
+        "key": "NKX_NCR_2027_01_02_01_45_36"
+      }
+    }
+  }
 }
