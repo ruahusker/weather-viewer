@@ -6,6 +6,83 @@
 
 ## Start here
 
+### 2 January 2027, 01:54 UTC · Working Pacific r38 preview, national r37 unchanged
+
+- **Release decision** — Leave the mounted `r37current` publisher and
+  regular learning jobs running. The two public r38 experiments do not
+  qualify to replace it. The 01:52 check verified 328 files and 15
+  companions with pin
+  `cc480ad20492678a781426daba2feb051b8903e40798cfb75ded8f61888f677f`.
+  The public API showed the current national 01Z run through F42 and
+  the completed 00Z run through F84 at 01:53:49. This is separate
+  from the complete Pacific experiment at F00–18. No national product,
+  precipitation amount, scheduler priority or training data changed.
+- **Where to see the result** — [01 UTC animation with the earlier
+  HRRR image at matching valid time](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=01&test=survival&ref=hrrr&h=6)
+  · [08 UTC pressure and radar replay](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?test=survival&pressure=1&h=9&pause)
+  · [radar scores](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=01&test=survival&h=6&pause#evaluation).
+  The performance dashboard at [/fart/](https://www.vibeprojects.us/fart/)
+  links to these results. The preview is a set of dated issues.
+  It is not an automatic hourly deployment. The HRRR and RRFS
+  visual references are aligned using a separate renderer after issuance.
+  Never use their values, output, geometry masks or images in a FART
+  forecast, score, label, fallback or fitting decision.
+- **What changed** — The M5 built the atmospheric trajectories and
+  forecasts. The M1 trained a shared five-outcome network from 260
+  2021–23 starts, selecting the checkpoint on 110 2024 starts.
+  The model learns when rain develops, persists or clears. It uses 86
+  issued inputs, time changes and both internal echo estimates on 12 km
+  tiles. It adjusts the 3 km water fields only, after F01, while protecting
+  cells at or above 35 dBZ. Scripts and runtime were pushed in `f160984`.
+  The complete 01 UTC Pacific issue was sealed at 01:23:28. All 19
+  public comparisons were paired back to the issued r37 grids by
+  01:38:11. Checked the national boundary, radar analysis and strong
+  cores. The isolated staged run also passed its 19-frame precursor
+  comparison. The trial pin and model files are listed in the
+  [experiment record](fart-r38-pacific.md).
+- **Decision evidence** — After the first 103-start Harbor failure,
+  Echo survival passed both 2025 screens and was frozen. Its single
+  confirmation test included 81 different 2026 starts, including
+  three exact r37 fallbacks on bad launch inputs. Four starts without
+  a shared atmospheric analysis were unavailable. The two 2026 samples
+  have no common radar hours but may contain related weather systems.
+  F04–12 detection of 20 dBZ rose from 19.8% to 43.2% versus r37.
+  Placement FSS33 rose from .3315 to .4645. False share fell from
+  79.3% to 71.3%. **Two release checks failed.** False coverage rose
+  by 3.0742 per 1,000 radar-clear cells, above the 3.0 allowance.
+  F01–18 FSS45 was .04561 against .04793 for r36c. F04–12 filled gaps
+  increased from 11.0% to 17.2%, and trails from 12.8% to 18.7%.
+  Leaving out any single seven-day block preserved the placement gain.
+  See `scripts/r38_weekly_audit.py` and `$W/scores/survivalFinal/2026`.
+  Do not reuse either 2026 set to tune, adjust the gate, or promote a
+  lead subset selected after scoring.
+- **Display and checks** — `eda2e3a` includes the new comparison,
+  radar footprint readout, 5/20/35/45 dBZ archive curves and independent
+  r38 pressure lines. A visible low requires a surrounding 1 hPa rise
+  on the water grid. The experiment shows a pressure minimum in the
+  original California case. Some simulated offshore bands are still
+  too stretched or too wet. Open water outside radar range remains
+  unverified. The two ATMS overpasses were mixed evidence only.
+  Validation passed 228 Python tests and 94 frontend checks. Playwright
+  covered four issues, nine viewport widths, all 19 forecast frames,
+  time alignment, gallery controls, pressure, archive scores and the
+  public dashboard link.
+- **Storage and restart** — Here `W=data/performance/fart-r38-20270101`
+  relative to the Vibe checkout. Exact duplicate scratch packets on the
+  Macs were consolidated on Vibe. Consult the restoration lists under
+  `$W/storage/` before repeating any historical training jobs. The
+  staged `r38survival` and `r38harbor` snapshots remain inactive. No
+  experiment process or recurring schedule is needed to view the replay.
+- **Next work** — Start with verified clearing and persistence in the
+  training years, especially transitions from a wet column to a dry
+  slot. Evaluate gap duration, rainband width, and strong-core location
+  separately. The correction downstream of the two echo estimates
+  cannot move 45 dBZ cores. Improve the upstream representation of
+  cell motion and growth before another release attempt. Keep radar
+  and the independent satellite evidence separate, preregister a new
+  calendar and collect prospective paired shadow issues before any
+  decision. Budget a full publisher timing test in the normal cgroup.
+
 ### 2 January 2027, 01:15 UTC · r38 comparison completed, r37 remains public
 
 - **Decision** — Keep the national forecast on r37. A complete 3 km
