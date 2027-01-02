@@ -1219,3 +1219,50 @@ already lack atmospheric inputs and controls, recorded before scoring.
 They are 17, 25, 27, 29 and 31 December at 00 UTC. Expect 103 paired
 launches. Stop on a failed final comparison. Keep the isolated forecast
 available for inspection even if the national service stays on r37.
+
+### Final selection at 00:43 UTC on 2 January
+
+The only fixed candidate for the reserved comparison is **harbor**.
+This is the model used for the 00Z forecast saved at 00:38:26.
+Both full development samples passed the required comparisons in
+`scripts/r38_gate.py`. All the following columns use the order
+**r36c / r37 / r38 harbor**. Scores are 33 km fractions skill on water
+in the coastal radar mask. A score of 1 is perfect.
+
+| 2025 sample | Period | 20 dBZ | 35 dBZ | 45 dBZ | False 20 dBZ per 1,000 clear |
+|---|---|---|---|---|---|
+| Primary, 104 starts | F04–12 | .353 / .355 / .500 | .126 / .124 / .296 | .01419 / .01437 / .01455 | 64.08 / 53.85 / 29.87 |
+| Primary | F01–18 | .347 / .346 / .493 | .122 / .120 / .265 | .0134 / .0115 / .0266 | 51.57 / 42.49 / 25.28 |
+| Alternate hours, 75 starts | F04–12 | .356 / .303 / .431 | .20542 / .08773 / .20579 | .0077 / .0027 / .0173 | 14.76 / 10.02 / 12.08 |
+| Alternate hours | F01–18 | .370 / .329 / .466 | .124 / .060 / .152 | .00795 / .00381 / .00969 | 14.80 / 10.94 / 11.76 |
+
+At F04–12, 20 dBZ detection was .498 / .456 / .519 and .258 / .178 /
+.376. Conventional false-alarm ratios were .823 / .813 / .716 and
+.815 / .819 / .752. The primary 20 dBZ equal-area comparison
+(.710 / .697 / .699) indicates that much of the benefit is in the area
+of rain. The 45 dBZ scores are low enough that a threshold pass by
+itself is weak evidence. There were only 267 positive cell-hours at
+that threshold on the alternate clock during F04–12.
+
+**Data completeness check before opening the holdout.** The feed audit
+accepted 104 primary starts, 74 alternate and all 103 available reserved
+starts. In the alternate sample, 17 May 2025 at 18 UTC had missing C13
+and C10 imagery at the three-hour lag. A second independent request for
+that lag at 00:46 returned insufficient direct brightness coverage again.
+Research carries a missing-data mask. The live guard would fall back
+to r37. On only the 74 eligible starts, FSS20 stays .431 but FSS35
+at F04–12 is .20581 versus .20621 for r36c. Using the live fallback
+for the missing pair on the full 75 changes FSS20 to .430, FSS35 to
+.20519 vs .20542 and overall FSS45 to .00793 vs .00795. This narrow
+margin is fragile. No thresholds, samples or networks were changed.
+
+The 00:43 selection under `$W/final-plan` on Vibe and `logs/final-plan`
+on M5 includes all 33 source hashes, both development configuration
+hashes, input exclusions, settings and the launch calendar. The three
+run manifests are identical with SHA256
+`485c19e279f931f126c108f77b98a8e96fa2a7d1863e55703444ca145163cdf7`.
+The 2026 calendar has SHA256
+`72b4d4a1733d39c6dd97ed9b5aff9169f0d57d418057002c40427cf25f606464`.
+Generation on M5 started at 00:46:17 UTC from commit `d79c0c1`.
+The presence of observation files and sensor readiness can be audited
+without examining the verification scores.
