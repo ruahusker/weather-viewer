@@ -1,0 +1,21 @@
+{
+  "references": [
+    "hrrr",
+    "rrfs"
+  ],
+  "observed": -1,
+  "experiments": [
+    {
+      "id": "survival",
+      "folder": "survival01",
+      "title": "Echo survival",
+      "description": "Forecast saved at 01:23 UTC, before the first hour was due. FART estimates where rain is starting, persisting or ending. It can weaken lingering echoes and strengthen developing bands. The 35 dBZ and stronger cores stay fixed."
+    },
+    {
+      "id": "harbor",
+      "folder": "harbor01",
+      "title": "Coastal cores",
+      "description": "This earlier method ran on the same 01 UTC observations. Switch between the two r38 forecasts to see what the extra check on developing and fading rain changes after hour one."
+    }
+  ]
+}

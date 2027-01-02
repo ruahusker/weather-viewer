@@ -1450,3 +1450,132 @@ rose to .477 versus .392 for r37 and .379 for r36c. At F13–17 it fell to
 .154 versus .185 and .288, with 502 false echoes per 1,000 radar-clear
 cells versus 315 and 170. Only a fraction of the box is observed.
 [Replay with NEXRAD](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/survival/loop.gif).
+
+### 01:35 UTC · Echo survival scored once, two release checks failed
+
+**Decision.** The experiment runs and is public for inspection only.
+Keep r37 in the hourly national viewer. Neither the Harbor package nor
+the survival package qualifies for activation. Do not fit another version,
+change the bounds or pick lead times using either 2026 evaluation sample.
+The latter calendar contains 81 starts, 30 classified as low pressure
+and 59 on the regular schedule, with overlap between those two groups.
+Neither this nor the 103-start evaluation is a head-to-head 2026 test of
+the two r38 versions. Each has its own r36c and r37 controls.
+
+| Ocean radar sample | FSS20 | POD20 | False share | Extra per 1,000 vs r37 | FSS35 | FSS45 |
+|---|---:|---:|---:|---:|---:|---:|
+| F04–12 r36c | .3680 | .2716 | .8057 | +12.007 | .191 | .046 |
+| F04–12 r37 | .3315 | .1981 | .7927 | 0 | .183 | .050 |
+| F04–12 survivalFinal | .4645 | .4315 | .7131 | **+3.074** | .296 | .061 |
+| F01–18 r36c | .4011 | .2909 | .7817 | +9.850 | .226 | .04793 |
+| F01–18 r37 | .3620 | .2216 | .7705 | 0 | .184 | .03429 |
+| F01–18 survivalFinal | .5088 | .4290 | .6731 | −1.449 | .292 | **.04561** |
+
+- **False coverage.** F04–12 had 392,088 wet cell-hours at or above
+  20 dBZ. There were 169,196 hits versus 77,686 for r37. Among 8,858,825
+  grid cell-hours below 5 dBZ, the new version had 27,234 more false
+  calls than r37. At the user's 3/1,000 limit the maximum was 26,576.
+  The observed excess was 658. The threshold applies to the unrounded
+  point estimate. It is distinct from the share of forecasts that
+  were false, which fell from 79.27% to 71.31%.
+- **Cores.** Aggregate 45 dBZ FSS was .04561, below .04793 for r36c.
+  Only 46 launches had any qualifying events and three launches supplied
+  40.25% of the 4,606 wet cell-hours. The 3,500-launch-resampling interval
+  for the change versus r36c was [−.0533, +.0523]. There is no reliable
+  superiority claim here. The second classifier cannot move or alter
+  existing 35/45 dBZ cores. A stronger core forecast needs a change
+  upstream of that correction.
+- **Spatial behavior.** F04–12 placement against r37 rose from .2905
+  to .4188 at 15 km, .3315 to .4645 at 33 km and .3873 to .5227 at 81 km.
+  Within-footprint pattern skill rose from .0314 to .1540. Equal-area
+  FSS20 reached .7023, ahead of .6754 for r37 and behind .7088 for r36c.
+  Ordinary FSS20 improved at four of five sites. At VBX it fell from
+  .150 to .137. MUX and LGX had substantial excess false coverage.
+  F04–12 filled gaps rose from 11.0% to 17.2% and trails from 12.8%
+  to 18.7% vs r37. Better average skill coexists with spurious rain.
+- **Timing.** F01–03 FSS20 .722 versus .531 and 13.75 vs 32.05
+  false calls per 1,000 clear cells. F13–18 FSS20 .469 versus .279
+  and 20.41 vs 20.29 false calls. Both comparisons use r37. The
+  January example still has excessive late rain. No lead-specific
+  release was authorized by those aggregate measurements.
+- **Temporal sensitivity.** In the independent 81 starts, leaving out
+  any one of the 51 populated seven-day blocks kept the F04–12 skill
+  advantage over r37 between +.0968 and +.1634. Resampling blocks 5,000
+  times gave [+.0369,+.2382] for the change in FSS20 and
+  [−3.53,+10.48] for the extra false coverage. The filled-gap increase
+  interval was [+.0150,+.1140]. False coverage declined in 35 starts,
+  increased in 33 and tied in 13. A few widespread events matter
+  disproportionately. No launches were dropped. The script
+  `scripts/r38_weekly_audit.py` reads only the original count archive
+  and proves the pooled statistics agree with the frozen report.
+- **Independent microwave evidence.** Two post-launch NOAA overpasses
+  measured brightness temperatures in the Jan 1 08Z case. For channel
+  18, the rank correlation of colder temperatures with footprint-mean
+  clipped reflectivity for r37 / r38 was .328 / .560 on 950 NOAA-21
+  footprints near F02 and .447 / .499 on 583 NOAA-20 footprints near
+  F03. The 20 dBZ coverage correlation on the second pass was .433 /
+  .414. Mixed results. Neither the pressure center nor an individual
+  core is verified by a microwave temperature. See
+  `$W/case/survival/pass-diagnostic.json` and `scripts/r38_case_microwave.py`.
+- **Reproducibility.** The preserved Vibe results are
+  `$W/confirmation/scores/survivalFinal/2026` with the same files under
+  `$W/scores/survivalFinal/2026`, plus the weekly `stability.json`
+  there. Report SHA256
+  `6652f638160d1aab4bd7d27143f59702589dffcae076e7bce9d7ad3a56097e19`.
+  Release screen failures were `all/middle/20/false_per_1000` and
+  `all/total/45/fss33`, plus 54 secondary review flags. The three raw
+  forecasts, three matched radar thresholds used for the decision,
+  plus 5 dBZ display diagnostics, are kept separate from external
+  forecast imagery. The result is final.
+
+### 01:43–01:49 UTC · Public replay and diagnostics
+
+[01Z comparison](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=01&test=survival&ref=hrrr&h=6&pause)
+· [pressure overlay in the original case](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?test=survival&pressure=1&h=9&pause)
+· [scorecard](https://www.vibeprojects.us/wx/static/fart-radar/r38-20270101/index.html?start=01&test=survival&h=6&pause#evaluation).
+
+- The live 01Z comparison has 19 synchronized frames through F18. The
+  native issue files matched the published r37 water cells at every
+  available hour. The two trials have identical original forecasts,
+  observation identities, and 35/45 dBZ cores. The stored issue captured
+  rain and pressure separately. F00 matches radar initialization, F01 is
+  identical across the two r38 experiments, and no regional change reached
+  land or precipitation amounts. FART-only GIFs and static frames are in
+  `web/static/fart-radar/r38-20270101/{survival01,harbor01,survival}/`.
+  Public preview assets live on Vibe. Source, the comparison page, small
+  manifests and anonymized aggregate statistics are in Git. Do not expect
+  an empty checkout to contain the rendered weather frames.
+- The independent image renderer used HRRR 00 UTC and RRFS 18 UTC at
+  leads +1 and +7 to align exactly to the 01Z trial. Only PNGs are
+  provided to the page. They were created after the r38 issue. Their
+  data have no path to analysis, training, thresholds, scores or fallback.
+- `scripts/r38_pressure_replay.py` verifies the pressure grids across
+  all 17 case variants. Five coastal radars cover only part of the
+  31–38°N, 126–120°W ocean box. The new lines come solely from the
+  FART pressure grid, smoothed on water for display. Every 2 hPa a line
+  is drawn on the r38 panel only. A marker requires a closed 1 hPa rise,
+  minimum component size and no contact with coast or missing data.
+  No automatic marker at the lowest pixel of the map. In the 08 UTC
+  case at F09 the marked low is 998.4 hPa. The same test found no
+  closed offshore low in the 01Z crop. The map cannot infer a low from
+  bands or confirm a pressure minimum from imagery. The layer is optional.
+- At F09 of the 08Z case, 4,958 out of 41,320 water cells had usable
+  radar. In those same cells 14.4% were at least 20 dBZ. Forecast
+  fractions were 64.4% for r36c, 82.4% for r37 and 51.9% for r38.
+  This remains a major overforecast. The interactive case data are
+  computed from completed paired reports via `r38_scorecard.py`
+  with `--case-summary`. The separate archive scorecard includes
+  the weak 5 dBZ display floor, 20/35/45 dBZ, 15/33/81 km, equal-area
+  and centered pattern diagnostics. The FART performance page links
+  directly to this section. Live station and training cards are unchanged.
+- **Disk.** Only byte-identical research copies were consolidated.
+  Verified 2,868 M1 and 578 M5 intermediate NPZ files against Vibe
+  by SHA256 immediately before removing their redundant Mac copies.
+  Logical size 5,925,199,592 and 2,369,755,295 bytes. The 104
+  nonmatching M5 files were retained. Vibe still holds all originals
+  at the same relative paths. For a specific rerun, restore the needed
+  subset using rsync from `$W/` to the corresponding Mac experiment root,
+  filtering by `$W/storage/m1.list` or `m5.list`. Verify against
+  `$W/storage/{m1,m5}-matches.json`. Do not synchronize any held-out
+  future radar into training. Production retention and training are
+  unchanged.

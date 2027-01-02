@@ -30,6 +30,11 @@ nav a{color:var(--muted);font-size:14px}
   #issues{gap:1px}
   #issues a{padding:7px 4px}
 }
+@media(max-width:355px){
+  nav strong{font-size:11px}
+  nav .row{gap:4px!important}
+  #issues a{padding:7px 3px}
+}
 h1{font-size:clamp(24px,2.15vw,35px);margin:0;letter-spacing:-.04em;font-weight:600;line-height:1.15}
 header{margin:18px 0 14px}
 p{margin:4px 0 0;color:var(--muted);line-height:1.45}
@@ -73,6 +78,7 @@ canvas{width:100%;display:block;aspect-ratio:520/496}
 #sampleTime{text-align:right}
 #explain{margin-top:14px;font-size:15px}
 #status{font-size:13px;color:var(--active)}
+#guide{font-size:14px;margin:11px 0 6px} #guide a{display:inline-block}
 #about{max-width:114ch;font-size:14px}
 #switch{display:none}
 @media(max-width:950px){
@@ -115,6 +121,23 @@ canvas{width:100%;display:block;aspect-ratio:520/496}
   #scale span{font-size:10px}
   .key{font-size:12px}
   #about,#explain{font-size:13px}
+}
+#pressureLabel{white-space:nowrap}
+#pressureLabel[hidden],#reading[hidden]{display:none}
+#preliminary{color:#ffcd80;font-size:14px} #pressureInfo{font-size:13px;color:#c9d9e9;margin:9px 0}
+#reading{font-size:14px;background:#101f30;border:1px solid var(--line);border-radius:9px;padding:10px 14px;margin:10px 0}
+#reading .results{display:flex;flex-wrap:wrap;align-items:baseline;gap:7px 22px}
+#reading span{color:#bbcee0;white-space:nowrap}
+#sampled{font-weight:600;margin-right:auto}
+#reading b{font:14px Mono,monospace;color:white}
+#reading #fraction-r38{color:var(--active)}
+#reading #fraction-observed{color:#ffcd80}
+#instant{font-size:13px;margin:5px 0 0}
+@media(max-width:560px){
+ #reading{padding:10px}
+ #reading .results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+ #sampled{grid-column:1/-1}
+ #reading b,#reading span{font-size:13px}
 }
 #evaluation{margin-top:24px;border-top:1px solid var(--line);padding:23px 0 9px}
 #evaluation h2{font-size:clamp(21px,1.7vw,27px);letter-spacing:-.035em;margin:0}
@@ -161,9 +184,10 @@ canvas{width:100%;display:block;aspect-ratio:520/496}
     <div class="row"><strong>WX VIEWER</strong><span>FART&nbsp; / &nbsp;REPLAY</span></div>
     <div class="row">
       <div id="issues" role="group" aria-label="Forecast start time">
-        <a data-start="08" href="?test=joint&amp;h=7" aria-label="1 January at 08 UTC, replay">08Z</a>
+        <a data-start="08" href="?test=survival&amp;h=7" aria-label="1 January at 08 UTC, replay">08Z</a>
         <a data-start="23" href="?start=23&amp;h=6" aria-label="1 January at 23 UTC, archived forecast">23Z</a>
-        <a data-start="00" href="?start=00&amp;h=6" aria-label="2 January at 00 UTC, forecast">00Z</a>
+        <a data-start="00" href="?start=00&amp;test=harbor&amp;h=6" aria-label="2 January at 00 UTC, forecast">00Z</a>
+        <a data-start="01" href="?start=01&amp;test=survival&amp;h=6" aria-label="2 January at 01 UTC, forecast">01Z</a>
       </div>
       <a href="/wx/">Live maps</a>
     </div>
@@ -185,6 +209,7 @@ canvas{width:100%;display:block;aspect-ratio:520/496}
       <option value="mw165">ATMS 165.5 GHz</option>
       <option value="mw183">ATMS 183 GHz</option>
     </select></label>
+    <label id="pressureLabel"><input type="checkbox" id="showPressure" disabled>r38 pressure</label>
     <label><input type="checkbox" id="mask">Mask forecasts to radar</label>
     <a id="gif" class="download" download>Download GIF ↓</a>
   </div>
@@ -218,20 +243,37 @@ canvas{width:100%;display:block;aspect-ratio:520/496}
     </div>
     <p id="observationNote"></p>
   </div>
+  <p id="preliminary" hidden></p>
+  <p id="pressureInfo" hidden></p>
+  <div id="reading" hidden>
+    <div class="results"><strong id="sampled"></strong>
+      <span>r36c <b id="fraction-r36c"></b></span>
+      <span>r37 <b id="fraction-r37"></b></span>
+      <span>r38 <b id="fraction-r38"></b></span>
+      <span>Radar <b id="fraction-observed"></b></span>
+    </div>
+    <p id="instant"></p>
+  </div>
   <p id="status" role="status"></p>
+  <p id="guide"><a href="#evaluation">Radar scores ↓</a> &nbsp;·&nbsp; <a href="?test=survival&amp;h=7&amp;pause">California radar replay</a> &nbsp;·&nbsp; <a href="?test=survival&amp;pressure=1&amp;h=9&amp;pause">Offshore low</a> &nbsp;·&nbsp; <a href="?start=01&amp;test=survival&amp;h=6&amp;pause">01Z forecast</a></p>
   <p id="explain"></p>
   <p id="about">Each frame advances one hour. The radar panel uses the latest completed scan within 20 minutes of the displayed time. Gray water is unknown. Offshore echoes beyond radar coverage are unverified. Land is hidden in all panels. HRRR and RRFS are visual references only. RRFS starts two hours earlier and uses the same valid time. The GIF always shows r37 and NEXRAD. Read about <a href="https://www.star.nesdis.noaa.gov/cris/ATMS_background.php">ATMS channels</a> and <a href="https://www.star.nesdis.noaa.gov/goes/documents/ABIQuickGuide_Band13.pdf">GOES infrared</a>.</p>
   <section id="evaluation" hidden aria-labelledby="scoreHeading">
     <h2 id="scoreHeading">How well did the rain bands match radar?</h2>
-    <p class="evidence">These scores are for the <a href="?start=00&amp;test=harbor&amp;h=6&amp;pause">r38 Coastal cores</a> forecast method across archived launches. They stay fixed as the maps above change.</p>
+    <p class="evidence">Choose a forecast method to see its archived radar checks. Each method has a different set of 2026 dates. Compare it with r37 and r36c on its own dates. The 2025 dates match across both methods. The scores cover archived forecasts and stay fixed during playback.</p>
     <div class="choices">
+      <label>Method <select id="method">
+        <option value="survival">Echo survival</option>
+        <option value="harbor">Coastal cores</option>
+      </select></label>
       <label>Sample <select id="sample">
         <option value="final">2026 · Reserved test</option>
         <option value="primary">2025 · Development</option>
         <option value="alternate">2025 · Other hours</option>
       </select></label>
       <label>Echoes <select id="intensity">
-        <option value="20">20 dBZ and up</option>
+        <option value="5">5 dBZ and up</option>
+        <option value="20" selected>20 dBZ and up</option>
         <option value="35">35 dBZ and up</option>
         <option value="45">45 dBZ and up</option>
       </select></label>
@@ -240,7 +282,7 @@ canvas{width:100%;display:block;aspect-ratio:520/496}
     <div class="overview">
       <div>
         <div class="measure"><h3>Placement by forecast hour</h3><span class="metricNote">All five radars · Higher is better</span></div>
-        <div class="series"><span style="--key:#6de4c5">r38 Coastal cores</span><span style="--key:#ffb774">r37</span><span style="--key:#a3b9f9">r36c</span></div>
+        <div class="series"><span id="methodName" style="--key:#6de4c5">r38 Coastal cores</span><span style="--key:#ffb774">r37</span><span style="--key:#a3b9f9">r36c</span></div>
         <svg id="placementPlot" role="img" aria-labelledby="plotLabel" viewBox="0 0 540 248"></svg>
         <p class="tiny">Fractions skill measures how closely the forecast matches the share of each 33 km square that contains echoes. A score of 1 is perfect. The chart scales to the selected intensity.</p>
         <details><summary>Scores for each forecast hour</summary>
@@ -272,12 +314,19 @@ canvas{width:100%;display:block;aspect-ratio:520/496}
         <p class="tiny" id="uncertainty"></p>
       </div>
     </div>
+    <details id="shapeDetails">
+      <summary>Does placement improve at smaller scales?</summary>
+      <p id="fineLabel" class="evidence"></p>
+      <table id="fine"><thead><tr><th scope="col">Fractions skill</th><th scope="col">r36c</th><th scope="col">r37</th><th scope="col">r38</th></tr></thead><tbody></tbody></table>
+      <p class="evidence">Larger squares give more credit to nearby echoes. The equal-area check keeps the strongest forecast cells until the count matches the observed area for each radar and hour. This tests placement separately from the amount of rain on the map. Dry hours are excluded from that check.</p>
+      <p class="evidence">The pattern check subtracts the average coverage at each site and hour. This shows whether the forecast put the bands and gaps in the right part of the radar footprint. A negative score means the spatial patterns tend to be reversed. These checks use radar only after each forecast is fixed.</p>
+    </details>
     <details>
       <summary>How to read the checks</summary>
       <p class="evidence">Each forecast is checked against the same coastal radar cells at the same time. The test covers ocean 24 to 135 km from each radar. Missing scans, areas too far offshore and ambiguous strong readings are excluded. Radar cannot confirm individual bands over the open ocean.</p>
       <p class="evidence">Detection counts observed echoes that the model forecasts in the same cell. False share is the fraction of forecast echoes where the radar is below the selected threshold. The clear-cell count uses locations under 5 dBZ. The release limit is three additional false 20 dBZ echoes per 1,000 clear cells compared with each earlier version.</p>
       <p class="evidence">Filled gaps are clear cells between observed echoes where the forecast shows rain. Trails are echoes that stayed in the forecast after radar cleared. New echoes are hits at locations that were clear one hour earlier. Lower false share, fewer filled gaps and fewer trails are better. A dash means there was no usable denominator.</p>
-      <p class="evidence">The 2025 samples helped develop the method. The 2026 comparison used a frozen version. The other forecast models in the map viewer have no role in these forecasts or scores.</p>
+      <p class="evidence">The 2025 samples helped develop the method. Each 2026 comparison used a frozen version on separate dates. Nearby storms can affect both samples. The Echo survival test retains r37 on three starts where satellite inputs failed the launch checks. The other forecast models in the map viewer have no role in these forecasts or scores.</p>
       <a class="scorefile" href="verification.json" download>Download the comparison data</a>
     </details>
   </section>
@@ -287,11 +336,13 @@ canvas{width:100%;display:block;aspect-ratio:520/496}
 const byId = id => document.getElementById(id);
 const mobile = matchMedia('(max-width:740px)');
 const requestedStart = new URLSearchParams(location.search).get('start');
-const start = ['00','23'].includes(requestedStart) ? requestedStart : '08';
+const start = ['01','00','23'].includes(requestedStart) ? requestedStart : location.search?'08':'01';
 const current = start!=='08';
 const midnight = start==='00';
-const issueDate = midnight ? '20270102' : '20270101';
-const issueTime = Date.UTC(2027,0,midnight?2:1,Number(start));
+const one = start==='01';
+const jan2 = midnight||one;
+const issueDate = jan2 ? '20270102' : '20270101';
+const issueTime = Date.UTC(2027,0,jan2?2:1,Number(start));
 const stamp = issueDate+start;
 document.querySelector('#issues [data-start="'+start+'"]').setAttribute('aria-current','page');
 const state = {at:0, run:!matchMedia('(prefers-reduced-motion:reduce)').matches, active:'r38', clock:0, generation:0, seen:new Map(), experiments:[], last:13, ready:false};
@@ -334,7 +385,7 @@ function paths(h) {
   const folder=state.folder+'/';
   const sensor=byId('sensor').value;
   if (current) {
-    const source=midnight&&sensor==='rrfs'?'rrfs-previous':sensor;
+    const source=one||(midnight&&sensor==='rrfs')?sensor+'-previous':sensor;
     const third=sensor==='observed'
       ? (h<=state.actual ? 'observed'+start+'/observed-'+digits(h)+'.png' : 'sensors/missing.png')
       : 'visual-only/'+stamp+'/'+source+'-'+digits(h)+'.png';
@@ -351,8 +402,8 @@ function sourceLabel(h) {
     const name=radar?'NEXRAD':sensor.toUpperCase();
     byId('sensorTab').textContent=byId('sensorTitle').textContent=name;
     byId('sampleTime').textContent=radar
-      ? (h<=state.actual?'Observed · 24–135 km':'No scan yet')
-      : (sensor==='rrfs'?'18 UTC · F'+digits(h+(midnight?6:5)):start+' UTC · F'+digits(h))+' · Visual only';
+      ? (h<=state.actual?(state.scan?.lead===h?state.scan.range+' UTC':'Observed · 24–135 km'):'No scan yet')
+      : (sensor==='rrfs'?'18 UTC · F'+digits(h+(one?7:midnight?6:5)):(one?'00':start)+' UTC · F'+digits(h+(one?1:0)))+' · Visual only';
     byId('radar').setAttribute('aria-label',name+' '+byId('sampleTime').textContent);
     return;
   }
@@ -402,6 +453,78 @@ function sourceLabel(h) {
   const support=microwave?'Passes are matched to the nearest hour. Percentages show the approximate share of visible water sampled. '+(template?'Beam widths are about '+template.km+' km directly below the satellite and wider off axis. ':''):'The time marks the end of the GOES-West scan. ';
   byId('observationNote').textContent=support+meaning+' Satellite colors show brightness temperature. They cannot verify individual radar echoes.';
 }
+/** Independent display annotations for the chosen issue, never predictors. */
+async function annotations() {
+  const files=await Promise.allSettled(['pressure/'+stamp+'.json','observed.json'].map(async (url)=>{
+    const response=await fetch(url,{cache:'no-store'});
+    if(!response.ok)throw new Error('Unavailable annotation');
+    return response.json();
+  }));
+  const pressure=files[0].value;
+  if(pressure?.issue===stamp && pressure.size.join('x')==='520x496' && pressure.spacing===2) {
+    state.pressure=pressure;
+    byId('showPressure').disabled=false;
+    byId('showPressure').checked=new URLSearchParams(location.search).get('pressure')==='1' && !byId('mask').checked;
+  }else{
+    byId('pressureLabel').hidden=true;
+  }
+  state.observed=files[1].value||{};
+}
+function isobars(t) {
+  if(!byId('showPressure').checked||!state.pressure?.folders.includes(state.folder))return;
+  const layer=state.pressure.frames[t];
+  if(!layer)return;
+  const ctx=byId('trial').getContext('2d');
+  ctx.save();
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineCap='round';ctx.lineJoin='round';
+  const lines=new Path2D();
+  for(const [, ,coords] of layer.lines) {
+    lines.moveTo(coords[0]/10,coords[1]/10);
+    for(let i=2;i<coords.length;i+=2)lines.lineTo(coords[i]/10,coords[i+1]/10);
+  }
+  ctx.strokeStyle='rgba(4,11,22,.85)';ctx.lineWidth=3.85;ctx.stroke(lines);
+  ctx.strokeStyle='rgba(251,252,255,.93)';ctx.lineWidth=1.65;ctx.stroke(lines);
+  function label(text,x,y,style,ink) {
+    ctx.font=style;
+    ctx.lineWidth=4.5;ctx.strokeStyle='#081625';ctx.strokeText(text,x,y);
+    ctx.fillStyle=ink;ctx.fillText(text,x,y);
+  }
+  for(const [level,loc] of layer.lines){
+    if(loc)label(level,loc[0],loc[1],'bold 14px Geist, sans-serif','#fff');
+  }
+  if(layer.low){
+    const [x,y,value]=layer.low;
+    ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);
+    ctx.fillStyle='#871938';ctx.fill();ctx.strokeStyle='#fff8ee';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.font='bold 21px Geist,sans-serif';ctx.fillStyle='white';ctx.fillText('L',x,y+.8);
+    const dy=y>ctx.canvas.height-39?-27:28;
+    label(value.toFixed(1),Math.max(26,Math.min(ctx.canvas.width-26,x)),y+dy,'bold 15px Geist,sans-serif','#fff3d1');
+  }
+  ctx.restore();
+}
+function caseReadings(t) {
+  const tag=byId('preliminary');
+  const early=state.scan?.preliminary&&state.scan.lead===t;
+  tag.hidden=!early;
+  if(early)tag.textContent='Preliminary F01 check · The five radar scans ended at '+state.scan.range+' UTC, before the 02:00 UTC valid time. The experiment was saved at 01:23 UTC.';
+  const pressure=byId('pressureInfo');
+  const layer=state.pressure?.frames[t];
+  pressure.hidden=!byId('showPressure').checked || !layer;
+  if(!pressure.hidden){
+    const note=layer.low?'L marks a closed offshore low at '+layer.low[2].toFixed(1)+' hPa.':'No offshore low meets the closed-contour check in this view.';
+    pressure.textContent='FART sea level pressure · 2 hPa lines on r38 only. '+note+' The low marker requires a 1 hPa rise on all sides over water.';
+  }
+  const item=state.observed?.[state.folder];
+  const row=item?.issue===stamp?item.frames[t]:null;
+  const box=byId('reading');
+  box.hidden=!row;
+  if(!row)return;
+  const pct=v=>(100*v/row.valid).toFixed(1)+'%';
+  byId('sampled').textContent='F'+digits(t)+' · Radar covers '+(100*row.valid/row.size).toFixed(1)+'% of the California test area';
+  for(const arm of ['r36c','r37','r38','observed'])byId('fraction-'+arm).textContent=pct(row[arm]);
+  byId('instant').textContent='Ocean from 31–38°N, 126–120°W · '+row.valid.toLocaleString('en-US')+' sampled cells. The percentages show area with echoes of 20 dBZ or more in those cells.';
+}
+
 function error() {
   pause();
   byId('status').textContent='A frame could not be loaded. Reload this page to try again.';
@@ -419,8 +542,10 @@ async function show(h) {
     ['before','trial','radar'].forEach((id,i)=>{
       const ctx=byId(id).getContext('2d');
       ctx.drawImage(imgs[i],0,0);
+      if (i===1)isobars(t);
       if (i<2 && imgs[3]) ctx.drawImage(imgs[3],0,0);
     });
+    caseReadings(t);
     const valid=new Date(state.issue+t*3600000);
     const local=new Date(valid.getTime()-8*3600000);
     byId('local').textContent=digits(local.getUTCDate())+' Jan · '+digits(local.getUTCHours())+':00 PST';
@@ -431,7 +556,7 @@ async function show(h) {
     const base=byId('base').value;
     byId('control').textContent=byId('baseTab').textContent=byId('base').selectedOptions[0].textContent;
     byId('controlType').textContent=current
-      ? start+' UTC · '+(base==='r37'?(midnight?'Control':'Archived'):'Background')
+      ? start+' UTC · '+(base==='r37'?(jan2?'Control':'Archived'):'Background')
       : ({r37:'08 UTC · Control',r36c:'08 UTC · Published',hrrr:'08 UTC · F'+digits(t)+' · Visual only',rrfs:'06 UTC · F'+digits(t+2)+' · Visual only'})[base];
     for(const name of paths((t+1)%(state.last+1))) imageAt(name).catch(()=>state.seen.delete(name));
     schedule();
@@ -473,29 +598,32 @@ async function init() {
   pressed();
   const query=new URLSearchParams(location.search);
   state.at=Math.max(0,Math.min(18,parseInt(query.get('h'),10)||0));
+  if(!location.search&&one)state.at=6;
   if(query.has('pause'))pause();
   if((current?['r36c']:['hrrr','rrfs','r36c']).includes(query.get('base')))byId('base').value=query.get('base');
   byId('mask').checked=query.has('mask');
   try {
-    const r=await fetch(midnight?'midnight.json':current?'current.json':'replays.json',{cache:'no-store'});
+    const overlays=annotations();
+    const r=await fetch(one?'one.json':midnight?'midnight.json':current?'current.json':'replays.json',{cache:'no-store'});
     if(!r.ok) throw new Error('manifest');
     const metadata=await r.json();
     if(current){
       state.experiments=metadata.experiments;
       state.actual=metadata.observed;
-      byId('runTime').textContent='Composite reflectivity · 3 km · FART start '+(midnight?'2':'1')+' Jan 2027 at '+start+' UTC';
+      state.scan=metadata.scan;
+      byId('runTime').textContent='Composite reflectivity · 3 km · FART start '+(jan2?'2':'1')+' Jan 2027 at '+start+' UTC';
       byId('thirdLabel').textContent='Reference';
       byId('mask').checked=false;
       byId('mask').parentElement.style.display='none';
       for (const k of ['hrrr','rrfs']) byId('base').querySelector('option[value='+k+']').remove();
       const choices=metadata.references.map(k=>new Option(k.toUpperCase(), k));
-      if(state.actual>=0)choices.push(new Option('Radar to F'+digits(state.actual),'observed'));
+      if(state.actual>=0)choices.push(new Option('Radar to F'+digits(state.actual)+(state.scan?.preliminary?' · early':''),'observed'));
       byId('sensor').replaceChildren(...choices);
       if(choices.some(o=>o.value===query.get('ref')))byId('sensor').value=query.get('ref');
       if(query.get('panel')==='obs')state.active='radar';
       setMobile();
       byId('about').textContent='All panels use the same valid time. Only observations feed FART. Other forecasts appear for visual comparison. '+
-        (midnight?'RRFS starts six hours earlier. ':'RRFS starts five hours earlier. The 23Z maps shown here were saved before the national run timed out. ')+
+        (one?'HRRR starts one hour earlier and RRFS starts seven hours earlier. ':midnight?'RRFS starts six hours earlier. ':'RRFS starts five hours earlier. The 23Z maps shown here were saved before the national run timed out. ')+
         'Gray water has no coverage. Radar can verify only a coastal strip. The GIF compares three versions of FART over water.';
     } else {
       state.experiments=metadata;
@@ -516,6 +644,7 @@ async function init() {
       byId('variant').add(new Option(e.title,e.id));
       if(query.get('test')===e.id)byId('variant').value=e.id;
     }
+    await overlays;
     await choose();
   } catch(e) {error();}
 }
@@ -531,7 +660,17 @@ byId('sensor').addEventListener('change',()=>{
   if(byId('sensor').value.startsWith('mw'))pause();
   show(state.at);
 });
-byId('mask').addEventListener('change',()=>show(state.at));
+byId('showPressure').addEventListener('change',function togglePressure(){
+  if(byId('showPressure').checked) {
+    byId('mask').checked=false;
+    if(mobile.matches){state.active='r38';setMobile();}
+  }
+  show(state.at);
+});
+byId('mask').addEventListener('change',function toggleMask(){
+  if(byId('mask').checked)byId('showPressure').checked=false;
+  show(state.at);
+});
 byId('variant').addEventListener('change',choose);
 mobile.addEventListener('change',setMobile);
 document.addEventListener('visibilitychange',schedule);
@@ -554,7 +693,7 @@ async function showVerification() {
     const r=await fetch('verification.json',{cache:'no-store'});
     if(!r.ok)return;
     data=await r.json();
-    if(data.final.n!==103 || data.primary.n!==104 || data.alternate.n!==75)return;
+    if(data.final.n!==103 || data.primary.n!==104 || data.alternate.n!==75 || !data.survival?.hours?.[5] || data.survival?.n!==81 || data.survivalPrimary?.n!==104 || data.survivalAlternate?.n!==75)return;
   } catch {return;}
   const plot=byId('placementPlot');
   const format=(x,places=3)=>Number.isFinite(x)?x.toFixed(places):'—';
@@ -618,20 +757,27 @@ async function showVerification() {
     const key=byId('sample').value;
     const level=byId('intensity').value;
     const group=byId('group').value;
-    const check=data[key];
+    const isSurvival=byId('method').value==='survival';
+    const check=data[isSurvival?({final:'survival',primary:'survivalPrimary',alternate:'survivalAlternate'})[key]:key];
+    byId('methodName').textContent=isSurvival?'r38 Echo survival':'r38 Coastal cores';
     const panel=check.groups[group];
     const a=panel[byId('leadGroup').value][level];
     const body=byId('paired').tBodies[0];
     const falseCount=check.groups.all.middle['20'].false_per_1000;
-    const extra=format(falseCount[2]-falseCount[1],1);
-    byId('scoreSummary').textContent=check.n+' paired launches · '+check.excluded.length+' excluded for missing inputs'+(key==='final'?
-      (check.failed.includes('all/middle/20/false_per_1000')?' · At hours 4–12, r38 produced '+extra+' more false 20 dBZ echoes per 1,000 clear cells than r37. The limit was 3.':check.failed.length?' · The experimental version missed a release requirement.':' · All required numerical checks passed.'):
-      ' · Development sample');
+    const extra=falseCount[2]-falseCount[1];
+    const info=check.n+' paired launches · '+check.excluded.length+' excluded for missing inputs';
+    const limit=' At hours 4–12, r38 produced '+format(Math.abs(extra),3)+(extra>0?' more':' fewer')+' false 20 dBZ echoes per 1,000 clear cells than r37. The limit is 3 extra.';
+    const strongest=check.groups.all.total['45'].fss33;
+    const maxControl=Math.max(...strongest.slice(0,2));
+    const coreNote=check.failed.includes('all/total/45/fss33')?
+      ' At 45 dBZ across all 18 hours, placement scored '+format(strongest[2],4)+' versus '+format(maxControl,4)+' for the stronger control.':'';
+    const outcome=check.failed.length?'Experimental. The main viewer still uses r37.':'All required numerical checks passed.';
+    byId('scoreSummary').textContent=info+(key==='final'?' · '+outcome+limit+coreNote:' · Development sample');
     body.replaceChildren();
     row(body,'Placement',a.fss33,v=>format(v,4));
     row(body,'Detection',a.detection,percent);
     row(body,'False share',a.far,percent);
-    if(level==='20'){
+    if(level==='20'||level==='5'){
       row(body,'False / 1,000 clear',a.false_per_1000,v=>format(v,2));
       row(body,'Filled gaps',a.gap_filled,percent);
       row(body,'Trails',a.trail,percent);
@@ -639,12 +785,27 @@ async function showVerification() {
       row(body,'Forecast area',a.coverage,percent);
       row(body,'Observed area',a.frequency,percent);
     }
+    const fine=byId('fine').tBodies[0];
+    const pick=id=>byId(id).selectedOptions[0].textContent;
+    byId('fineLabel').textContent=pick('method')+' · '+pick('sample')+' · '+pick('group')+' · Hours '+pick('leadGroup')+' · '+level+' dBZ';
+    fine.replaceChildren();
+    for(const [label,metric] of [['15 km','fss15'],['33 km','fss33'],['81 km','fss81'],['Equal area · 33 km','equal_fss33'],['Pattern · 33 km','centered_fss33']]){
+      row(fine,label,a[metric],v=>format(v,4));
+    }
     byId('checks').textContent=count(a.events)+' observations at or above '+level+' dBZ in '+count(a.valid)+' valid cell-hours.'+(group==='low'||group==='calendar'?' '+panel.n+' launch times in this group.':'');
     byId('uncertainty').textContent=a.ci && a.ci.flat().every(Number.isFinite)?
       '95% interval for the change in placement, resampling entire launches. Compared with r37, '+a.ci[1].map(signed).join(' to ')+'. Compared with r36c, '+a.ci[0].map(signed).join(' to ')+'.':'';
     draw(check.hours[level],level,check.year);
   }
-  for(const k of ['sample','intensity','group','leadGroup'])byId(k).addEventListener('change',refreshVerification);
+  const selected=new URLSearchParams(location.search).get('test');
+  byId('method').value=selected==='survival'||(one&&selected!=='harbor')?'survival':'harbor';
+  byId('variant').addEventListener('change',function followScoredMethod() {
+    const choice=byId('variant').value;
+    if(!['harbor','coastal','survival'].includes(choice))return;
+    byId('method').value=choice==='survival'?'survival':'harbor';
+    refreshVerification();
+  });
+  for(const k of ['method','sample','intensity','group','leadGroup'])byId(k).addEventListener('change',refreshVerification);
   refreshVerification();
   section.hidden=false;
   if(location.hash==='#evaluation')section.scrollIntoView({block:'start'});

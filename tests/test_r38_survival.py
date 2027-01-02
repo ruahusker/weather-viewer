@@ -18,14 +18,99 @@ from pipeline.plains import pacific_echo as echo
 from pipeline.plains import pacific_regional as regional
 from pipeline.plains import pacific_survival as survival
 from scripts import check_fart_release as release
+from scripts import r38_first_hour as first_hour
+from scripts import r38_pressure_replay as pressure
 from scripts import r38_replay_reference as display
-from scripts import r38_scorecard, r38_seal
+from scripts import r38_scorecard, r38_seal, r38_weekly_audit
 from scripts import r38_survival_check as check
 
 POINT = (-1.25, 6, 0, 3)
 
 
 class SurvivalTest(unittest.TestCase):
+    def test_seven_day_blocks_are_paired_by_launch(self) -> None:
+        dates = ["2026010100", "2026010700", "2026010800", "2026010900", "2026012900"]
+        np.testing.assert_array_equal(
+            r38_weekly_audit.blocked_days(dates), [0, 0, 1, 1, 4]
+        )
+        for wrong in ([], dates + dates[:1], dates + ["2027010100"]):
+            with self.assertRaises(ValueError):
+                r38_weekly_audit.blocked_days(wrong)
+        values = np.tile([[0.3, 0.2, 0.6]], (9, 1))
+        self.assertEqual(
+            r38_weekly_audit.differences(values)["range95"], [[0.3, 0.3], [0.4, 0.4]]
+        )
+
+    def test_preliminary_scan_end_and_issue_guards(self) -> None:
+        stamp = "2027010201"
+        issue = check.issue_hour(stamp)
+        valid = (issue + 1) * 3600
+        a = SimpleNamespace(
+            times=np.arange(10).reshape(2, 5), dbz=np.zeros((2, 5, 4, 4))
+        )
+        with (
+            TemporaryDirectory() as d,
+            patch.object(first_hour, "at_launch", return_value=a),
+        ):
+            p = Path(d)
+            raw = p / "current" / stamp
+            raw.mkdir(parents=True)
+            np.savez(raw / "launch.npz", issue=issue, seconds=a.times, radar=a.dbz)
+            archive = p / "ncr" / stamp
+            archive.mkdir(parents=True)
+            for station in first_hour.CENTERS:
+                np.savez(
+                    archive / (station + ".npz"),
+                    starts=[0, 0, valid - 550],
+                    ends=[0, 0, valid - 325],
+                    keys=["", "", "sweep"],
+                    leads=[-1, 0, 1],
+                )
+            self.assertTrue(first_hour.sources(p, stamp, valid - 320)["preliminary"])
+            self.assertFalse(first_hour.sources(p, stamp, valid)["preliminary"])
+            with self.assertRaises(ValueError):
+                first_hour.sources(p, stamp, valid - 330)
+            np.savez(raw / "launch.npz", issue=issue + 1, seconds=a.times, radar=a.dbz)
+            with self.assertRaises(ValueError):
+                first_hour.sources(p, stamp, valid)
+
+    def test_low_marker_requires_closed_water_and_real_pressure_values(self) -> None:
+        y, x = np.indices((161, 161))
+        bowl = 997 + ((y - 80) ** 2 + (x - 80) ** 2) / 1600
+        ocean = np.ones_like(x, bool)
+        smooth = pressure.pressure_surface(bowl, ocean)
+        self.assertEqual(pressure.closed_low(smooth)[:2], [80, 80])
+        self.assertGreater(len(pressure.contours(smooth)["lines"]), 0)
+        self.assertIsNone(pressure.closed_low(smooth[:98]))
+        self.assertIsNone(pressure.closed_low(np.ones_like(bowl) * 1000))
+        self.assertIsNone(pressure.closed_low(np.full_like(bowl, np.nan)))
+        ocean[80:, 91:] = False
+        self.assertIsNone(pressure.closed_low(pressure.pressure_surface(bowl, ocean)))
+        with self.assertRaises(ValueError):
+            pressure.pressure_surface(bowl * 100, ocean)
+        with self.assertRaises(ValueError):
+            pressure.pressure_surface(bowl, np.zeros_like(ocean))
+
+    def test_case_annotation_has_identical_observed_cells(self) -> None:
+        data = {
+            "20": {"covered_measured": 3, "covered_forecast": [1, 2, 4]},
+            "box": 200,
+            "observed": 10,
+        }
+        stats = {
+            "valid": [10] * 3,
+            "events": [3] * 3,
+            "hits": [1, 1, 2],
+            "forecasts": [1, 2, 4],
+        }
+        point = r38_scorecard.case_frame(data, stats)
+        self.assertEqual(point["valid"], 10)
+        self.assertEqual(point["r38"], 4)
+        self.assertEqual(point["observed"], 3)
+        for key in ["forecasts", "events", "valid"]:
+            with self.assertRaises(ValueError):
+                r38_scorecard.case_frame(data, {**stats, key: [1, 2, 7]})
+
     def test_release_checker_requires_declared_pin_and_paired_weights(self) -> None:
         with TemporaryDirectory() as d:
             root = Path(d)

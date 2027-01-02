@@ -40,5 +40,11 @@
     "folder": "coastal",
     "title": "Coastal cores",
     "description": "This replay uses the same method as the 00 UTC Coastal cores forecast. The rain bands come from FART’s atmosphere and changes in observed echoes. Strong cores keep more of their radar power in the coastal transition. Compare the gaps with the radar coverage mask."
+  },
+  {
+    "id": "survival",
+    "folder": "survival",
+    "title": "Echo survival",
+    "description": "Retrospective test of the 01 UTC method. Try hours 6–12 southwest of Los Angeles. The new network adjusts weaker echoes using the evolving atmosphere. Radar covers only a strip near the coast. The other water is unverified."
   }
 ]
